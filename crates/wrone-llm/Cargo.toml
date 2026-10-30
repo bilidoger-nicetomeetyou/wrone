@@ -1,0 +1,21 @@
+[package]
+name = "wrone-llm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[features]
+default = []
+llama = ["dep:reqwest", "dep:tokio"]
+
+[dependencies]
+wrone-foundation = { path = "../wrone-foundation" }
+async-trait.workspace = true
+reqwest = { workspace = true, optional = true }
+thiserror.workspace = true
+tokio = { workspace = true, optional = true }
+tracing.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true }

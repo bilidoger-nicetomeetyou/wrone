@@ -1,0 +1,12 @@
+#![forbid(unsafe_code)]
+
+//! Pipeline orchestration and the single-flight dictation state machine.
+//!
+//! This crate owns state transitions, timeouts, playback lifecycle and
+//! fallback policy. Adapters never call each other directly.
+
+pub mod pipeline;
+pub mod state;
+
+pub use pipeline::{Pipeline, PipelineDeps};
+pub use state::StateMachine;

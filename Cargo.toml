@@ -1,0 +1,61 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/wrone-foundation",
+    "crates/wrone-audio",
+    "crates/wrone-asr",
+    "crates/wrone-llm",
+    "crates/wrone-tts",
+    "crates/wrone-core",
+    "crates/wrone-ime",
+    "crates/wrone-ui",
+    "crates/wrone-cli",
+]
+default-members = [
+    "crates/wrone-foundation",
+    "crates/wrone-audio",
+    "crates/wrone-asr",
+    "crates/wrone-llm",
+    "crates/wrone-tts",
+    "crates/wrone-core",
+    "crates/wrone-ime",
+    "crates/wrone-cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.99"
+authors = ["Wrone Contributors"]
+repository = "https://example.invalid/wrone"
+
+[workspace.dependencies]
+anyhow = "1.0"
+async-trait = "0.1"
+clap = { version = "4.5", features = ["derive", "env"] }
+crossbeam-channel = "0.5"
+directories = "6.0"
+futures = "0.3"
+hex = "0.4"
+hound = "3.5"
+libc = "0.2"
+parking_lot = "0.12"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream"] }
+rubato = "0.16"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.10"
+tempfile = "3.20"
+thiserror = "2.0"
+tokio = { version = "1.45", features = ["rt-multi-thread", "macros", "net", "io-util", "process", "time", "sync", "signal", "fs"] }
+tokio-util = { version = "0.7", features = ["rt"] }
+toml = "0.8"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt", "json"] }
+uuid = { version = "1.11", features = ["v4", "serde"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "debuginfo"

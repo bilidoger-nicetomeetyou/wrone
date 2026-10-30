@@ -1,0 +1,22 @@
+/target
+**/*.rs.bk
+.idea/
+.vscode/
+*.swp
+*.tmp
+
+# model assets are never committed
+models/
+*.gguf
+*.onnx
+*.safetensors
+*.bin
+*.pt
+
+# generated audio / caches
+*.wav
+!fixtures/**/*.wav
+.cache/
+
+# local evidence scratch
+framework/evidence/**/*.tmp

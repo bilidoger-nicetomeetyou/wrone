@@ -1,0 +1,22 @@
+[package]
+name = "wrone-tts"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[features]
+default = []
+sherpa = ["dep:sherpa-onnx"]
+
+[dependencies]
+wrone-foundation = { path = "../wrone-foundation" }
+hound.workspace = true
+serde.workspace = true
+sha2.workspace = true
+sherpa-onnx = { version = "2.0.1", optional = true }
+thiserror.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

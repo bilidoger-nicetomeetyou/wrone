@@ -1,0 +1,141 @@
+# Wrone 冻结基线（FROZEN-baseline）
+#
+# 任何变更必须新增 ADR，并经 ARCH + QA 双签；涉及 F-xx 的变更再加 SEC 签。
+# 本文件由 scripts/verify-all.sh 校验存在性与条款数量。
+
+baseline: WRONE-000
+version: 1
+date: 2026-10-30
+status: FROZEN
+owner: ARCH
+
+platform:
+  os: Ubuntu 26.04 LTS
+  desktop: GNOME Shell 50.1 Wayland
+  input_method: IBus 1.5.34
+  rust: "1.99.0 (stable)"
+  audio: PipeWire 1.6.2
+
+# ---------------------------------------------------------------- 冻结面
+freeze:
+  - id: F-01
+    title: IBus 唯一提交路径
+    rule: 文本只能通过 IBus commit_text 进入焦点应用；禁止剪贴板、ydotool、uinput 注入作为主路径。
+  - id: F-02
+    title: 全离线与显式失败
+    rule: 禁止云端或系统 ASR/TTS 静默回落；模型缺失必须显式失败并给出可操作提示。
+  - id: F-03
+    title: 隐私默认最小化
+    rule: 默认不记录音频、转写全文或 prompt；日志脱敏；IPC socket 目录 0700、socket 0600。
+  - id: F-04
+    title: 主线程不做推理
+    rule: 推理不得在 IBus/D-Bus/主线程执行；ASR/TTS 各自独立工作线程；音频回调实时无锁。
+  - id: F-05
+    title: 模型不入 Git
+    rule: 模型通过导入或校验下载获得；提交 SHA-256、大小与许可证清单；默认源为 ModelScope。
+  - id: F-06
+    title: LLM 无副作用
+    rule: LLM 无工具、无文件、无网络副作用；语音命令在 LLM 之前确定性解析；输出校验失败回退原文。
+  - id: F-07
+    title: llama-server 回环隔离
+    rule: 仅绑定 127.0.0.1；随机端口 + 每次启动的 API key；禁止 shell 字符串拼接子进程参数。
+  - id: F-08
+    title: 性能预算按实测
+    rule: ASR RTF、LLM p95、TTS 首包、峰值 RSS/VRAM 必须实测；不达标不得进入默认档。
+  - id: F-09
+    title: GNOME Wayland 优先
+    rule: 不依赖 wlr-layer-shell；反馈使用 IBus preedit、托盘与通知。
+  - id: F-10
+    title: 证据与门禁纪律
+    rule: 任务卡未过门禁不得 DONE；NOT_RUN 不得写 PASS；证据必须可复现。
+  - id: F-11
+    title: 全局热键先确认引擎
+    rule: portal 热键必须先 SetGlobalEngine("wrone") 并确认激活，再开麦；切换失败不得录音。
+  - id: F-12
+    title: 二次 ASR 不阻塞
+    rule: 高质量二次识别不得阻塞 partial；失败或超时沿用流式 final 并记录原因。
+  - id: F-13
+    title: HQ TTS 降档可见
+    rule: high 档禁止静默降档；auto 降档必须可见；任何档位禁止回落系统 TTS。
+
+# ---------------------------------------------------------------- 接口契约
+contracts:
+  ipc:
+    transport: unix-domain-socket
+    framing: newline-delimited-json
+    version: 1
+    socket_dir_mode: "0700"
+    socket_mode: "0600"
+    crate: wrone-foundation/src/ipc.rs
+  pipeline_states:
+    - idle
+    - listening
+    - finalizing
+    - rewriting
+    - committing
+    - speaking
+    - error
+  audio:
+    pipeline_format: mono-f32
+    capture_rate_hz: 16000
+  config:
+    file: "~/.config/wrone/config.toml"
+    keys_frozen:
+      - audio.sample_rate
+      - audio.max_recording_seconds
+      - asr.backend
+      - asr.profile
+      - asr.quality
+      - llm.host
+      - llm.port
+      - llm.timeout_ms
+      - tts.quality
+      - hotkeys.toggle_dictation
+      - privacy.log_transcripts
+
+# ---------------------------------------------------------------- 模块边界
+modules:
+  foundation: { may_depend_on: [] }
+  audio: { may_depend_on: [foundation] }
+  asr: { may_depend_on: [foundation] }
+  llm: { may_depend_on: [foundation] }
+  tts: { may_depend_on: [foundation] }
+  core: { may_depend_on: [foundation, audio, asr, llm, tts] }
+  ime: { may_depend_on: [foundation] }
+  ui: { may_depend_on: [foundation] }
+  cli: { may_depend_on: [foundation, audio, asr, llm, tts, core] }
+
+# ---------------------------------------------------------------- 质量门禁
+gates:
+  G0:
+    name: 格式与静态检查
+    commands:
+      - RUSTUP_TOOLCHAIN=stable cargo fmt --all -- --check
+      - RUSTUP_TOOLCHAIN=stable cargo clippy --workspace --all-targets -- -D warnings
+  G1:
+    name: 单元与集成测试
+    commands:
+      - RUSTUP_TOOLCHAIN=stable cargo test --workspace
+  G2:
+    name: 全链路自检
+    commands:
+      - RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- selftest
+  G3:
+    name: 任务卡证据
+    commands:
+      - bash scripts/verify-card.sh <W-xxx>
+  G4:
+    name: 性能预算
+    rule: ASR RTF <= 0.5；LLM p95 <= 500ms；Kokoro 首包 <= 800ms；HQ 首包 <= 2s；停止 <= 200ms。
+  G5:
+    name: 隐私与安全
+    rule: 日志无原文；socket 权限正确；llama-server 仅回环；无 shell 拼接。
+
+# ---------------------------------------------------------------- 变更控制
+change_control:
+  freeze_change:
+    required: [ADR, ARCH_sign, QA_sign, SEC_sign_if_privacy_or_security]
+  contract_change:
+    required: [ADR, ARCH_sign, QA_sign]
+  dependency_change:
+    required: [ADR, license_check, ARCH_sign]

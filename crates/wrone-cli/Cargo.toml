@@ -1,0 +1,23 @@
+[package]
+name = "wrone-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "wrone"
+path = "src/main.rs"
+
+[dependencies]
+wrone-foundation = { path = "../wrone-foundation" }
+wrone-audio = { path = "../wrone-audio" }
+wrone-asr = { path = "../wrone-asr" }
+wrone-llm = { path = "../wrone-llm" }
+wrone-tts = { path = "../wrone-tts" }
+wrone-core = { path = "../wrone-core" }
+anyhow.workspace = true
+clap.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true

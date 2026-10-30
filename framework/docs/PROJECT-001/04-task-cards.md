@@ -1,0 +1,1003 @@
+# PROJECT-001 任务卡（唯一追踪表）
+
+- 基线：`WRONE-000`
+- 更新：2026-10-30
+- 维护者：ARCH（Agent 不直接编辑本文件）
+- 状态机：`DRAFT → READY → IN_PROGRESS → REVIEW → DONE`；失败回 `BLOCKED`
+- 证据目录：`framework/evidence/<W-xxx>/`
+- 通用门禁：G0..G5，见 `framework/freeze/FROZEN-baseline.yaml`
+
+> 规则：每张卡只允许 owner 修改“触达文件”列出的路径。跨模块改动必须先报告 ARCH。
+> `NOT_RUN` 不得写成 `PASS`。证据必须包含命令、退出码、关键输出。
+
+---
+
+## W-001 工作区、契约与 CLI 基线
+
+- owner：ARCH
+- 状态：IN_PROGRESS
+- 依赖：无
+- 分支：`main`
+
+**范围**
+
+- Cargo workspace 与 9 个 crate 骨架。
+- `wrone-foundation`：错误、路径、配置、IPC、模型清单、日志脱敏。
+- `wrone-core`：状态机与假流水线。
+- `wrone-cli`：`doctor`、`selftest`、`config-path`。
+- 治理文件：`AGENTS.md`、冻结基线、ADR、任务卡、`STATUS.yaml`、验证脚本。
+
+**非范围**
+
+- 真实模型推理（属 W-007/W-008/W-010/W-012/W-013）。
+- GUI。
+
+**触达文件**
+
+- `Cargo.toml`、`Cargo.lock`、`README.md`、`AGENTS.md`、`CAPABILITY_MAP.md`
+- `crates/wrone-foundation/**`、`crates/wrone-core/**`、`crates/wrone-cli/**`
+- `framework/**`、`scripts/**`、`tasks/**`
+
+**验收断言**
+
+1. `cargo fmt --all -- --check` 退出码 0。
+2. `cargo clippy --workspace --all-targets -- -D warnings` 退出码 0。
+3. `cargo test --workspace` 全绿，至少覆盖配置校验、IPC 版本、状态机非法跳转、LLM 回退、WAV 往返。
+4. `cargo run -p wrone-cli -- selftest` 输出 `selftest PASS`。
+5. `cargo run -p wrone-cli -- doctor` 列出 audio/asr/llm/tts 与 `pw-record`/`pw-play` 状态。
+6. 冻结面 F-01..F-13 与 ADR-001..008 存在。
+7. 默认构建不启用 `sherpa`/`llama` feature，不依赖 GTK/dbus/asound 开发头文件。
+
+**验证命令**
+
+```bash
+RUSTUP_TOOLCHAIN=stable cargo fmt --all -- --check
+RUSTUP_TOOLCHAIN=stable cargo clippy --workspace --all-targets -- -D warnings
+RUSTUP_TOOLCHAIN=stable cargo test --workspace
+RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- selftest
+RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- doctor
+bash scripts/verify-all.sh
+```
+
+**证据**
+
+- `framework/evidence/W-001/`：fmt/clippy/test/selftest/doctor 日志与退出码。
+
+---
+
+## W-002 IPC daemon 骨架
+
+- owner：ARCH
+- 状态：READY
+- 依赖：W-001
+- 分支：`feat/w-002-core-daemon`
+
+**范围**
+
+- Unix socket 服务端：JSON Lines 帧、请求/响应/事件、协议版本校验。
+- socket 目录 0700、socket 0600（F-03）。
+- 单连接串行请求 + 广播事件；客户端断开不影响 daemon。
+- `Request::{Hello,GetState,StartDictation,StopDictation,Cancel,Speak,StopSpeaking,GetConfig,SetConfig,ListModels,Shutdown}` 的最小处理。
+- `wrone-cli daemon --foreground` 与 `wrone-cli status`。
+
+**非范围**
+
+- 真实推理；portal；systemd。
+
+**触达文件**
+
+- `crates/wrone-core/src/daemon.rs`、`crates/wrone-core/src/lib.rs`
+- `crates/wrone-cli/src/main.rs`
+- `crates/wrone-foundation/src/ipc.rs`（仅必要修正）
+
+**验收断言**
+
+1. 两个并发客户端可同时 `Hello` 并收到 `protocol_version == 1`。
+2. 错误版本请求返回 `Error { code: "protocol" }`，连接不崩溃。
+3. socket 权限实测为 `srw-------`，目录为 `drwx------`。
+4. `Shutdown` 后进程在 2s 内退出并删除 socket。
+5. 事件 `StateChanged` 能广播给所有已连接客户端。
+6. 单测使用临时 `XDG_RUNTIME_DIR`，不污染真实环境。
+
+**验证命令**
+
+```bash
+RUSTUP_TOOLCHAIN=stable cargo test -p wrone-core -p wrone-cli
+RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- daemon --foreground &
+RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- status
+```
+
+**证据**
+
+- `framework/evidence/W-002/`：socket 权限 `stat` 输出、并发客户端测试、关闭日志。
+
+---
+
+## W-003 全局热键 portal 与引擎切换
+
+- owner：ARCH
+- 状态：READY
+- 依赖：W-002
+- 分支：`feat/w-003-global-shortcut`
+
+**范围**
+
+- 连接 `org.freedesktop.portal.Desktop`，创建 `GlobalShortcuts` 会话。
+- 注册 `toggle_dictation`、`speak_selection`、`stop_speaking` 三个 shortcut。
+- 处理 `Activated` 信号；`Ctrl+Alt+Space` 触发 `ToggleDictation`。
+- 调用 IBus `SetGlobalEngine("wrone")`，轮询 `GetGlobalEngine` 确认（500ms 超时）。
+- 失败/超时：不录音，发 `Error` 事件与桌面通知。
+- portal 不可用：降级为引擎内热键，记录一次警告。
+
+**非范围**
+
+- 自定义热键 UI（W-016）。
+- GNOME Shell 扩展。
+
+**触达文件**
+
+- `crates/wrone-core/src/portal.rs`、`crates/wrone-core/src/ibus_control.rs`
+- `crates/wrone-core/src/lib.rs`
+- `crates/wrone-foundation/src/config.rs`（仅 `hotkeys` 字段）
+
+**验收断言**
+
+1. 使用 fake portal（测试内 D-Bus 服务或 trait 注入）验证注册与 `Activated` 映射。
+2. `SetGlobalEngine` 后若 500ms 内 `GetGlobalEngine != "wrone"`，返回 `WroneError::Timeout` 且不触发录音。
+3. portal 缺失时返回可识别错误，daemon 进入降级模式而非崩溃。
+4. 单元测试覆盖三个 shortcut 的 action 映射。
+5. 证据包含真实 GNOME 会话下 `gdbus call` 注册/触发记录，或明确 `NOT_RUN` + 原因（F-10）。
+
+**验证命令**
+
+```bash
+RUSTUP_TOOLCHAIN=stable cargo test -p wrone-core portal
+RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- doctor
+```
+
+**证据**
+
+- `framework/evidence/W-003/`：portal 注册日志、引擎切换确认、失败路径测试。
+
+---
+
+## W-004 IBus 组件注册
+
+- owner：IME
+- 状态：READY
+- 依赖：W-001
+- 分支：`feat/w-004-ime`
+
+**范围**
+
+- `packaging/wrone-ibus.component.xml`：组件名 `org.freedesktop.IBus.wrone`，引擎名 `wrone`，语言 `zh`，布局 `us`，rank 50。
+- `packaging/install-ime.sh`：无 sudo 安装到 `~/.local/share/ibus/component/`。
+- `packaging/uninstall-ime.sh`。
+- 组件 XML 的 `exec` 指向 `wrone-ibus`，并支持 `--ibus` 参数。
+
+**非范围**
+
+- 引擎逻辑（W-005）。
+- `.deb`（W-018）。
+
+**触达文件**
+
+- `packaging/wrone-ibus.component.xml`
+- `packaging/install-ime.sh`、`packaging/uninstall-ime.sh`
+
+**验收断言**
+
+1. XML 可被 Python `xml.etree.ElementTree` 解析。
+2. 必需字段齐全：`name/language/license/author/layout/longname/description/rank/icon/exec`。
+3. 引擎名唯一为 `wrone`，rank 为 50。
+4. 安装脚本把 XML 放到 `$XDG_DATA_HOME/ibus/component/` 或 `~/.local/share/ibus/component/`。
+5. 安装后 `ibus write-cache`（若存在）或 `ibus-daemon --reload` 被调用；失败不破坏已有文件。
+6. 卸载脚本只删除本项目的 XML 与缓存，不删除其他引擎。
+
+**验证命令**
+
+```bash
+python3 -c "import xml.etree.ElementTree as ET; ET.parse('packaging/wrone-ibus.component.xml')"
+bash -n packaging/install-ime.sh packaging/uninstall-ime.sh
+bash scripts/verify-card.sh W-004
+```
+
+**证据**
+
+- `framework/evidence/W-004/`：XML 解析、脚本 dry-run、安装后 `ls` 输出。
+
+---
+
+## W-005 zbus IBus 引擎
+
+- owner：IME
+- 状态：READY
+- 依赖：W-002（契约）、W-004
+- 分支：`feat/w-004-ime`
+
+**范围**
+
+- 新增二进制 `wrone-ibus`（crate `wrone-ime`）。
+- 纯 Rust `zbus` 连接会话总线，按 IBus 1.5.34 接口实现引擎工厂与 `org.freedesktop.IBus.Engine`。
+- `Enable/Disable/FocusIn/FocusOut/Reset/ProcessKeyEvent`。
+- 按键：`Ctrl+Alt+Space` 切换听写，`Escape` 取消，`Ctrl+Alt+R` 朗读，`Ctrl+Alt+S` 停止朗读。
+- IPC 客户端：`StartDictation`/`StopDictation`/`Cancel`/`Speak`/`StopSpeaking`；订阅事件。
+- `PartialText` → `UpdatePreeditText`；`FinalText` → `CommitText` + 清空 preedit；`Error` → 通知。
+- 所有 IPC 与推理在独立线程；D-Bus 回调只投递消息，不阻塞（F-04）。
+
+**非范围**
+
+- 引擎自动切换（W-003）。
+- 候选词/联想。
+
+**触达文件**
+
+- `crates/wrone-ime/**`
+- `crates/wrone-ime/Cargo.toml`（新增 `zbus`、`tokio`、`serde_json`）
+- `packaging/wrone-ibus.component.xml`（仅 `exec` 对齐）
+
+**验收断言**
+
+1. `cargo test -p wrone-ime` 覆盖：按键映射、preedit 状态机、final 提交后清空、IPC 错误提示。
+2. 引擎进程可通过 `gdbus introspect` 看到 `org.freedesktop.IBus.Engine` 方法。
+3. 在 GNOME 文本编辑器（gedit/Text Editor）中激活 `wrone`，用测试 IPC 注入 `PartialText("你好")` 后能看到 preedit；`FinalText("你好，世界。")` 后文本进入输入框。
+4. 回调中无 `block_on`、无文件 I/O、无模型加载。
+5. `cargo clippy -p wrone-ime --all-targets -- -D warnings` 通过。
+6. 证据包含真实 GNOME 提交截图或文本记录；无显示环境时明确 `NOT_RUN`。
+
+**验证命令**
+
+```bash
+RUSTUP_TOOLCHAIN=stable cargo test -p wrone-ime
+RUSTUP_TOOLCHAIN=stable cargo build -p wrone-ime --bin wrone-ibus
+gdbus introspect --session --dest org.freedesktop.IBus.wrone --object-path /org/freedesktop/IBus/Engine/wrone
+bash scripts/verify-card.sh W-005
+```
+
+**证据**
+
+- `framework/evidence/W-005/`：单测日志、introspect 输出、GNOME 提交记录。
+
+---
+
+## W-006 采集、VAD、设备与最长时长
+
+- owner：VOICE
+- 状态：READY
+- 依赖：W-001
+- 分支：`feat/w-006-voice`
+
+**范围**
+
+- `PwRecordSource` 增强：设备选择、启动失败诊断、子进程回收。
+- 能量 VAD：起始/结束端点、静音裁剪、`endpoint_silence_ms` 可配。
+- 最长录音 `max_recording_seconds` 强制停止并返回错误/事件。
+- 环形缓冲或增量收集，避免整段音频在锁内拷贝。
+- `wrone-cli record --wav out.wav --seconds N`。
+- 采集线程与回调无锁（F-04）。
+
+**非范围**
+
+- 真实 ASR。
+- 音频设备枚举 UI（W-016）。
+
+**触达文件**
+
+- `crates/wrone-audio/**`
+- `crates/wrone-cli/src/main.rs`（仅 `record` 子命令）
+
+**验收断言**
+
+1. VAD 对静音/语音夹具给出正确 start/end；无语音时超时返回明确错误。
+2. `max_recording_seconds` 到点后停止 `pw-record` 子进程，无孤儿进程。
+3. `record` 产出 16 kHz 单声道 16-bit WAV，时长误差 <50ms。
+4. 设备不存在时错误包含设备名与 `pw-record` 退出码。
+5. 单测不依赖真实麦克风；真实采集证据明确标注环境。
+6. `cargo test -p wrone-audio` 全绿。
+
+**验证命令**
+
+```bash
+RUSTUP_TOOLCHAIN=stable cargo test -p wrone-audio
+RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- record --wav /tmp/wrone-test.wav --seconds 2
+```
+
+**证据**
+
+- `framework/evidence/W-006/`：VAD 单测、WAV 时长、子进程回收验证。
+
+---
+
+## W-007 流式 zipformer ASR
+
+- owner：VOICE
+- 状态：READY
+- 依赖：W-006
+- 分支：`feat/w-006-voice`
+
+**范围**
+
+- 启用 `sherpa` feature 时实现 `SherpaStreamingAsr`：加载 zipformer transducer（encoder/decoder/joiner/tokens）。
+- `AsrSession::accept` 每块返回变化后的 partial；`finish` 返回流式 final。
+- 16 kHz、单声道、f32 输入校验；模型缺失显式 `ModelMissing`。
+- 端点检测：可复用 `endpoint_silence_ms`。
+- 模型路径来自 `asr.model_dir` 或环境 `WRONE_ASR_MODEL_DIR`。
+- 现有模型：`/home/user/AndroidStudioProjects/naoacrtoc/models/` 下的 zipformer（导入引用，不复制）。
+
+**非范围**
+
+- SenseVoice 二次识别（W-008）。
+- 模型下载（W-016）。
+
+**触达文件**
+
+- `crates/wrone-asr/**`
+
+**验收断言**
+
+1. 默认 feature 构建不链接 sherpa；`--features sherpa` 可编译。
+2. 缺失模型返回 `ModelMissing`，不 panic。
+3. 使用固定 WAV 夹具（16 kHz 单声道）产生非空 partial 与 final。
+4. 真实模型测试通过环境变量启用；证据记录 encoder/decoder/joiner 路径与 SHA-256 前 12 位。
+5. `cargo test -p wrone-asr` 与 `cargo test -p wrone-asr --features sherpa` 结果分别记录。
+6. 记录 RTF 与峰值 RSS（可与 W-009 共用）。
+
+**验证命令**
+
+```bash
+RUSTUP_TOOLCHAIN=stable cargo test -p wrone-asr
+RUSTUP_TOOLCHAIN=stable cargo test -p wrone-asr --features sherpa
+WRONE_ASR_MODEL_DIR=... RUSTUP_TOOLCHAIN=stable cargo test -p wrone-asr --features sherpa -- --nocapture
+```
+
+**证据**
+
+- `framework/evidence/W-007/`：feature 构建、真实模型识别文本、RTF/RSS。
+
+---
+
+## W-008 SenseVoice 二次识别与回退
+
+- owner：VOICE
+- 状态：READY
+- 依赖：W-007
+- 分支：`feat/w-006-voice`
+
+**范围**
+
+- `SherpaOfflineAsr`：SenseVoice small int8 离线识别，整段 PCM → final。
+- `TwoPassAsr`：组合流式 session 与 offline finalizer。
+- 二次识别在独立线程；预算 800ms（balanced）/1200ms（high）；可取消。
+- 失败/超时返回 `FinalPassOutcome { transcript, used_second_pass, reason }`，不阻断提交（F-12）。
+- `asr.quality = fast|balanced|high` 配置解析。
+- partial 不得等待二次识别。
+
+**非范围**
+
+- core 状态机（W-014）。
+- Whisper max 档（后续卡）。
+
+**触达文件**
+
+- `crates/wrone-asr/**`
+- `crates/wrone-foundation/src/config.rs`（仅新增 `asr.quality`）
+
+**验收断言**
+
+1. fake 流式引擎 + fake finalizer：二次识别成功时 final 被替换。
+2. finalizer 返回错误时沿用流式 final，`reason` 非空。
+3. finalizer 超时（sleep > 预算）时沿用流式 final，耗时不超过预算 +100ms。
+4. `fast` 档不调用 finalizer。
+5. 在 finalizer 运行时，`accept` 仍能返回 partial（用通道/并发测试证明）。
+6. 真实 SenseVoice 模型证据：固定 WAV 的流式 vs 二次识别文本对比。
+
+**验证命令**
+
+```bash
+RUSTUP_TOOLCHAIN=stable cargo test -p wrone-asr
+RUSTUP_TOOLCHAIN=stable cargo test -p wrone-asr --features sherpa two_pass
+```
+
+**证据**
+
+- `framework/evidence/W-008/`：成功/失败/超时三组测试、并发证明、真实模型对比。
+
+---
+
+## W-009 ASR 质量证据（CER/RTF）
+
+- owner：VOICE
+- 状态：BLOCKED
+- 阻塞原因：缺少 20 条真人中英混合录音与参考文本
+- 依赖：W-008
+- 分支：`feat/w-009-asr-evidence`
+
+**范围**
+
+- `wrone-cli bench asr --manifest fixtures/asr/manifest.toml`：批量 WAV → CER（中文按字、英文按词）、RTF、RSS。
+- 语料清单格式：`wav`、`reference`、`language`、`tags`。
+- 报告输出 JSON + Markdown。
+- 至少 10 条中文、5 条英文、5 条混合。
+
+**非范围**
+
+- 模型训练/微调。
+
+**验收断言**
+
+1. 清单缺失/路径越界时报错。
+2. CER 计算有单测（插入/删除/替换）。
+3. 报告包含流式 final 与二次识别两列，以及 RTF/RSS。
+4. 20 条语料齐备后，二次识别 CER 不劣于流式；RTF 记录在案。
+5. 未达成时状态保持 BLOCKED，不得写 PASS（F-10）。
+
+**验证命令**
+
+```bash
+RUSTUP_TOOLCHAIN=stable cargo test -p wrone-cli bench
+RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- bench asr --manifest fixtures/asr/manifest.toml
+```
+
+**证据**
+
+- `framework/evidence/W-009/`：语料清单、报告、缺口说明。
+
+---
+
+## W-010 llama-server 生命周期
+
+- owner：LLM
+- 状态：READY
+- 依赖：W-001
+- 分支：`feat/w-010-llm`
+
+**范围**
+
+- `LlamaServer::start`：`Command` 数组启动；`--host 127.0.0.1 --port 0`；随机 API key；`--model`、`--mmproj`、`--n-gpu-layers`。
+- 从 stderr/stdout 解析实际端口；500ms 轮询 `/health`，总超时 10s。
+- `Drop`/`shutdown` 回收子进程；daemon 退出时无孤儿。
+- 端口、key 不落盘；日志只记录端口与 PID。
+- 崩溃检测：`try_wait`，状态查询。
+- 支持配置 `llm.extra_args`（逐项校验，禁止 `..`/控制字符）。
+
+**非范围**
+
+- 润色请求（W-011）。
+- 模型下载。
+
+**触达文件**
+
+- `crates/wrone-llm/**`
+- `crates/wrone-foundation/src/config.rs`（仅必要字段）
+
+**验收断言**
+
+1. 用 fake llama-server 脚本测试：随机端口、Bearer key、health 成功、shutdown 后进程消失。
+2. 绑定地址非回环时启动前拒绝（F-07）。
+3. 启动失败（二进制不存在/模型缺失/health 超时）返回可操作错误。
+4. 日志中不出现 API key。
+5. `cargo test -p wrone-llm --features llama` 全绿。
+6. 真实 `llama-server` + `/home/user/AndroidStudioProjects/naoacrtoc/models/` Qwen3-0.6B 证据：PID、端口、health JSON。
+
+**验证命令**
+
+```bash
+RUSTUP_TOOLCHAIN=stable cargo test -p wrone-llm
+RUSTUP_TOOLCHAIN=stable cargo test -p wrone-llm --features llama
+```
+
+**证据**
+
+- `framework/evidence/W-010/`：fake/真实启动日志、health、shutdown、key 脱敏检查。
+
+---
+
+## W-011 润色客户端、超时与校验
+
+- owner：LLM
+- 状态：READY
+- 依赖：W-010
+- 分支：`feat/w-010-llm`
+
+**范围**
+
+- `LlamaRewriter`：`POST /v1/chat/completions`，Bearer key，system prompt 固定。
+- 超时沿用 `llm.timeout_ms`（默认 800ms）；取消请求。
+- 解析 `choices[0].message.content`，空/异常返回错误。
+- 复用 `sanitize_output`；语言翻转、长度爆炸、助手口吻一律回退。
+- 连接失败/非 2xx/JSON 错误分类。
+- 可选 `temperature=0`、`max_tokens`。
+
+**非范围**
+
+- 语音命令解析（core）。
+- 多轮对话。
+
+**触达文件**
+
+- `crates/wrone-llm/**`
+
+**验收断言**
+
+1. 本地假 HTTP 服务验证路径、Authorization、JSON body、超时。
+2. 超时在 `timeout_ms +100ms` 内返回；不泄漏请求体到日志。
+3. 非 2xx、坏 JSON、空 content 分别返回明确错误。
+4. `sanitize_output` 的现有测试保持全绿，并新增“英文回答中文输入”回退。
+5. 真实 llama-server 证据：固定 5 条中英输入，记录 p50/p95 与输出。
+6. `cargo test -p wrone-llm --features llama` 全绿。
+
+**验证命令**
+
+```bash
+RUSTUP_TOOLCHAIN=stable cargo test -p wrone-llm
+RUSTUP_TOOLCHAIN=stable cargo test -p wrone-llm --features llama
+```
+
+**证据**
+
+- `framework/evidence/W-011/`：假服务测试、真实 p50/p95、回退样例。
+
+---
+
+## W-012 Kokoro 低延迟 TTS
+
+- owner：TTS
+- 状态：READY
+- 依赖：W-001
+- 分支：`feat/w-012-tts`
+
+**范围**
+
+- 启用 `sherpa` feature 时实现 `SherpaKokoroTts::synthesize`（sherpa-onnx offline TTS）。
+- 模型路径：`tts.model_dir` 或 `WRONE_TTS_MODEL_DIR`；文件缺失显式失败。
+- 句级切分：中英标点，逐句合成，首包优先。
+- 缓存接入 `TtsCache`（voice/speed 参与 key）。
+- 播放队列与 `stop`：停止 <200ms；听写开始时自动停止（与 core 协作）。
+- 默认 24 kHz 单声道 f32。
+
+**非范围**
+
+- Qwen3-TTS（W-013）。
+- 声音克隆。
+
+**触达文件**
+
+- `crates/wrone-tts/**`
+- `crates/wrone-cli/src/main.rs`（仅 `speak` 子命令）
+
+**验收断言**
+
+1. 缺失模型返回 `ModelMissing`，不回落系统 TTS（F-02）。
+2. 固定中文/英文文本产生非空音频，采样率 24 kHz。
+3. 句子切分单测：中英混排、无标点、超长句。
+4. 缓存命中不重复合成；voice/speed 改变导致 miss。
+5. 真实 Kokoro 证据：首包 <800ms、峰值 RSS、WAV 可播放。
+6. `cargo test -p wrone-tts` 与 `--features sherpa` 分别记录。
+
+**验证命令**
+
+```bash
+RUSTUP_TOOLCHAIN=stable cargo test -p wrone-tts
+RUSTUP_TOOLCHAIN=stable cargo test -p wrone-tts --features sherpa
+RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- speak "你好，世界。"
+```
+
+**证据**
+
+- `framework/evidence/W-012/`：首包计时、RSS、缓存命中、WAV 信息。
+
+---
+
+## W-013 Qwen3-TTS HQ 档
+
+- owner：TTS
+- 状态：READY
+- 依赖：W-012
+- 分支：`feat/w-012-tts`
+
+**范围**
+
+- `LlamaTtsEngine`：调用 `/home/user/llama.cpp/App/llama-tts` 子进程，参数数组，输出 WAV。
+- `tts.quality = fast|balanced|high|auto` 策略层。
+- 预检：模型存在、二进制可执行、可用内存阈值、端口可绑定。
+- `auto`：预检通过用 HQ，否则 balanced；降档写日志 + `CoreEvent::Error`/通知。
+- `high`：预检失败显式错误，不降档。
+- HQ 缓存独立命名空间。
+
+**非范围**
+
+- 声音克隆。
+- 模型下载。
+
+**触达文件**
+
+- `crates/wrone-tts/**`
+- `crates/wrone-foundation/src/config.rs`（仅 `tts.quality`）
+
+**验收断言**
+
+1. 策略表单测：四种档位 × 预检通过/失败，行为符合 ADR-004。
+2. `high` 缺模型返回错误，且不调用 Kokoro。
+3. `auto` 降档产生可见事件/日志，包含原因。
+4. llama-tts 子进程超时可终止，无孤儿。
+5. 真实 Qwen3-TTS 证据（若显存/内存允许）：首包 <2s、峰值 RSS、WAV 可播放；不允许则明确 `NOT_RUN`。
+6. 日志不包含待朗读全文（F-03）。
+
+**验证命令**
+
+```bash
+RUSTUP_TOOLCHAIN=stable cargo test -p wrone-tts quality
+RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- speak --quality high "测试"
+```
+
+**证据**
+
+- `framework/evidence/W-013/`：策略矩阵、预检输出、真实/NOT_RUN 说明。
+
+---
+
+## W-014 core 两遍流水线与取消
+
+- owner：ARCH
+- 状态：READY
+- 依赖：W-007/W-008 trait、W-011 trait、W-012 trait
+- 分支：`feat/w-014-two-pass-core`
+
+**范围**
+
+- `DictationSession`：开始 → 采集线程 → 流式 partial → 停止 → 二次识别 → 润色 → 提交。
+- 单飞：忙时再次触发返回 `Busy`，不叠加会话。
+- 取消：任意阶段 `Cancel` 释放采集/推理资源，回到 Idle。
+- 二次识别超时/失败回退（F-12）。
+- LLM 超时/失败回退（F-06）。
+- TTS 与听写互斥：开始听写停止播放；朗读时开始听写先停朗读。
+- 事件：StateChanged/PartialText/FinalText/PlaybackStateChanged/Error。
+- 历史：默认只在内存保留最近 N 条，不写全文日志（F-03）。
+
+**非范围**
+
+- 真实模型实现；daemon 装配。
+
+**触达文件**
+
+- `crates/wrone-core/**`
+- `crates/wrone-foundation/src/contracts.rs`（仅必要新增）
+
+**验收断言**
+
+1. 用 mock 流式/二次/润色/TTS 覆盖 happy path，最终文本 = 二次识别 + 润色。
+2. 二次识别失败/超时回退流式 final。
+3. LLM 失败/超时回退原文。
+4. `Cancel` 在 listening/finalizing/rewriting 都回到 Idle，且不会提交文本。
+5. 并发触发只有一个会话；第二个返回 `Busy`。
+6. 状态机无非法跳转；所有路径最终回 Idle 或 Error→Idle。
+7. `cargo test -p wrone-core` 全绿。
+
+**验证命令**
+
+```bash
+RUSTUP_TOOLCHAIN=stable cargo test -p wrone-core
+RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- selftest
+```
+
+**证据**
+
+- `framework/evidence/W-014/`：路径矩阵、取消/并发测试、事件顺序。
+
+---
+
+## W-015 daemon 装配与自启动
+
+- owner：ARCH
+- 状态：BLOCKED
+- 阻塞原因：等待 W-002/W-010/W-012/W-014 合入
+- 依赖：W-002、W-003、W-010、W-012、W-014
+- 分支：`feat/w-015-daemon-wiring`
+
+**范围**
+
+- 把 audio/asr/llm/tts/pipeline/portal 装配进 `wrone-daemon`。
+- 启动顺序：路径/配置 → 模型校验 → LLM 预热（后台）→ IPC → portal。
+- 优雅关闭：停止采集、TTS、llama-server，删除 socket。
+- systemd user unit `packaging/wrone-daemon.service`（`Restart=on-failure`）。
+- 崩溃恢复：重启后回到 Idle，不复用半截会话。
+- `wrone-cli daemon` 默认后台/`--foreground`。
+
+**非范围**
+
+- 模型下载 UI。
+- `.deb`（W-018）。
+
+**触达文件**
+
+- `crates/wrone-core/src/daemon.rs`、`crates/wrone-core/src/runtime.rs`
+- `crates/wrone-cli/src/main.rs`
+- `packaging/wrone-daemon.service`
+
+**验收断言**
+
+1. `systemd-analyze verify` 通过（若可用）。
+2. daemon 启动后 socket 可用，`wrone status` 返回 Idle。
+3. SIGTERM 后 2s 内退出，无 `pw-record`/`llama-server` 孤儿。
+4. 模型缺失时启动失败并给出明确错误，不进入半可用状态（F-02）。
+5. 端到端：portal 触发 → 引擎切换 → 5s WAV → final → LLM → commit 事件。
+6. 重启 daemon 后无残留 socket/pid 文件。
+
+**验证命令**
+
+```bash
+RUSTUP_TOOLCHAIN=stable cargo test -p wrone-core -p wrone-cli
+bash scripts/verify-card.sh W-015
+systemctl --user status wrone-daemon
+```
+
+**证据**
+
+- `framework/evidence/W-015/`：启动/关闭日志、孤儿检查、端到端事件序列。
+
+---
+
+## W-016 设置与模型管理（CLI 优先，GUI 预留）
+
+- owner：UI
+- 状态：READY
+- 依赖：W-002
+- 分支：`feat/w-016-ui`
+
+**范围**
+
+- `wrone config get/set/list`：点号路径、类型校验、原子写。
+- `wrone models list/import/verify`：读取清单、导入现有模型目录（引用/链接，不复制大文件）、SHA-256 校验。
+- 设置模型：音频设备、ASR/TTS 档位、热键、隐私开关。
+- GTK4/Adw 设置页放 feature `gui`；默认构建不依赖开发头文件。
+- 模型缺失/校验失败给出可操作提示。
+
+**非范围**
+
+- 托盘（W-017）。
+- `.deb`（W-018）。
+- 模型下载器（后续卡）。
+
+**触达文件**
+
+- `crates/wrone-ui/**`
+- `crates/wrone-cli/src/main.rs`（仅 config/models 子命令）
+- `crates/wrone-foundation/src/config.rs`（仅必要字段）
+
+**验收断言**
+
+1. `config set llm.timeout_ms 900` 持久化并可读回；非法值拒绝且不写文件。
+2. 原子写：模拟中断不产生半个 TOML。
+3. `models import` 对目录创建引用并校验 SHA-256；不复制 `.onnx`/`.gguf`。
+4. `models list` 显示 profile、许可证、文件大小、校验状态。
+5. 默认构建不链接 GTK；`--features gui` 在缺少头文件时给出清晰构建错误。
+6. `cargo test -p wrone-ui -p wrone-cli` 全绿。
+
+**验证命令**
+
+```bash
+RUSTUP_TOOLCHAIN=stable cargo test -p wrone-ui -p wrone-cli
+RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- config set llm.timeout_ms 900
+RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- models list
+```
+
+**证据**
+
+- `framework/evidence/W-016/`：配置读写、原子写测试、模型导入校验。
+
+---
+
+## W-017 托盘状态指示
+
+- owner：UI
+- 状态：READY
+- 依赖：W-002
+- 分支：`feat/w-016-ui`
+
+**范围**
+
+- 纯 Rust `zbus` 实现 StatusNotifierItem + DBusMenu，注册到 `org.kde.StatusNotifierWatcher`。
+- 状态映射：Idle/Listening/Finalizing/Rewriting/Speaking/Error → 图标/提示文本。
+- 菜单：开始/停止听写、朗读选区、停止朗读、设置、退出。
+- 订阅 daemon 事件更新状态；断线重连。
+- 无 GTK 依赖。
+
+**非范围**
+
+- GNOME Shell 扩展。
+- 悬浮波形。
+
+**验收断言**
+
+1. 无 `org.kde.StatusNotifierWatcher` 时优雅降级（日志提示，不崩溃）。
+2. 状态映射单测覆盖 7 个状态。
+3. 菜单项触发正确 IPC 请求。
+4. 在 Ubuntu AppIndicator 扩展下托盘中可见，状态随 daemon 事件变化。
+5. `cargo test -p wrone-ui` 全绿。
+
+**验证命令**
+
+```bash
+RUSTUP_TOOLCHAIN=stable cargo test -p wrone-ui
+RUSTUP_TOOLCHAIN=stable cargo run -p wrone-ui --bin wrone-tray
+```
+
+**证据**
+
+- `framework/evidence/W-017/`：单测、DBus 注册、托盘截图或 `NOT_RUN` 说明。
+
+---
+
+## W-018 打包与无 sudo 安装
+
+- owner：UI
+- 状态：READY
+- 依赖：W-004、W-015、W-016
+- 分支：`feat/w-016-ui`
+
+**范围**
+
+- `scripts/package-deb.sh`：构建 `wrone_<version>_amd64.deb`，包含 `wrone`/`wrone-daemon`/`wrone-ibus`/`wrone-tray`、component XML、systemd unit、默认配置、许可证。
+- `scripts/install-user.sh` / `uninstall-user.sh`：无 sudo 安装到 `~/.local`，启用 systemd user unit。
+- 依赖声明：`pipewire-bin`、`ibus`；不依赖 GTK 开发包。
+- 模型不入包；安装后 `wrone models import` 指引。
+- `dpkg-deb --contents` 与 `--info` 自检。
+
+**非范围**
+
+- PPA/签名。
+- 系统级 `/usr` 安装。
+
+**触达文件**
+
+- `scripts/package-deb.sh`、`scripts/install-user.sh`、`scripts/uninstall-user.sh`
+- `packaging/**`
+
+**验收断言**
+
+1. `dpkg-deb --info` 显示包名/版本/依赖正确。
+2. `dpkg-deb --contents` 包含全部二进制、XML、service、许可证。
+3. 用户级安装脚本在临时 HOME 中可重复执行（幂等）。
+4. 卸载脚本删除本包文件，不删除用户配置与模型。
+5. 安装后 `wrone doctor` 可运行；`systemctl --user` unit 存在。
+6. 包内无 `.onnx`/`.gguf`/大体积 WAV。
+
+**验证命令**
+
+```bash
+bash scripts/package-deb.sh
+dpkg-deb --info dist/wrone_*.deb
+dpkg-deb --contents dist/wrone_*.deb
+bash -n scripts/install-user.sh scripts/uninstall-user.sh
+```
+
+**证据**
+
+- `framework/evidence/W-018/`：包信息、内容清单、临时 HOME 安装/卸载记录。
+
+---
+
+## W-019 门禁与性能基线
+
+- owner：QA
+- 状态：READY
+- 依赖：W-001
+- 分支：`feat/w-019-qa`
+
+**范围**
+
+- `scripts/verify-all.sh`：G0/G1/G2 + 证据目录完整性。
+- `scripts/verify-card.sh W-xxx`：读取卡片验证命令，运行并写 `framework/evidence/<id>/verify.log`。
+- `wrone-cli bench`：ASR RTF、LLM p50/p95、TTS 首包、停止延迟、RSS/VRAM 采样。
+- CI：`.github/workflows/ci.yml` 跑 fmt/clippy/test（默认 feature）。
+- 性能预算表与失败阈值。
+
+**非范围**
+
+- 真实模型质量判定（W-009）。
+- 安全审计（W-020）。
+
+**触达文件**
+
+- `scripts/verify-all.sh`、`scripts/verify-card.sh`
+- `crates/wrone-cli/src/main.rs`（仅 bench 子命令）
+- `.github/workflows/ci.yml`
+- `framework/evidence/W-019/**`
+
+**验收断言**
+
+1. `verify-all.sh` 在干净 worktree 可重复运行，失败返回非 0。
+2. `verify-card.sh W-001` 生成日志并包含每条命令退出码。
+3. `NOT_RUN` 在汇总中单独计数，不能显示为 PASS。
+4. CI 配置语法有效（`python3 -c yaml.safe_load` 或 actionlint 若可用）。
+5. bench 输出 JSON 可被 `jq` 解析，包含预算与实际值。
+6. 证据记录一次完整运行的耗时。
+
+**验证命令**
+
+```bash
+bash scripts/verify-all.sh
+bash scripts/verify-card.sh W-001
+python3 -c "import yaml; yaml.safe_load(open('.github/workflows/ci.yml'))"
+```
+
+**证据**
+
+- `framework/evidence/W-019/`：门禁日志、bench JSON、CI 语法检查。
+
+---
+
+## W-020 隐私与安全审计
+
+- owner：QA
+- 状态：READY
+- 依赖：W-002、W-010、W-014
+- 分支：`feat/w-019-qa`
+
+**范围**
+
+- 审计 F-02/F-03/F-06/F-07：
+  - 日志不含音频、转写全文、prompt、API key。
+  - socket 目录 0700、socket 0600。
+  - llama-server 仅回环、随机端口、API key、无 shell 拼接。
+  - 子进程参数数组化，无 `sh -c`。
+  - LLM 输出校验与原文回退。
+- `scripts/audit-security.sh`：静态扫描 + 运行时权限检查。
+- 威胁模型与残余风险清单。
+
+**非范围**
+
+- 渗透测试、第三方依赖 CVE 全量扫描（可另开卡）。
+
+**触达文件**
+
+- `scripts/audit-security.sh`
+- `framework/docs/PROJECT-000/03-security.md`
+- `framework/evidence/W-020/**`
+
+**验收断言**
+
+1. 扫描 `sh -c`、`Command::new("sh")`、`Command::new("bash")` 无生产命中（测试脚本除外，需白名单）。
+2. 运行时创建 socket 后 `stat` 权限符合 F-03。
+3. 以 `WRONE_LOG=debug` 跑一次听写，grep 日志无测试文本/密钥。
+4. 配置非回环 host 被拒绝的测试存在且通过。
+5. 报告列出残余风险与缓解措施。
+6. 所有断言有命令与输出，`NOT_RUN` 单独标注。
+
+**验证命令**
+
+```bash
+bash scripts/audit-security.sh
+RUSTUP_TOOLCHAIN=stable cargo test -p wrone-foundation -p wrone-core security
+```
+
+**证据**
+
+- `framework/evidence/W-020/`：扫描结果、权限 stat、脱敏日志样例、风险清单。
+
+---
+
+## 附录：状态汇总
+
+| 卡 | owner | 状态 |
+|---|---|---|
+| W-001 | ARCH | IN_PROGRESS |
+| W-002 | ARCH | READY |
+| W-003 | ARCH | READY |
+| W-004 | IME | READY |
+| W-005 | IME | READY |
+| W-006 | VOICE | READY |
+| W-007 | VOICE | READY |
+| W-008 | VOICE | READY |
+| W-009 | VOICE | BLOCKED |
+| W-010 | LLM | READY |
+| W-011 | LLM | READY |
+| W-012 | TTS | READY |
+| W-013 | TTS | READY |
+| W-014 | ARCH | READY |
+| W-015 | ARCH | BLOCKED |
+| W-016 | UI | READY |
+| W-017 | UI | READY |
+| W-018 | UI | READY |
+| W-019 | QA | READY |
+| W-020 | QA | READY |

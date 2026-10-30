@@ -1,0 +1,194 @@
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+
+use crate::PROTOCOL_VERSION;
+use crate::config::WroneConfig;
+use crate::contracts::{PipelineState, PlaybackState};
+use crate::error::{Result, WroneError};
+use crate::models::ModelProfile;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DictationMode {
+    Toggle,
+    PushToTalk,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SpeakSource {
+    Selection,
+    LastTranscript,
+    Explicit,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum Request {
+    Hello {
+        client: String,
+    },
+    GetState,
+    StartDictation {
+        mode: DictationMode,
+    },
+    StopDictation,
+    Cancel,
+    Speak {
+        text: Option<String>,
+        source: SpeakSource,
+    },
+    StopSpeaking,
+    GetConfig,
+    SetConfig {
+        config: Box<WroneConfig>,
+    },
+    ListModels,
+    Shutdown,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum Response {
+    Hello {
+        server: String,
+        protocol_version: u16,
+    },
+    State {
+        state: PipelineState,
+        playback: PlaybackState,
+    },
+    Config {
+        config: Box<WroneConfig>,
+    },
+    Models {
+        profiles: Vec<ModelProfile>,
+    },
+    Ok,
+    Error {
+        code: String,
+        message: String,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum Event {
+    StateChanged {
+        state: PipelineState,
+    },
+    PlaybackStateChanged {
+        state: PlaybackState,
+    },
+    PartialText {
+        text: String,
+    },
+    FinalText {
+        text: String,
+        used_llm: bool,
+    },
+    ModelProgress {
+        profile: String,
+        downloaded: u64,
+        total: u64,
+    },
+    Error {
+        message: String,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Packet {
+    Request { id: Uuid, request: Request },
+    Response { id: Uuid, response: Response },
+    Event { event: Event },
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Envelope {
+    pub version: u16,
+    pub packet: Packet,
+}
+
+impl Envelope {
+    pub fn request(id: Uuid, request: Request) -> Self {
+        Self {
+            version: PROTOCOL_VERSION,
+            packet: Packet::Request { id, request },
+        }
+    }
+
+    pub fn response(id: Uuid, response: Response) -> Self {
+        Self {
+            version: PROTOCOL_VERSION,
+            packet: Packet::Response { id, response },
+        }
+    }
+
+    pub fn event(event: Event) -> Self {
+        Self {
+            version: PROTOCOL_VERSION,
+            packet: Packet::Event { event },
+        }
+    }
+}
+
+pub fn encode_line(envelope: &Envelope) -> Result<String> {
+    let mut line = serde_json::to_string(envelope)?;
+    line.push('\n');
+    Ok(line)
+}
+
+pub fn decode_line(line: &str) -> Result<Envelope> {
+    let envelope: Envelope = serde_json::from_str(line.trim_end())?;
+    if envelope.version != PROTOCOL_VERSION {
+        return Err(WroneError::Protocol(format!(
+            "unsupported protocol version {} (expected {})",
+            envelope.version, PROTOCOL_VERSION
+        )));
+    }
+    Ok(envelope)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn request_round_trips() {
+        let id = Uuid::new_v4();
+        let envelope = Envelope::request(
+            id,
+            Request::StartDictation {
+                mode: DictationMode::Toggle,
+            },
+        );
+        let line = encode_line(&envelope).unwrap();
+        let decoded = decode_line(&line).unwrap();
+        assert_eq!(decoded, envelope);
+    }
+
+    #[test]
+    fn event_round_trips() {
+        let envelope = Envelope::event(Event::FinalText {
+            text: "你好".into(),
+            used_llm: true,
+        });
+        let line = encode_line(&envelope).unwrap();
+        assert_eq!(decode_line(&line).unwrap(), envelope);
+    }
+
+    #[test]
+    fn rejects_wrong_protocol_version() {
+        let envelope = Envelope {
+            version: PROTOCOL_VERSION + 1,
+            packet: Packet::Request {
+                id: Uuid::new_v4(),
+                request: Request::GetState,
+            },
+        };
+        let line = serde_json::to_string(&envelope).unwrap();
+        assert!(matches!(decode_line(&line), Err(WroneError::Protocol(_))));
+    }
+}

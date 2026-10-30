@@ -1,0 +1,78 @@
+# Wrone 项目状态（唯一事实来源）
+# 由 ARCH 维护；Agent 不直接编辑本文件，只写 framework/evidence/W-xxx/。
+
+project: WRONE
+baseline: WRONE-000
+updated: 2026-10-30
+phase: S0 骨架
+overall: IN_PROGRESS
+
+environment:
+  os: Ubuntu 26.04.1 LTS
+  desktop: GNOME Shell 50.1 Wayland
+  ibus: 1.5.34-rc2
+  rust: 1.99.0 (stable)
+  cuda: RTX 3060 Laptop 6GB
+  constraints:
+    - 无 sudo
+    - 无 pkg-config
+    - 无 GTK4/Adw/dbus/asound 开发头文件
+    - HuggingFace 不可达；ModelScope 可用
+
+milestones:
+  M0: { name: 基线与治理, status: IN_PROGRESS }
+  M1: { name: S0 固定文本提交, status: BLOCKED }
+  M2: { name: 两遍语音听写, status: BLOCKED }
+  M3: { name: LLM 润色, status: BLOCKED }
+  M4: { name: TTS 朗读（Kokoro + HQ）, status: BLOCKED }
+  M5: { name: 全局热键与产品化, status: BLOCKED }
+  M6: { name: 打包与交付, status: BLOCKED }
+
+cards:
+  W-001: { title: 工作区/契约/CLI 基线, owner: ARCH, status: DONE }
+  W-002: { title: IPC daemon 骨架, owner: ARCH, status: READY }
+  W-003: { title: 全局热键 portal 与引擎切换, owner: ARCH, status: READY }
+  W-004: { title: IBus 组件注册, owner: IME, status: READY }
+  W-005: { title: zbus IBus 引擎, owner: IME, status: READY }
+  W-006: { title: 采集/VAD/设备, owner: VOICE, status: READY }
+  W-007: { title: 流式 zipformer ASR, owner: VOICE, status: READY }
+  W-008: { title: SenseVoice 二次识别, owner: VOICE, status: READY }
+  W-009: { title: ASR 质量证据, owner: VOICE, status: BLOCKED, reason: 需要真人录音语料 }
+  W-010: { title: llama-server 生命周期, owner: LLM, status: READY }
+  W-011: { title: 润色客户端与校验, owner: LLM, status: READY }
+  W-012: { title: Kokoro TTS, owner: TTS, status: READY }
+  W-013: { title: Qwen3-TTS HQ 档, owner: TTS, status: READY }
+  W-014: { title: core 两遍流水线, owner: ARCH, status: READY }
+  W-015: { title: daemon 装配与自启动, owner: ARCH, status: BLOCKED, reason: 依赖 W-002/W-010/W-012/W-014 }
+  W-016: { title: 设置/模型 CLI 与 GUI 预留, owner: UI, status: READY }
+  W-017: { title: 托盘状态指示, owner: UI, status: READY }
+  W-018: { title: 打包与无 sudo 安装, owner: UI, status: READY }
+  W-019: { title: 门禁与性能基线, owner: QA, status: READY }
+  W-020: { title: 隐私与安全审计, owner: QA, status: READY }
+
+blockers:
+  - id: B-001
+    what: cargo 依赖下载不稳定
+    impact: 首次 clippy/test 可能超时
+    mitigation: CARGO_HTTP_TIMEOUT=600 CARGO_NET_RETRY=10；预取后离线构建
+  - id: B-002
+    what: 无 GTK4/Adw 开发头文件
+    impact: GUI 设置页不能默认构建
+    mitigation: 设置模型与 CLI 先行；GUI 放 feature `gui`，另立 ADR
+  - id: B-003
+    what: 无真人 ASR 语料
+    impact: W-009 CER 证据无法完成
+    mitigation: 先交付 harness；语料到位后补测，状态保持 BLOCKED
+  - id: B-004
+    what: Qwen3-TTS 峰值 RSS 约 7.66GB
+    impact: 与 LLM 同时常驻可能 OOM
+    mitigation: 预检 + 错峰加载；`auto` 降档可见
+
+agents:
+  ARCH: { worktree: wrone-arch, branch: feat/w-002-core-daemon }
+  IME: { worktree: wrone-ime, branch: feat/w-004-ime }
+  VOICE: { worktree: wrone-voice, branch: feat/w-006-voice }
+  LLM: { worktree: wrone-llm, branch: feat/w-010-llm }
+  TTS: { worktree: wrone-tts, branch: feat/w-012-tts }
+  UI: { worktree: wrone-ui, branch: feat/w-016-ui }
+  QA: { worktree: wrone-qa, branch: feat/w-019-qa }

@@ -1,0 +1,23 @@
+[package]
+name = "wrone-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+wrone-foundation = { path = "../wrone-foundation" }
+wrone-audio = { path = "../wrone-audio" }
+wrone-asr = { path = "../wrone-asr" }
+wrone-llm = { path = "../wrone-llm" }
+wrone-tts = { path = "../wrone-tts" }
+async-trait.workspace = true
+parking_lot.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }

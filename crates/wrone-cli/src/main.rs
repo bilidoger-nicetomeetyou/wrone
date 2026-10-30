@@ -1,0 +1,168 @@
+#![forbid(unsafe_code)]
+
+use std::path::PathBuf;
+use std::sync::Arc;
+
+use anyhow::{Context, Result};
+use clap::{Parser, Subcommand};
+use wrone_asr::mock::MockAsr;
+use wrone_audio::NullSink;
+use wrone_core::{Pipeline, PipelineDeps};
+use wrone_foundation::config::WroneConfig;
+use wrone_foundation::contracts::Transcript;
+use wrone_foundation::paths::WronePaths;
+use wrone_llm::mock::MockRewriter;
+use wrone_tts::mock::MockTts;
+
+#[derive(Debug, Parser)]
+#[command(name = "wrone", version, about = "Offline voice input for Ubuntu")]
+struct Cli {
+    /// Enable debug logging.
+    #[arg(long, global = true)]
+    debug: bool,
+
+    #[command(subcommand)]
+    command: Command,
+}
+
+#[derive(Debug, Subcommand)]
+enum Command {
+    /// Check runtime dependencies, paths and configuration.
+    Doctor {
+        #[arg(long)]
+        config: Option<PathBuf>,
+    },
+    /// Run the deterministic headless pipeline gate.
+    Selftest {
+        #[arg(long)]
+        config: Option<PathBuf>,
+    },
+    /// Print the effective configuration path.
+    ConfigPath,
+}
+
+fn main() -> Result<()> {
+    let cli = Cli::parse();
+    wrone_foundation::logging::init(cli.debug);
+
+    match cli.command {
+        Command::Doctor { config } => doctor(config),
+        Command::Selftest { config } => selftest(config),
+        Command::ConfigPath => {
+            let paths = WronePaths::discover()?;
+            println!("{}", paths.config_file().display());
+            Ok(())
+        }
+    }
+}
+
+fn load_config(explicit: Option<PathBuf>) -> Result<(WronePaths, WroneConfig)> {
+    let paths = WronePaths::discover()?;
+    paths.ensure()?;
+    let path = explicit.unwrap_or_else(|| paths.config_file());
+    let config = WroneConfig::load_or_default(&path)
+        .with_context(|| format!("cannot load config {}", path.display()))?;
+    Ok((paths, config))
+}
+
+fn doctor(explicit: Option<PathBuf>) -> Result<()> {
+    let (paths, config) = load_config(explicit)?;
+    println!("wrone doctor");
+    println!("  config:   {}", paths.config_file().display());
+    println!("  models:   {}", paths.models_dir().display());
+    println!("  runtime:  {}", paths.runtime_dir.display());
+    println!(
+        "  audio:    {} @ {} Hz",
+        config.audio.capture_command, config.audio.sample_rate
+    );
+    println!(
+        "  asr:      {} / {}",
+        config.asr.backend, config.asr.profile
+    );
+    println!(
+        "  llm:      {} (enabled={})",
+        config.llm.server_binary.display(),
+        config.llm.enabled
+    );
+    println!(
+        "  tts:      {} / {}",
+        config.tts.backend, config.tts.profile
+    );
+
+    for binary in ["pw-record", "pw-play"] {
+        match which(binary) {
+            Some(path) => println!("  [ok] {binary}: {}", path.display()),
+            None => println!("  [warn] {binary}: not found in PATH"),
+        }
+    }
+    if config.llm.enabled {
+        match which(&config.llm.server_binary.to_string_lossy()) {
+            Some(path) => println!("  [ok] llama-server: {}", path.display()),
+            None => println!(
+                "  [warn] llama-server: not found ({})",
+                config.llm.server_binary.display()
+            ),
+        }
+    }
+    if config
+        .asr
+        .model_dir
+        .as_ref()
+        .is_none_or(|path| !path.is_dir())
+    {
+        println!("  [warn] ASR model dir is not configured/imported (W-008)");
+    }
+    if config
+        .tts
+        .model_dir
+        .as_ref()
+        .is_none_or(|path| !path.is_dir())
+    {
+        println!("  [warn] TTS model dir is not configured/imported (W-012)");
+    }
+    println!("doctor completed (warnings do not fail the S0 gate)");
+    Ok(())
+}
+
+fn selftest(explicit: Option<PathBuf>) -> Result<()> {
+    let (_, config) = load_config(explicit)?;
+    let pipeline = Pipeline::new(
+        config,
+        PipelineDeps {
+            asr: Arc::new(MockAsr::new("你好世界", "你好")),
+            rewriter: Arc::new(MockRewriter::success("你好，世界。")),
+            tts: Arc::new(MockTts::new()),
+            sink: Arc::new(NullSink),
+        },
+    );
+
+    pipeline.begin_dictation()?;
+    pipeline.finish_listening()?;
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()?;
+    let result =
+        runtime.block_on(pipeline.process_transcript(Transcript::final_text("你好世界")))?;
+    anyhow::ensure!(
+        result.text == "你好，世界。",
+        "unexpected rewrite: {}",
+        result.text
+    );
+    anyhow::ensure!(result.used_llm, "expected LLM path");
+
+    pipeline.speak_text("自检通过")?;
+    pipeline.stop_speaking()?;
+    anyhow::ensure!(
+        pipeline.state() == wrone_foundation::contracts::PipelineState::Idle,
+        "pipeline did not return to idle"
+    );
+    println!("selftest PASS: state machine + rewrite + playback lifecycle");
+    Ok(())
+}
+
+fn which(binary: &str) -> Option<PathBuf> {
+    let path = std::env::var_os("PATH")?;
+    std::env::split_paths(&path)
+        .map(|dir| dir.join(binary))
+        .find(|candidate| candidate.is_file())
+}
