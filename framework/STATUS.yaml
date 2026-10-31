@@ -3,7 +3,7 @@
 
 project: WRONE
 baseline: WRONE-000
-updated: 2026-10-30
+updated: 2026-10-31
 phase: S0 骨架
 overall: IN_PROGRESS
 
@@ -30,7 +30,7 @@ milestones:
 
 cards:
   W-001: { title: 工作区/契约/CLI 基线, owner: ARCH, status: DONE }
-  W-002: { title: IPC daemon 骨架, owner: ARCH, status: READY }
+  W-002: { title: IPC daemon 骨架, owner: ARCH, status: DONE }
   W-003: { title: 全局热键 portal 与引擎切换, owner: ARCH, status: READY }
   W-004: { title: IBus 组件注册, owner: IME, status: READY }
   W-005: { title: zbus IBus 引擎, owner: IME, status: READY }
@@ -42,7 +42,7 @@ cards:
   W-011: { title: 润色客户端与校验, owner: LLM, status: READY }
   W-012: { title: Kokoro TTS, owner: TTS, status: READY }
   W-013: { title: Qwen3-TTS HQ 档, owner: TTS, status: READY }
-  W-014: { title: core 两遍流水线, owner: ARCH, status: READY }
+  W-014: { title: core 两遍流水线, owner: ARCH, status: DONE }
   W-015: { title: daemon 装配与自启动, owner: ARCH, status: BLOCKED, reason: 依赖 W-002/W-010/W-012/W-014 }
   W-016: { title: 设置/模型 CLI 与 GUI 预留, owner: UI, status: READY }
   W-017: { title: 托盘状态指示, owner: UI, status: READY }

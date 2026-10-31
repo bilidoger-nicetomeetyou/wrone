@@ -45,6 +45,12 @@ pub enum WroneError {
     #[error("operation timed out: {0}")]
     Timeout(String),
 
+    #[error("busy: {0}")]
+    Busy(String),
+
+    #[error("cancelled: {0}")]
+    Cancelled(String),
+
     #[error("unsupported: {0}")]
     Unsupported(String),
 

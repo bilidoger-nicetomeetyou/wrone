@@ -1,0 +1,300 @@
+
+=== environment ===
+root: /home/user/AndroidStudioProjects/wrone
+date: 2026-10-31T13:37:50+08:00
+rustup toolchain: stable
+rustc 1.99.0 (b940084d7 2026-09-28)
+cargo 1.99.0 (5f94df478 2026-08-27)
+Linux <HOSTNAME> 7.0.0-42-generic #42-Ubuntu SMP PREEMPT_DYNAMIC Thu Oct 15 08:06:44 UTC 2026 x86_64 GNU/Linux
+
+=== governance files ===
+PASS    file AGENTS.md
+PASS    file framework/freeze/FROZEN-baseline.yaml
+PASS    file framework/STATUS.yaml
+PASS    file tasks/plan.md
+PASS    file framework/docs/PROJECT-001/04-task-cards.md
+freeze clauses: 13 (expect >=13)
+adrs:           8 (expect >=8)
+task cards:     20 (expect >=20)
+PASS    governance counts
+
+=== G0 fmt ===
++ cargo fmt --all -- --check
+PASS    G0 fmt
+
+=== G0 clippy ===
++ cargo clippy --workspace --all-targets -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.08s
+PASS    G0 clippy
+
+=== G1 tests ===
++ cargo test --workspace
+   Compiling unicode-ident v1.0.27
+   Compiling memchr v2.8.3
+   Compiling linux-raw-sys v0.12.1
+   Compiling winnow v1.0.4
+   Compiling futures-core v0.3.34
+   Compiling endi v1.1.1
+   Compiling parking v2.2.1
+   Compiling futures-io v0.3.34
+   Compiling futures-sink v0.3.34
+   Compiling slab v0.4.12
+   Compiling futures-task v0.3.34
+   Compiling hex v0.4.3
+   Compiling proc-macro2 v1.0.107
+   Compiling event-listener v5.4.2
+   Compiling futures-channel v0.3.34
+   Compiling ordered-stream v0.2.0
+   Compiling futures-lite v2.6.1
+   Compiling event-listener-strategy v0.5.4
+   Compiling async-broadcast v0.7.2
+   Compiling quote v1.0.47
+   Compiling serde_json v1.0.154
+   Compiling syn v3.0.9
+   Compiling syn v2.0.119
+   Compiling rustix v1.1.6
+   Compiling toml_parser v1.1.5+spec-1.1.0
+   Compiling toml_edit v0.25.17+spec-1.1.0
+   Compiling proc-macro-crate v3.5.0
+   Compiling tracing-attributes v0.1.31
+   Compiling enumflags2_derive v0.7.12
+   Compiling serde_derive v1.0.229
+   Compiling thiserror-impl v2.0.21
+   Compiling tokio-macros v2.7.2
+   Compiling async-trait v0.1.92
+   Compiling futures-macro v0.3.34
+   Compiling async-recursion v1.2.0
+   Compiling serde_repr v0.1.21
+   Compiling clap_derive v4.6.7
+   Compiling tempfile v3.27.0
+   Compiling tokio v1.54.1
+   Compiling futures-util v0.3.34
+   Compiling tracing v0.1.44
+   Compiling thiserror v2.0.21
+   Compiling clap v4.6.7
+   Compiling serde v1.0.229
+   Compiling toml_datetime v0.6.11
+   Compiling serde_spanned v0.6.9
+   Compiling tracing-serde v0.2.0
+   Compiling zvariant_utils v4.2.0
+   Compiling enumflags2 v0.7.12
+   Compiling zcheapstr v1.2.0
+   Compiling tracing-subscriber v0.3.23
+   Compiling toml_edit v0.22.27
+   Compiling futures-executor v0.3.34
+   Compiling futures v0.3.34
+   Compiling zvariant_derive v5.15.1
+   Compiling zvariant v5.15.1
+   Compiling toml v0.8.23
+   Compiling wrone-foundation v0.1.0 (/home/user/AndroidStudioProjects/wrone/crates/wrone-foundation)
+   Compiling zbus_names v4.3.5
+   Compiling zbus_macros v5.19.0
+   Compiling wrone-asr v0.1.0 (/home/user/AndroidStudioProjects/wrone/crates/wrone-asr)
+   Compiling wrone-tts v0.1.0 (/home/user/AndroidStudioProjects/wrone/crates/wrone-tts)
+   Compiling wrone-audio v0.1.0 (/home/user/AndroidStudioProjects/wrone/crates/wrone-audio)
+   Compiling wrone-llm v0.1.0 (/home/user/AndroidStudioProjects/wrone/crates/wrone-llm)
+   Compiling wrone-core v0.1.0 (/home/user/AndroidStudioProjects/wrone/crates/wrone-core)
+   Compiling zbus v5.19.0
+   Compiling wrone-cli v0.1.0 (/home/user/AndroidStudioProjects/wrone/crates/wrone-cli)
+   Compiling wrone-ui v0.1.0 (/home/user/AndroidStudioProjects/wrone/crates/wrone-ui)
+   Compiling wrone-ime v0.1.0 (/home/user/AndroidStudioProjects/wrone/crates/wrone-ime)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 16.18s
+     Running unittests src/lib.rs (target/debug/deps/wrone_asr-f81c3a62d8906ac3)
+
+running 3 tests
+test model::tests::from_dir_uses_expected_names ... ok
+test model::tests::missing_files_are_reported ... ok
+test tests::mock_engine_emits_partial_then_final ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/wrone_audio-dacfde974fb54f80)
+
+running 12 tests
+test capture::tests::args_are_arrays_and_include_device ... ok
+test capture::tests::converts_s16le_to_normalized_f32 ... ok
+test capture::tests::rejects_bad_sample_rate ... ok
+test playback::tests::empty_buffer_is_rejected ... ok
+test resample::tests::preserves_dc_approximately ... ok
+test resample::tests::rejects_zero_rate ... ok
+test resample::tests::same_rate_is_identity ... ok
+test wav::tests::rejects_missing_file ... ok
+test playback::tests::null_sink_reports_not_playing ... ok
+test wav::tests::rejects_stereo_input ... ok
+test resample::tests::downsamples_length ... ok
+test wav::tests::wav_source_round_trips_samples ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/wrone-c287dc65058b1b49)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/wrone_core-8fb021a288f5e2ec)
+
+running 26 tests
+test pipeline::tests::asr_failure_returns_to_idle_and_releases_the_guard ... ok
+test pipeline::tests::cancel_in_listening_and_finalizing_returns_idle ... ok
+test pipeline::tests::empty_transcript_does_not_call_llm ... ok
+test pipeline::tests::falls_back_when_llm_answers_instead_of_rewriting ... ok
+test pipeline::tests::falls_back_when_llm_fails ... ok
+test pipeline::tests::fast_quality_skips_finalizer ... ok
+test pipeline::tests::second_dictation_is_busy_and_can_restart_after_cancel ... ok
+test pipeline::tests::history_is_bounded_and_keeps_latest ... ok
+test pipeline::tests::second_pass_failure_falls_back_to_streaming_final ... ok
+test pipeline::tests::speaking_while_dictating_is_busy ... ok
+test pipeline::tests::transcribe_source_reaches_finalizing ... ok
+test pipeline::tests::second_pass_is_used_and_rewritten ... ok
+test pipeline::tests::tts_failure_returns_to_idle ... ok
+test state::tests::allows_valid_transitions_and_rejects_invalid ... ok
+test pipeline::tests::uses_valid_llm_output ... ok
+test state::tests::emits_state_events ... ok
+test pipeline::tests::speak_and_stop_return_to_idle ... ok
+test pipeline::tests::speaking_is_stopped_when_dictation_starts ... ok
+test daemon::tests::socket_permissions_are_private ... ok
+test daemon::tests::bad_protocol_version_is_rejected ... ok
+test daemon::tests::concurrent_clients_are_served ... ok
+test daemon::tests::hello_and_state_round_trip ... ok
+test daemon::tests::state_events_are_broadcast_to_all_clients ... ok
+test daemon::tests::shutdown_removes_socket ... ok
+test pipeline::tests::second_pass_timeout_respects_budget ... ok
+test pipeline::tests::cancel_during_rewrite_does_not_commit ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running unittests src/lib.rs (target/debug/deps/wrone_foundation-3e8c3fb421c2bf07)
+
+running 16 tests
+test config::tests::rejects_bad_sample_rate_and_speed ... ok
+test config::tests::rejects_non_loopback_llama_server ... ok
+test config::tests::default_config_is_valid ... ok
+test contracts::tests::audio_chunk_rejects_empty_and_zero_rate ... ok
+test contracts::tests::state_machine_rejects_illegal_jumps ... ok
+test ipc::tests::request_round_trips ... ok
+test contracts::tests::silence_rms_is_zero ... ok
+test logging::tests::redaction_does_not_leak_content ... ok
+test ipc::tests::rejects_wrong_protocol_version ... ok
+test paths::tests::discovers_paths_and_builds_children ... ok
+test ipc::tests::event_round_trips ... ok
+test logging::tests::summary_counts_shape_only ... ok
+test models::tests::rejects_duplicate_ids ... ok
+test models::tests::parses_valid_manifest ... ok
+test models::tests::rejects_unsafe_paths_and_bad_hashes ... ok
+test config::tests::round_trips_through_toml ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/wrone_ime-8800d9b279b0b60d)
+
+running 2 tests
+test tests::default_binding_is_toggle ... ok
+test tests::engine_identity_is_stable ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/wrone_llm-760b3ac35f27949a)
+
+running 7 tests
+test validate::tests::accepts_a_normal_cleanup ... ok
+test validate::tests::rejects_assistant_answers ... ok
+test validate::tests::rejects_language_flip ... ok
+test validate::tests::rejects_empty ... ok
+test validate::tests::strips_code_fences_and_quotes ... ok
+test validate::tests::rejects_runaway_expansion ... ok
+test tests::mock_rewriter_returns_configured_text ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/wrone_tts-f85ae23d21c16f7a)
+
+running 4 tests
+test cache::tests::key_changes_with_voice_and_speed ... ok
+test cache::tests::missing_cache_returns_none ... ok
+test tests::mock_tts_generates_audible_length ... ok
+test cache::tests::stores_and_loads_audio ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/wrone_ui-dfa09a65a3c777dc)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests wrone_asr
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests wrone_audio
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests wrone_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests wrone_foundation
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests wrone_ime
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests wrone_llm
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests wrone_tts
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests wrone_ui
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+PASS    G1 tests
+
+=== G2 selftest ===
++ cargo run -p wrone-cli -- selftest
+   Compiling wrone-cli v0.1.0 (/home/user/AndroidStudioProjects/wrone/crates/wrone-cli)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.85s
+     Running `target/debug/wrone selftest`
+selftest PASS: state machine + rewrite + playback lifecycle
+PASS    G2 selftest
+
+=== F-05 model assets not tracked ===
+PASS    no tracked model assets
+
+=== summary ===
+PASS=11 FAIL=0 NOT_RUN=0
+log: /home/user/AndroidStudioProjects/wrone/framework/evidence/_gates/verify-all-20261031-133750.log
+PASS     file:AGENTS.md                                       
+PASS     file:framework/freeze/FROZEN-baseline.yaml           
+PASS     file:framework/STATUS.yaml                           
+PASS     file:tasks/plan.md                                   
+PASS     file:framework/docs/PROJECT-001/04-task-cards.md     
+PASS     governance-counts                                    
+PASS     G0 fmt                                               
+PASS     G0 clippy                                            
+PASS     G1 tests                                             
+PASS     G2 selftest                                          
+PASS     F-05-model-assets                                    

@@ -1,4 +1,6 @@
+use std::collections::VecDeque;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use parking_lot::Mutex;
@@ -6,8 +8,9 @@ use tokio::sync::broadcast;
 use wrone_asr::{AsrEngine, AsrSession};
 use wrone_foundation::config::WroneConfig;
 use wrone_foundation::contracts::{
-    AudioSink, AudioSource, CoreEvent, Language, PipelineState, PlaybackHandle, PlaybackState,
-    RewriteRequest, RewriteResult, Transcript, TtsRequest,
+    AsrFinalizer, AudioChunk, AudioSink, AudioSource, CoreEvent, DictationOutcome,
+    FinalPassOutcome, Language, PipelineState, PlaybackHandle, PlaybackState, RewriteRequest,
+    RewriteResult, Transcript, TtsRequest,
 };
 use wrone_foundation::{Result, WroneError};
 use wrone_llm::TextRewriter;
@@ -16,6 +19,26 @@ use wrone_tts::TtsEngine;
 
 use crate::state::StateMachine;
 
+/// Hard cap for the in-memory audio retained for a second pass. The audio is
+/// never written to disk (F-03); the cap only bounds memory use if a source
+/// produces more than one maximal dictation.
+const MAX_SECOND_PASS_SECONDS: usize = 300;
+
+/// Number of committed transcripts kept in memory. History is never written
+/// to disk and full text is never logged (F-03).
+const HISTORY_LIMIT: usize = 20;
+
+/// One committed transcript retained for `Speak(last)` and the tray menu.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HistoryEntry {
+    pub text: String,
+    pub used_llm: bool,
+}
+
+/// Slack added on top of the configured second-pass budget so that a finalizer
+/// which is a few milliseconds late is not treated as a timeout.
+const FINALIZER_SLACK: Duration = Duration::from_millis(50);
+
 /// Explicit dependency bundle. Keeping this as a struct makes the pipeline
 /// testable with mocks and prevents hidden construction inside the core.
 pub struct PipelineDeps {
@@ -23,6 +46,9 @@ pub struct PipelineDeps {
     pub rewriter: Arc<dyn TextRewriter>,
     pub tts: Arc<dyn TtsEngine>,
     pub sink: Arc<dyn AudioSink>,
+    /// Optional high-quality second-pass decoder. When absent, the streaming
+    /// final is used unchanged and the reason is recorded (F-12).
+    pub finalizer: Option<Arc<dyn AsrFinalizer>>,
 }
 
 pub struct Pipeline {
@@ -30,6 +56,11 @@ pub struct Pipeline {
     deps: PipelineDeps,
     state: StateMachine,
     playback: Arc<Mutex<Option<Box<dyn PlaybackHandle>>>>,
+    /// Single-flight guard for dictation sessions. The state machine alone is
+    /// not enough because two callers can observe `Idle` concurrently.
+    active: AtomicBool,
+    /// Most recent committed transcripts, newest first.
+    history: Mutex<VecDeque<HistoryEntry>>,
 }
 
 impl Pipeline {
@@ -39,6 +70,8 @@ impl Pipeline {
             deps,
             state: StateMachine::new(),
             playback: Arc::new(Mutex::new(None)),
+            active: AtomicBool::new(false),
+            history: Mutex::new(VecDeque::with_capacity(HISTORY_LIMIT)),
         }
     }
 
@@ -54,49 +87,151 @@ impl Pipeline {
         self.state.subscribe()
     }
 
+    /// Committed transcripts, newest first. The list is bounded and exists
+    /// only in memory.
+    pub fn history(&self) -> Vec<HistoryEntry> {
+        self.history.lock().iter().cloned().collect()
+    }
+
+    /// Text of the most recently committed transcript, if any.
+    pub fn latest_transcript(&self) -> Option<String> {
+        self.history.lock().front().map(|entry| entry.text.clone())
+    }
+
+    fn record_history(&self, text: &str, used_llm: bool) {
+        let mut history = self.history.lock();
+        history.push_front(HistoryEntry {
+            text: text.to_string(),
+            used_llm,
+        });
+        history.truncate(HISTORY_LIMIT);
+    }
+
+    /// Enter the listening state. Returns [`WroneError::Busy`] if another
+    /// dictation owns the pipeline. Speaking is stopped first (TTS and
+    /// dictation are mutually exclusive).
     pub fn begin_dictation(&self) -> Result<()> {
-        self.state.transition(PipelineState::Listening)
-    }
+        match self.state.current() {
+            PipelineState::Idle => {}
+            PipelineState::Speaking => self.stop_speaking()?,
+            PipelineState::Error => self.state.transition(PipelineState::Idle)?,
+            current => {
+                return Err(WroneError::Busy(format!(
+                    "dictation is already active ({current:?})"
+                )));
+            }
+        }
 
-    pub fn finish_listening(&self) -> Result<()> {
-        self.state.transition(PipelineState::Finalizing)
-    }
+        if self
+            .active
+            .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+            .is_err()
+        {
+            return Err(WroneError::Busy(
+                "another dictation session is still active".into(),
+            ));
+        }
 
-    pub fn cancel(&self) -> Result<()> {
-        self.stop_speaking()?;
-        if self.state.current().is_busy() {
-            self.state.transition(PipelineState::Idle)?;
+        if let Err(err) = self.state.transition(PipelineState::Listening) {
+            self.active.store(false, Ordering::Release);
+            return Err(err);
         }
         Ok(())
     }
 
-    /// Read a complete source, feed it to ASR and return the final hypothesis.
-    pub fn transcribe_source(&self, source: &mut dyn AudioSource) -> Result<Transcript> {
-        let mut session = self.deps.asr.create_session()?;
-        self.begin_dictation()?;
-        let result = self.feed_source(&mut *session, source);
-        match result {
-            Ok(transcript) => {
-                self.finish_listening()?;
-                Ok(transcript)
-            }
-            Err(err) => {
-                let _ = self.state.transition(PipelineState::Idle);
-                Err(err)
-            }
+    /// Stop listening and enter the finalizing stage.
+    pub fn finish_listening(&self) -> Result<()> {
+        if self.state.current() != PipelineState::Listening {
+            return Err(WroneError::Busy(format!(
+                "cannot stop dictation while {:?}",
+                self.state.current()
+            )));
         }
+        self.state.transition(PipelineState::Finalizing)
+    }
+
+    /// Cancel any stage and return to Idle. No final text is committed after
+    /// this call, even if a rewrite was already in flight.
+    pub fn cancel(&self) -> Result<()> {
+        self.stop_speaking()?;
+        if self.state.current() != PipelineState::Idle {
+            self.state.transition(PipelineState::Idle)?;
+        }
+        self.active.store(false, Ordering::Release);
+        Ok(())
+    }
+
+    /// Read a complete source, feed it to the streaming ASR and optionally run
+    /// the high-quality second pass. The returned transcript is not yet
+    /// rewritten; call [`Pipeline::process_transcript`] next.
+    pub fn transcribe_source(&self, source: &mut dyn AudioSource) -> Result<DictationOutcome> {
+        self.begin_dictation()?;
+
+        let mut session = match self.deps.asr.create_session() {
+            Ok(session) => session,
+            Err(err) => return Err(self.abort_dictation(err)),
+        };
+
+        let mut samples = Vec::new();
+        let mut sample_rate = source.sample_rate();
+        if sample_rate == 0 {
+            return Err(self.abort_dictation(WroneError::Audio(
+                "audio source reported a zero sample rate".into(),
+            )));
+        }
+        let streaming =
+            match self.feed_source(&mut *session, source, &mut samples, &mut sample_rate) {
+                Ok(transcript) => transcript,
+                Err(err) => return Err(self.abort_dictation(err)),
+            };
+
+        // `cancel()` may have moved the pipeline back to Idle while the source
+        // was blocking on the audio thread. Never start a second pass then.
+        if self.state.current() != PipelineState::Listening {
+            self.active.store(false, Ordering::Release);
+            return Err(WroneError::Cancelled(
+                "dictation was cancelled before finalization".into(),
+            ));
+        }
+        self.finish_listening()?;
+
+        let outcome = self.finalize_transcript(streaming, &samples, sample_rate);
+        if self.state.current() != PipelineState::Finalizing {
+            self.active.store(false, Ordering::Release);
+            return Err(WroneError::Cancelled(
+                "dictation was cancelled during the second pass".into(),
+            ));
+        }
+        Ok(outcome)
     }
 
     fn feed_source(
         &self,
         session: &mut dyn AsrSession,
         source: &mut dyn AudioSource,
+        samples: &mut Vec<f32>,
+        sample_rate: &mut u32,
     ) -> Result<Transcript> {
         loop {
             let chunk = source.read_chunk()?;
             if chunk.is_empty() {
                 break;
             }
+            if chunk.sample_rate != *sample_rate {
+                return Err(WroneError::Audio(format!(
+                    "sample rate changed mid-stream: {} -> {}",
+                    *sample_rate, chunk.sample_rate
+                )));
+            }
+            if samples.len() + chunk.samples.len()
+                > usize::try_from(*sample_rate).unwrap_or(64_000) * MAX_SECOND_PASS_SECONDS
+            {
+                return Err(WroneError::Audio(format!(
+                    "dictation exceeds the {MAX_SECOND_PASS_SECONDS}s second-pass limit"
+                )));
+            }
+            samples.extend_from_slice(&chunk.samples);
+
             if let Some(partial) = session.accept(&chunk)?
                 && !partial.is_final
             {
@@ -108,46 +243,225 @@ impl Pipeline {
         session.finish()
     }
 
+    /// Run the optional high-quality pass on a dedicated worker thread with a
+    /// hard budget. Any failure, timeout or empty result falls back to the
+    /// streaming final and records a reason (F-12).
+    fn finalize_transcript(
+        &self,
+        streaming: Transcript,
+        samples: &[f32],
+        sample_rate: u32,
+    ) -> DictationOutcome {
+        self.finalize_transcript_with_budget(
+            streaming,
+            samples,
+            sample_rate,
+            self.config.asr.quality.final_pass_budget_ms(),
+        )
+    }
+
+    fn finalize_transcript_with_budget(
+        &self,
+        streaming: Transcript,
+        samples: &[f32],
+        sample_rate: u32,
+        budget_ms: u64,
+    ) -> DictationOutcome {
+        if budget_ms == 0 {
+            return DictationOutcome {
+                transcript: streaming,
+                used_second_pass: false,
+                reason: Some("quality tier disables the second pass".into()),
+            };
+        }
+
+        let Some(finalizer) = self.deps.finalizer.clone() else {
+            return DictationOutcome {
+                transcript: streaming,
+                used_second_pass: false,
+                reason: Some("no second-pass finalizer configured".into()),
+            };
+        };
+
+        if samples.is_empty() {
+            return DictationOutcome {
+                transcript: streaming,
+                used_second_pass: false,
+                reason: Some("no audio captured for the second pass".into()),
+            };
+        }
+
+        let audio = match AudioChunk::new(sample_rate, samples.to_vec()) {
+            Ok(audio) => audio,
+            Err(err) => {
+                return DictationOutcome {
+                    transcript: streaming,
+                    used_second_pass: false,
+                    reason: Some(format!("invalid second-pass audio: {err}")),
+                };
+            }
+        };
+        let budget = Duration::from_millis(budget_ms);
+
+        // A dedicated thread keeps ASR inference off the caller (F-04). On a
+        // timeout the thread is detached; the receiver simply stopped waiting,
+        // so the pipeline itself is never blocked past the budget.
+        let (tx, rx) = std::sync::mpsc::sync_channel(1);
+        let worker_audio = audio.clone();
+        let worker = std::thread::Builder::new()
+            .name("wrone-asr-final".into())
+            .spawn(move || {
+                let _ = tx.send(finalizer.finalize(&worker_audio, budget));
+            });
+        if let Err(err) = worker {
+            return DictationOutcome {
+                transcript: streaming,
+                used_second_pass: false,
+                reason: Some(format!("cannot start second-pass worker: {err}")),
+            };
+        }
+
+        match rx.recv_timeout(budget + FINALIZER_SLACK) {
+            Ok(Ok(FinalPassOutcome {
+                mut transcript,
+                used_second_pass,
+                reason,
+            })) => {
+                if used_second_pass && !transcript.text.trim().is_empty() {
+                    if transcript.language == Language::Auto {
+                        transcript.language = streaming.language;
+                    }
+                    tracing::debug!(
+                        budget_ms,
+                        "high-quality second pass replaced the streaming final"
+                    );
+                    DictationOutcome {
+                        transcript,
+                        used_second_pass: true,
+                        reason,
+                    }
+                } else {
+                    let reason = reason
+                        .unwrap_or_else(|| "second pass returned no usable transcript".to_string());
+                    tracing::warn!(%reason, "second pass rejected; using streaming final");
+                    DictationOutcome {
+                        transcript: streaming,
+                        used_second_pass: false,
+                        reason: Some(reason),
+                    }
+                }
+            }
+            Ok(Err(err)) => {
+                let reason = format!("second pass failed: {err}");
+                tracing::warn!(%reason, "using streaming final");
+                DictationOutcome {
+                    transcript: streaming,
+                    used_second_pass: false,
+                    reason: Some(reason),
+                }
+            }
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+                let reason = format!("second pass timed out after {budget_ms} ms");
+                tracing::warn!(%reason, "using streaming final");
+                DictationOutcome {
+                    transcript: streaming,
+                    used_second_pass: false,
+                    reason: Some(reason),
+                }
+            }
+            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => DictationOutcome {
+                transcript: streaming,
+                used_second_pass: false,
+                reason: Some("second-pass worker exited without a result".into()),
+            },
+        }
+    }
+
+    fn abort_dictation(&self, err: WroneError) -> WroneError {
+        self.state.emit(CoreEvent::Error {
+            message: err.to_string(),
+        });
+        let _ = self.state.transition(PipelineState::Error);
+        let _ = self.state.transition(PipelineState::Idle);
+        self.active.store(false, Ordering::Release);
+        err
+    }
+
     /// Run the final transcript through the LLM with a hard timeout and a
     /// validated passthrough fallback. This method owns the
     /// Finalizing→Rewriting→Committing→Idle transitions.
     pub async fn process_transcript(&self, transcript: Transcript) -> Result<RewriteResult> {
-        if self.state.current() == PipelineState::Idle {
-            self.state.transition(PipelineState::Listening)?;
-            self.state.transition(PipelineState::Finalizing)?;
-        } else if self.state.current() == PipelineState::Listening {
-            self.state.transition(PipelineState::Finalizing)?;
-        }
-        if self.state.current() != PipelineState::Finalizing {
-            return Err(WroneError::Other(format!(
-                "process_transcript requires Finalizing, got {:?}",
-                self.state.current()
-            )));
+        match self.state.current() {
+            PipelineState::Finalizing => {}
+            PipelineState::Listening => self.state.transition(PipelineState::Finalizing)?,
+            PipelineState::Idle => {
+                // Convenience for direct callers (CLI selftest, tests). This
+                // still goes through the single-flight guard.
+                self.begin_dictation()?;
+                if let Err(err) = self.state.transition(PipelineState::Finalizing) {
+                    self.active.store(false, Ordering::Release);
+                    return Err(err);
+                }
+            }
+            current => {
+                return Err(WroneError::Busy(format!(
+                    "cannot process a transcript while {current:?}"
+                )));
+            }
         }
 
         let text = transcript.text.trim().to_string();
         if text.is_empty() {
-            self.state.transition(PipelineState::Idle)?;
+            if let Err(err) = self.state.transition(PipelineState::Idle) {
+                self.active.store(false, Ordering::Release);
+                return Err(err);
+            }
+            self.active.store(false, Ordering::Release);
             return Ok(RewriteResult::passthrough("", "empty transcript"));
         }
 
-        self.state.transition(PipelineState::Rewriting)?;
+        if let Err(err) = self.state.transition(PipelineState::Rewriting) {
+            self.active.store(false, Ordering::Release);
+            return Err(err);
+        }
+
         let result = self
             .rewrite_or_passthrough(&text, transcript.language)
             .await;
-        self.state.transition(PipelineState::Committing)?;
+
+        if self.state.current() == PipelineState::Idle {
+            self.active.store(false, Ordering::Release);
+            return Err(WroneError::Cancelled(
+                "dictation was cancelled before commit".into(),
+            ));
+        }
+        if self.state.current() != PipelineState::Rewriting {
+            let err = WroneError::Cancelled(format!(
+                "pipeline left the rewriting stage unexpectedly ({:?})",
+                self.state.current()
+            ));
+            self.active.store(false, Ordering::Release);
+            return Err(err);
+        }
+
+        if let Err(err) = self.state.transition(PipelineState::Committing) {
+            self.active.store(false, Ordering::Release);
+            return Err(err);
+        }
 
         match result {
             Ok(result) => {
+                self.record_history(&result.text, result.used_llm);
                 self.state.emit(CoreEvent::FinalText {
                     text: result.text.clone(),
                     used_llm: result.used_llm,
                 });
                 self.state.transition(PipelineState::Idle)?;
+                self.active.store(false, Ordering::Release);
                 Ok(result)
             }
             Err(err) => {
-                let _ = self.state.transition(PipelineState::Error);
+                let err = self.abort_dictation(err);
                 Err(err)
             }
         }
@@ -192,15 +506,32 @@ impl Pipeline {
 
     pub fn speak_text(&self, text: &str) -> Result<()> {
         let text = text.trim();
+        if !self.config.tts.enabled {
+            return Err(WroneError::Tts(
+                "TTS is disabled in the configuration".into(),
+            ));
+        }
         if text.is_empty() {
             return Err(WroneError::Tts("cannot speak empty text".into()));
         }
-        if self.state.current() == PipelineState::Listening {
-            self.stop_speaking()?;
+
+        match self.state.current() {
+            PipelineState::Idle => self.state.transition(PipelineState::Speaking)?,
+            PipelineState::Speaking => {
+                self.stop_speaking()?;
+                self.state.transition(PipelineState::Speaking)?;
+            }
+            PipelineState::Error => {
+                self.state.transition(PipelineState::Idle)?;
+                self.state.transition(PipelineState::Speaking)?;
+            }
+            current => {
+                return Err(WroneError::Busy(format!(
+                    "cannot speak while dictation is {current:?}"
+                )));
+            }
         }
-        if self.state.current() == PipelineState::Idle {
-            self.state.transition(PipelineState::Speaking)?;
-        }
+
         self.state.emit(CoreEvent::PlaybackStateChanged {
             state: PlaybackState::Synthesizing,
         });
@@ -249,21 +580,316 @@ impl Pipeline {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use async_trait::async_trait;
+    use std::sync::atomic::AtomicUsize;
+    use std::time::Instant;
     use wrone_asr::mock::MockAsr;
     use wrone_audio::NullSink;
+    use wrone_foundation::contracts::AudioBuffer;
     use wrone_llm::mock::MockRewriter;
     use wrone_tts::mock::MockTts;
 
     fn pipeline(rewriter: MockRewriter) -> Pipeline {
+        pipeline_with(WroneConfig::default(), Arc::new(rewriter), None)
+    }
+
+    fn pipeline_with(
+        config: WroneConfig,
+        rewriter: Arc<dyn TextRewriter>,
+        finalizer: Option<Arc<dyn AsrFinalizer>>,
+    ) -> Pipeline {
         Pipeline::new(
-            WroneConfig::default(),
+            config,
             PipelineDeps {
                 asr: Arc::new(MockAsr::new("你好世界", "你好")),
-                rewriter: Arc::new(rewriter),
+                rewriter,
                 tts: Arc::new(MockTts::new()),
                 sink: Arc::new(NullSink),
+                finalizer,
             },
         )
+    }
+
+    struct FakeSource {
+        chunks: Vec<AudioChunk>,
+        index: usize,
+        rate: u32,
+    }
+
+    impl FakeSource {
+        fn with_speech() -> Self {
+            Self {
+                chunks: vec![AudioChunk::new(16_000, vec![0.1; 320]).unwrap()],
+                index: 0,
+                rate: 16_000,
+            }
+        }
+    }
+
+    impl AudioSource for FakeSource {
+        fn sample_rate(&self) -> u32 {
+            self.rate
+        }
+
+        fn read_chunk(&mut self) -> Result<AudioChunk> {
+            if let Some(chunk) = self.chunks.get(self.index) {
+                self.index += 1;
+                Ok(chunk.clone())
+            } else {
+                Ok(AudioChunk::empty(self.rate))
+            }
+        }
+    }
+
+    struct FixedFinalizer {
+        text: &'static str,
+        delay: Duration,
+        fail: bool,
+        calls: Arc<AtomicUsize>,
+    }
+
+    impl FixedFinalizer {
+        fn new(text: &'static str, delay: Duration) -> Self {
+            Self {
+                text,
+                delay,
+                fail: false,
+                calls: Arc::new(AtomicUsize::new(0)),
+            }
+        }
+
+        fn failing(delay: Duration) -> Self {
+            Self {
+                text: "",
+                delay,
+                fail: true,
+                calls: Arc::new(AtomicUsize::new(0)),
+            }
+        }
+    }
+
+    impl AsrFinalizer for FixedFinalizer {
+        fn finalize(&self, _audio: &AudioChunk, _budget: Duration) -> Result<FinalPassOutcome> {
+            self.calls.fetch_add(1, Ordering::SeqCst);
+            if !self.delay.is_zero() {
+                std::thread::sleep(self.delay);
+            }
+            if self.fail {
+                return Err(WroneError::Asr("simulated second-pass failure".into()));
+            }
+            Ok(FinalPassOutcome {
+                transcript: Transcript::final_text(self.text),
+                used_second_pass: true,
+                reason: None,
+            })
+        }
+    }
+
+    #[tokio::test]
+    async fn second_pass_is_used_and_rewritten() {
+        let finalizer = Arc::new(FixedFinalizer::new("你好，世界", Duration::ZERO));
+        let pipeline = pipeline_with(
+            WroneConfig::default(),
+            Arc::new(MockRewriter::success("你好，世界！")),
+            Some(finalizer.clone()),
+        );
+        let mut source = FakeSource::with_speech();
+        let outcome = pipeline.transcribe_source(&mut source).unwrap();
+        assert!(outcome.used_second_pass);
+        assert_eq!(outcome.transcript.text, "你好，世界");
+        assert_eq!(finalizer.calls.load(Ordering::SeqCst), 1);
+        assert_eq!(pipeline.state(), PipelineState::Finalizing);
+
+        let result = pipeline
+            .process_transcript(outcome.transcript)
+            .await
+            .unwrap();
+        assert_eq!(result.text, "你好，世界！");
+        assert!(result.used_llm);
+        assert_eq!(pipeline.state(), PipelineState::Idle);
+
+        pipeline.speak_text("完成").unwrap();
+        assert_eq!(pipeline.state(), PipelineState::Speaking);
+        pipeline.stop_speaking().unwrap();
+        assert_eq!(pipeline.state(), PipelineState::Idle);
+    }
+
+    #[tokio::test]
+    async fn second_pass_failure_falls_back_to_streaming_final() {
+        let pipeline = pipeline_with(
+            WroneConfig::default(),
+            Arc::new(MockRewriter::success("unused")),
+            Some(Arc::new(FixedFinalizer::failing(Duration::ZERO))),
+        );
+        let mut source = FakeSource::with_speech();
+        let outcome = pipeline.transcribe_source(&mut source).unwrap();
+        assert!(!outcome.used_second_pass);
+        assert_eq!(outcome.transcript.text, "你好世界");
+        assert!(
+            outcome
+                .reason
+                .as_deref()
+                .unwrap_or_default()
+                .contains("second pass failed")
+        );
+
+        let result = pipeline
+            .process_transcript(outcome.transcript)
+            .await
+            .unwrap();
+        assert_eq!(result.text, "你好世界");
+        assert_eq!(pipeline.state(), PipelineState::Idle);
+    }
+
+    #[tokio::test]
+    async fn second_pass_timeout_respects_budget() {
+        let audio = AudioChunk::new(16_000, vec![0.1; 160]).unwrap();
+        let finalizer = Arc::new(FixedFinalizer::new(
+            "迟到的结果",
+            Duration::from_millis(250),
+        ));
+        let pipeline = pipeline_with(
+            WroneConfig::default(),
+            Arc::new(MockRewriter::success("unused")),
+            Some(finalizer),
+        );
+
+        let started = Instant::now();
+        let outcome = pipeline.finalize_transcript_with_budget(
+            Transcript::final_text("流式结果"),
+            &audio.samples,
+            audio.sample_rate,
+            50,
+        );
+        let elapsed = started.elapsed();
+        assert!(
+            elapsed < Duration::from_millis(150),
+            "timeout must not wait for the slow worker: {elapsed:?}"
+        );
+        assert!(!outcome.used_second_pass);
+        assert_eq!(outcome.transcript.text, "流式结果");
+        assert!(
+            outcome
+                .reason
+                .as_deref()
+                .unwrap_or_default()
+                .contains("timed out")
+        );
+    }
+
+    #[tokio::test]
+    async fn fast_quality_skips_finalizer() {
+        let mut config = WroneConfig::default();
+        config.asr.quality = wrone_foundation::contracts::AsrQuality::Fast;
+        let finalizer = Arc::new(FixedFinalizer::new("不应出现", Duration::ZERO));
+        let pipeline = pipeline_with(
+            config,
+            Arc::new(MockRewriter::success("unused")),
+            Some(finalizer.clone()),
+        );
+        let mut source = FakeSource::with_speech();
+        let outcome = pipeline.transcribe_source(&mut source).unwrap();
+        assert!(!outcome.used_second_pass);
+        assert_eq!(outcome.transcript.text, "你好世界");
+        assert_eq!(finalizer.calls.load(Ordering::SeqCst), 0);
+        pipeline.cancel().unwrap();
+    }
+
+    struct DelayedRewriter {
+        delay: Duration,
+        text: String,
+    }
+
+    #[async_trait]
+    impl TextRewriter for DelayedRewriter {
+        fn name(&self) -> &str {
+            "delayed"
+        }
+
+        async fn rewrite(&self, _request: RewriteRequest) -> Result<RewriteResult> {
+            tokio::time::sleep(self.delay).await;
+            Ok(RewriteResult {
+                text: self.text.clone(),
+                used_llm: true,
+                reason: None,
+            })
+        }
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn cancel_during_rewrite_does_not_commit() {
+        let pipeline = pipeline_with(
+            WroneConfig::default(),
+            Arc::new(DelayedRewriter {
+                delay: Duration::from_millis(100),
+                text: "不应提交".into(),
+            }),
+            None,
+        );
+        pipeline.begin_dictation().unwrap();
+        pipeline.finish_listening().unwrap();
+        let mut events = pipeline.subscribe();
+
+        let process = pipeline.process_transcript(Transcript::final_text("你好世界"));
+        let cancel = async {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+            pipeline.cancel().unwrap();
+        };
+        let (result, ()) = tokio::join!(process, cancel);
+
+        assert!(matches!(result, Err(WroneError::Cancelled(_))));
+        assert_eq!(pipeline.state(), PipelineState::Idle);
+        let mut committed = false;
+        while let Ok(event) = events.try_recv() {
+            if matches!(event, CoreEvent::FinalText { .. }) {
+                committed = true;
+            }
+        }
+        assert!(!committed, "cancelled dictation must not commit text");
+    }
+
+    #[test]
+    fn cancel_in_listening_and_finalizing_returns_idle() {
+        let pipeline = pipeline(MockRewriter::success("x"));
+        pipeline.begin_dictation().unwrap();
+        pipeline.cancel().unwrap();
+        assert_eq!(pipeline.state(), PipelineState::Idle);
+
+        pipeline.begin_dictation().unwrap();
+        pipeline.finish_listening().unwrap();
+        pipeline.cancel().unwrap();
+        assert_eq!(pipeline.state(), PipelineState::Idle);
+    }
+
+    #[test]
+    fn second_dictation_is_busy_and_can_restart_after_cancel() {
+        let pipeline = pipeline(MockRewriter::success("x"));
+        pipeline.begin_dictation().unwrap();
+        let err = pipeline.begin_dictation().unwrap_err();
+        assert!(matches!(err, WroneError::Busy(_)));
+        pipeline.cancel().unwrap();
+        pipeline.begin_dictation().unwrap();
+        pipeline.cancel().unwrap();
+        assert_eq!(pipeline.state(), PipelineState::Idle);
+    }
+
+    #[test]
+    fn speaking_is_stopped_when_dictation_starts() {
+        let pipeline = pipeline(MockRewriter::success("x"));
+        pipeline.speak_text("hello").unwrap();
+        assert_eq!(pipeline.state(), PipelineState::Speaking);
+        pipeline.begin_dictation().unwrap();
+        assert_eq!(pipeline.state(), PipelineState::Listening);
+        pipeline.cancel().unwrap();
+    }
+
+    #[test]
+    fn speaking_while_dictating_is_busy() {
+        let pipeline = pipeline(MockRewriter::success("x"));
+        pipeline.begin_dictation().unwrap();
+        let err = pipeline.speak_text("nope").unwrap_err();
+        assert!(matches!(err, WroneError::Busy(_)));
+        pipeline.cancel().unwrap();
     }
 
     #[tokio::test]
@@ -316,6 +942,10 @@ mod tests {
             .await
             .unwrap();
         assert!(result.text.is_empty());
+        assert_eq!(pipeline.state(), PipelineState::Idle);
+        // The single-flight guard must be released too.
+        pipeline.begin_dictation().unwrap();
+        pipeline.cancel().unwrap();
     }
 
     #[test]
@@ -329,26 +959,81 @@ mod tests {
 
     #[test]
     fn transcribe_source_reaches_finalizing() {
-        struct FakeSource {
-            sent: bool,
-        }
-        impl AudioSource for FakeSource {
+        let pipeline = pipeline(MockRewriter::success("x"));
+        let mut source = FakeSource::with_speech();
+        let outcome = pipeline.transcribe_source(&mut source).unwrap();
+        assert_eq!(outcome.transcript.text, "你好世界");
+        assert_eq!(pipeline.state(), PipelineState::Finalizing);
+        pipeline.cancel().unwrap();
+    }
+
+    #[test]
+    fn asr_failure_returns_to_idle_and_releases_the_guard() {
+        struct BrokenSource;
+        impl AudioSource for BrokenSource {
             fn sample_rate(&self) -> u32 {
                 16_000
             }
-            fn read_chunk(&mut self) -> Result<wrone_foundation::contracts::AudioChunk> {
-                if self.sent {
-                    Ok(wrone_foundation::contracts::AudioChunk::empty(16_000))
-                } else {
-                    self.sent = true;
-                    wrone_foundation::contracts::AudioChunk::new(16_000, vec![0.1; 320])
-                }
+            fn read_chunk(&mut self) -> Result<AudioChunk> {
+                Err(WroneError::Audio("device disappeared".into()))
             }
         }
+
         let pipeline = pipeline(MockRewriter::success("x"));
-        let mut source = FakeSource { sent: false };
-        let transcript = pipeline.transcribe_source(&mut source).unwrap();
-        assert_eq!(transcript.text, "你好世界");
-        assert_eq!(pipeline.state(), PipelineState::Finalizing);
+        let mut source = BrokenSource;
+        assert!(pipeline.transcribe_source(&mut source).is_err());
+        assert_eq!(pipeline.state(), PipelineState::Idle);
+        pipeline.begin_dictation().unwrap();
+        pipeline.cancel().unwrap();
+    }
+
+    #[tokio::test]
+    async fn history_is_bounded_and_keeps_latest() {
+        let mut config = WroneConfig::default();
+        config.llm.enabled = false;
+        let pipeline = pipeline_with(config, Arc::new(MockRewriter::success("unused")), None);
+        for i in 0..25 {
+            pipeline.begin_dictation().unwrap();
+            pipeline.finish_listening().unwrap();
+            let result = pipeline
+                .process_transcript(Transcript::final_text(format!("句子{i}")))
+                .await
+                .unwrap();
+            assert_eq!(result.text, format!("句子{i}"));
+        }
+        let history = pipeline.history();
+        assert_eq!(history.len(), 20);
+        assert_eq!(history[0].text, "句子24");
+        assert_eq!(history[19].text, "句子5");
+        assert_eq!(pipeline.latest_transcript().as_deref(), Some("句子24"));
+    }
+
+    #[test]
+    fn tts_failure_returns_to_idle() {
+        struct BrokenTts;
+        impl TtsEngine for BrokenTts {
+            fn name(&self) -> &str {
+                "broken"
+            }
+            fn sample_rate(&self) -> u32 {
+                24_000
+            }
+            fn synthesize(&self, _request: &TtsRequest) -> Result<AudioBuffer> {
+                Err(WroneError::Tts("no voice".into()))
+            }
+        }
+
+        let pipeline = Pipeline::new(
+            WroneConfig::default(),
+            PipelineDeps {
+                asr: Arc::new(MockAsr::new("a", "b")),
+                rewriter: Arc::new(MockRewriter::success("x")),
+                tts: Arc::new(BrokenTts),
+                sink: Arc::new(NullSink),
+                finalizer: None,
+            },
+        );
+        assert!(pipeline.speak_text("hello").is_err());
+        assert_eq!(pipeline.state(), PipelineState::Idle);
     }
 }

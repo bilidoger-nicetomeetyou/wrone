@@ -1,0 +1,80 @@
+card: W-014
+date: 2026-10-31T13:38:34+08:00
+toolchain: stable
+root: /home/user/AndroidStudioProjects/wrone
+using card-specific framework/evidence/W-014/verify.sh
+== wrone-core tests ==
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.09s
+     Running unittests src/lib.rs (target/debug/deps/wrone_core-e342e9d97c72f576)
+
+running 26 tests
+test pipeline::tests::cancel_in_listening_and_finalizing_returns_idle ... ok
+test pipeline::tests::falls_back_when_llm_answers_instead_of_rewriting ... ok
+test pipeline::tests::falls_back_when_llm_fails ... ok
+test pipeline::tests::asr_failure_returns_to_idle_and_releases_the_guard ... ok
+test pipeline::tests::empty_transcript_does_not_call_llm ... ok
+test pipeline::tests::second_dictation_is_busy_and_can_restart_after_cancel ... ok
+test pipeline::tests::fast_quality_skips_finalizer ... ok
+test pipeline::tests::history_is_bounded_and_keeps_latest ... ok
+test pipeline::tests::second_pass_failure_falls_back_to_streaming_final ... ok
+test pipeline::tests::speaking_while_dictating_is_busy ... ok
+test pipeline::tests::transcribe_source_reaches_finalizing ... ok
+test pipeline::tests::second_pass_is_used_and_rewritten ... ok
+test pipeline::tests::tts_failure_returns_to_idle ... ok
+test state::tests::allows_valid_transitions_and_rejects_invalid ... ok
+test state::tests::emits_state_events ... ok
+test pipeline::tests::uses_valid_llm_output ... ok
+test pipeline::tests::speak_and_stop_return_to_idle ... ok
+test pipeline::tests::speaking_is_stopped_when_dictation_starts ... ok
+test daemon::tests::socket_permissions_are_private ... ok
+test daemon::tests::bad_protocol_version_is_rejected ... ok
+test daemon::tests::concurrent_clients_are_served ... ok
+test daemon::tests::hello_and_state_round_trip ... ok
+test daemon::tests::state_events_are_broadcast_to_all_clients ... ok
+test daemon::tests::shutdown_removes_socket ... ok
+test pipeline::tests::second_pass_timeout_respects_budget ... ok
+test pipeline::tests::cancel_during_rewrite_does_not_commit ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+   Doc-tests wrone_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+== pipeline test inventory ==
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.10s
+     Running unittests src/lib.rs (target/debug/deps/wrone_core-e342e9d97c72f576)
+   Doc-tests wrone_core
+pipeline::tests::asr_failure_returns_to_idle_and_releases_the_guard: test
+pipeline::tests::cancel_during_rewrite_does_not_commit: test
+pipeline::tests::cancel_in_listening_and_finalizing_returns_idle: test
+pipeline::tests::empty_transcript_does_not_call_llm: test
+pipeline::tests::falls_back_when_llm_answers_instead_of_rewriting: test
+pipeline::tests::falls_back_when_llm_fails: test
+pipeline::tests::fast_quality_skips_finalizer: test
+pipeline::tests::history_is_bounded_and_keeps_latest: test
+pipeline::tests::second_dictation_is_busy_and_can_restart_after_cancel: test
+pipeline::tests::second_pass_failure_falls_back_to_streaming_final: test
+pipeline::tests::second_pass_is_used_and_rewritten: test
+pipeline::tests::second_pass_timeout_respects_budget: test
+pipeline::tests::speak_and_stop_return_to_idle: test
+pipeline::tests::speaking_is_stopped_when_dictation_starts: test
+pipeline::tests::speaking_while_dictating_is_busy: test
+pipeline::tests::transcribe_source_reaches_finalizing: test
+pipeline::tests::tts_failure_returns_to_idle: test
+pipeline::tests::uses_valid_llm_output: test
+== CLI selftest ==
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running `target/debug/wrone selftest`
+selftest PASS: state machine + rewrite + playback lifecycle
+
+summary: PASS=1 FAIL=0 NOT_RUN=0
+PASS     card-specific verify.sh 

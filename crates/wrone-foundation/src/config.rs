@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+use crate::contracts::AsrQuality;
 use crate::error::{Result, WroneError};
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -48,6 +49,7 @@ pub struct AsrConfig {
     pub language: String,
     pub num_threads: u16,
     pub endpoint_silence_ms: u32,
+    pub quality: AsrQuality,
 }
 
 impl Default for AsrConfig {
@@ -59,6 +61,7 @@ impl Default for AsrConfig {
             language: "auto".to_string(),
             num_threads: 2,
             endpoint_silence_ms: 600,
+            quality: AsrQuality::Balanced,
         }
     }
 }

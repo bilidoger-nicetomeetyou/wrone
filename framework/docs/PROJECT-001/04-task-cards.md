@@ -15,7 +15,7 @@
 ## W-001 工作区、契约与 CLI 基线
 
 - owner：ARCH
-- 状态：IN_PROGRESS
+- 状态：DONE
 - 依赖：无
 - 分支：`main`
 
@@ -68,7 +68,7 @@ bash scripts/verify-all.sh
 ## W-002 IPC daemon 骨架
 
 - owner：ARCH
-- 状态：READY
+- 状态：DONE
 - 依赖：W-001
 - 分支：`feat/w-002-core-daemon`
 
@@ -639,7 +639,7 @@ RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- speak --quality high "测试"
 ## W-014 core 两遍流水线与取消
 
 - owner：ARCH
-- 状态：READY
+- 状态：DONE
 - 依赖：W-007/W-008 trait、W-011 trait、W-012 trait
 - 分支：`feat/w-014-two-pass-core`
 

@@ -72,6 +72,52 @@ impl AudioChunk {
 }
 
 /// One ASR hypothesis. Partials have `is_final == false`.
+/// Quality tier for the second ASR pass.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum AsrQuality {
+    /// Streaming final only; no second pass.
+    Fast,
+    /// Streaming partials + one high-quality final pass (default).
+    #[default]
+    Balanced,
+    /// Higher budget for the second pass; larger models may be used.
+    High,
+}
+
+impl AsrQuality {
+    pub fn final_pass_budget_ms(self) -> u64 {
+        match self {
+            Self::Fast => 0,
+            Self::Balanced => 800,
+            Self::High => 1_200,
+        }
+    }
+}
+
+/// Result of a second-pass ASR decode.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct FinalPassOutcome {
+    pub transcript: Transcript,
+    pub used_second_pass: bool,
+    pub reason: Option<String>,
+}
+
+/// A blocking high-quality decoder. Implementations run on a worker thread and
+/// must respect the supplied budget (F-04, F-12).
+pub trait AsrFinalizer: Send + Sync {
+    fn finalize(&self, audio: &AudioChunk, budget: std::time::Duration)
+    -> Result<FinalPassOutcome>;
+}
+
+/// Combined transcript after the optional second pass.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct DictationOutcome {
+    pub transcript: Transcript,
+    pub used_second_pass: bool,
+    pub reason: Option<String>,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Transcript {
     pub text: String,

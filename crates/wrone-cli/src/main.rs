@@ -7,9 +7,11 @@ use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
 use wrone_asr::mock::MockAsr;
 use wrone_audio::NullSink;
+use wrone_core::daemon::{Daemon, request_once};
 use wrone_core::{Pipeline, PipelineDeps};
 use wrone_foundation::config::WroneConfig;
 use wrone_foundation::contracts::Transcript;
+use wrone_foundation::ipc::{Request, Response};
 use wrone_foundation::paths::WronePaths;
 use wrone_llm::mock::MockRewriter;
 use wrone_tts::mock::MockTts;
@@ -37,6 +39,19 @@ enum Command {
         #[arg(long)]
         config: Option<PathBuf>,
     },
+    /// Run the local IPC daemon (foreground; systemd manages it in production).
+    Daemon {
+        #[arg(long)]
+        config: Option<PathBuf>,
+        /// Accepted for compatibility; the daemon always runs in the foreground.
+        #[arg(long, default_value_t = true)]
+        foreground: bool,
+    },
+    /// Query the running daemon over its Unix socket.
+    Status {
+        #[arg(long)]
+        config: Option<PathBuf>,
+    },
     /// Print the effective configuration path.
     ConfigPath,
 }
@@ -48,6 +63,8 @@ fn main() -> Result<()> {
     match cli.command {
         Command::Doctor { config } => doctor(config),
         Command::Selftest { config } => selftest(config),
+        Command::Daemon { config, .. } => daemon(config),
+        Command::Status { config } => status(config),
         Command::ConfigPath => {
             let paths = WronePaths::discover()?;
             println!("{}", paths.config_file().display());
@@ -133,6 +150,7 @@ fn selftest(explicit: Option<PathBuf>) -> Result<()> {
             rewriter: Arc::new(MockRewriter::success("你好，世界。")),
             tts: Arc::new(MockTts::new()),
             sink: Arc::new(NullSink),
+            finalizer: None,
         },
     );
 
@@ -157,6 +175,70 @@ fn selftest(explicit: Option<PathBuf>) -> Result<()> {
         "pipeline did not return to idle"
     );
     println!("selftest PASS: state machine + rewrite + playback lifecycle");
+    Ok(())
+}
+
+fn daemon(explicit: Option<PathBuf>) -> Result<()> {
+    let (paths, config) = load_config(explicit)?;
+    let pipeline = Arc::new(Pipeline::new(
+        config,
+        PipelineDeps {
+            asr: Arc::new(MockAsr::new("你好世界", "你好")),
+            rewriter: Arc::new(MockRewriter::success("你好，世界。")),
+            tts: Arc::new(MockTts::new()),
+            sink: Arc::new(NullSink),
+            finalizer: None,
+        },
+    ));
+    let runtime = tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()?;
+    runtime.block_on(async {
+        let daemon = Arc::new(Daemon::new(pipeline, paths.socket_path()));
+        println!(
+            "wrone-daemon listening on {} (protocol v{})",
+            paths.socket_path().display(),
+            wrone_foundation::PROTOCOL_VERSION
+        );
+        daemon.run().await
+    })?;
+    Ok(())
+}
+
+fn status(explicit: Option<PathBuf>) -> Result<()> {
+    let (paths, _) = load_config(explicit)?;
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()?;
+    let socket = paths.socket_path();
+    let (hello, state) = runtime.block_on(async {
+        let hello = request_once(
+            &socket,
+            Request::Hello {
+                client: "wrone-cli".into(),
+            },
+        )
+        .await?;
+        let state = request_once(&socket, Request::GetState).await?;
+        Ok::<_, wrone_foundation::WroneError>((hello, state))
+    })?;
+
+    match hello {
+        Response::Hello {
+            server,
+            protocol_version,
+        } => println!("daemon: {server} (protocol v{protocol_version})"),
+        Response::Error { code, message } => anyhow::bail!("{code}: {message}"),
+        other => anyhow::bail!("unexpected hello response: {other:?}"),
+    }
+    match state {
+        Response::State { state, playback } => {
+            println!("state: {state:?}");
+            println!("playback: {playback:?}");
+        }
+        Response::Error { code, message } => anyhow::bail!("{code}: {message}"),
+        other => anyhow::bail!("unexpected state response: {other:?}"),
+    }
     Ok(())
 }
 

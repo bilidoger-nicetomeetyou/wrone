@@ -5,8 +5,10 @@
 //! This crate owns state transitions, timeouts, playback lifecycle and
 //! fallback policy. Adapters never call each other directly.
 
+pub mod daemon;
 pub mod pipeline;
 pub mod state;
 
-pub use pipeline::{Pipeline, PipelineDeps};
+pub use daemon::Daemon;
+pub use pipeline::{HistoryEntry, Pipeline, PipelineDeps};
 pub use state::StateMachine;
