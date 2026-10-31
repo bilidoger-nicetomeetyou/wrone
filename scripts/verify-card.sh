@@ -109,15 +109,17 @@ for result in "${RESULTS[@]}"; do
   log "$(printf '%-8s %s %s' "$status" "$line" "$detail")"
 done
 
-# 更新证据索引（不覆盖历史日志）
-{
-  echo "# $CARD verification"
-  echo
-  echo "- latest: \`$LOG\`"
-  echo "- result: PASS=$PASS FAIL=$FAIL NOT_RUN=$NOT_RUN"
-  echo "- toolchain: \`$RUSTUP_TOOLCHAIN\`"
-  echo "- date: $(date -Is)"
-} > "$EVIDENCE/README.md"
+# 更新证据索引（不覆盖历史日志，也不覆盖手工维护的 README）
+if [[ ! -f "$EVIDENCE/README.md" ]]; then
+  {
+    echo "# $CARD verification"
+    echo
+    echo "- latest: \`$LOG\`"
+    echo "- result: PASS=$PASS FAIL=$FAIL NOT_RUN=$NOT_RUN"
+    echo "- toolchain: \`$RUSTUP_TOOLCHAIN\`"
+    echo "- date: $(date -Is)"
+  } > "$EVIDENCE/README.md"
+fi
 
 [[ "$FAIL" -eq 0 ]] || exit 1
 exit 0

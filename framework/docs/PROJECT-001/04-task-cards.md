@@ -116,7 +116,7 @@ RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- status
 ## W-003 全局热键 portal 与引擎切换
 
 - owner：ARCH
-- 状态：READY
+- 状态：DONE
 - 依赖：W-002
 - 分支：`feat/w-003-global-shortcut`
 
@@ -152,7 +152,11 @@ RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- status
 
 ```bash
 RUSTUP_TOOLCHAIN=stable cargo test -p wrone-core portal
+RUSTUP_TOOLCHAIN=stable cargo test -p wrone-core ibus_control
+WRONE_LIVE_IBUS=1 RUSTUP_TOOLCHAIN=stable cargo test -p wrone-core live_ibus -- --nocapture
+WRONE_LIVE_PORTAL=1 RUSTUP_TOOLCHAIN=stable cargo test -p wrone-core live_portal -- --nocapture
 RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- doctor
+NOT_RUN: BindShortcuts/Activated 真实触发需要 GNOME 快捷键确认对话框和物理按键；由 fake-portal 单测覆盖，见 framework/evidence/W-003/README.md
 ```
 
 **证据**

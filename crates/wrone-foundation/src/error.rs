@@ -39,6 +39,9 @@ pub enum WroneError {
     #[error("IPC error: {0}")]
     Ipc(String),
 
+    #[error("portal unavailable: {0}")]
+    PortalUnavailable(String),
+
     #[error("protocol error: {0}")]
     Protocol(String),
 

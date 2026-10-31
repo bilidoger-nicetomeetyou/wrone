@@ -12,11 +12,13 @@ wrone-asr = { path = "../wrone-asr" }
 wrone-llm = { path = "../wrone-llm" }
 wrone-tts = { path = "../wrone-tts" }
 async-trait.workspace = true
+futures.workspace = true
 parking_lot.workspace = true
 thiserror.workspace = true
 tokio.workspace = true
 tracing.workspace = true
 uuid.workspace = true
+zbus.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true

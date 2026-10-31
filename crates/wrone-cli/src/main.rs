@@ -8,6 +8,7 @@ use clap::{Parser, Subcommand};
 use wrone_asr::mock::MockAsr;
 use wrone_audio::NullSink;
 use wrone_core::daemon::{Daemon, request_once};
+use wrone_core::ibus_control::IbusEngineControl;
 use wrone_core::{Pipeline, PipelineDeps};
 use wrone_foundation::config::WroneConfig;
 use wrone_foundation::contracts::Transcript;
@@ -46,6 +47,9 @@ enum Command {
         /// Accepted for compatibility; the daemon always runs in the foreground.
         #[arg(long, default_value_t = true)]
         foreground: bool,
+        /// Skip portal global shortcut registration (used by automated gates).
+        #[arg(long)]
+        no_hotkeys: bool,
     },
     /// Query the running daemon over its Unix socket.
     Status {
@@ -63,7 +67,9 @@ fn main() -> Result<()> {
     match cli.command {
         Command::Doctor { config } => doctor(config),
         Command::Selftest { config } => selftest(config),
-        Command::Daemon { config, .. } => daemon(config),
+        Command::Daemon {
+            config, no_hotkeys, ..
+        } => daemon(config, no_hotkeys),
         Command::Status { config } => status(config),
         Command::ConfigPath => {
             let paths = WronePaths::discover()?;
@@ -137,6 +143,19 @@ fn doctor(explicit: Option<PathBuf>) -> Result<()> {
     {
         println!("  [warn] TTS model dir is not configured/imported (W-012)");
     }
+
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()?;
+    let ibus = runtime.block_on(async {
+        let control = wrone_core::ibus_control::ZbusIbusControl::connect().await?;
+        control.get_global_engine().await
+    });
+    match ibus {
+        Ok(engine) => println!("  [ok] IBus global engine: {engine}"),
+        Err(err) => println!("  [warn] IBus: {err}"),
+    }
+
     println!("doctor completed (warnings do not fail the S0 gate)");
     Ok(())
 }
@@ -178,7 +197,7 @@ fn selftest(explicit: Option<PathBuf>) -> Result<()> {
     Ok(())
 }
 
-fn daemon(explicit: Option<PathBuf>) -> Result<()> {
+fn daemon(explicit: Option<PathBuf>, no_hotkeys: bool) -> Result<()> {
     let (paths, config) = load_config(explicit)?;
     let pipeline = Arc::new(Pipeline::new(
         config,
@@ -194,15 +213,50 @@ fn daemon(explicit: Option<PathBuf>) -> Result<()> {
         .enable_all()
         .build()?;
     runtime.block_on(async {
+        let (hotkey_tx, hotkey_rx) = tokio::sync::watch::channel(false);
+        if !no_hotkeys {
+            let pipeline = Arc::clone(&pipeline);
+            let hotkeys = pipeline.config().hotkeys.clone();
+            tokio::spawn(async move {
+                match run_hotkeys(pipeline, hotkeys, hotkey_rx).await {
+                    Ok(()) => tracing::info!("global shortcut service stopped"),
+                    Err(err) => {
+                        // Portal or IBus missing must not take the daemon down:
+                        // the IPC surface keeps working in degraded mode.
+                        tracing::warn!(error = %err, "global shortcut service unavailable; continuing in degraded mode");
+                    }
+                }
+            });
+        }
         let daemon = Arc::new(Daemon::new(pipeline, paths.socket_path()));
         println!(
             "wrone-daemon listening on {} (protocol v{})",
             paths.socket_path().display(),
             wrone_foundation::PROTOCOL_VERSION
         );
-        daemon.run().await
+        let result = daemon.run().await;
+        let _ = hotkey_tx.send(true);
+        result
     })?;
     Ok(())
+}
+
+async fn run_hotkeys(
+    pipeline: Arc<Pipeline>,
+    hotkeys: wrone_foundation::config::HotkeyConfig,
+    shutdown: tokio::sync::watch::Receiver<bool>,
+) -> Result<()> {
+    let engine = wrone_core::ibus_control::ZbusIbusControl::connect().await?;
+    let portal = wrone_core::portal::ZbusPortal::new();
+    let notifier = wrone_core::portal::CommandNotifier;
+    let shortcuts = wrone_core::portal::shortcuts_from_config(&hotkeys);
+    let service = wrone_core::portal::HotkeyService {
+        portal: &portal,
+        engine: &engine,
+        pipeline: &pipeline,
+        notifier: &notifier,
+    };
+    service.run(&shortcuts, shutdown).await.map_err(Into::into)
 }
 
 fn status(explicit: Option<PathBuf>) -> Result<()> {

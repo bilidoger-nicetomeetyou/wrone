@@ -334,6 +334,7 @@ fn error_code(err: &WroneError) -> &'static str {
         WroneError::Llm(_) => "llm",
         WroneError::Tts(_) => "tts",
         WroneError::Ipc(_) => "ipc",
+        WroneError::PortalUnavailable(_) => "portal_unavailable",
         WroneError::Protocol(_) => "protocol",
         WroneError::Timeout(_) => "timeout",
         WroneError::Busy(_) => "busy",

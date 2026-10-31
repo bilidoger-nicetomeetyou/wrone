@@ -13,7 +13,7 @@ cargo build -p wrone-cli
 
 RUNTIME="$(mktemp -d)"
 DAEMON_LOG="$RUNTIME/daemon.log"
-XDG_RUNTIME_DIR="$RUNTIME" ./target/debug/wrone daemon >"$DAEMON_LOG" 2>&1 &
+XDG_RUNTIME_DIR="$RUNTIME" ./target/debug/wrone daemon --no-hotkeys >"$DAEMON_LOG" 2>&1 &
 PID=$!
 cleanup() {
   kill "$PID" 2>/dev/null || true

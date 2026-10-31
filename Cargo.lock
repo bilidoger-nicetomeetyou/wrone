@@ -2486,6 +2486,7 @@ name = "wrone-core"
 version = "0.1.0"
 dependencies = [
  "async-trait",
+ "futures",
  "parking_lot",
  "tempfile",
  "thiserror",
@@ -2497,6 +2498,7 @@ dependencies = [
  "wrone-foundation",
  "wrone-llm",
  "wrone-tts",
+ "zbus",
 ]
 
 [[package]]

@@ -24,10 +24,6 @@ use crate::state::StateMachine;
 /// produces more than one maximal dictation.
 const MAX_SECOND_PASS_SECONDS: usize = 300;
 
-/// Number of committed transcripts kept in memory. History is never written
-/// to disk and full text is never logged (F-03).
-const HISTORY_LIMIT: usize = 20;
-
 /// One committed transcript retained for `Speak(last)` and the tray menu.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HistoryEntry {
@@ -61,17 +57,25 @@ pub struct Pipeline {
     active: AtomicBool,
     /// Most recent committed transcripts, newest first.
     history: Mutex<VecDeque<HistoryEntry>>,
+    /// Effective in-memory history limit; zero disables retention.
+    history_limit: usize,
 }
 
 impl Pipeline {
     pub fn new(config: WroneConfig, deps: PipelineDeps) -> Self {
+        let history_limit = if config.privacy.retain_history {
+            config.privacy.history_limit.clamp(1, 1_000)
+        } else {
+            0
+        };
         Self {
             config,
             deps,
             state: StateMachine::new(),
             playback: Arc::new(Mutex::new(None)),
             active: AtomicBool::new(false),
-            history: Mutex::new(VecDeque::with_capacity(HISTORY_LIMIT)),
+            history: Mutex::new(VecDeque::with_capacity(history_limit)),
+            history_limit,
         }
     }
 
@@ -98,13 +102,23 @@ impl Pipeline {
         self.history.lock().front().map(|entry| entry.text.clone())
     }
 
+    /// Publish a user-visible error without changing the pipeline state.
+    pub fn report_error(&self, message: impl Into<String>) {
+        self.state.emit(CoreEvent::Error {
+            message: message.into(),
+        });
+    }
+
     fn record_history(&self, text: &str, used_llm: bool) {
+        if self.history_limit == 0 {
+            return;
+        }
         let mut history = self.history.lock();
         history.push_front(HistoryEntry {
             text: text.to_string(),
             used_llm,
         });
-        history.truncate(HISTORY_LIMIT);
+        history.truncate(self.history_limit);
     }
 
     /// Enter the listening state. Returns [`WroneError::Busy`] if another
@@ -991,6 +1005,7 @@ mod tests {
     async fn history_is_bounded_and_keeps_latest() {
         let mut config = WroneConfig::default();
         config.llm.enabled = false;
+        config.privacy.history_limit = 20;
         let pipeline = pipeline_with(config, Arc::new(MockRewriter::success("unused")), None);
         for i in 0..25 {
             pipeline.begin_dictation().unwrap();

@@ -1,0 +1,1 @@
+IBUS_ADDRESS=unix:path=/home/user/.cache/ibus/dbus-rUVVySXX,guid=7289f66de30f48c67239f9086ae57b50

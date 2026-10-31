@@ -1,0 +1,1 @@
+(<('IBusEngineDesc', @a{sv} {}, 'xkb:us::eng', 'English (US)', 'English (US)', 'en', 'GPL', 'Peng Huang <shawn.p.huang@gmail.com>', 'ibus-keyboard', 'us', uint32 50, '', '', '', '', '', '', '', '')>,)
