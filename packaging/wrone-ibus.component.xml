@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Wrone IBus component definition (W-004).
+
+  `@WRONE_IBUS_BIN@` is replaced with the absolute path of the `wrone-ibus`
+  binary by `packaging/install-ime.sh`. IBus executes the `exec` command
+  without a shell, so the installed file must contain an absolute path and no
+  `~` / environment expansion.
+-->
+<component>
+    <name>org.freedesktop.IBus.wrone</name>
+    <description>Wrone offline voice input</description>
+    <exec>@WRONE_IBUS_BIN@ --ibus</exec>
+    <version>0.1.0</version>
+    <author>Wrone contributors</author>
+    <license>MIT OR Apache-2.0</license>
+    <homepage>https://github.com/wrone-input/wrone</homepage>
+    <textdomain>wrone</textdomain>
+    <engines>
+        <engine>
+            <name>wrone</name>
+            <language>zh</language>
+            <license>MIT OR Apache-2.0</license>
+            <author>Wrone contributors</author>
+            <layout>us</layout>
+            <longname>Wrone 离线语音</longname>
+            <description>Offline Chinese/English voice input</description>
+            <icon>audio-input-microphone</icon>
+            <rank>50</rank>
+        </engine>
+    </engines>
+</component>

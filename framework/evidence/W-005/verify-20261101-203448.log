@@ -1,0 +1,61 @@
+card: W-005
+date: 2026-11-01T20:34:48+08:00
+toolchain: stable
+root: /home/user/AndroidStudioProjects/wrone
+using card-specific framework/evidence/W-005/verify.sh
+IBUS_ADDRESS=unix:path=/home/user/.cache/ibus/dbus-omqNgsDR,guid=2b363827d50d8ca8d82572756ae73111
+== unit tests and lints ==
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.09s
+     Running unittests src/lib.rs (target/debug/deps/wrone_ime-40303b7bca7385d7)
+
+running 15 tests
+test tests::error_notifies_and_clears_preedit ... ok
+test tests::selection_is_clamped_to_text_length ... ok
+test tests::partial_after_cancel_is_ignored ... ok
+test tests::escape_is_only_consumed_while_active ... ok
+test tests::default_binding_is_toggle ... ok
+test tests::final_text_commits_then_clears_preedit ... ok
+test tests::maps_default_chords_and_ignores_releases ... ok
+test tests::speak_uses_selection_when_available ... ok
+test tests::toggle_is_ignored_while_finalizing ... ok
+test tests::toggle_starts_and_stops_dictation ... ok
+test tests::reset_clears_preedit_without_commit ... ok
+test tests::final_text_after_cancel_is_not_committed ... ok
+test tests::partial_text_updates_preedit_with_char_cursor ... ok
+test tests::engine_identity_is_stable ... ok
+test tests::speak_falls_back_to_last_transcript_without_selection ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/wrone_ibus-c7a1b411d140856f)
+
+running 7 tests
+test bus::tests::parses_address_file ... ok
+test service::tests::escape_is_forwarded_when_idle ... ok
+test service::tests::process_key_event_starts_dictation_without_blocking ... ok
+test service::tests::factory_accepts_only_wrone ... ok
+test service::tests::speak_uses_surrounding_text_selection ... ok
+test ipc::tests::state_response_syncs_engine_core ... ok
+test ipc::tests::error_response_is_surfaced_to_the_user ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests wrone_ime
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.07s
+== export engine objects on the real IBus private bus ==
+introspect + CreateEngine + ProcessKeyEvent: PASS
+== daemon events become preedit/commit signals ==
+Monitoring signals from all objects owned by org.freedesktop.IBus.wrone
+The name org.freedesktop.IBus.wrone is owned by :1.24
+/org/freedesktop/IBus/Engine/wrone: org.freedesktop.IBus.Engine.UpdatePreeditText (<'你好'>, uint32 2, true, uint32 0)
+/org/freedesktop/IBus/Engine/wrone: org.freedesktop.IBus.Engine.CommitText (<'你好，世界。'>,)
+/org/freedesktop/IBus/Engine/wrone: org.freedesktop.IBus.Engine.HidePreeditText ()
+W-005 PASS
+
+summary: PASS=1 FAIL=0 NOT_RUN=0
+PASS     card-specific verify.sh 

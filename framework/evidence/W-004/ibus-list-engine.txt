@@ -1,0 +1,20 @@
+date: 2026-11-01T20:33:48+08:00
+engine listing:
+  table:cangjie-big - CangJie
+  wrone - Wrone 离线语音
+  table:cangjie5 - CangJie5
+
+installed component:
+-rw-r--r-- 1 <USER> <USER> 1279 Nov  1 20:31 /home/user/.local/share/ibus/component/wrone-ibus.component.xml
+
+exec line:
+<exec>/home/user/AndroidStudioProjects/wrone/target/debug/wrone-ibus --ibus</exec>
+
+systemd drop-in:
+[Service]
+Environment=IBUS_COMPONENT_PATH=/home/user/.local/share/ibus/component:/usr/share/ibus/component
+
+daemon environment:
+IBUS_COMPONENT_PATH=/home/user/.local/share/ibus/component:/usr/share/ibus/component
+
+current input method (restored): libpinyin

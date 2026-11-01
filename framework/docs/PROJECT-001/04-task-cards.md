@@ -168,7 +168,7 @@ NOT_RUN: BindShortcuts/Activated 真实触发需要 GNOME 快捷键确认对话�
 ## W-004 IBus 组件注册
 
 - owner：IME
-- 状态：READY
+- 状态：DONE
 - 依赖：W-001
 - 分支：`feat/w-004-ime`
 
@@ -203,8 +203,12 @@ NOT_RUN: BindShortcuts/Activated 真实触发需要 GNOME 快捷键确认对话�
 ```bash
 python3 -c "import xml.etree.ElementTree as ET; ET.parse('packaging/wrone-ibus.component.xml')"
 bash -n packaging/install-ime.sh packaging/uninstall-ime.sh
+bash framework/evidence/W-004/verify.sh
 bash scripts/verify-card.sh W-004
 ```
+
+> IBus 1.5.34 没有 `ibus-daemon --reload`；实际用 `ibus write-cache` + systemd 用户服务重启
+> （`--systemd-dropin`），见 `framework/evidence/W-004/README.md`。
 
 **证据**
 
@@ -215,7 +219,7 @@ bash scripts/verify-card.sh W-004
 ## W-005 zbus IBus 引擎
 
 - owner：IME
-- 状态：READY
+- 状态：DONE
 - 依赖：W-002（契约）、W-004
 - 分支：`feat/w-004-ime`
 
@@ -253,9 +257,11 @@ bash scripts/verify-card.sh W-004
 
 ```bash
 RUSTUP_TOOLCHAIN=stable cargo test -p wrone-ime
+RUSTUP_TOOLCHAIN=stable cargo clippy -p wrone-ime --all-targets -- -D warnings
 RUSTUP_TOOLCHAIN=stable cargo build -p wrone-ime --bin wrone-ibus
-gdbus introspect --session --dest org.freedesktop.IBus.wrone --object-path /org/freedesktop/IBus/Engine/wrone
-bash scripts/verify-card.sh W-005
+bash framework/evidence/W-005/verify.sh
+bash framework/evidence/W-005/live-switch.sh   # 真实 GNOME/IBus 会话，自动恢复原输入法
+NOT_RUN: 真实应用焦点内文字落盘需要物理按键/输入注入；见 framework/evidence/W-005/README.md
 ```
 
 **证据**

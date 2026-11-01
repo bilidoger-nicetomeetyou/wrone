@@ -1,0 +1,16 @@
+date: 2026-11-01T20:33:17+08:00
+IBUS_ADDRESS=unix:path=/home/user/.cache/ibus/dbus-omqNgsDR,guid=2b363827d50d8ca8d82572756ae73111
+original engine: libpinyin
+--- component listed
+  wrone - Wrone 离线语音
+--- switch to wrone
+current engine: wrone
+--- engine process
+wrone-ibus pid: 18824
+--- engine object on the private bus
+  interface org.freedesktop.IBus.Engine {
+      ProcessKeyEvent(in  u keyval,
+      SetSurroundingText(in  v text,
+--- switch back happens in the exit trap
+W-005 live switch: PASS
+restoring input method: libpinyin

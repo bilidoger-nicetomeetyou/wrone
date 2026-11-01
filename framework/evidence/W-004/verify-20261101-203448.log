@@ -1,0 +1,47 @@
+card: W-004
+date: 2026-11-01T20:34:48+08:00
+toolchain: stable
+root: /home/user/AndroidStudioProjects/wrone
+using card-specific framework/evidence/W-004/verify.sh
+== XML parses and required fields ==
+component: org.freedesktop.IBus.wrone
+engine: wrone zh us rank 50
+== shell syntax ==
+== dry-run writes nothing ==
+dry-run: template  /home/user/AndroidStudioProjects/wrone/packaging/wrone-ibus.component.xml
+dry-run: binary    /bin/true
+dry-run: component /tmp/opencode/wrone-w004.hnQ9Er/dry/ibus/component/wrone-ibus.component.xml
+dry-run: exec      /bin/true --ibus
+== install into isolated data home ==
+installed: /tmp/opencode/wrone-w004.hnQ9Er/data/ibus/component/wrone-ibus.component.xml
+install-ime: note: IBus 1.5.34 only scans /usr/share/ibus/component by default.
+             Re-run with --systemd-dropin, or export IBUS_COMPONENT_PATH=/tmp/opencode/wrone-w004.hnQ9Er/data/ibus/component:/usr/share/ibus/component
+             before starting ibus-daemon.
+engine 'wrone' is now available (language zh, layout us, rank 50)
+total 8
+-rw-rw-r-- 1 <USER> <USER>  126 Nov  1 20:34 other-engine.component.xml
+-rw-r--r-- 1 <USER> <USER> 1173 Nov  1 20:34 wrone-ibus.component.xml
+== reinstall is idempotent ==
+installed: /tmp/opencode/wrone-w004.hnQ9Er/data/ibus/component/wrone-ibus.component.xml
+install-ime: note: IBus 1.5.34 only scans /usr/share/ibus/component by default.
+             Re-run with --systemd-dropin, or export IBUS_COMPONENT_PATH=/tmp/opencode/wrone-w004.hnQ9Er/data/ibus/component:/usr/share/ibus/component
+             before starting ibus-daemon.
+engine 'wrone' is now available (language zh, layout us, rank 50)
+== uninstall removes only our component ==
+removed: /tmp/opencode/wrone-w004.hnQ9Er/data/ibus/component/wrone-ibus.component.xml
+engine 'wrone' removed from /tmp/opencode/wrone-w004.hnQ9Er/data
+other-engine.component.xml
+== uninstall is safe when nothing is installed ==
+nothing to remove: /tmp/opencode/wrone-w004.hnQ9Er/data/ibus/component/wrone-ibus.component.xml
+engine 'wrone' removed from /tmp/opencode/wrone-w004.hnQ9Er/data
+== systemd drop-in path is rendered without touching the session ==
+installed: /tmp/opencode/wrone-w004.hnQ9Er/data2/ibus/component/wrone-ibus.component.xml
+installed: /tmp/opencode/wrone-w004.hnQ9Er/config/systemd/user/org.freedesktop.IBus.session.GNOME.service.d/wrone-component.conf
+engine 'wrone' is now available (language zh, layout us, rank 50)
+removed: /tmp/opencode/wrone-w004.hnQ9Er/data2/ibus/component/wrone-ibus.component.xml
+removed: /tmp/opencode/wrone-w004.hnQ9Er/config/systemd/user/org.freedesktop.IBus.session.GNOME.service.d/wrone-component.conf
+engine 'wrone' removed from /tmp/opencode/wrone-w004.hnQ9Er/data2
+W-004 PASS
+
+summary: PASS=1 FAIL=0 NOT_RUN=0
+PASS     card-specific verify.sh 

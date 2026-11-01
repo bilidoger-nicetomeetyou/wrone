@@ -32,8 +32,8 @@ cards:
   W-001: { title: 工作区/契约/CLI 基线, owner: ARCH, status: DONE }
   W-002: { title: IPC daemon 骨架, owner: ARCH, status: DONE }
   W-003: { title: 全局热键 portal 与引擎切换, owner: ARCH, status: DONE }
-  W-004: { title: IBus 组件注册, owner: IME, status: READY }
-  W-005: { title: zbus IBus 引擎, owner: IME, status: READY }
+  W-004: { title: IBus 组件注册, owner: IME, status: DONE }
+  W-005: { title: zbus IBus 引擎, owner: IME, status: DONE }
   W-006: { title: 采集/VAD/设备, owner: VOICE, status: READY }
   W-007: { title: 流式 zipformer ASR, owner: VOICE, status: READY }
   W-008: { title: SenseVoice 二次识别, owner: VOICE, status: READY }
