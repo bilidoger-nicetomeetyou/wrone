@@ -12,9 +12,10 @@ sherpa = ["dep:sherpa-onnx"]
 [dependencies]
 wrone-foundation = { path = "../wrone-foundation" }
 serde.workspace = true
-sherpa-onnx = { version = "2.0.1", optional = true }
+sherpa-onnx = { version = "2.0.1", optional = true, default-features = false, features = ["shared"] }
 thiserror.workspace = true
 tracing.workspace = true
 
 [dev-dependencies]
+hound.workspace = true
 tempfile.workspace = true

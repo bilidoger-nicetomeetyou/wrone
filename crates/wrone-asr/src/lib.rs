@@ -9,7 +9,14 @@
 pub mod mock;
 pub mod model;
 #[cfg(feature = "sherpa")]
+pub mod sensevoice;
+#[cfg(feature = "sherpa")]
 pub mod sherpa;
+
+#[cfg(feature = "sherpa")]
+pub use sensevoice::SenseVoiceFinalizer;
+#[cfg(feature = "sherpa")]
+pub use sherpa::{SherpaStreamingAsr, StreamingOptions};
 
 use wrone_foundation::Result;
 use wrone_foundation::contracts::{AudioChunk, Transcript};

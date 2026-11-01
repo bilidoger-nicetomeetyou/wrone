@@ -791,6 +791,54 @@ mod tests {
         );
     }
 
+    struct SlowFinalizer {
+        delay: Duration,
+    }
+
+    impl AsrFinalizer for SlowFinalizer {
+        fn finalize(&self, _audio: &AudioChunk, _budget: Duration) -> Result<FinalPassOutcome> {
+            std::thread::sleep(self.delay);
+            Ok(FinalPassOutcome {
+                transcript: Transcript::final_text("迟到的二次结果"),
+                used_second_pass: true,
+                reason: None,
+            })
+        }
+    }
+
+    #[test]
+    fn partials_are_not_blocked_by_the_second_pass() {
+        let pipeline = Arc::new(pipeline_with(
+            WroneConfig::default(),
+            Arc::new(MockRewriter::success("unused")),
+            Some(Arc::new(SlowFinalizer {
+                delay: Duration::from_millis(300),
+            })),
+        ));
+        let mut events = pipeline.subscribe();
+        let worker = Arc::clone(&pipeline);
+        let handle = std::thread::spawn(move || {
+            let mut source = FakeSource::with_speech();
+            worker.transcribe_source(&mut source).map(|_| ())
+        });
+
+        // The second pass sleeps for 300 ms; the partial hypothesis must be
+        // observable long before the finalizer returns.
+        let deadline = Instant::now() + Duration::from_millis(200);
+        let mut partial = None;
+        while Instant::now() < deadline && partial.is_none() {
+            match events.try_recv() {
+                Ok(CoreEvent::PartialText { text }) => partial = Some(text),
+                Ok(_) => {}
+                Err(_) => std::thread::sleep(Duration::from_millis(5)),
+            }
+        }
+        assert_eq!(partial.as_deref(), Some("你好"));
+        handle.join().unwrap().unwrap();
+        assert_eq!(pipeline.state(), PipelineState::Finalizing);
+        pipeline.cancel().unwrap();
+    }
+
     #[tokio::test]
     async fn fast_quality_skips_finalizer() {
         let mut config = WroneConfig::default();

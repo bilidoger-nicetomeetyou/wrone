@@ -321,7 +321,7 @@ RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- record --wav /tmp/wrone-test.w
 ## W-007 流式 zipformer ASR
 
 - owner：VOICE
-- 状态：READY
+- 状态：DONE
 - 依赖：W-006
 - 分支：`feat/w-006-voice`
 
@@ -369,14 +369,16 @@ WRONE_ASR_MODEL_DIR=... RUSTUP_TOOLCHAIN=stable cargo test -p wrone-asr --featur
 ## W-008 SenseVoice 二次识别与回退
 
 - owner：VOICE
-- 状态：READY
+- 状态：DONE
 - 依赖：W-007
 - 分支：`feat/w-006-voice`
 
 **范围**
 
-- `SherpaOfflineAsr`：SenseVoice small int8 离线识别，整段 PCM → final。
-- `TwoPassAsr`：组合流式 session 与 offline finalizer。
+- `SenseVoiceFinalizer`（原卡名 `SherpaOfflineAsr`）：SenseVoice small int8 离线识别，
+  整段 PCM → final，实现 `AsrFinalizer` 契约。
+- 两遍编排（原卡名 `TwoPassAsr`）由 `wrone-core` 的 `Pipeline` 承担（W-014），
+  `wrone-asr` 只提供 finalizer，避免模块间直连。
 - 二次识别在独立线程；预算 800ms（balanced）/1200ms（high）；可取消。
 - 失败/超时返回 `FinalPassOutcome { transcript, used_second_pass, reason }`，不阻断提交（F-12）。
 - `asr.quality = fast|balanced|high` 配置解析。

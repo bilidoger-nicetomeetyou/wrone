@@ -1,0 +1,188 @@
+card: W-007
+date: 2026-11-01T21:10:49+08:00
+toolchain: stable
+root: /home/user/AndroidStudioProjects/wrone
+using card-specific framework/evidence/W-007/verify.sh
+== default build must not link sherpa ==
+wrone-asr v0.1.0 (/home/user/AndroidStudioProjects/wrone/crates/wrone-asr)
+├── serde v1.0.229
+│   ├── serde_core v1.0.229
+│   └── serde_derive v1.0.229 (proc-macro)
+│       ├── proc-macro2 v1.0.107
+│       │   └── unicode-ident v1.0.27
+│       ├── quote v1.0.47
+│       │   └── proc-macro2 v1.0.107 (*)
+│       └── syn v3.0.9
+│           ├── proc-macro2 v1.0.107 (*)
+│           ├── quote v1.0.47 (*)
+│           └── unicode-ident v1.0.27
+├── thiserror v2.0.21
+│   └── thiserror-impl v2.0.21 (proc-macro)
+│       ├── proc-macro2 v1.0.107 (*)
+│       ├── quote v1.0.47 (*)
+│       └── syn v3.0.9 (*)
+├── tracing v0.1.44
+│   ├── pin-project-lite v0.2.17
+│   ├── tracing-attributes v0.1.31 (proc-macro)
+│   │   ├── proc-macro2 v1.0.107 (*)
+│   │   ├── quote v1.0.47 (*)
+│   │   └── syn v2.0.119
+│   │       ├── proc-macro2 v1.0.107 (*)
+│   │       ├── quote v1.0.47 (*)
+│   │       └── unicode-ident v1.0.27
+│   └── tracing-core v0.1.36
+│       └── once_cell v1.21.4
+└── wrone-foundation v0.1.0 (/home/user/AndroidStudioProjects/wrone/crates/wrone-foundation)
+    ├── directories v6.0.0
+    │   └── dirs-sys v0.5.0
+    │       ├── libc v0.2.191
+    │       └── option-ext v0.2.0
+    ├── serde v1.0.229 (*)
+    ├── serde_json v1.0.154
+    │   ├── itoa v1.0.18
+    │   ├── memchr v2.8.3
+    │   ├── serde_core v1.0.229
+    │   └── zmij v1.0.23
+    ├── thiserror v2.0.21 (*)
+    ├── toml v0.8.23
+    │   ├── serde v1.0.229 (*)
+    │   ├── serde_spanned v0.6.9
+    │   │   └── serde v1.0.229 (*)
+    │   ├── toml_datetime v0.6.11
+    │   │   └── serde v1.0.229 (*)
+    │   └── toml_edit v0.22.27
+    │       ├── indexmap v2.14.2
+    │       │   ├── equivalent v1.0.3
+    │       │   └── hashbrown v0.17.1
+    │       ├── serde v1.0.229 (*)
+    │       ├── serde_spanned v0.6.9 (*)
+    │       ├── toml_datetime v0.6.11 (*)
+    │       ├── toml_write v0.1.2
+    │       └── winnow v0.7.15
+    ├── tracing v0.1.44 (*)
+    ├── tracing-subscriber v0.3.23
+    │   ├── matchers v0.2.0
+    │   │   └── regex-automata v0.4.18
+    │   │       └── regex-syntax v0.8.11
+    │   ├── nu-ansi-term v0.50.3
+    │   ├── once_cell v1.21.4
+    │   ├── regex-automata v0.4.18 (*)
+    │   ├── serde v1.0.229 (*)
+    │   ├── serde_json v1.0.154 (*)
+    │   ├── sharded-slab v0.1.7
+    │   │   └── lazy_static v1.5.1
+    │   ├── smallvec v1.16.4
+    │   ├── thread_local v1.1.10
+    │   │   └── cfg-if v1.0.5
+    │   ├── tracing v0.1.44 (*)
+    │   ├── tracing-core v0.1.36 (*)
+    │   ├── tracing-log v0.2.0
+    │   │   ├── log v0.4.34
+    │   │   ├── once_cell v1.21.4
+    │   │   └── tracing-core v0.1.36 (*)
+    │   └── tracing-serde v0.2.0
+    │       ├── serde v1.0.229 (*)
+    │       └── tracing-core v0.1.36 (*)
+    └── uuid v1.29.0
+        ├── getrandom v0.4.3
+        │   ├── cfg-if v1.0.5
+        │   └── libc v0.2.191
+        └── serde_core v1.0.229
+[dev-dependencies]
+├── hound v3.5.1
+└── tempfile v3.27.0
+    ├── fastrand v2.5.0
+    ├── getrandom v0.4.3 (*)
+    ├── once_cell v1.21.4
+    └── rustix v1.1.6
+        ├── bitflags v2.13.2
+        └── linux-raw-sys v0.12.1
+   Compiling wrone-asr v0.1.0 (/home/user/AndroidStudioProjects/wrone/crates/wrone-asr)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.19s
+     Running unittests src/lib.rs (target/debug/deps/wrone_asr-3c9e3e4ab8380afe)
+
+running 4 tests
+test tests::mock_engine_emits_partial_then_final ... ok
+test model::tests::missing_directory_is_reported ... ok
+test model::tests::missing_offline_model_is_reported ... ok
+test model::tests::discovers_epoch_suffixed_zipformer_files ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/sherpa_real.rs (target/debug/deps/sherpa_real-0009cf525427a11f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests wrone_asr
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+== sherpa feature build ==
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/deps/wrone_asr-361303b4119dd928)
+
+running 4 tests
+test model::tests::missing_directory_is_reported ... ok
+test tests::mock_engine_emits_partial_then_final ... ok
+test model::tests::missing_offline_model_is_reported ... ok
+test model::tests::discovers_epoch_suffixed_zipformer_files ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/sherpa_real.rs (target/debug/deps/sherpa_real-9760cf57b452a9ee)
+
+running 2 tests
+test sensevoice_second_pass_refines_real_fixture ... ok
+test streaming_zipformer_decodes_real_fixture ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests wrone_asr
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+== real model: unit + fixture test ==
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/sherpa_real.rs (target/debug/deps/sherpa_real-9760cf57b452a9ee)
+
+running 2 tests
+streaming: text="昨天是 MONDAY TODAY IS LIBR THE DAY AFTER TOMORROW是星期三" partials=16 load_ms=1154 decode_ms=518 rtf=0.052
+test streaming_zipformer_decodes_real_fixture ... ok
+sensevoice: text="昨天是monday，today is礼拜2the day after tomorrow是星期三。" elapsed_ms=381
+test sensevoice_second_pass_refines_real_fixture ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.79s
+
+== model manifest cross-check (F-05) ==
+ok  encoder-epoch-99-avg-1.int8.onnx  8fa764187a26  181895032
+ok  decoder-epoch-99-avg-1.int8.onnx  1a70c593d71e  13091040
+ok  joiner-epoch-99-avg-1.int8.onnx  1ed689c5ed19  3228404
+ok  tokens.txt  a8e0e4ec5381  56317
+model profile verified: asr-streaming-zipformer-bilingual-zh-en
+== CLI: SHA-256, partial count, RTF, peak RSS ==
+encoder: /home/user/AndroidStudioProjects/naoacrtoc/models/asr/streaming-zipformer-bilingual-zh-en-2023-02-20/encoder-epoch-99-avg-1.int8.onnx
+decoder: /home/user/AndroidStudioProjects/naoacrtoc/models/asr/streaming-zipformer-bilingual-zh-en-2023-02-20/decoder-epoch-99-avg-1.int8.onnx
+joiner:  /home/user/AndroidStudioProjects/naoacrtoc/models/asr/streaming-zipformer-bilingual-zh-en-2023-02-20/joiner-epoch-99-avg-1.int8.onnx
+sha256:  8fa764187a26  /home/user/AndroidStudioProjects/naoacrtoc/models/asr/streaming-zipformer-bilingual-zh-en-2023-02-20/encoder-epoch-99-avg-1.int8.onnx
+sha256:  1a70c593d71e  /home/user/AndroidStudioProjects/naoacrtoc/models/asr/streaming-zipformer-bilingual-zh-en-2023-02-20/decoder-epoch-99-avg-1.int8.onnx
+sha256:  1ed689c5ed19  /home/user/AndroidStudioProjects/naoacrtoc/models/asr/streaming-zipformer-bilingual-zh-en-2023-02-20/joiner-epoch-99-avg-1.int8.onnx
+sha256:  a8e0e4ec5381  /home/user/AndroidStudioProjects/naoacrtoc/models/asr/streaming-zipformer-bilingual-zh-en-2023-02-20/tokens.txt
+[2m2026-11-01T13:10:57.000132Z[0m [32m INFO[0m streaming ASR model loaded [3mencoder[0m[2m=[0m/home/user/AndroidStudioProjects/naoacrtoc/models/asr/streaming-zipformer-bilingual-zh-en-2023-02-20/encoder-epoch-99-avg-1.int8.onnx [3mthreads[0m[2m=[0m2 [3mdecoding[0m[2m=[0mgreedy_search
+load:    971 ms
+streaming: "昨天是 MONDAY TODAY IS LIBR THE DAY AFTER TOMORROW是星期三" (audio 10053 ms, partials 16, decode 506 ms, rtf 0.050)
+partial:   "昨天是 MONDAY TODAY IS LIBR THE DAY AFTER TOMORROW是星期三"
+sha256:  6cc08b7d7d66  /home/user/AndroidStudioProjects/naoacrtoc/models/asr/sensevoice/model.int8.onnx
+sha256:  f449eb28dc56  /home/user/AndroidStudioProjects/naoacrtoc/models/asr/sensevoice/tokens.txt
+[2m2026-11-01T13:11:03.254928Z[0m [32m INFO[0m second-pass ASR model loaded [3mmodel[0m[2m=[0m/home/user/AndroidStudioProjects/naoacrtoc/models/asr/sensevoice/model.int8.onnx [3mlanguage[0m[2m=[0mauto [3mitn[0m[2m=[0mtrue
+second-pass: "昨天是monday，today is礼拜2the day after tomorrow是星期三。" (351 ms)
+peak_rss_kb: 656832
+W-007 PASS
+
+summary: PASS=1 FAIL=0 NOT_RUN=0
+PASS     card-specific verify.sh 

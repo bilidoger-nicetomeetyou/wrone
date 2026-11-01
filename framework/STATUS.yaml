@@ -3,8 +3,8 @@
 
 project: WRONE
 baseline: WRONE-000
-updated: 2026-10-31
-phase: S0 骨架
+updated: 2026-11-01
+phase: S1 语音输入核心
 overall: IN_PROGRESS
 
 environment:
@@ -22,7 +22,7 @@ environment:
 milestones:
   M0: { name: 基线与治理, status: IN_PROGRESS }
   M1: { name: S0 固定文本提交, status: BLOCKED }
-  M2: { name: 两遍语音听写, status: BLOCKED }
+  M2: { name: 两遍语音听写, status: IN_PROGRESS }
   M3: { name: LLM 润色, status: BLOCKED }
   M4: { name: TTS 朗读（Kokoro + HQ）, status: BLOCKED }
   M5: { name: 全局热键与产品化, status: BLOCKED }
@@ -35,15 +35,15 @@ cards:
   W-004: { title: IBus 组件注册, owner: IME, status: DONE }
   W-005: { title: zbus IBus 引擎, owner: IME, status: DONE }
   W-006: { title: 采集/VAD/设备, owner: VOICE, status: DONE }
-  W-007: { title: 流式 zipformer ASR, owner: VOICE, status: READY }
-  W-008: { title: SenseVoice 二次识别, owner: VOICE, status: READY }
+  W-007: { title: 流式 zipformer ASR, owner: VOICE, status: DONE }
+  W-008: { title: SenseVoice 二次识别, owner: VOICE, status: DONE }
   W-009: { title: ASR 质量证据, owner: VOICE, status: BLOCKED, reason: 需要真人录音语料 }
   W-010: { title: llama-server 生命周期, owner: LLM, status: READY }
   W-011: { title: 润色客户端与校验, owner: LLM, status: READY }
   W-012: { title: Kokoro TTS, owner: TTS, status: READY }
   W-013: { title: Qwen3-TTS HQ 档, owner: TTS, status: READY }
   W-014: { title: core 两遍流水线, owner: ARCH, status: DONE }
-  W-015: { title: daemon 装配与自启动, owner: ARCH, status: BLOCKED, reason: 依赖 W-002/W-010/W-012/W-014 }
+  W-015: { title: daemon 装配与自启动, owner: ARCH, status: BLOCKED, reason: 依赖 W-010/W-012 }
   W-016: { title: 设置/模型 CLI 与 GUI 预留, owner: UI, status: READY }
   W-017: { title: 托盘状态指示, owner: UI, status: READY }
   W-018: { title: 打包与无 sudo 安装, owner: UI, status: READY }

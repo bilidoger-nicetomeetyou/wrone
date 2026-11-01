@@ -1,0 +1,69 @@
+card: W-008
+date: 2026-11-01T21:11:03+08:00
+toolchain: stable
+root: /home/user/AndroidStudioProjects/wrone
+using card-specific framework/evidence/W-008/verify.sh
+== pipeline: success / failure / timeout / fast tier / concurrency ==
+   Compiling wrone-asr v0.1.0 (/home/user/AndroidStudioProjects/wrone/crates/wrone-asr)
+   Compiling wrone-core v0.1.0 (/home/user/AndroidStudioProjects/wrone/crates/wrone-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.58s
+     Running unittests src/lib.rs (target/debug/deps/wrone_core-5b9cf1455ead12b7)
+
+running 4 tests
+test pipeline::tests::second_pass_failure_falls_back_to_streaming_final ... ok
+test pipeline::tests::second_pass_is_used_and_rewritten ... ok
+test pipeline::tests::second_pass_timeout_respects_budget ... ok
+test pipeline::tests::partials_are_not_blocked_by_the_second_pass ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 37 filtered out; finished in 0.30s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/deps/wrone_core-5b9cf1455ead12b7)
+
+running 1 test
+test pipeline::tests::fast_quality_skips_finalizer ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 40 filtered out; finished in 0.00s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/deps/wrone_core-5b9cf1455ead12b7)
+
+running 1 test
+test pipeline::tests::partials_are_not_blocked_by_the_second_pass ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 40 filtered out; finished in 0.30s
+
+== real SenseVoice second pass ==
+ok  model.int8.onnx  6cc08b7d7d66  241226506
+ok  tokens.txt  f449eb28dc56  315894
+model profile verified: asr-sensevoice-small-int8
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/sherpa_real.rs (target/debug/deps/sherpa_real-9760cf57b452a9ee)
+
+running 1 test
+sensevoice: text="昨天是monday，today is礼拜2the day after tomorrow是星期三。" elapsed_ms=434
+test sensevoice_second_pass_refines_real_fixture ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 2.72s
+
+== streaming vs second-pass text on a fixed WAV ==
+encoder: /home/user/AndroidStudioProjects/naoacrtoc/models/asr/streaming-zipformer-bilingual-zh-en-2023-02-20/encoder-epoch-99-avg-1.int8.onnx
+decoder: /home/user/AndroidStudioProjects/naoacrtoc/models/asr/streaming-zipformer-bilingual-zh-en-2023-02-20/decoder-epoch-99-avg-1.int8.onnx
+joiner:  /home/user/AndroidStudioProjects/naoacrtoc/models/asr/streaming-zipformer-bilingual-zh-en-2023-02-20/joiner-epoch-99-avg-1.int8.onnx
+sha256:  8fa764187a26  /home/user/AndroidStudioProjects/naoacrtoc/models/asr/streaming-zipformer-bilingual-zh-en-2023-02-20/encoder-epoch-99-avg-1.int8.onnx
+sha256:  1a70c593d71e  /home/user/AndroidStudioProjects/naoacrtoc/models/asr/streaming-zipformer-bilingual-zh-en-2023-02-20/decoder-epoch-99-avg-1.int8.onnx
+sha256:  1ed689c5ed19  /home/user/AndroidStudioProjects/naoacrtoc/models/asr/streaming-zipformer-bilingual-zh-en-2023-02-20/joiner-epoch-99-avg-1.int8.onnx
+sha256:  a8e0e4ec5381  /home/user/AndroidStudioProjects/naoacrtoc/models/asr/streaming-zipformer-bilingual-zh-en-2023-02-20/tokens.txt
+[2m2026-11-01T13:11:12.195981Z[0m [32m INFO[0m streaming ASR model loaded [3mencoder[0m[2m=[0m/home/user/AndroidStudioProjects/naoacrtoc/models/asr/streaming-zipformer-bilingual-zh-en-2023-02-20/encoder-epoch-99-avg-1.int8.onnx [3mthreads[0m[2m=[0m2 [3mdecoding[0m[2m=[0mgreedy_search
+load:    975 ms
+streaming: "昨天是 MONDAY TODAY IS LIBR THE DAY AFTER TOMORROW是星期三" (audio 10053 ms, partials 16, decode 512 ms, rtf 0.051)
+partial:   "昨天是 MONDAY TODAY IS LIBR THE DAY AFTER TOMORROW是星期三"
+sha256:  6cc08b7d7d66  /home/user/AndroidStudioProjects/naoacrtoc/models/asr/sensevoice/model.int8.onnx
+sha256:  f449eb28dc56  /home/user/AndroidStudioProjects/naoacrtoc/models/asr/sensevoice/tokens.txt
+[2m2026-11-01T13:11:18.831978Z[0m [32m INFO[0m second-pass ASR model loaded [3mmodel[0m[2m=[0m/home/user/AndroidStudioProjects/naoacrtoc/models/asr/sensevoice/model.int8.onnx [3mlanguage[0m[2m=[0mauto [3mitn[0m[2m=[0mtrue
+second-pass: "昨天是monday，today is礼拜2the day after tomorrow是星期三。" (363 ms)
+peak_rss_kb: 648644
+W-008 PASS
+
+summary: PASS=1 FAIL=0 NOT_RUN=0
+PASS     card-specific verify.sh 

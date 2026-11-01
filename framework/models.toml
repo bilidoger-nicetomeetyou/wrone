@@ -1,0 +1,53 @@
+# Wrone 模型清单（F-05）
+#
+# 只记录模型资产的身份与来源，不存放模型文件本身。模型通过导入或校验下载获得，
+# 目录默认位于 $XDG_DATA_HOME/wrone/models/<profile-id>/。
+# 校验：sha256sum -c 或 `wrone models verify`（W-016）。
+
+version = 1
+
+[[profiles]]
+id = "asr-streaming-zipformer-bilingual-zh-en"
+kind = "asr"
+display_name = "Streaming zipformer bilingual zh/en (int8)"
+license = "Apache-2.0"
+source_url = "https://modelscope.cn/models/pkufool/sherpa-onnx-streaming-zipformer-bilingual-zh-en-2023-02-20"
+runtime = "sherpa-onnx"
+
+[[profiles.files]]
+path = "encoder-epoch-99-avg-1.int8.onnx"
+sha256 = "8fa764187a261844f859d7143ebaa563af5d10adfece4c18a8f414c88cba2a9b"
+size = 181895032
+
+[[profiles.files]]
+path = "decoder-epoch-99-avg-1.int8.onnx"
+sha256 = "1a70c593d71e53f023f5f55b0b4cfff5055abb786ee3992e5f63dc2e273cc4fa"
+size = 13091040
+
+[[profiles.files]]
+path = "joiner-epoch-99-avg-1.int8.onnx"
+sha256 = "1ed689c5ed19dbaa725d9d191bb4822b5f4855a39e1ffd28cbc1f340d25b2ee0"
+size = 3228404
+
+[[profiles.files]]
+path = "tokens.txt"
+sha256 = "a8e0e4ec53810e433789b54a5c0134a7eaa2ffca595a6334d54c00da858841d3"
+size = 56317
+
+[[profiles]]
+id = "asr-sensevoice-small-int8"
+kind = "asr"
+display_name = "SenseVoice small (int8, zh/en/ja/ko/yue, ITN)"
+license = "Apache-2.0"
+source_url = "https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models"
+runtime = "sherpa-onnx"
+
+[[profiles.files]]
+path = "model.int8.onnx"
+sha256 = "6cc08b7d7d66ce52f402d82b97e57d06b5d419ebc152cbbbf74539bd073a1173"
+size = 241226506
+
+[[profiles.files]]
+path = "tokens.txt"
+sha256 = "f449eb28dc567533d7fa59be34e2abca8784f771850c78a47fb731a31429a1dc"
+size = 315894

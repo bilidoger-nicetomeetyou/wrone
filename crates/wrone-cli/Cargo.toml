@@ -9,6 +9,11 @@ rust-version.workspace = true
 name = "wrone"
 path = "src/main.rs"
 
+[features]
+default = []
+# Links the real sherpa-onnx runtime (offline; requires SHERPA_ONNX_LIB_DIR).
+sherpa = ["wrone-asr/sherpa"]
+
 [dependencies]
 wrone-foundation = { path = "../wrone-foundation" }
 wrone-audio = { path = "../wrone-audio" }
@@ -18,6 +23,8 @@ wrone-tts = { path = "../wrone-tts" }
 wrone-core = { path = "../wrone-core" }
 anyhow.workspace = true
 clap.workspace = true
+hex.workspace = true
+sha2.workspace = true
 tokio.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true

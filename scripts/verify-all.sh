@@ -77,6 +77,7 @@ check_file "framework/freeze/FROZEN-baseline.yaml"
 check_file "framework/STATUS.yaml"
 check_file "tasks/plan.md"
 check_file "framework/docs/PROJECT-001/04-task-cards.md"
+check_file "framework/models.toml"
 
 freeze_count=$(grep -c '^  - id: F-' framework/freeze/FROZEN-baseline.yaml 2>/dev/null || echo 0)
 adr_count=$(find framework/docs/adr -maxdepth 1 -name 'ADR-*.md' 2>/dev/null | wc -l)

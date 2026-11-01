@@ -56,6 +56,12 @@ tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt", "json"]
 uuid = { version = "1.11", features = ["v4", "serde"] }
 zbus = { version = "5", default-features = false, features = ["tokio"] }
 
+# Offline builds cannot fetch the upstream `sherpa-onnx-sys` build dependencies
+# (bzip2-sys/zip/ureq). The vendored copy only links against native libraries
+# already on disk; see vendor/sherpa-onnx-sys/build.rs and ADR-009.
+[patch.crates-io]
+sherpa-onnx-sys = { path = "vendor/sherpa-onnx-sys" }
+
 [profile.release]
 lto = "thin"
 codegen-units = 1

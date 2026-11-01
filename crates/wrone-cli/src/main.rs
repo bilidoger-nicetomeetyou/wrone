@@ -72,6 +72,23 @@ enum Command {
         #[arg(long)]
         config: Option<PathBuf>,
     },
+    /// Transcribe a WAV file with the real streaming + second-pass models.
+    #[cfg(feature = "sherpa")]
+    Transcribe {
+        #[arg(long)]
+        wav: PathBuf,
+        /// Streaming zipformer profile directory.
+        #[arg(long)]
+        model_dir: Option<PathBuf>,
+        /// SenseVoice profile directory (omit to skip the second pass).
+        #[arg(long)]
+        final_dir: Option<PathBuf>,
+        /// Print the SenseVoice result without running the streaming pass.
+        #[arg(long, default_value_t = true)]
+        second_pass: bool,
+        #[arg(long)]
+        config: Option<PathBuf>,
+    },
 }
 
 fn main() -> Result<()> {
@@ -96,6 +113,14 @@ fn main() -> Result<()> {
             device,
             config,
         } => record(wav, seconds, device, config),
+        #[cfg(feature = "sherpa")]
+        Command::Transcribe {
+            wav,
+            model_dir,
+            final_dir,
+            second_pass,
+            config,
+        } => transcribe(wav, model_dir, final_dir, second_pass, config),
     }
 }
 
@@ -365,4 +390,127 @@ fn which(binary: &str) -> Option<PathBuf> {
     std::env::split_paths(&path)
         .map(|dir| dir.join(binary))
         .find(|candidate| candidate.is_file())
+}
+
+#[cfg(feature = "sherpa")]
+fn transcribe(
+    wav: PathBuf,
+    model_dir: Option<PathBuf>,
+    final_dir: Option<PathBuf>,
+    second_pass: bool,
+    config: Option<PathBuf>,
+) -> Result<()> {
+    use std::time::Instant;
+    use wrone_asr::model::{OfflineModelPaths, StreamingModelPaths};
+    use wrone_asr::{AsrEngine, SenseVoiceFinalizer, SherpaStreamingAsr, StreamingOptions};
+    use wrone_audio::WavSource;
+    use wrone_foundation::contracts::AudioSource;
+
+    let (paths, config) = load_config(config)?;
+    let model_dir = model_dir
+        .or_else(|| std::env::var_os("WRONE_ASR_MODEL_DIR").map(PathBuf::from))
+        .or_else(|| config.asr.model_dir.clone())
+        .context("no streaming model: pass --model-dir or set WRONE_ASR_MODEL_DIR")?;
+    let final_dir = final_dir
+        .or_else(|| std::env::var_os("WRONE_ASR_FINAL_DIR").map(PathBuf::from))
+        .or_else(|| {
+            let default = paths.models_dir().join("asr/sensevoice");
+            default.is_dir().then_some(default)
+        });
+
+    let streaming_paths = StreamingModelPaths::from_dir(&model_dir)?;
+    println!("encoder: {}", streaming_paths.encoder.display());
+    println!("decoder: {}", streaming_paths.decoder.display());
+    println!("joiner:  {}", streaming_paths.joiner.display());
+    for path in [
+        &streaming_paths.encoder,
+        &streaming_paths.decoder,
+        &streaming_paths.joiner,
+        &streaming_paths.tokens,
+    ] {
+        println!("sha256:  {}  {}", sha12(path)?, path.display());
+    }
+
+    let load_started = Instant::now();
+    let engine = SherpaStreamingAsr::new(&streaming_paths, StreamingOptions::default())
+        .map_err(anyhow::Error::msg)?;
+    println!("load:    {} ms", load_started.elapsed().as_millis());
+
+    let mut source =
+        WavSource::open(&wav).with_context(|| format!("cannot open {}", wav.display()))?;
+    let mut session = engine.create_session().map_err(anyhow::Error::msg)?;
+    let mut samples = Vec::new();
+    let mut partials = 0_usize;
+    let mut last_partial = String::new();
+    let decode_started = Instant::now();
+    loop {
+        let chunk = source.read_chunk().map_err(anyhow::Error::msg)?;
+        if chunk.is_empty() {
+            break;
+        }
+        samples.extend_from_slice(&chunk.samples);
+        if let Some(partial) = session.accept(&chunk).map_err(anyhow::Error::msg)? {
+            partials += 1;
+            last_partial = partial.text;
+        }
+    }
+    let streaming = session.finish().map_err(anyhow::Error::msg)?;
+    let decode_elapsed = decode_started.elapsed();
+    let audio_ms = samples.len() as u64 * 1_000 / u64::from(source.sample_rate());
+    let rtf = decode_elapsed.as_secs_f64() / (audio_ms as f64 / 1_000.0);
+    println!(
+        "streaming: {:?} (audio {} ms, partials {partials}, decode {} ms, rtf {rtf:.3})",
+        streaming.text,
+        audio_ms,
+        decode_elapsed.as_millis()
+    );
+    println!("partial:   {last_partial:?}");
+
+    if second_pass {
+        let Some(final_dir) = final_dir else {
+            println!("second-pass: skipped (no --final-dir / WRONE_ASR_FINAL_DIR)");
+            println!("peak_rss_kb: {}", peak_rss_kb());
+            return Ok(());
+        };
+        let offline_paths = OfflineModelPaths::from_dir(&final_dir)?;
+        for path in [&offline_paths.model, &offline_paths.tokens] {
+            println!("sha256:  {}  {}", sha12(path)?, path.display());
+        }
+        let finalizer = SenseVoiceFinalizer::new(&offline_paths, 2).map_err(anyhow::Error::msg)?;
+        let audio = wrone_foundation::contracts::AudioChunk::new(source.sample_rate(), samples)
+            .map_err(anyhow::Error::msg)?;
+        let started = Instant::now();
+        let refined = finalizer.transcribe(&audio).map_err(anyhow::Error::msg)?;
+        println!(
+            "second-pass: {:?} ({} ms)",
+            refined.text,
+            started.elapsed().as_millis()
+        );
+    }
+    println!("peak_rss_kb: {}", peak_rss_kb());
+    Ok(())
+}
+
+#[cfg(feature = "sherpa")]
+fn sha12(path: &std::path::Path) -> Result<String> {
+    use sha2::{Digest, Sha256};
+    let mut file =
+        std::fs::File::open(path).with_context(|| format!("cannot open {}", path.display()))?;
+    let mut hasher = Sha256::new();
+    std::io::copy(&mut file, &mut hasher)?;
+    let digest = hex::encode(hasher.finalize());
+    Ok(digest[..12].to_string())
+}
+
+#[cfg(feature = "sherpa")]
+fn peak_rss_kb() -> u64 {
+    std::fs::read_to_string("/proc/self/status")
+        .ok()
+        .and_then(|status| {
+            status
+                .lines()
+                .find(|line| line.starts_with("VmHWM:"))
+                .and_then(|line| line.split_whitespace().nth(1)?.parse().ok())
+        })
+        .unwrap_or(0)
 }
