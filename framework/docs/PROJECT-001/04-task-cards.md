@@ -273,7 +273,7 @@ NOT_RUN: 真实应用焦点内文字落盘需要物理按键/输入注入；见 
 ## W-006 采集、VAD、设备与最长时长
 
 - owner：VOICE
-- 状态：READY
+- 状态：DONE
 - 依赖：W-001
 - 分支：`feat/w-006-voice`
 

@@ -7,10 +7,17 @@
 //! Arguments are always passed as an array, never through a shell (F-07).
 
 pub mod capture;
+pub mod devices;
 pub mod playback;
 pub mod resample;
+pub mod vad;
 pub mod wav;
 
 pub use capture::PwRecordSource;
+pub use devices::{AudioDevice, list_audio_sources, validate_device};
 pub use playback::{NullSink, PwPlaySink};
+pub use vad::{
+    DetectedSpeech, Detection, EndReason, SpeechDetector, VadOptions, record_duration,
+    record_until_endpoint,
+};
 pub use wav::WavSource;

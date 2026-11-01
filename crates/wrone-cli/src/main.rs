@@ -6,7 +6,7 @@ use std::sync::Arc;
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
 use wrone_asr::mock::MockAsr;
-use wrone_audio::NullSink;
+use wrone_audio::{NullSink, PwRecordSource};
 use wrone_core::daemon::{Daemon, request_once};
 use wrone_core::ibus_control::IbusEngineControl;
 use wrone_core::{Pipeline, PipelineDeps};
@@ -58,6 +58,20 @@ enum Command {
     },
     /// Print the effective configuration path.
     ConfigPath,
+    /// Capture microphone audio to a 16 kHz mono WAV file.
+    Record {
+        /// Destination WAV path.
+        #[arg(long)]
+        wav: PathBuf,
+        /// Recording duration in seconds.
+        #[arg(long, default_value_t = 3.0)]
+        seconds: f32,
+        /// PipeWire target device (defaults to the configured device).
+        #[arg(long)]
+        device: Option<String>,
+        #[arg(long)]
+        config: Option<PathBuf>,
+    },
 }
 
 fn main() -> Result<()> {
@@ -76,7 +90,57 @@ fn main() -> Result<()> {
             println!("{}", paths.config_file().display());
             Ok(())
         }
+        Command::Record {
+            wav,
+            seconds,
+            device,
+            config,
+        } => record(wav, seconds, device, config),
     }
+}
+
+fn record(
+    wav: PathBuf,
+    seconds: f32,
+    device: Option<String>,
+    config: Option<PathBuf>,
+) -> Result<()> {
+    anyhow::ensure!(
+        seconds > 0.0 && seconds <= 600.0,
+        "--seconds must be in 0..600"
+    );
+    let (_, config) = load_config(config)?;
+    let device = device.or(config.audio.device.clone());
+    let millis = (seconds * 1_000.0).round().max(1.0) as u64;
+
+    let mut source = PwRecordSource::start(device.as_deref(), config.audio.sample_rate)
+        .map_err(anyhow::Error::msg)?;
+    let started = std::time::Instant::now();
+    let audio = wrone_audio::record_duration(&mut source, millis).map_err(anyhow::Error::msg)?;
+    source.stop().map_err(anyhow::Error::msg)?;
+    wrone_audio::wav::write_wav(&wav, audio.sample_rate, &audio.samples)
+        .map_err(anyhow::Error::msg)?;
+
+    let duration_ms = audio.duration_ms();
+    let expected_ms = millis;
+    let drift = duration_ms.abs_diff(expected_ms);
+    println!(
+        "recorded {} ms (requested {expected_ms} ms, drift {drift} ms) to {}",
+        duration_ms,
+        wav.display()
+    );
+    println!(
+        "capture wall time {} ms, peak {:.3}, rms {:.4}, device {}",
+        started.elapsed().as_millis(),
+        audio.peak(),
+        audio.rms(),
+        device.as_deref().unwrap_or("<default>")
+    );
+    anyhow::ensure!(
+        drift < 50,
+        "captured duration drifted {drift} ms from the request"
+    );
+    Ok(())
 }
 
 fn load_config(explicit: Option<PathBuf>) -> Result<(WronePaths, WroneConfig)> {

@@ -1,0 +1,74 @@
+card: W-006
+date: 2026-11-01T21:01:11+08:00
+toolchain: stable
+root: /home/user/AndroidStudioProjects/wrone
+using card-specific framework/evidence/W-006/verify.sh
+== unit + integration tests ==
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running unittests src/lib.rs (target/debug/deps/wrone_audio-c44e236063f12d47)
+
+running 22 tests
+test capture::tests::args_are_arrays_and_include_device ... ok
+test playback::tests::empty_buffer_is_rejected ... ok
+test capture::tests::converts_s16le_to_normalized_f32 ... ok
+test devices::tests::unknown_device_lists_available_sources ... ok
+test playback::tests::null_sink_reports_not_playing ... ok
+test resample::tests::same_rate_is_identity ... ok
+test devices::tests::matches_name_nick_description_and_serial ... ok
+test resample::tests::rejects_zero_rate ... ok
+test resample::tests::preserves_dc_approximately ... ok
+test devices::tests::parses_sources_and_ignores_sinks ... ok
+test vad::tests::max_duration_stops_a_long_utterance ... ok
+test capture::tests::rejects_bad_sample_rate ... ok
+test wav::tests::rejects_missing_file ... ok
+test resample::tests::downsamples_length ... ok
+test wav::tests::rejects_stereo_input ... ok
+test vad::tests::no_speech_has_a_clear_error ... ok
+test vad::tests::pre_roll_is_included_in_the_recording ... ok
+test wav::tests::wav_source_round_trips_samples ... ok
+test vad::tests::pure_silence_is_not_speech ... ok
+test capture::tests::failing_capture_reports_device_and_exit_code ... ok
+test vad::tests::tone_starts_and_endpoint_silence_stops ... ok
+test capture::tests::stop_reaps_the_capture_process ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/vad_pipeline.rs (target/debug/deps/vad_pipeline-af4a343182192d0f)
+
+running 3 tests
+test silent_wav_reports_no_speech ... ok
+test fixed_duration_capture_is_sample_accurate ... ok
+test endpoint_detection_trims_a_wav_utterance ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+   Doc-tests wrone_audio
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.06s
+== CLI surface ==
+Capture microphone audio to a 16 kHz mono WAV file
+
+Usage: wrone record [OPTIONS] --wav <WAV>
+
+Options:
+      --debug              Enable debug logging
+      --wav <WAV>          Destination WAV path
+      --seconds <SECONDS>  Recording duration in seconds [default: 3]
+      --device <DEVICE>    PipeWire target device (defaults to the configured device)
+      --config <CONFIG>    
+  -h, --help               Print help
+== unknown device is rejected before capture ==
+Error: audio error: audio device `definitely-not-a-device` not found; available sources: alsa_input.pci-0000_00_1f.3.analog-stereo, dummy_source
+== real capture produces a 16 kHz mono WAV ==
+recorded 1000 ms (requested 1000 ms, drift 0 ms) to /tmp/opencode/wrone-w006.SJrIsb/live.wav
+capture wall time 1070 ms, peak 1.000, rms 0.9571, device <default>
+wav: 16 kHz mono s16 frames=16000 duration_ms=1000.0
+== capture child is reaped ==
+W-006 PASS
+
+summary: PASS=1 FAIL=0 NOT_RUN=0
+PASS     card-specific verify.sh 
