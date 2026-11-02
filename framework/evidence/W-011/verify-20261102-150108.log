@@ -1,0 +1,174 @@
+card: W-011
+date: 2026-11-02T15:01:08+08:00
+toolchain: stable
+root: /home/user/AndroidStudioProjects/wrone
+using card-specific framework/evidence/W-011/verify.sh
+== default build (no llama feature) ==
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running unittests src/lib.rs (target/debug/deps/wrone_llm-eabb88da6a3b9cde)
+
+running 10 tests
+test validate::tests::accepts_punctuation_case_and_filler_removal ... ok
+test validate::tests::rejects_empty ... ok
+test validate::tests::rejects_inserted_or_changed_words ... ok
+test validate::tests::strips_code_fences_and_quotes ... ok
+test validate::tests::rejects_unrequested_translation ... ok
+test validate::tests::rejects_language_flip ... ok
+test tests::mock_rewriter_returns_configured_text ... ok
+test validate::tests::accepts_a_normal_cleanup ... ok
+test validate::tests::rejects_assistant_answers ... ok
+test validate::tests::rejects_runaway_expansion ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests wrone_llm
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.06s
+== llama feature: fake HTTP server + protocol tests ==
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s
+     Running unittests src/lib.rs (target/debug/deps/wrone_llm-da4c3978dcc37384)
+
+running 32 tests
+test rewriter::tests::strips_thinking_blocks ... ok
+test rewriter::tests::debug_output_redacts_the_api_key ... ok
+test rewriter::tests::rejects_non_loopback_urls ... ok
+test server::tests::build_args_pins_loopback_and_security_flags ... ok
+test server::tests::debug_output_redacts_the_api_key ... ok
+test server::tests::parses_listening_lines ... ok
+test server::tests::rejects_non_loopback_host ... ok
+test server::tests::rejects_unsafe_extra_args ... ok
+test server::tests::reports_a_missing_binary ... ok
+test server::tests::reports_a_missing_model ... ok
+test server::tests::generated_keys_are_32_hex_chars ... ok
+test tests::mock_rewriter_returns_configured_text ... ok
+test validate::tests::accepts_a_normal_cleanup ... ok
+test validate::tests::accepts_punctuation_case_and_filler_removal ... ok
+test rewriter::tests::posts_chat_completion_with_bearer_key ... ok
+test rewriter::tests::reasoning_only_response_is_diagnosed ... ok
+test rewriter::tests::empty_content_is_reported ... ok
+test validate::tests::rejects_assistant_answers ... ok
+test validate::tests::rejects_empty ... ok
+test rewriter::tests::non_2xx_is_classified ... ok
+test validate::tests::rejects_inserted_or_changed_words ... ok
+test validate::tests::rejects_language_flip ... ok
+test validate::tests::rejects_runaway_expansion ... ok
+test validate::tests::rejects_unrequested_translation ... ok
+test validate::tests::strips_code_fences_and_quotes ... ok
+test rewriter::tests::rejected_output_falls_back_to_raw_text ... ok
+test rewriter::tests::bad_json_is_reported ... ok
+test server::tests::starts_on_a_random_port_and_stops_cleanly ... ok
+test server::tests::crash_during_startup_reports_log_tail ... ok
+test rewriter::tests::timeout_returns_within_budget ... ok
+test server::tests::polls_health_until_ready ... ok
+test server::tests::startup_timeout_is_enforced_and_child_is_reaped ... ok
+
+test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.70s
+
+   Doc-tests wrone_llm
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.08s
+== model fingerprint ==
+/home/user/AndroidStudioProjects/naoacrtoc/models/llm/archive/gemma-4-E2B-it-Q4_0.gguf
+sha256: 31d3a3c630d4e71a7416498c42660dd3805066948acaec76a47e1ffac7010132
+== real model: Chinese / mixed (3 inputs x 5) ==
+[2m2026-11-02T07:01:13.137183Z[0m [32m INFO[0m llama-server ready [3mpid[0m[2m=[0m34903 [3mport[0m[2m=[0m42989 [3mmodel[0m[2m=[0m/home/user/AndroidStudioProjects/naoacrtoc/models/llm/archive/gemma-4-E2B-it-Q4_0.gguf [3mgpu_layers[0m[2m=[0m99
+server: pid=34903 port=42989 health=Ready
+warmup: 1732 ms
+[1/1] 514 ms used_llm=true reason=None
+  in:  嗯那个我们明天下午三点开会
+  out: 我们明天下午三点开会。
+[1/2] 501 ms used_llm=true reason=None
+  in:  嗯那个我们明天下午三点开会
+  out: 我们明天下午三点开会。
+[1/3] 495 ms used_llm=true reason=None
+  in:  嗯那个我们明天下午三点开会
+  out: 我们明天下午三点开会。
+[1/4] 518 ms used_llm=true reason=None
+  in:  嗯那个我们明天下午三点开会
+  out: 我们明天下午三点开会。
+[1/5] 507 ms used_llm=true reason=None
+  in:  嗯那个我们明天下午三点开会
+  out: 我们明天下午三点开会。
+[2/1] 805 ms used_llm=true reason=None
+  in:  这个功能已经做完了但是还需要测试一下
+  out: 这个功能已经做完了，但是还需要测试一下。
+[2/2] 670 ms used_llm=true reason=None
+  in:  这个功能已经做完了但是还需要测试一下
+  out: 这个功能已经做完了，但是还需要测试一下。
+[2/3] 702 ms used_llm=true reason=None
+  in:  这个功能已经做完了但是还需要测试一下
+  out: 这个功能已经做完了，但是还需要测试一下。
+[2/4] 647 ms used_llm=true reason=None
+  in:  这个功能已经做完了但是还需要测试一下
+  out: 这个功能已经做完了，但是还需要测试一下。
+[2/5] 650 ms used_llm=true reason=None
+  in:  这个功能已经做完了但是还需要测试一下
+  out: 这个功能已经做完了，但是还需要测试一下。
+[3/1] 807 ms used_llm=true reason=None
+  in:  今天天气不错我们去公园散步吧
+  out: 今天天气不错，我们去公园散步吧。
+[3/2] 645 ms used_llm=true reason=None
+  in:  今天天气不错我们去公园散步吧
+  out: 今天天气不错，我们去公园散步吧。
+[3/3] 647 ms used_llm=true reason=None
+  in:  今天天气不错我们去公园散步吧
+  out: 今天天气不错，我们去公园散步吧。
+[3/4] 646 ms used_llm=true reason=None
+  in:  今天天气不错我们去公园散步吧
+  out: 今天天气不错，我们去公园散步吧。
+[3/5] 701 ms used_llm=true reason=None
+  in:  今天天气不错我们去公园散步吧
+  out: 今天天气不错，我们去公园散步吧。
+summary: runs=15 used_llm=15 p50_ms=647 p95_ms=807 max_ms=807
+shutdown: pid 34903 reaped
+== real model: English (2 inputs x 5) ==
+[2m2026-11-02T07:01:26.393437Z[0m [32m INFO[0m llama-server ready [3mpid[0m[2m=[0m34976 [3mport[0m[2m=[0m41751 [3mmodel[0m[2m=[0m/home/user/AndroidStudioProjects/naoacrtoc/models/llm/archive/gemma-4-E2B-it-Q4_0.gguf [3mgpu_layers[0m[2m=[0m99
+server: pid=34976 port=41751 health=Ready
+warmup: 1847 ms
+[1/1] 551 ms used_llm=true reason=None
+  in:  so um I think we should ship it tomorrow
+  out: So I think we should ship it tomorrow.
+[1/2] 600 ms used_llm=true reason=None
+  in:  so um I think we should ship it tomorrow
+  out: So I think we should ship it tomorrow.
+[1/3] 589 ms used_llm=true reason=None
+  in:  so um I think we should ship it tomorrow
+  out: So I think we should ship it tomorrow.
+[1/4] 558 ms used_llm=true reason=None
+  in:  so um I think we should ship it tomorrow
+  out: So I think we should ship it tomorrow.
+[1/5] 549 ms used_llm=true reason=None
+  in:  so um I think we should ship it tomorrow
+  out: So I think we should ship it tomorrow.
+[2/1] 624 ms used_llm=true reason=None
+  in:  please send me the report by friday
+  out: Please send me the report by Friday.
+[2/2] 506 ms used_llm=true reason=None
+  in:  please send me the report by friday
+  out: Please send me the report by Friday.
+[2/3] 511 ms used_llm=true reason=None
+  in:  please send me the report by friday
+  out: Please send me the report by Friday.
+[2/4] 501 ms used_llm=true reason=None
+  in:  please send me the report by friday
+  out: Please send me the report by Friday.
+[2/5] 501 ms used_llm=true reason=None
+  in:  please send me the report by friday
+  out: Please send me the report by Friday.
+summary: runs=10 used_llm=10 p50_ms=549 p95_ms=624 max_ms=624
+shutdown: pid 34976 reaped
+== assertions ==
+chinese p95: 807 ms
+english p95: 624 ms
+W-011 PASS
+
+summary: PASS=1 FAIL=0 NOT_RUN=0
+PASS     card-specific verify.sh 

@@ -72,6 +72,27 @@ enum Command {
         #[arg(long)]
         config: Option<PathBuf>,
     },
+    /// Rewrite transcripts through the local llama-server.
+    #[cfg(feature = "llama")]
+    Rewrite {
+        /// Override llm.server_binary.
+        #[arg(long)]
+        binary: Option<PathBuf>,
+        /// Override llm.model (a local .gguf file).
+        #[arg(long)]
+        model: Option<PathBuf>,
+        /// Transcript to clean; repeat for several inputs.
+        #[arg(long, action = clap::ArgAction::Append)]
+        text: Vec<String>,
+        /// How many times each input is measured.
+        #[arg(long, default_value_t = 1)]
+        repeat: usize,
+        /// Expected transcript language (auto, zh, en, mixed).
+        #[arg(long, default_value = "auto")]
+        language: String,
+        #[arg(long)]
+        config: Option<PathBuf>,
+    },
     /// Start the managed llama-server, probe /health and shut it down.
     #[cfg(feature = "llama")]
     LlamaSmoke {
@@ -128,6 +149,15 @@ fn main() -> Result<()> {
             device,
             config,
         } => record(wav, seconds, device, config),
+        #[cfg(feature = "llama")]
+        Command::Rewrite {
+            binary,
+            model,
+            text,
+            repeat,
+            language,
+            config,
+        } => rewrite(binary, model, text, repeat, &language, config),
         #[cfg(feature = "llama")]
         Command::LlamaSmoke {
             binary,
@@ -535,6 +565,128 @@ fn peak_rss_kb() -> u64 {
                 .and_then(|line| line.split_whitespace().nth(1)?.parse().ok())
         })
         .unwrap_or(0)
+}
+
+#[cfg(feature = "llama")]
+fn rewrite(
+    binary: Option<PathBuf>,
+    model: Option<PathBuf>,
+    text: Vec<String>,
+    repeat: usize,
+    language: &str,
+    config: Option<PathBuf>,
+) -> Result<()> {
+    use std::time::{Duration, Instant};
+    use wrone_foundation::contracts::{Language, RewriteRequest};
+    use wrone_llm::{LlamaRewriter, LlamaServer, LlamaServerConfig, TextRewriter};
+
+    let language = match language {
+        "auto" => Language::Auto,
+        "zh" => Language::Zh,
+        "en" => Language::En,
+        "mixed" => Language::Mixed,
+        other => anyhow::bail!("--language must be auto, zh, en or mixed (got {other})"),
+    };
+    anyhow::ensure!(!text.is_empty(), "pass at least one --text value");
+    anyhow::ensure!(
+        (1..=20).contains(&repeat),
+        "--repeat must be in 1..=20 (got {repeat})"
+    );
+    let (_, mut config) = load_config(config)?;
+    anyhow::ensure!(
+        config.llm.enabled,
+        "llm.enabled is false in the configuration"
+    );
+    if let Some(binary) = binary {
+        config.llm.server_binary = binary;
+    }
+    if let Some(model) = model {
+        config.llm.model = Some(model);
+    }
+
+    let server_config =
+        LlamaServerConfig::from_app_config(&config.llm).map_err(anyhow::Error::msg)?;
+    let mut server = LlamaServer::start(server_config).map_err(anyhow::Error::msg)?;
+    println!(
+        "server: pid={} port={} health={:?}",
+        server.pid(),
+        server.port(),
+        server.health().map_err(anyhow::Error::msg)?
+    );
+
+    let timeout = Duration::from_millis(config.llm.timeout_ms.max(1));
+    let rewriter = LlamaRewriter::from_server(&server, timeout, config.llm.max_tokens)
+        .map_err(anyhow::Error::msg)?;
+
+    let runtime = tokio::runtime::Runtime::new()?;
+
+    // The first inference after model load pays CUDA kernel launch and prompt
+    // cache costs. Warm up with a generous budget so the measured p50/p95
+    // reflect steady state and the production timeout stays meaningful.
+    let warmup_rewriter =
+        LlamaRewriter::from_server(&server, Duration::from_secs(30), config.llm.max_tokens)
+            .map_err(anyhow::Error::msg)?;
+    let warmup_started = Instant::now();
+    match runtime.block_on(warmup_rewriter.rewrite(RewriteRequest {
+        text: text[0].clone(),
+        language,
+    })) {
+        Ok(_) => println!("warmup: {} ms", warmup_started.elapsed().as_millis()),
+        Err(err) => eprintln!("warning: warmup failed: {err}"),
+    }
+
+    let mut samples: Vec<u128> = Vec::new();
+    let mut used_llm = 0_usize;
+    let mut total = 0_usize;
+
+    for (index, input) in text.iter().enumerate() {
+        for run in 0..repeat {
+            let started = Instant::now();
+            let result = runtime
+                .block_on(rewriter.rewrite(RewriteRequest {
+                    text: input.clone(),
+                    language,
+                }))
+                .map_err(anyhow::Error::msg)?;
+            let elapsed = started.elapsed().as_millis();
+            samples.push(elapsed);
+            total += 1;
+            if result.used_llm {
+                used_llm += 1;
+            }
+            println!(
+                "[{}/{}] {} ms used_llm={} reason={:?}",
+                index + 1,
+                run + 1,
+                elapsed,
+                result.used_llm,
+                result.reason
+            );
+            println!("  in:  {input}");
+            println!("  out: {}", result.text);
+        }
+    }
+
+    samples.sort_unstable();
+    let percentile = |p: f64| -> u128 {
+        let rank = ((p / 100.0) * total as f64).ceil() as usize;
+        samples[rank.saturating_sub(1).min(samples.len() - 1)]
+    };
+    println!(
+        "summary: runs={total} used_llm={used_llm} p50_ms={} p95_ms={} max_ms={}",
+        percentile(50.0),
+        percentile(95.0),
+        samples.last().copied().unwrap_or(0)
+    );
+
+    let pid = server.pid();
+    server.shutdown().map_err(anyhow::Error::msg)?;
+    anyhow::ensure!(
+        !std::path::Path::new(&format!("/proc/{pid}")).exists(),
+        "llama-server child {pid} was not reaped"
+    );
+    println!("shutdown: pid {pid} reaped");
+    Ok(())
 }
 
 #[cfg(feature = "llama")]

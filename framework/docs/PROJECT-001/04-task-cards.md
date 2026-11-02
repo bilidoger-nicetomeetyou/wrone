@@ -507,18 +507,20 @@ RUSTUP_TOOLCHAIN=stable cargo test -p wrone-llm --features llama
 ## W-011 润色客户端、超时与校验
 
 - owner：LLM
-- 状态：READY
+- 状态：DONE
 - 依赖：W-010
 - 分支：`feat/w-010-llm`
 
 **范围**
 
 - `LlamaRewriter`：`POST /v1/chat/completions`，Bearer key，system prompt 固定。
-- 超时沿用 `llm.timeout_ms`（默认 800ms）；取消请求。
-- 解析 `choices[0].message.content`，空/异常返回错误。
-- 复用 `sanitize_output`；语言翻转、长度爆炸、助手口吻一律回退。
+- 超时沿用 `llm.timeout_ms`（默认 1500ms；ADR-010）；取消请求。
+- 请求固定 `chat_template_kwargs.enable_thinking=false`，兼容 Qwen3 等混合推理模板；
+  解析 `choices[0].message.content`，空/仅 reasoning/异常返回明确错误。
+- 复用 `sanitize_output`；语言翻转、长度爆炸、助手口吻、内容字符非子序列
+  （改词/翻译/扩写）一律回退。
 - 连接失败/非 2xx/JSON 错误分类。
-- 可选 `temperature=0`、`max_tokens`。
+- `temperature=0`、`max_tokens`；服务就绪后 warmup（30s 预算，不计入 p95）。
 
 **非范围**
 
@@ -535,7 +537,8 @@ RUSTUP_TOOLCHAIN=stable cargo test -p wrone-llm --features llama
 2. 超时在 `timeout_ms +100ms` 内返回；不泄漏请求体到日志。
 3. 非 2xx、坏 JSON、空 content 分别返回明确错误。
 4. `sanitize_output` 的现有测试保持全绿，并新增“英文回答中文输入”回退。
-5. 真实 llama-server 证据：固定 5 条中英输入，记录 p50/p95 与输出。
+5. 真实 llama-server 证据：固定 5 条中英输入，记录 p50/p95 与输出；质量档
+   Gemma 4 E2B p95 <900ms，超时 1500ms。
 6. `cargo test -p wrone-llm --features llama` 全绿。
 
 **验证命令**

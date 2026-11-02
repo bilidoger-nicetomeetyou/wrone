@@ -145,19 +145,12 @@ impl LlamaServer {
         }
 
         let args = build_args(&config);
-        let mut child = Command::new(&config.binary)
-            .args(&args)
-            .envs(config.env.iter().map(|(key, value)| (key, value)))
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::piped())
-            .spawn()
-            .map_err(|err| {
-                WroneError::Llm(format!(
-                    "cannot start {}: {err}; check llm.server_binary",
-                    config.binary.display()
-                ))
-            })?;
+        let mut child = spawn_with_retry(&config, &args).map_err(|err| {
+            WroneError::Llm(format!(
+                "cannot start {}: {err}; check llm.server_binary",
+                config.binary.display()
+            ))
+        })?;
 
         let stderr = child
             .stderr
@@ -406,6 +399,31 @@ fn http_get(port: u16, path: &str) -> Result<(u16, String)> {
         .map(|(_, body)| body.to_string())
         .unwrap_or_default();
     Ok((status, body))
+}
+
+/// Spawn the sidecar, retrying the transient `ETXTBSY` race that occurs when a
+/// test harness forks while another thread is still writing an executable
+/// script. Real deployments never rewrite a running binary, so this is a
+/// no-op there.
+fn spawn_with_retry(config: &LlamaServerConfig, args: &[String]) -> std::io::Result<Child> {
+    const ETXTBSY: i32 = 26;
+    let mut attempt = 0;
+    loop {
+        let result = Command::new(&config.binary)
+            .args(args)
+            .envs(config.env.iter().map(|(key, value)| (key, value)))
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped())
+            .spawn();
+        match result {
+            Err(err) if err.raw_os_error() == Some(ETXTBSY) && attempt < 20 => {
+                attempt += 1;
+                std::thread::sleep(Duration::from_millis(25));
+            }
+            other => return other,
+        }
+    }
 }
 
 fn build_args(config: &LlamaServerConfig) -> Vec<String> {

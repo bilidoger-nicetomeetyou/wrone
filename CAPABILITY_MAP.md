@@ -131,7 +131,7 @@ graph TD
 |---|---|---|
 | S0 走通骨架 | `foundation` + `core` 假流水线 + `cli` + `ime` 提交固定文本 | GNOME 文本框出现固定文本；`wrone-cli selftest` 过 |
 | S1 语音→文本 | `audio` + `asr` + preedit + commit | 固定 WAV CER 达标；真人 5 秒听写 <1s 提交 |
-| S2 文本润色 | `llm` 边车 + prompt + 校验 + 回退 | 润色 p95 <500ms；断网/超时仍可提交原文 |
+| S2 文本润色 | `llm` 边车 + prompt + 校验 + 回退 | 润色 p95 <900ms（质量档实测 806ms）；断网/超时仍可提交原文 |
 | S3 文本→语音 | `tts` + 播放/停止 + 选中文本/最近听写 | 中英各出音频；停止 <200ms；无爆音 |
 | S4 产品化 UX | `ui` + 托盘 + 热键 + 模型管理 + 历史 | 设置持久化；模型缺失有可操作提示 |
 | S5 生产交付 | `packaging` + 性能/安全/恢复/文档 | `.deb` 新机安装可用；门禁全绿 |
@@ -215,12 +215,13 @@ GNOME/Mutter 不实现 `wlr-layer-shell`，Wayland 下无法可靠地做全局�
 | ASR 流式 | sherpa-onnx streaming zipformer bilingual zh-en int8 | 73MB | CPU | ~300MB | Apache-2.0 |
 | ASR 高质量 final | SenseVoice small int8（zh/en/ja/ko/yue） | 231MB | CPU | ~600MB | Apache-2.0 |
 | VAD | Silero VAD | ~2MB | CPU | ~50MB | MIT |
-| LLM | Qwen3-0.6B Q4_K_M | 397MB | llama-server CUDA | ~1.5GB VRAM | Apache-2.0 |
+| LLM 质量档 | Gemma 4 E2B It Q4_0 | 3.0GB | llama-server CUDA | ~3GB VRAM | Apache-2.0 |
+| LLM 低延迟备选 | Qwen3-0.6B Q4_K_M | 397MB | llama-server CUDA | ~1.5GB VRAM | Apache-2.0 |
 | TTS 低延迟 | Kokoro multi-lang v1.1（int8/fp32） | 409MB | CPU | ~500MB | Apache-2.0 |
 | TTS HQ | Qwen3-TTS 0.6B Q4 + mmproj | ~954MB | llama-tts CUDA/CPU | spike 实测 Max RSS 7.66GB | Apache-2.0 |
 | 可选 TTS | Melo VITS zh-en | 183MB | CPU | ~300MB | 见模型 LICENSE |
 
-默认组合目标（高质量模式）：**流式 ASR + SenseVoice final + Qwen3-TTS（若配置且预检通过）+ 0.6B LLM → RSS <10GB，VRAM <4GB**。
+默认组合目标（高质量模式）：**流式 ASR + SenseVoice final + Qwen3-TTS（若配置且预检通过）+ Gemma 4 E2B LLM → RSS <10GB，VRAM <5GB**。
 轻量模式（Kokoro + 不带 HQ TTS）：**RSS <3GB，VRAM <2GB**。
 在 RTX 3060 Laptop 6GB / 14GB RAM 上，启动前必须做显存与 RSS 预检；Qwen3-TTS 与 LLM 可错峰加载。
 
@@ -262,7 +263,7 @@ LLM 润色 → commit
 
 - 仅做：标点、断句、去口水词/重复、明显错字修正、保留原语言与语义。
 - 系统提示明确“只返回清理后的文本，不回答、不解释、不翻译、不扩写”。
-- `temperature=0`，短输出上限，p95 预算 500ms；超时/异常/空输出/长度异常/语言异常 → 原文提交。
+- `temperature=0`，短输出上限，p95 预算 900ms（实测 806ms）；超时/异常/空输出/长度异常/语言异常/内容被改写 → 原文提交。
 - **命令解析在 LLM 之前**：`换行`、`删除上一句`、`清空` 等由确定性解析器处理，LLM 永远不产生可执行指令。
 - LLM 无工具、无文件、无网络权限；最坏情况只是文本质量下降。
 
@@ -303,7 +304,7 @@ Committing ──commit ack──► Idle
 ```
 
 - 单飞行会话：新会话开始前取消旧会话；所有事件带 `session_id`，过期事件丢弃。
-- 录音上限 60s；停止后 ASR final 超时 2s；LLM 超时 800ms；commit 超时 500ms。
+- 录音上限 60s；停止后 ASR final 超时 2s；LLM 超时 1500ms；commit 超时 500ms。
 - TTS 播放是独立 `PlaybackSession`，可与 Idle 并存；听写开始即 `stop_speaking`。
 - 任何错误都必须回到可输入状态；不得卡在 Listening/Rewriting。
 - 线程：IBus/D-Bus 回调只入队；ASR/TTS 各自专属线程；LLM 异步 HTTP；音频回调实时无锁、不分配。
@@ -380,7 +381,7 @@ DRAFT → READY → IN_PROGRESS → VERIFIED → DONE
 | M0 基线 | 本图评审、ADR-001..00x、冻结面、Cargo workspace、CI 骨架 | 文档批准；`cargo test` 空跑通过 |
 | M1 走通 | daemon + fake pipeline + ibus + cli；固定文本提交 | GNOME 实测提交；`selftest` 通过 |
 | M2 听写 | audio + 流式 asr + SenseVoice 二次识别 + preedit + commit | 中英混合各 10 条；5s 语音 <1s 提交；两遍 p95 记录 |
-| M3 润色 | llama-server 管理 + prompt + 校验 + 回退 | 润色 p95 <500ms；断网/超时原文可用 |
+| M3 润色 | llama-server 管理 + prompt + 校验 + 回退 | 润色 p95 <900ms；断网/超时原文可用 |
 | M4 朗读 | Kokoro + Qwen3-TTS HQ + 播放/停止 + 选中/最近 | Kokoro 首包 <800ms；HQ 首包 <2s；停止 <200ms |
 | M5 全局产品 | portal 全局热键 + 引擎切换 + settings/tray/model manager/history | 任意应用按热键可用；切换失败有明确提示 |
 | M6 交付 | `.deb`、systemd、IBus 注册、性能/安全/恢复 | 新机安装 3 条命令可用；门禁全绿 |
@@ -395,11 +396,11 @@ DRAFT → READY → IN_PROGRESS → VERIFIED → DONE
 | IBus 引擎只在激活时收键 | 用户以为“全局热键失效” | portal 全局热键 + `SetGlobalEngine` + 激活确认；失败明确报错；托盘菜单兜底 |
 | portal 权限/桌面差异 | 全局热键注册失败 | 启动时探测；失败时降级为引擎内热键并显示一次性提示；提供手动绑定说明 |
 | GNOME Wayland 无 layer-shell | 无法做悬浮波形 | v1 用 preedit + 托盘；悬浮层单独立项 Shell 扩展 |
-| 6GB VRAM 共存 | LLM/TTS OOM | 流式 ASR/SenseVoice 走 CPU；LLM 0.6B；HQ TTS 仅 `auto/high` 且预检；必要时错峰加载 |
+| 6GB VRAM 共存 | LLM/TTS OOM | 流式 ASR/SenseVoice 走 CPU；质量档 LLM Gemma 4 E2B（3GB）/低延迟档 0.6B；HQ TTS 仅 `auto/high` 且预检；必要时错峰加载 |
 | 两遍 ASR 增加延迟 | 停止后提交超过 1s | SenseVoice 独立线程 + 800ms 预算；超时沿用流式 final；实测 p95 |
 | 引擎切换竞态 | 热键触发后文本提交到旧引擎 | 切换后轮询 IBus 当前引擎；超时则取消并通知 |
 | 流式 ASR 中文标点弱 | 提交文本可读性差 | LLM 润色 + 可选标点模型；LLM 失败保留原文 |
-| LLM 延迟/幻觉 | 输入卡顿/文本被改写 | 0.6B + 短 prompt + 500ms 超时 + 输出校验 + 原文回退 |
+| LLM 延迟/幻觉 | 输入卡顿/文本被改写 | Gemma 4 E2B + 短 prompt + 1500ms 超时 + 子序列校验 + 原文回退 |
 | 模型供应链 | 下载失败/被替换 | SHA-256、断点续传、ModelScope 主源、本地导入、许可证清单 |
 | 音频设备差异 | 无声/爆音/采样率错 | cpal + PipeWire 后端；16k 重采样；设备选择与自检 |
 | IBus 组件安装权限 | 开发/安装门槛 | 开发期 `IBUS_COMPONENT_PATH`；发布 `.deb` 装 `/usr/share/ibus/component` |
@@ -414,7 +415,7 @@ DRAFT → READY → IN_PROGRESS → VERIFIED → DONE
 
 1. **能力边界**：`foundation / audio / asr / llm / tts / core / ime / ui / cli / packaging` 十个模块 id 与依赖方向是否认可。
 2. **v1 范围**：中英混合、IBus + GNOME Wayland 优先、不做 Fcitx5/云端/悬浮窗/声音克隆，是否认可。
-3. **默认模型**：sherpa zipformer 流式中英 + Kokoro v1.1 + Qwen3-0.6B，是否作为首发默认档。
+3. **默认模型**：sherpa zipformer 流式中英 + Kokoro v1.1 + Gemma 4 E2B（质量档），Qwen3-0.6B 作为低延迟备选；见 ADR-010。
 4. **代码许可**：建议 `MIT OR Apache-2.0`；模型按各自许可证登记。是否认可。
 5. **项目命名/命名空间**：仓库名 `wrone`；D-Bus/服务前缀建议 `io.github.<USER>.wrone` 或 `dev.wrone`，请指定偏好。
 6. **开发期模型复用**：允许通过 `wrone-cli models import` 引用现有 `naoacrtoc/models` 资产（不复制、不提交），是否认可。

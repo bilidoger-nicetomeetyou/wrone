@@ -64,3 +64,16 @@ runtime = "llama.cpp"
 path = "Qwen3-0.6B-Q4_K_M.gguf"
 sha256 = "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a"
 size = 396705472
+
+[[profiles]]
+id = "llm-gemma-4-e2b-it-q4-0"
+kind = "llm"
+display_name = "Gemma 4 E2B It (Q4_0, llama.cpp)"
+license = "Apache-2.0"
+source_url = "https://ai.google.dev/gemma/docs/gemma_4_license"
+runtime = "llama.cpp"
+
+[[profiles.files]]
+path = "gemma-4-E2B-it-Q4_0.gguf"
+sha256 = "31d3a3c630d4e71a7416498c42660dd3805066948acaec76a47e1ffac7010132"
+size = 3041378400

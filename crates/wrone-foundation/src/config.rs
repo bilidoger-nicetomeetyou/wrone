@@ -92,7 +92,7 @@ impl Default for LlmConfig {
             host: "127.0.0.1".to_string(),
             port: 0,
             api_key: None,
-            timeout_ms: 800,
+            timeout_ms: 1500,
             max_tokens: 256,
             gpu_layers: 99,
             extra_args: Vec::new(),

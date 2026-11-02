@@ -8,12 +8,19 @@
 pub mod mock;
 pub mod prompt;
 #[cfg(feature = "llama")]
+pub mod rewriter;
+#[cfg(feature = "llama")]
 pub mod server;
 pub mod validate;
 
 use async_trait::async_trait;
 use wrone_foundation::Result;
 use wrone_foundation::contracts::{RewriteRequest, RewriteResult};
+
+#[cfg(feature = "llama")]
+pub use rewriter::{LlamaRewriter, LlamaRewriterConfig};
+#[cfg(feature = "llama")]
+pub use server::{LlamaServer, LlamaServerConfig};
 
 #[async_trait]
 pub trait TextRewriter: Send + Sync {

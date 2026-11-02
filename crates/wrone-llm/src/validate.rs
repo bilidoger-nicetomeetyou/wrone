@@ -46,6 +46,12 @@ pub fn sanitize_output(input: &str, output: &str, language: Language) -> Option<
     if !language_shape_ok(input, &cleaned, language) {
         return None;
     }
+    // The model may add punctuation, change case or drop fillers, but it must
+    // never insert, translate or rephrase content. Anything else falls back to
+    // the raw transcript (F-06).
+    if !is_conservative_edit(input, &cleaned) {
+        return None;
+    }
 
     Some(cleaned)
 }
@@ -76,6 +82,25 @@ fn language_shape_ok(input: &str, output: &str, language: Language) -> bool {
             true
         }
     }
+}
+
+/// Content characters only: letters/digits/CJK, lowercased, no punctuation or
+/// whitespace. Comparing these sequences ignores every edit the prompt allows.
+fn content_sequence(text: &str) -> Vec<char> {
+    text.chars()
+        .flat_map(char::to_lowercase)
+        .filter(|c| c.is_alphanumeric())
+        .collect()
+}
+
+/// True when `output` only deletes characters from `input` (a subsequence).
+fn is_conservative_edit(input: &str, output: &str) -> bool {
+    let input = content_sequence(input);
+    let output = content_sequence(output);
+    let mut input_iter = input.iter();
+    output
+        .iter()
+        .all(|wanted| input_iter.any(|have| have == wanted))
 }
 
 fn is_cjk(c: char) -> bool {
@@ -130,6 +155,62 @@ mod tests {
     #[test]
     fn rejects_language_flip() {
         assert!(sanitize_output("我们明天开会", "We will meet tomorrow.", Language::Zh).is_none());
+    }
+
+    #[test]
+    fn rejects_inserted_or_changed_words() {
+        // A small model once turned "这个功能" into "我们功能" by copying a
+        // few-shot example; that must never reach the input context.
+        assert!(
+            sanitize_output(
+                "这个功能已经做完了但是还需要测试一下",
+                "我们功能已经做完了，但是还需要测试一下。",
+                Language::Zh
+            )
+            .is_none()
+        );
+        assert!(
+            sanitize_output("现在几点", "现在是下午三点，需要我帮你查吗？", Language::Zh).is_none()
+        );
+    }
+
+    #[test]
+    fn rejects_unrequested_translation() {
+        assert!(
+            sanitize_output(
+                "please send me the report by friday",
+                "请在周五之前把报告发给我。",
+                Language::Auto
+            )
+            .is_none()
+        );
+    }
+
+    #[test]
+    fn accepts_punctuation_case_and_filler_removal() {
+        assert_eq!(
+            sanitize_output(
+                "嗯那个我们明天下午三点开会",
+                "我们明天下午三点开会。",
+                Language::Zh
+            )
+            .as_deref(),
+            Some("我们明天下午三点开会。")
+        );
+        assert_eq!(
+            sanitize_output(
+                "so um I think we should ship it tomorrow",
+                "So I think we should ship it tomorrow.",
+                Language::En
+            )
+            .as_deref(),
+            Some("So I think we should ship it tomorrow.")
+        );
+        // Repeated stutters are deletions, so they are allowed.
+        assert_eq!(
+            sanitize_output("我我我觉得可以", "我觉得可以。", Language::Zh).as_deref(),
+            Some("我觉得可以。")
+        );
     }
 
     #[test]
