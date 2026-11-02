@@ -2,6 +2,7 @@ use std::io::{BufReader, Read};
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
+use std::time::Duration;
 
 use wrone_foundation::contracts::{AudioChunk, AudioSource};
 use wrone_foundation::{Result, WroneError};
@@ -49,12 +50,7 @@ impl PwRecordSource {
             )));
         }
         let args = build_pw_record_args(device, sample_rate);
-        let mut child = Command::new(program)
-            .args(&args)
-            .stdin(Stdio::null())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
+        let mut child = spawn_capture(program, &args)
             .map_err(|err| WroneError::Audio(format!("cannot start {program}: {err}")))?;
 
         let stdout = child
@@ -129,6 +125,29 @@ impl PwRecordSource {
                 .map(|code| format!("code {code}"))
                 .unwrap_or_else(|| "a signal".to_string())
         ))
+    }
+}
+
+/// Spawn the capture child, retrying the transient `ETXTBSY` race that occurs
+/// when a test harness forks while another thread is still writing an
+/// executable script. Real deployments never rewrite a running binary.
+fn spawn_capture(program: &str, args: &[String]) -> std::io::Result<Child> {
+    const ETXTBSY: i32 = 26;
+    let mut attempt = 0;
+    loop {
+        let result = Command::new(program)
+            .args(args)
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn();
+        match result {
+            Err(err) if err.raw_os_error() == Some(ETXTBSY) && attempt < 20 => {
+                attempt += 1;
+                std::thread::sleep(Duration::from_millis(25));
+            }
+            other => return other,
+        }
     }
 }
 
