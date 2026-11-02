@@ -23,7 +23,7 @@ milestones:
   M0: { name: 基线与治理, status: IN_PROGRESS }
   M1: { name: S0 固定文本提交, status: BLOCKED }
   M2: { name: 两遍语音听写, status: IN_PROGRESS }
-  M3: { name: LLM 润色, status: BLOCKED }
+  M3: { name: LLM 润色, status: IN_PROGRESS }
   M4: { name: TTS 朗读（Kokoro + HQ）, status: BLOCKED }
   M5: { name: 全局热键与产品化, status: BLOCKED }
   M6: { name: 打包与交付, status: BLOCKED }
@@ -38,7 +38,7 @@ cards:
   W-007: { title: 流式 zipformer ASR, owner: VOICE, status: DONE }
   W-008: { title: SenseVoice 二次识别, owner: VOICE, status: DONE }
   W-009: { title: ASR 质量证据, owner: VOICE, status: BLOCKED, reason: 需要真人录音语料 }
-  W-010: { title: llama-server 生命周期, owner: LLM, status: READY }
+  W-010: { title: llama-server 生命周期, owner: LLM, status: DONE }
   W-011: { title: 润色客户端与校验, owner: LLM, status: READY }
   W-012: { title: Kokoro TTS, owner: TTS, status: READY }
   W-013: { title: Qwen3-TTS HQ 档, owner: TTS, status: READY }

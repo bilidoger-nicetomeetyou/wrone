@@ -12,10 +12,11 @@ llama = ["dep:reqwest", "dep:tokio"]
 [dependencies]
 wrone-foundation = { path = "../wrone-foundation" }
 async-trait.workspace = true
-reqwest = { workspace = true, optional = true }
+reqwest = { version = "0.12", default-features = false, features = ["json"], optional = true }
 thiserror.workspace = true
 tokio = { workspace = true, optional = true }
 tracing.workspace = true
 
 [dev-dependencies]
+tempfile.workspace = true
 tokio = { workspace = true }

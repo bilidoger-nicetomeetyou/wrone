@@ -13,6 +13,8 @@ path = "src/main.rs"
 default = []
 # Links the real sherpa-onnx runtime (offline; requires SHERPA_ONNX_LIB_DIR).
 sherpa = ["wrone-asr/sherpa"]
+# Real llama-server sidecar lifecycle.
+llama = ["wrone-llm/llama"]
 
 [dependencies]
 wrone-foundation = { path = "../wrone-foundation" }

@@ -1,0 +1,78 @@
+card: W-010
+date: 2026-11-02T14:34:38+08:00
+toolchain: stable
+root: /home/user/AndroidStudioProjects/wrone
+using card-specific framework/evidence/W-010/verify.sh
+== default build (no llama feature) ==
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running unittests src/lib.rs (target/debug/deps/wrone_llm-31bf60d51fd41a55)
+
+running 7 tests
+test validate::tests::accepts_a_normal_cleanup ... ok
+test validate::tests::rejects_empty ... ok
+test validate::tests::rejects_language_flip ... ok
+test validate::tests::strips_code_fences_and_quotes ... ok
+test validate::tests::rejects_assistant_answers ... ok
+test tests::mock_rewriter_returns_configured_text ... ok
+test validate::tests::rejects_runaway_expansion ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests wrone_llm
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.06s
+== llama feature: fake server lifecycle ==
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s
+     Running unittests src/lib.rs (target/debug/deps/wrone_llm-401abeefeed0beea)
+
+running 19 tests
+test server::tests::build_args_pins_loopback_and_security_flags ... ok
+test server::tests::reports_a_missing_binary ... ok
+test server::tests::reports_a_missing_model ... ok
+test server::tests::rejects_unsafe_extra_args ... ok
+test server::tests::debug_output_redacts_the_api_key ... ok
+test server::tests::generated_keys_are_32_hex_chars ... ok
+test validate::tests::rejects_assistant_answers ... ok
+test validate::tests::accepts_a_normal_cleanup ... ok
+test validate::tests::rejects_language_flip ... ok
+test validate::tests::rejects_empty ... ok
+test server::tests::rejects_non_loopback_host ... ok
+test validate::tests::rejects_runaway_expansion ... ok
+test validate::tests::strips_code_fences_and_quotes ... ok
+test server::tests::parses_listening_lines ... ok
+test tests::mock_rewriter_returns_configured_text ... ok
+test server::tests::starts_on_a_random_port_and_stops_cleanly ... ok
+test server::tests::crash_during_startup_reports_log_tail ... ok
+test server::tests::polls_health_until_ready ... ok
+test server::tests::startup_timeout_is_enforced_and_child_is_reaped ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.70s
+
+   Doc-tests wrone_llm
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.07s
+== real llama-server: PID, random port, health, shutdown ==
+port under test: 46577
+LISTEN 0      512    127.0.0.1:46577 0.0.0.0:*
+health JSON:
+{"status":"ok"}
+[2m2026-11-02T06:34:41.851354Z[0m [32m INFO[0m llama-server ready [3mpid[0m[2m=[0m18328 [3mport[0m[2m=[0m46577 [3mmodel[0m[2m=[0m/home/user/AndroidStudioProjects/naoacrtoc/models/llm/archive/Qwen3-0.6B-Q4_K_M.gguf [3mgpu_layers[0m[2m=[0m99
+pid:        18328
+port:       46577
+base_url:   http://127.0.0.1:46577
+health:     Ready
+api_key_len: 32
+status:     running
+shutdown:   pid 18328 reaped
+W-010 PASS
+
+summary: PASS=1 FAIL=0 NOT_RUN=0
+PASS     card-specific verify.sh 

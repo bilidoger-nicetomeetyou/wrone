@@ -51,3 +51,16 @@ size = 241226506
 path = "tokens.txt"
 sha256 = "f449eb28dc567533d7fa59be34e2abca8784f771850c78a47fb731a31429a1dc"
 size = 315894
+
+[[profiles]]
+id = "llm-qwen3-0.6b-q4-k-m"
+kind = "llm"
+display_name = "Qwen3 0.6B (Q4_K_M, llama.cpp)"
+license = "Apache-2.0"
+source_url = "https://modelscope.cn/models/Qwen/Qwen3-0.6B"
+runtime = "llama.cpp"
+
+[[profiles.files]]
+path = "Qwen3-0.6B-Q4_K_M.gguf"
+sha256 = "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a"
+size = 396705472

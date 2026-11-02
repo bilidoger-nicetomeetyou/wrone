@@ -72,6 +72,21 @@ enum Command {
         #[arg(long)]
         config: Option<PathBuf>,
     },
+    /// Start the managed llama-server, probe /health and shut it down.
+    #[cfg(feature = "llama")]
+    LlamaSmoke {
+        /// Override llm.server_binary.
+        #[arg(long)]
+        binary: Option<PathBuf>,
+        /// Override llm.model (a local .gguf file).
+        #[arg(long)]
+        model: Option<PathBuf>,
+        /// How long to keep the server alive before shutdown.
+        #[arg(long, default_value_t = 2.0)]
+        seconds: f32,
+        #[arg(long)]
+        config: Option<PathBuf>,
+    },
     /// Transcribe a WAV file with the real streaming + second-pass models.
     #[cfg(feature = "sherpa")]
     Transcribe {
@@ -113,6 +128,13 @@ fn main() -> Result<()> {
             device,
             config,
         } => record(wav, seconds, device, config),
+        #[cfg(feature = "llama")]
+        Command::LlamaSmoke {
+            binary,
+            model,
+            seconds,
+            config,
+        } => llama_smoke(binary, model, seconds, config),
         #[cfg(feature = "sherpa")]
         Command::Transcribe {
             wav,
@@ -513,4 +535,60 @@ fn peak_rss_kb() -> u64 {
                 .and_then(|line| line.split_whitespace().nth(1)?.parse().ok())
         })
         .unwrap_or(0)
+}
+
+#[cfg(feature = "llama")]
+fn llama_smoke(
+    binary: Option<PathBuf>,
+    model: Option<PathBuf>,
+    seconds: f32,
+    config: Option<PathBuf>,
+) -> Result<()> {
+    use std::time::Duration;
+    use wrone_llm::server::{LlamaServer, LlamaServerConfig, ServerStatus};
+
+    anyhow::ensure!(
+        seconds > 0.0 && seconds <= 120.0,
+        "--seconds must be in 0..120"
+    );
+    let (_, mut config) = load_config(config)?;
+    anyhow::ensure!(
+        config.llm.enabled,
+        "llm.enabled is false in the configuration"
+    );
+    if let Some(binary) = binary {
+        config.llm.server_binary = binary;
+    }
+    if let Some(model) = model {
+        config.llm.model = Some(model);
+    }
+
+    let server_config =
+        LlamaServerConfig::from_app_config(&config.llm).map_err(anyhow::Error::msg)?;
+    let mut server = LlamaServer::start(server_config).map_err(anyhow::Error::msg)?;
+    println!("pid:        {}", server.pid());
+    println!("port:       {}", server.port());
+    println!("base_url:   {}", server.base_url());
+    println!(
+        "health:     {:?}",
+        server.health().map_err(anyhow::Error::msg)?
+    );
+    println!("api_key_len: {}", server.api_key().len());
+
+    std::thread::sleep(Duration::from_secs_f32(seconds));
+    match server.status().map_err(anyhow::Error::msg)? {
+        ServerStatus::Running => println!("status:     running"),
+        ServerStatus::Exited { code, success } => {
+            anyhow::bail!("llama-server exited early: code={code:?} success={success}")
+        }
+    }
+
+    let pid = server.pid();
+    server.shutdown().map_err(anyhow::Error::msg)?;
+    anyhow::ensure!(
+        !std::path::Path::new(&format!("/proc/{pid}")).exists(),
+        "llama-server child {pid} was not reaped"
+    );
+    println!("shutdown:   pid {pid} reaped");
+    Ok(())
 }

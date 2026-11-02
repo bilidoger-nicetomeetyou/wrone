@@ -459,7 +459,7 @@ RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- bench asr --manifest fixtures/
 ## W-010 llama-server 生命周期
 
 - owner：LLM
-- 状态：READY
+- 状态：DONE
 - 依赖：W-001
 - 分支：`feat/w-010-llm`
 
