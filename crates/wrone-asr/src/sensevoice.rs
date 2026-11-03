@@ -30,17 +30,19 @@ impl SenseVoiceFinalizer {
 
         let language = paths.language.clone().unwrap_or_else(|| "auto".to_string());
 
-        let mut config = OfflineRecognizerConfig::default();
-        config.model_config = OfflineModelConfig {
-            sense_voice: OfflineSenseVoiceModelConfig {
-                model: Some(paths.model.display().to_string()),
-                language: Some(language.clone()),
-                use_itn: paths.use_itn,
+        let config = OfflineRecognizerConfig {
+            model_config: OfflineModelConfig {
+                sense_voice: OfflineSenseVoiceModelConfig {
+                    model: Some(paths.model.display().to_string()),
+                    language: Some(language.clone()),
+                    use_itn: paths.use_itn,
+                },
+                tokens: Some(paths.tokens.display().to_string()),
+                num_threads: num_threads.max(1),
+                provider: Some("cpu".to_string()),
+                ..OfflineModelConfig::default()
             },
-            tokens: Some(paths.tokens.display().to_string()),
-            num_threads: num_threads.max(1),
-            provider: Some("cpu".to_string()),
-            ..OfflineModelConfig::default()
+            ..OfflineRecognizerConfig::default()
         };
 
         let recognizer = OfflineRecognizer::create(&config).ok_or_else(|| {

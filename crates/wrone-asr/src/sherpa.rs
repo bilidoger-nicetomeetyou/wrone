@@ -60,24 +60,26 @@ impl SherpaStreamingAsr {
     pub fn new(paths: &StreamingModelPaths, options: StreamingOptions) -> Result<Self> {
         paths.require_files()?;
 
-        let mut config = OnlineRecognizerConfig::default();
-        config.model_config = OnlineModelConfig {
-            transducer: OnlineTransducerModelConfig {
-                encoder: Some(paths.encoder.display().to_string()),
-                decoder: Some(paths.decoder.display().to_string()),
-                joiner: Some(paths.joiner.display().to_string()),
+        let config = OnlineRecognizerConfig {
+            model_config: OnlineModelConfig {
+                transducer: OnlineTransducerModelConfig {
+                    encoder: Some(paths.encoder.display().to_string()),
+                    decoder: Some(paths.decoder.display().to_string()),
+                    joiner: Some(paths.joiner.display().to_string()),
+                },
+                tokens: Some(paths.tokens.display().to_string()),
+                num_threads: options.num_threads.max(1),
+                provider: Some("cpu".to_string()),
+                ..OnlineModelConfig::default()
             },
-            tokens: Some(paths.tokens.display().to_string()),
-            num_threads: options.num_threads.max(1),
-            provider: Some("cpu".to_string()),
-            ..OnlineModelConfig::default()
+            decoding_method: Some(options.decoding_method.clone()),
+            max_active_paths: options.max_active_paths.max(1),
+            enable_endpoint: options.enable_endpoint,
+            rule1_min_trailing_silence: options.rule1_min_trailing_silence,
+            rule2_min_trailing_silence: options.rule2_min_trailing_silence,
+            rule3_min_utterance_length: options.rule3_min_utterance_length,
+            ..OnlineRecognizerConfig::default()
         };
-        config.decoding_method = Some(options.decoding_method.clone());
-        config.max_active_paths = options.max_active_paths.max(1);
-        config.enable_endpoint = options.enable_endpoint;
-        config.rule1_min_trailing_silence = options.rule1_min_trailing_silence;
-        config.rule2_min_trailing_silence = options.rule2_min_trailing_silence;
-        config.rule3_min_utterance_length = options.rule3_min_utterance_length;
 
         let recognizer = OnlineRecognizer::create(&config).ok_or_else(|| {
             WroneError::Asr(format!(
