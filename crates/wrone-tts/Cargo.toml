@@ -14,7 +14,7 @@ wrone-foundation = { path = "../wrone-foundation" }
 hound.workspace = true
 serde.workspace = true
 sha2.workspace = true
-sherpa-onnx = { version = "2.0.1", optional = true }
+sherpa-onnx = { version = "2.0.1", optional = true, default-features = false, features = ["shared"] }
 thiserror.workspace = true
 tracing.workspace = true
 

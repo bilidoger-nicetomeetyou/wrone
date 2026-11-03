@@ -12,7 +12,7 @@ path = "src/main.rs"
 [features]
 default = []
 # Links the real sherpa-onnx runtime (offline; requires SHERPA_ONNX_LIB_DIR).
-sherpa = ["wrone-asr/sherpa"]
+sherpa = ["wrone-asr/sherpa", "wrone-tts/sherpa"]
 # Real llama-server sidecar lifecycle.
 llama = ["wrone-llm/llama"]
 

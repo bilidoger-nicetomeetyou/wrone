@@ -1,0 +1,317 @@
+card: W-012
+date: 2026-11-03T09:25:26+08:00
+toolchain: stable
+root: /home/user/AndroidStudioProjects/wrone
+using card-specific framework/evidence/W-012/verify.sh
+== default feature: segmentation, cache, mock TTS ==
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running unittests src/lib.rs (target/debug/deps/wrone_tts-cc598b4d761a5ad5)
+
+running 17 tests
+test cache::tests::key_changes_with_voice_and_speed ... ok
+test cache::tests::missing_cache_returns_none ... ok
+test segment::tests::closing_quotes_stay_with_the_sentence ... ok
+test segment::tests::empty_and_punctuation_only_inputs_have_no_segments ... ok
+test segment::tests::first_segment_ends_at_the_earliest_soft_stop ... ok
+test segment::tests::english_word_keeps_its_trailing_comma ... ok
+test segment::tests::first_segment_honours_the_small_budget ... ok
+test segment::tests::later_segments_stay_within_budget ... ok
+test segment::tests::mixed_chinese_and_english ... ok
+test segment::tests::long_text_is_fully_covered ... ok
+test segment::tests::english_never_splits_words ... ok
+test segment::tests::oversized_word_is_kept_whole ... ok
+test cached::tests::trait_synthesis_uses_the_cache ... ok
+test cached::tests::second_request_is_served_from_cache ... ok
+test tests::mock_tts_generates_audible_length ... ok
+test cached::tests::voice_and_speed_changes_miss ... ok
+test cache::tests::stores_and_loads_audio ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests wrone_tts
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.06s
+== playback stop budget (<200 ms, real pw-play child) ==
+playback_stop_ms: 0
+== sherpa feature: real adapter compiles and unit tests pass ==
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running unittests src/lib.rs (target/debug/deps/wrone_tts-3aa84944fc5262c2)
+
+running 21 tests
+test cache::tests::key_changes_with_voice_and_speed ... ok
+test cache::tests::missing_cache_returns_none ... ok
+test segment::tests::english_word_keeps_its_trailing_comma ... ok
+test segment::tests::first_segment_honours_the_small_budget ... ok
+test segment::tests::first_segment_ends_at_the_earliest_soft_stop ... ok
+test segment::tests::empty_and_punctuation_only_inputs_have_no_segments ... ok
+test segment::tests::closing_quotes_stay_with_the_sentence ... ok
+test segment::tests::english_never_splits_words ... ok
+test cached::tests::trait_synthesis_uses_the_cache ... ok
+test segment::tests::mixed_chinese_and_english ... ok
+test segment::tests::oversized_word_is_kept_whole ... ok
+test segment::tests::long_text_is_fully_covered ... ok
+test segment::tests::later_segments_stay_within_budget ... ok
+test sherpa::tests::missing_model_directory_is_reported ... ok
+test sherpa::tests::missing_model_reports_model_missing ... ok
+test sherpa::tests::speakers_resolve_to_ids ... ok
+test sherpa::tests::unknown_speaker_mentions_the_range ... ok
+test cached::tests::voice_and_speed_changes_miss ... ok
+test cache::tests::stores_and_loads_audio ... ok
+test tests::mock_tts_generates_audible_length ... ok
+test cached::tests::second_request_is_served_from_cache ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests wrone_tts
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.06s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.05s
+== model fingerprint matches framework/models.toml ==
+sha256 ok: model.onnx (325631784 bytes)
+sha256 ok: voices.bin (53790720 bytes)
+sha256 ok: tokens.txt (1111 bytes)
+sha256 ok: lexicon-us-en.txt (5956885 bytes)
+sha256 ok: lexicon-zh.txt (2119465 bytes)
+license: Apache-2.0
+== missing model fails explicitly (F-02: no system TTS fallback) ==
+Error: model is missing: /tmp/opencode/wrone-w012.LMipEn/missing-model (expected model.onnx or model.int8.onnx)
+== real synthesis: 4 texts x 3 rounds ==
+--- zh-1
+model:    /home/user/AndroidStudioProjects/naoacrtoc/models/tts/kokoro-multi-lang-v1_1/model.onnx
+sha256:   acc4adc175b9  /home/user/AndroidStudioProjects/naoacrtoc/models/tts/kokoro-multi-lang-v1_1/model.onnx
+load:     1259 ms
+sample_rate: 24000
+speakers: 103
+warmup:   521 ms
+cache:    miss
+segments: 2
+first_segment_ms: 490
+synth_total_ms: 985
+wav:      /tmp/opencode/wrone-w012.LMipEn/zh-1.wav
+duration_ms: 2081
+peak_rss_kb: 522392
+--- zh-long-1
+model:    /home/user/AndroidStudioProjects/naoacrtoc/models/tts/kokoro-multi-lang-v1_1/model.onnx
+sha256:   acc4adc175b9  /home/user/AndroidStudioProjects/naoacrtoc/models/tts/kokoro-multi-lang-v1_1/model.onnx
+load:     1205 ms
+sample_rate: 24000
+speakers: 103
+warmup:   470 ms
+cache:    miss
+segments: 2
+first_segment_ms: 661
+synth_total_ms: 2803
+wav:      /tmp/opencode/wrone-w012.LMipEn/zh-long-1.wav
+duration_ms: 6669
+peak_rss_kb: 572880
+--- mixed-1
+model:    /home/user/AndroidStudioProjects/naoacrtoc/models/tts/kokoro-multi-lang-v1_1/model.onnx
+sha256:   acc4adc175b9  /home/user/AndroidStudioProjects/naoacrtoc/models/tts/kokoro-multi-lang-v1_1/model.onnx
+load:     1221 ms
+sample_rate: 24000
+speakers: 103
+warmup:   482 ms
+cache:    miss
+segments: 2
+first_segment_ms: 586
+synth_total_ms: 2001
+wav:      /tmp/opencode/wrone-w012.LMipEn/mixed-1.wav
+duration_ms: 5001
+peak_rss_kb: 540748
+--- en-1
+model:    /home/user/AndroidStudioProjects/naoacrtoc/models/tts/kokoro-multi-lang-v1_1/model.onnx
+sha256:   acc4adc175b9  /home/user/AndroidStudioProjects/naoacrtoc/models/tts/kokoro-multi-lang-v1_1/model.onnx
+load:     1204 ms
+sample_rate: 24000
+speakers: 103
+warmup:   483 ms
+cache:    miss
+segments: 4
+first_segment_ms: 404
+synth_total_ms: 2552
+wav:      /tmp/opencode/wrone-w012.LMipEn/en-1.wav
+duration_ms: 6460
+peak_rss_kb: 540312
+--- zh-2
+model:    /home/user/AndroidStudioProjects/naoacrtoc/models/tts/kokoro-multi-lang-v1_1/model.onnx
+sha256:   acc4adc175b9  /home/user/AndroidStudioProjects/naoacrtoc/models/tts/kokoro-multi-lang-v1_1/model.onnx
+load:     1242 ms
+sample_rate: 24000
+speakers: 103
+warmup:   526 ms
+cache:    miss
+segments: 2
+first_segment_ms: 496
+synth_total_ms: 979
+wav:      /tmp/opencode/wrone-w012.LMipEn/zh-2.wav
+duration_ms: 2084
+peak_rss_kb: 522608
+--- zh-long-2
+model:    /home/user/AndroidStudioProjects/naoacrtoc/models/tts/kokoro-multi-lang-v1_1/model.onnx
+sha256:   acc4adc175b9  /home/user/AndroidStudioProjects/naoacrtoc/models/tts/kokoro-multi-lang-v1_1/model.onnx
+load:     1279 ms
+sample_rate: 24000
+speakers: 103
+warmup:   480 ms
+cache:    miss
+segments: 2
+first_segment_ms: 541
+synth_total_ms: 2529
+wav:      /tmp/opencode/wrone-w012.LMipEn/zh-long-2.wav
+duration_ms: 6678
+peak_rss_kb: 572992
+--- mixed-2
+model:    /home/user/AndroidStudioProjects/naoacrtoc/models/tts/kokoro-multi-lang-v1_1/model.onnx
+sha256:   acc4adc175b9  /home/user/AndroidStudioProjects/naoacrtoc/models/tts/kokoro-multi-lang-v1_1/model.onnx
+load:     1216 ms
+sample_rate: 24000
+speakers: 103
+warmup:   491 ms
+cache:    miss
+segments: 2
+first_segment_ms: 620
+synth_total_ms: 2095
+wav:      /tmp/opencode/wrone-w012.LMipEn/mixed-2.wav
+duration_ms: 5001
+peak_rss_kb: 540812
+--- en-2
+model:    /home/user/AndroidStudioProjects/naoacrtoc/models/tts/kokoro-multi-lang-v1_1/model.onnx
+sha256:   acc4adc175b9  /home/user/AndroidStudioProjects/naoacrtoc/models/tts/kokoro-multi-lang-v1_1/model.onnx
+load:     1195 ms
+sample_rate: 24000
+speakers: 103
+warmup:   478 ms
+cache:    miss
+segments: 4
+first_segment_ms: 405
+synth_total_ms: 2510
+wav:      /tmp/opencode/wrone-w012.LMipEn/en-2.wav
+duration_ms: 6456
+peak_rss_kb: 540456
+--- zh-3
+model:    /home/user/AndroidStudioProjects/naoacrtoc/models/tts/kokoro-multi-lang-v1_1/model.onnx
+sha256:   acc4adc175b9  /home/user/AndroidStudioProjects/naoacrtoc/models/tts/kokoro-multi-lang-v1_1/model.onnx
+load:     1225 ms
+sample_rate: 24000
+speakers: 103
+warmup:   491 ms
+cache:    miss
+segments: 2
+first_segment_ms: 500
+synth_total_ms: 1003
+wav:      /tmp/opencode/wrone-w012.LMipEn/zh-3.wav
+duration_ms: 2083
+peak_rss_kb: 522412
+--- zh-long-3
+model:    /home/user/AndroidStudioProjects/naoacrtoc/models/tts/kokoro-multi-lang-v1_1/model.onnx
+sha256:   acc4adc175b9  /home/user/AndroidStudioProjects/naoacrtoc/models/tts/kokoro-multi-lang-v1_1/model.onnx
+load:     1209 ms
+sample_rate: 24000
+speakers: 103
+warmup:   498 ms
+cache:    miss
+segments: 2
+first_segment_ms: 627
+synth_total_ms: 2650
+wav:      /tmp/opencode/wrone-w012.LMipEn/zh-long-3.wav
+duration_ms: 6670
+peak_rss_kb: 573196
+--- mixed-3
+model:    /home/user/AndroidStudioProjects/naoacrtoc/models/tts/kokoro-multi-lang-v1_1/model.onnx
+sha256:   acc4adc175b9  /home/user/AndroidStudioProjects/naoacrtoc/models/tts/kokoro-multi-lang-v1_1/model.onnx
+load:     1202 ms
+sample_rate: 24000
+speakers: 103
+warmup:   490 ms
+cache:    miss
+segments: 2
+first_segment_ms: 603
+synth_total_ms: 2149
+wav:      /tmp/opencode/wrone-w012.LMipEn/mixed-3.wav
+duration_ms: 4985
+peak_rss_kb: 540996
+--- en-3
+model:    /home/user/AndroidStudioProjects/naoacrtoc/models/tts/kokoro-multi-lang-v1_1/model.onnx
+sha256:   acc4adc175b9  /home/user/AndroidStudioProjects/naoacrtoc/models/tts/kokoro-multi-lang-v1_1/model.onnx
+load:     1191 ms
+sample_rate: 24000
+speakers: 103
+warmup:   471 ms
+cache:    miss
+segments: 4
+first_segment_ms: 427
+synth_total_ms: 2597
+wav:      /tmp/opencode/wrone-w012.LMipEn/en-3.wav
+duration_ms: 6455
+peak_rss_kb: 540324
+== WAV format: 24 kHz mono s16, non-empty ==
+wav ok: en-1.wav 6460 ms
+wav ok: en-2.wav 6457 ms
+wav ok: en-3.wav 6456 ms
+wav ok: mixed-1.wav 5001 ms
+wav ok: mixed-2.wav 5001 ms
+wav ok: mixed-3.wav 4986 ms
+wav ok: zh-1.wav 2082 ms
+wav ok: zh-2.wav 2085 ms
+wav ok: zh-3.wav 2083 ms
+wav ok: zh-long-1.wav 6670 ms
+wav ok: zh-long-2.wav 6679 ms
+wav ok: zh-long-3.wav 6670 ms
+== WAV is playable (pw-play, muted) ==
+== cache: hit on repeat, miss on voice/speed change ==
+model:    /home/user/AndroidStudioProjects/naoacrtoc/models/tts/kokoro-multi-lang-v1_1/model.onnx
+sha256:   acc4adc175b9  /home/user/AndroidStudioProjects/naoacrtoc/models/tts/kokoro-multi-lang-v1_1/model.onnx
+load:     1193 ms
+sample_rate: 24000
+speakers: 103
+warmup:   465 ms
+cache:    miss
+segments: 2
+first_segment_ms: 692
+synth_total_ms: 1279
+wav:      /tmp/opencode/wrone-w012.LMipEn/cache-first.wav
+duration_ms: 2936
+peak_rss_kb: 523656
+cache:    hit
+wav:      /tmp/opencode/wrone-w012.LMipEn/cache-second.wav
+duration_ms: 2936
+peak_rss_kb: 16844
+model:    /home/user/AndroidStudioProjects/naoacrtoc/models/tts/kokoro-multi-lang-v1_1/model.onnx
+sha256:   acc4adc175b9  /home/user/AndroidStudioProjects/naoacrtoc/models/tts/kokoro-multi-lang-v1_1/model.onnx
+load:     1268 ms
+sample_rate: 24000
+speakers: 103
+warmup:   499 ms
+cache:    miss
+segments: 2
+first_segment_ms: 466
+synth_total_ms: 932
+wav:      /tmp/opencode/wrone-w012.LMipEn/cache-voice.wav
+duration_ms: 2120
+peak_rss_kb: 521940
+model:    /home/user/AndroidStudioProjects/naoacrtoc/models/tts/kokoro-multi-lang-v1_1/model.onnx
+sha256:   acc4adc175b9  /home/user/AndroidStudioProjects/naoacrtoc/models/tts/kokoro-multi-lang-v1_1/model.onnx
+load:     1274 ms
+sample_rate: 24000
+speakers: 103
+warmup:   498 ms
+cache:    miss
+segments: 2
+first_segment_ms: 520
+synth_total_ms: 1008
+wav:      /tmp/opencode/wrone-w012.LMipEn/cache-speed.wav
+duration_ms: 2371
+peak_rss_kb: 523456
+cache files: 3
+W-012 PASS
+
+summary: PASS=1 FAIL=0 NOT_RUN=0
+PASS     card-specific verify.sh 

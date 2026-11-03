@@ -66,6 +66,39 @@ sha256 = "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a"
 size = 396705472
 
 [[profiles]]
+id = "tts-kokoro-multi-lang-v1-1-fp32"
+kind = "tts"
+display_name = "Kokoro 82M multi-lang v1.1 (fp32, 103 speakers)"
+license = "Apache-2.0"
+source_url = "https://modelscope.cn/models/pkufool/sherpa-onnx-kokoro-multi-lang-v1_1"
+runtime = "sherpa-onnx"
+
+[[profiles.files]]
+path = "model.onnx"
+sha256 = "acc4adc175b9d9986106cd20060329673ad5a2e12ef3c557d2d3745b694f8b38"
+size = 325631784
+
+[[profiles.files]]
+path = "voices.bin"
+sha256 = "e64a5a581d8c2a350d848f51c3121657cd83aa07ed6109172177345874a7244c"
+size = 53790720
+
+[[profiles.files]]
+path = "tokens.txt"
+sha256 = "931ab2df2400cd65d580a22402024c2347ced8ae9ea300e545144b1aacc48e14"
+size = 1111
+
+[[profiles.files]]
+path = "lexicon-us-en.txt"
+sha256 = "7daaab53a181be9885b853a8582bf1838186317e5dadacbcef9c426d6fa0da14"
+size = 5956885
+
+[[profiles.files]]
+path = "lexicon-zh.txt"
+sha256 = "11111d8cd695fba2ace1367a1d0a708b586e6ef5c1f9be91da5d7eef129b651c"
+size = 2119465
+
+[[profiles]]
 id = "llm-gemma-4-e2b-it-q4-0"
 kind = "llm"
 display_name = "Gemma 4 E2B It (Q4_0, llama.cpp)"

@@ -108,6 +108,30 @@ enum Command {
         #[arg(long)]
         config: Option<PathBuf>,
     },
+    /// Synthesize speech with the local Kokoro model and write a WAV.
+    #[cfg(feature = "sherpa")]
+    Speak {
+        /// Text to speak. Multiple arguments are joined with spaces.
+        #[arg(required = true)]
+        text: Vec<String>,
+        /// Kokoro model directory (defaults to tts.model_dir).
+        #[arg(long)]
+        model_dir: Option<PathBuf>,
+        /// Voice: numeric speaker id, zh, en or default.
+        #[arg(long)]
+        voice: Option<String>,
+        /// Speaking speed (0.5-2.0).
+        #[arg(long, default_value_t = 1.0)]
+        speed: f32,
+        /// Destination WAV path.
+        #[arg(long)]
+        output: Option<PathBuf>,
+        /// Bypass the WAV cache for this run.
+        #[arg(long)]
+        no_cache: bool,
+        #[arg(long)]
+        config: Option<PathBuf>,
+    },
     /// Transcribe a WAV file with the real streaming + second-pass models.
     #[cfg(feature = "sherpa")]
     Transcribe {
@@ -165,6 +189,16 @@ fn main() -> Result<()> {
             seconds,
             config,
         } => llama_smoke(binary, model, seconds, config),
+        #[cfg(feature = "sherpa")]
+        Command::Speak {
+            text,
+            model_dir,
+            voice,
+            speed,
+            output,
+            no_cache,
+            config,
+        } => speak(text, model_dir, voice, speed, output, no_cache, config),
         #[cfg(feature = "sherpa")]
         Command::Transcribe {
             wav,
@@ -442,6 +476,106 @@ fn which(binary: &str) -> Option<PathBuf> {
     std::env::split_paths(&path)
         .map(|dir| dir.join(binary))
         .find(|candidate| candidate.is_file())
+}
+
+#[cfg(feature = "sherpa")]
+fn speak(
+    text: Vec<String>,
+    model_dir: Option<PathBuf>,
+    voice: Option<String>,
+    speed: f32,
+    output: Option<PathBuf>,
+    no_cache: bool,
+    config: Option<PathBuf>,
+) -> Result<()> {
+    use std::time::Instant;
+    use wrone_foundation::contracts::TtsRequest;
+    use wrone_tts::TtsEngine;
+    use wrone_tts::cache::TtsCache;
+    use wrone_tts::sherpa::{KokoroModelPaths, SherpaKokoroTts};
+
+    let (paths, config) = load_config(config)?;
+    let text = text.join(" ");
+    anyhow::ensure!(!text.trim().is_empty(), "text must not be empty");
+    anyhow::ensure!(
+        (0.5..=2.0).contains(&speed),
+        "--speed must be between 0.5 and 2.0"
+    );
+
+    let model_dir = model_dir
+        .or_else(|| std::env::var_os("WRONE_TTS_MODEL_DIR").map(PathBuf::from))
+        .or_else(|| config.tts.model_dir.clone())
+        .or_else(|| {
+            let default = paths.models_dir().join("tts/kokoro-multi-lang-v1_1");
+            default.is_dir().then_some(default)
+        })
+        .context("no Kokoro model: pass --model-dir or set WRONE_TTS_MODEL_DIR")?;
+
+    let request = TtsRequest {
+        text,
+        voice: voice.or_else(|| config.tts.voice.clone()),
+        speed,
+    };
+    let output = output.unwrap_or_else(|| PathBuf::from("wrone-speak.wav"));
+
+    // A cache hit must not pay model load or warmup. Resolve it before the
+    // engine is created so repeated daemon requests are effectively free.
+    let mut cache_target = None;
+    if config.tts.cache_enabled && !no_cache {
+        let cache = TtsCache::new(paths.tts_cache_dir().join("kokoro"));
+        let path = cache.path_for(&request.text, request.voice.as_deref(), request.speed);
+        if let Some(audio) = cache.load(&path)? {
+            wrone_audio::wav::write_wav(&output, audio.sample_rate, &audio.samples)
+                .map_err(anyhow::Error::msg)?;
+            println!("cache:    hit");
+            println!("wav:      {}", output.display());
+            println!("duration_ms: {}", audio.duration_ms());
+            println!("peak_rss_kb: {}", peak_rss_kb());
+            return Ok(());
+        }
+        cache_target = Some((cache, path));
+    }
+
+    let kokoro_paths = KokoroModelPaths::from_model_dir(&model_dir)?;
+    println!("model:    {}", kokoro_paths.model.display());
+    println!(
+        "sha256:   {}  {}",
+        sha12(&kokoro_paths.model)?,
+        kokoro_paths.model.display()
+    );
+
+    let load_started = Instant::now();
+    let engine = SherpaKokoroTts::new(kokoro_paths).map_err(anyhow::Error::msg)?;
+    println!("load:     {} ms", load_started.elapsed().as_millis());
+    println!("sample_rate: {}", engine.sample_rate());
+    println!("speakers: {}", engine.speakers());
+
+    // First Kokoro call pays onnxruntime/thread-pool initialization (measured
+    // 200-300 ms extra). Warm up once and report it separately, exactly like
+    // the LLM client does; the first-packet budget applies after warmup.
+    let warmup_ms = engine.warmup().map_err(anyhow::Error::msg)?;
+    println!("warmup:   {warmup_ms} ms");
+
+    let (audio, timings) = engine
+        .synthesize_with_timings(&request)
+        .map_err(anyhow::Error::msg)?;
+    if let Some((cache, path)) = &cache_target
+        && let Err(err) = cache.store(path, &audio)
+    {
+        tracing::warn!(error = %err, "cannot write the TTS cache");
+    }
+
+    wrone_audio::wav::write_wav(&output, audio.sample_rate, &audio.samples)
+        .map_err(anyhow::Error::msg)?;
+
+    println!("cache:    miss");
+    println!("segments: {}", timings.segments);
+    println!("first_segment_ms: {}", timings.first_segment_ms);
+    println!("synth_total_ms: {}", timings.total_ms);
+    println!("wav:      {}", output.display());
+    println!("duration_ms: {}", audio.duration_ms());
+    println!("peak_rss_kb: {}", peak_rss_kb());
+    Ok(())
 }
 
 #[cfg(feature = "sherpa")]

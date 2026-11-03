@@ -557,9 +557,11 @@ RUSTUP_TOOLCHAIN=stable cargo test -p wrone-llm --features llama
 ## W-012 Kokoro 低延迟 TTS
 
 - owner：TTS
-- 状态：READY
+- 状态：DONE
 - 依赖：W-001
 - 分支：`feat/w-012-tts`
+- 证据：`framework/evidence/W-012/`（首包 404–661 ms，峰值 RSS 573 MB，缓存命中/voice/speed miss，WAV 24 kHz）
+- 决策：`framework/docs/adr/ADR-011-sherpa-tts-abi-vendor.md`（TTS ABI vendoring）
 
 **范围**
 
@@ -593,8 +595,11 @@ RUSTUP_TOOLCHAIN=stable cargo test -p wrone-llm --features llama
 
 ```bash
 RUSTUP_TOOLCHAIN=stable cargo test -p wrone-tts
-RUSTUP_TOOLCHAIN=stable cargo test -p wrone-tts --features sherpa
-RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- speak "你好，世界。"
+SHERPA_ONNX_LIB_DIR="$HOME/.local/lib/python3.14/site-packages/sherpa_onnx/lib" \
+  RUSTUP_TOOLCHAIN=stable cargo test -p wrone-tts --features sherpa
+SHERPA_ONNX_LIB_DIR="$HOME/.local/lib/python3.14/site-packages/sherpa_onnx/lib" \
+  RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli --features sherpa -- \
+  speak --model-dir "$WRONE_TTS_MODEL_DIR" "你好，世界。"
 ```
 
 **证据**

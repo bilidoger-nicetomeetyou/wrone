@@ -55,7 +55,6 @@ pub struct OfflineTtsKittenModelConfig {
     /// Deprecated. Ignored since v2.0.0: espeak-ng is no longer used.
     pub data_dir: *const c_char,
     pub length_scale: c_float,
-    pub lexicon: *const c_char,
 }
 
 #[repr(C)]

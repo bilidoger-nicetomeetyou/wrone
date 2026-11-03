@@ -7,9 +7,13 @@
 //! the core pipeline.
 
 pub mod cache;
+pub mod cached;
 pub mod mock;
+pub mod segment;
 #[cfg(feature = "sherpa")]
 pub mod sherpa;
+
+pub use cached::CachedTts;
 
 use wrone_foundation::Result;
 use wrone_foundation::contracts::{AudioBuffer, TtsRequest};
