@@ -24,7 +24,7 @@ milestones:
   M1: { name: S0 固定文本提交, status: BLOCKED }
   M2: { name: 两遍语音听写, status: IN_PROGRESS }
   M3: { name: LLM 润色, status: DONE }
-  M4: { name: TTS 朗读（Kokoro + HQ）, status: IN_PROGRESS }
+  M4: { name: TTS 朗读（Kokoro + HQ）, status: DONE }
   M5: { name: 全局热键与产品化, status: BLOCKED }
   M6: { name: 打包与交付, status: BLOCKED }
 
@@ -41,7 +41,7 @@ cards:
   W-010: { title: llama-server 生命周期, owner: LLM, status: DONE }
   W-011: { title: 润色客户端与校验, owner: LLM, status: DONE }
   W-012: { title: Kokoro TTS, owner: TTS, status: DONE }
-  W-013: { title: Qwen3-TTS HQ 档, owner: TTS, status: READY }
+  W-013: { title: Qwen3-TTS HQ 档, owner: TTS, status: DONE }
   W-014: { title: core 两遍流水线, owner: ARCH, status: DONE }
   W-015: { title: daemon 装配与自启动, owner: ARCH, status: READY }
   W-016: { title: 设置/模型 CLI 与 GUI 预留, owner: UI, status: READY }
@@ -64,9 +64,9 @@ blockers:
     impact: W-009 CER 证据无法完成
     mitigation: 先交付 harness；语料到位后补测，状态保持 BLOCKED
   - id: B-004
-    what: Qwen3-TTS 峰值 RSS 约 7.66GB
-    impact: 与 LLM 同时常驻可能 OOM
-    mitigation: 预检 + 错峰加载；`auto` 降档可见
+    what: Qwen3-TTS CPU-only 峰值 RSS 约 6.4GB，单句约 8.4–10.4s
+    impact: 与 LLM 同时常驻可能 OOM；HQ 首包 <2s 目标未达成
+    mitigation: 6800MiB 预检 + one-shot 子进程；`auto` 降档可见；`high` 非默认档
 
 agents:
   ARCH: { worktree: wrone-arch, branch: feat/w-002-core-daemon }

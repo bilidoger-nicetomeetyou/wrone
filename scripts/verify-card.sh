@@ -76,11 +76,20 @@ run_line() {
 
 if [[ -x "$EVIDENCE/verify.sh" || -f "$EVIDENCE/verify.sh" ]]; then
   log "using card-specific $EVIDENCE/verify.sh"
+  BEFORE_LINES="$(wc -l < "$LOG")"
   if bash "$EVIDENCE/verify.sh" >>"$LOG" 2>&1; then
     PASS=$((PASS + 1)); RESULTS+=("PASS|card-specific verify.sh")
   else
     code=$?; FAIL=$((FAIL + 1)); RESULTS+=("FAIL|card-specific verify.sh|exit $code")
   fi
+  # A card script may report an explicitly unmeasured assertion with a
+  # line-leading NOT_RUN:. Count those separately so F-10 is honoured even
+  # when the functional part of the script exits 0.
+  while IFS= read -r line; do
+    [[ -z "$line" ]] && continue
+    RESULTS+=("NOT_RUN|$line")
+    NOT_RUN=$((NOT_RUN + 1))
+  done < <(tail -n +"$((BEFORE_LINES + 1))" "$LOG" | grep '^NOT_RUN:' || true)
 else
   mapfile -t COMMANDS < <(
     awk -v card="## $CARD " '

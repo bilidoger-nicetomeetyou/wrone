@@ -8,12 +8,16 @@
 
 pub mod cache;
 pub mod cached;
+pub mod llama;
 pub mod mock;
+pub mod quality;
 pub mod segment;
 #[cfg(feature = "sherpa")]
 pub mod sherpa;
 
 pub use cached::CachedTts;
+pub use llama::{HqConfig, LlamaTtsEngine};
+pub use quality::{HqPreflightReport, QualityDecision, QualityTts, TtsTier};
 
 use wrone_foundation::Result;
 use wrone_foundation::contracts::{AudioBuffer, TtsRequest};

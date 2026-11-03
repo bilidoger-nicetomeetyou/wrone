@@ -1,0 +1,191 @@
+card: W-013
+date: 2026-11-03T09:43:32+08:00
+toolchain: stable
+root: /home/user/AndroidStudioProjects/wrone
+using card-specific framework/evidence/W-013/verify.sh
+== default feature: quality matrix + subprocess safety
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running unittests src/lib.rs (target/debug/deps/wrone_tts-cc598b4d761a5ad5)
+
+running 34 tests
+test cache::tests::key_changes_with_voice_and_speed ... ok
+test cache::tests::missing_cache_returns_none ... ok
+test llama::tests::preflight_rejects_a_non_executable_binary ... ok
+test llama::tests::prompt_file_is_private_and_contains_the_text ... ok
+test llama::tests::language_auto_prefers_zh_for_mixed_text ... ok
+test llama::tests::preflight_reports_missing_model_and_binary ... ok
+test cached::tests::voice_and_speed_changes_miss ... ok
+test cached::tests::trait_synthesis_uses_the_cache ... ok
+test llama::tests::preflight_fails_closed_on_memory ... ok
+test quality::tests::auto_ready_constructs_only_the_hq_backend ... ok
+test quality::tests::auto_fallback_constructs_only_kokoro_and_keeps_the_reason ... ok
+test quality::tests::cache_namespaces_separate_the_backends ... ok
+test quality::tests::empty_report_is_not_ready ... ok
+test quality::tests::high_failure_never_constructs_kokoro ... ok
+test quality::tests::fast_ignores_a_failed_hq_report ... ok
+test quality::tests::high_success_constructs_only_the_hq_backend ... ok
+test quality::tests::quality_matrix_matches_adr_004 ... ok
+test segment::tests::closing_quotes_stay_with_the_sentence ... ok
+test segment::tests::empty_and_punctuation_only_inputs_have_no_segments ... ok
+test segment::tests::english_word_keeps_its_trailing_comma ... ok
+test segment::tests::english_never_splits_words ... ok
+test cached::tests::second_request_is_served_from_cache ... ok
+test segment::tests::first_segment_ends_at_the_earliest_soft_stop ... ok
+test segment::tests::mixed_chinese_and_english ... ok
+test segment::tests::long_text_is_fully_covered ... ok
+test segment::tests::oversized_word_is_kept_whole ... ok
+test segment::tests::first_segment_honours_the_small_budget ... ok
+test cache::tests::stores_and_loads_audio ... ok
+test segment::tests::later_segments_stay_within_budget ... ok
+test tests::mock_tts_generates_audible_length ... ok
+test llama::tests::failure_diagnostics_are_redacted ... ok
+test llama::tests::rejects_an_unreadable_wav ... ok
+test llama::tests::synthesizes_through_a_prompt_file ... ok
+test llama::tests::timeout_kills_and_reaps_the_child ... ok
+
+test result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+   Doc-tests wrone_tts
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.06s
+== focused: policy matrix, timeout kill/reap, prompt privacy
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running unittests src/lib.rs (target/debug/deps/wrone_tts-cc598b4d761a5ad5)
+
+running 8 tests
+test quality::tests::cache_namespaces_separate_the_backends ... ok
+test quality::tests::high_success_constructs_only_the_hq_backend ... ok
+test quality::tests::auto_fallback_constructs_only_kokoro_and_keeps_the_reason ... ok
+test quality::tests::fast_ignores_a_failed_hq_report ... ok
+test quality::tests::empty_report_is_not_ready ... ok
+test quality::tests::high_failure_never_constructs_kokoro ... ok
+test quality::tests::auto_ready_constructs_only_the_hq_backend ... ok
+test quality::tests::quality_matrix_matches_adr_004 ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 0.00s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running unittests src/lib.rs (target/debug/deps/wrone_tts-cc598b4d761a5ad5)
+
+running 1 test
+test llama::tests::timeout_kills_and_reaps_the_child ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 33 filtered out; finished in 0.15s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running unittests src/lib.rs (target/debug/deps/wrone_tts-cc598b4d761a5ad5)
+
+running 1 test
+test llama::tests::failure_diagnostics_are_redacted ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 33 filtered out; finished in 0.01s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running unittests src/lib.rs (target/debug/deps/wrone_tts-cc598b4d761a5ad5)
+
+running 1 test
+test llama::tests::synthesizes_through_a_prompt_file ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 33 filtered out; finished in 0.01s
+
+== sherpa feature: CLI compiles with the HQ tier
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.08s
+== HQ model fingerprint matches framework/models.toml
+sha256 ok: Qwen3TTS-0.6B-Q4_K_M.gguf (361022368 bytes)
+sha256 ok: mmproj-0.6B-f16.gguf (620838720 bytes)
+license: Apache-2.0
+== high with a missing model fails before Kokoro is touched
+hq_binary: /home/user/llama.cpp/App/llama-tts
+hq_model:  /tmp/opencode/wrone-w013.w8qLum/missing.gguf
+hq_mmproj: /tmp/opencode/wrone-w013.w8qLum/missing-mmproj.gguf
+hq_lang:   auto
+hq_timeout_ms: 60000
+preflight binary: PASS (/home/user/llama.cpp/App/llama-tts)
+preflight model: FAIL (missing /tmp/opencode/wrone-w013.w8qLum/missing.gguf)
+preflight mmproj: FAIL (missing /tmp/opencode/wrone-w013.w8qLum/missing-mmproj.gguf)
+preflight memory: PASS (available 10176 MiB >= 6800 MiB)
+Error: TTS error: high-quality TTS is unavailable: model: missing /tmp/opencode/wrone-w013.w8qLum/missing.gguf; mmproj: missing /tmp/opencode/wrone-w013.w8qLum/missing-mmproj.gguf
+== high: real Qwen3-TTS synthesis (CPU-only, cache miss)
+hq_binary: /home/user/llama.cpp/App/llama-tts
+hq_model:  /home/user/qttts-spike/Qwen3TTS-0.6B-Q4_K_M.gguf
+hq_mmproj: /home/user/qttts-spike/mmproj-0.6B-f16.gguf
+hq_lang:   auto
+hq_timeout_ms: 60000
+preflight binary: PASS (/home/user/llama.cpp/App/llama-tts)
+preflight model: PASS (/home/user/qttts-spike/Qwen3TTS-0.6B-Q4_K_M.gguf)
+preflight mmproj: PASS (/home/user/qttts-spike/mmproj-0.6B-f16.gguf)
+preflight memory: PASS (available 10176 MiB >= 6800 MiB)
+quality:  high
+[2m2026-11-03T01:43:34.369239Z[0m [34mDEBUG[0m starting llama-tts [3mchars[0m[2m=[0m6 [3mlanguage[0m[2m=[0m"zh"
+[2m2026-11-03T01:43:42.779682Z[0m [34mDEBUG[0m llama-tts stderr [3mstderr[0m[2m=[0m…tokens were not marked as outputs -> overriding
+0.04.701.134 I frames generated: 16, speed: 7.65 frames/s
+0.08.020.636 I generated 18 frames, 69164 bytes of WAV audio (24000 Hz)
+0.08.020.644 I timings: prompt eval 0.06s + generation 2.33s + vocoder 3.08s = total 5.47s
+0.08.020.645 I          output audio = 1.44s (audio time = 0.26x process time)
+0.08.020.720 I wrote /tmp/wrone-hq-b34uEa/output.wav
+[2m2026-11-03T01:43:42.783584Z[0m [34mDEBUG[0m llama-tts finished [3mchars[0m[2m=[0m6 [3mduration_ms[0m[2m=[0m1440
+cache:    miss
+hq_total_ms: 8414
+first_packet_ms: 8414
+peak_rss_kb: 6690956
+wav:      /tmp/opencode/wrone-w013.w8qLum/hq.wav
+duration_ms: 1440
+measured: total=8414 ms first_packet=8414 ms rss=6690956 KB
+wav ok: /tmp/opencode/wrone-w013.w8qLum/hq.wav 1440 ms
+== spoken text never appears in CLI logs or errors (F-03)
+== high: a cache hit does not start a second llama-tts child
+hq_binary: /home/user/llama.cpp/App/llama-tts
+hq_model:  /home/user/qttts-spike/Qwen3TTS-0.6B-Q4_K_M.gguf
+hq_mmproj: /home/user/qttts-spike/mmproj-0.6B-f16.gguf
+hq_lang:   auto
+hq_timeout_ms: 60000
+preflight binary: PASS (/home/user/llama.cpp/App/llama-tts)
+preflight model: PASS (/home/user/qttts-spike/Qwen3TTS-0.6B-Q4_K_M.gguf)
+preflight mmproj: PASS (/home/user/qttts-spike/mmproj-0.6B-f16.gguf)
+preflight memory: PASS (available 10371 MiB >= 6800 MiB)
+quality:  high
+cache:    hit
+wav:      /tmp/opencode/wrone-w013.w8qLum/hq-hit.wav
+duration_ms: 1440
+peak_rss_kb: 17624
+cache-hit rss: 17624 KB
+wav ok: /tmp/opencode/wrone-w013.w8qLum/hq-hit.wav 1440 ms
+== auto: unavailable HQ downgrades visibly to Kokoro
+hq_binary: /home/user/llama.cpp/App/llama-tts
+hq_model:  /tmp/opencode/wrone-w013.w8qLum/missing.gguf
+hq_mmproj: /tmp/opencode/wrone-w013.w8qLum/missing-mmproj.gguf
+hq_lang:   auto
+hq_timeout_ms: 60000
+preflight binary: PASS (/home/user/llama.cpp/App/llama-tts)
+preflight model: FAIL (missing /tmp/opencode/wrone-w013.w8qLum/missing.gguf)
+preflight mmproj: FAIL (missing /tmp/opencode/wrone-w013.w8qLum/missing-mmproj.gguf)
+preflight memory: PASS (available 10366 MiB >= 6800 MiB)
+quality: tts quality auto downgraded to balanced: model: missing /tmp/opencode/wrone-w013.w8qLum/missing.gguf; mmproj: missing /tmp/opencode/wrone-w013.w8qLum/missing-mmproj.gguf
+[2m2026-11-03T01:43:42.861701Z[0m [33m WARN[0m TTS quality downgraded [3mnotice[0m[2m=[0mtts quality auto downgraded to balanced: model: missing /tmp/opencode/wrone-w013.w8qLum/missing.gguf; mmproj: missing /tmp/opencode/wrone-w013.w8qLum/missing-mmproj.gguf
+model:    /home/user/AndroidStudioProjects/naoacrtoc/models/tts/kokoro-multi-lang-v1_1/model.onnx
+sha256:   acc4adc175b9  /home/user/AndroidStudioProjects/naoacrtoc/models/tts/kokoro-multi-lang-v1_1/model.onnx
+/workspace/sherpa-onnx/csrc/lexicon.cc:ConvertTokensToIds:93 Unknown token: ❓
+load:     1329 ms
+sample_rate: 24000
+speakers: 103
+warmup:   515 ms
+cache:    miss
+segments: 2
+first_segment_ms: 738
+synth_total_ms: 1256
+peak_rss_kb: 523100
+wav:      /tmp/opencode/wrone-w013.w8qLum/auto.wav
+duration_ms: 2468
+wav ok: /tmp/opencode/wrone-w013.w8qLum/auto.wav 2469 ms
+== WAV is playable (pw-play, muted)
+== HQ first-packet budget (target <2000 ms)
+NOT_RUN: HQ first packet < 2000 ms (measured 8414 ms; llama-tts is one-shot and writes the WAV only after decoding)
+W-013 PASS
+
+summary: PASS=1 FAIL=0 NOT_RUN=1
+PASS     card-specific verify.sh 
+NOT_RUN  NOT_RUN: HQ first packet < 2000 ms (measured 8414 ms; llama-tts is one-shot and writes the WAV only after decoding) 

@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use crate::contracts::AsrQuality;
+use crate::contracts::{AsrQuality, TtsQuality};
 use crate::error::{Result, WroneError};
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -106,6 +106,7 @@ pub struct TtsConfig {
     pub enabled: bool,
     pub backend: String,
     pub profile: String,
+    pub quality: TtsQuality,
     pub model_dir: Option<PathBuf>,
     pub voice: Option<String>,
     pub speed: f32,
@@ -118,6 +119,7 @@ impl Default for TtsConfig {
             enabled: true,
             backend: "sherpa-kokoro".to_string(),
             profile: "tts-kokoro-zh-en".to_string(),
+            quality: TtsQuality::Balanced,
             model_dir: None,
             voice: None,
             speed: 1.0,
@@ -279,5 +281,35 @@ mod tests {
         let mut config = WroneConfig::default();
         config.tts.speed = 3.0;
         assert!(config.validate().is_err());
+    }
+
+    #[test]
+    fn tts_quality_defaults_to_balanced_and_parses_names() {
+        assert_eq!(WroneConfig::default().tts.quality, TtsQuality::Balanced);
+        assert_eq!(TtsQuality::parse("FAST").unwrap(), TtsQuality::Fast);
+        assert_eq!(TtsQuality::parse("auto").unwrap(), TtsQuality::Auto);
+        assert_eq!(
+            TtsQuality::parse("ultra").unwrap_err().to_string(),
+            "configuration error: unknown tts quality \"ultra\"; expected fast, balanced, high or auto"
+        );
+    }
+
+    #[test]
+    fn tts_quality_round_trips_through_toml() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.toml");
+        let mut config = WroneConfig::default();
+        config.tts.quality = TtsQuality::High;
+        config.save(&path).unwrap();
+        let loaded = WroneConfig::load(&path).unwrap();
+        assert_eq!(loaded.tts.quality, TtsQuality::High);
+    }
+
+    #[test]
+    fn rejects_unknown_tts_quality() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.toml");
+        fs::write(&path, "[tts]\nquality = \"ultra\"\n").unwrap();
+        assert!(WroneConfig::load(&path).is_err());
     }
 }

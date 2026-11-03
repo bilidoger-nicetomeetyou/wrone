@@ -95,6 +95,46 @@ impl AsrQuality {
     }
 }
 
+/// Quality tier for speech synthesis (ADR-004).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum TtsQuality {
+    /// Kokoro only, lowest latency (same engine as balanced today).
+    Fast,
+    /// Kokoro, the default lightweight tier.
+    #[default]
+    Balanced,
+    /// Qwen3-TTS through `llama-tts`; an unavailable backend is a hard error.
+    High,
+    /// Use high when preflight passes, otherwise balanced with a visible reason.
+    Auto,
+}
+
+impl TtsQuality {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Fast => "fast",
+            Self::Balanced => "balanced",
+            Self::High => "high",
+            Self::Auto => "auto",
+        }
+    }
+
+    /// Parse a user-facing tier name. Unknown values are configuration errors,
+    /// never a silent fallback (F-02, F-13).
+    pub fn parse(value: &str) -> Result<Self> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "fast" => Ok(Self::Fast),
+            "balanced" => Ok(Self::Balanced),
+            "high" => Ok(Self::High),
+            "auto" => Ok(Self::Auto),
+            other => Err(WroneError::Config(format!(
+                "unknown tts quality {other:?}; expected fast, balanced, high or auto"
+            ))),
+        }
+    }
+}
+
 /// Result of a second-pass ASR decode.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct FinalPassOutcome {

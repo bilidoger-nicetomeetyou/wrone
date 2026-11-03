@@ -129,6 +129,24 @@ enum Command {
         /// Bypass the WAV cache for this run.
         #[arg(long)]
         no_cache: bool,
+        /// Quality tier: fast, balanced, high or auto (defaults to tts.quality).
+        #[arg(long)]
+        quality: Option<String>,
+        /// Override the llama-tts executable (HQ tier).
+        #[arg(long)]
+        hq_binary: Option<PathBuf>,
+        /// Override the Qwen3-TTS GGUF (HQ tier).
+        #[arg(long)]
+        hq_model: Option<PathBuf>,
+        /// Override the Qwen3-TTS mmproj GGUF (HQ tier).
+        #[arg(long)]
+        hq_mmproj: Option<PathBuf>,
+        /// HQ language hint: auto, zh or en.
+        #[arg(long)]
+        hq_lang: Option<String>,
+        /// HQ synthesis timeout in seconds (1-300).
+        #[arg(long)]
+        hq_timeout_secs: Option<u64>,
         #[arg(long)]
         config: Option<PathBuf>,
     },
@@ -197,8 +215,28 @@ fn main() -> Result<()> {
             speed,
             output,
             no_cache,
+            quality,
+            hq_binary,
+            hq_model,
+            hq_mmproj,
+            hq_lang,
+            hq_timeout_secs,
             config,
-        } => speak(text, model_dir, voice, speed, output, no_cache, config),
+        } => speak(SpeakOptions {
+            text,
+            model_dir,
+            voice,
+            speed,
+            output,
+            no_cache,
+            quality,
+            hq_binary,
+            hq_model,
+            hq_mmproj,
+            hq_lang,
+            hq_timeout_secs,
+            config,
+        }),
         #[cfg(feature = "sherpa")]
         Command::Transcribe {
             wav,
@@ -479,51 +517,129 @@ fn which(binary: &str) -> Option<PathBuf> {
 }
 
 #[cfg(feature = "sherpa")]
-fn speak(
+#[derive(Debug)]
+struct SpeakOptions {
     text: Vec<String>,
     model_dir: Option<PathBuf>,
     voice: Option<String>,
     speed: f32,
     output: Option<PathBuf>,
     no_cache: bool,
+    quality: Option<String>,
+    hq_binary: Option<PathBuf>,
+    hq_model: Option<PathBuf>,
+    hq_mmproj: Option<PathBuf>,
+    hq_lang: Option<String>,
+    hq_timeout_secs: Option<u64>,
     config: Option<PathBuf>,
-) -> Result<()> {
-    use std::time::Instant;
-    use wrone_foundation::contracts::TtsRequest;
+}
+
+#[cfg(feature = "sherpa")]
+fn speak(options: SpeakOptions) -> Result<()> {
+    use std::time::{Duration, Instant};
+    use wrone_foundation::contracts::{TtsQuality, TtsRequest};
     use wrone_tts::TtsEngine;
     use wrone_tts::cache::TtsCache;
+    use wrone_tts::quality::{HqPreflightReport, QualityTts, TtsTier, decide};
     use wrone_tts::sherpa::{KokoroModelPaths, SherpaKokoroTts};
 
-    let (paths, config) = load_config(config)?;
-    let text = text.join(" ");
+    let (paths, config) = load_config(options.config)?;
+    let text = options.text.join(" ");
     anyhow::ensure!(!text.trim().is_empty(), "text must not be empty");
     anyhow::ensure!(
-        (0.5..=2.0).contains(&speed),
+        (0.5..=2.0).contains(&options.speed),
         "--speed must be between 0.5 and 2.0"
     );
 
-    let model_dir = model_dir
-        .or_else(|| std::env::var_os("WRONE_TTS_MODEL_DIR").map(PathBuf::from))
-        .or_else(|| config.tts.model_dir.clone())
-        .or_else(|| {
-            let default = paths.models_dir().join("tts/kokoro-multi-lang-v1_1");
-            default.is_dir().then_some(default)
-        })
-        .context("no Kokoro model: pass --model-dir or set WRONE_TTS_MODEL_DIR")?;
-
+    let quality = match options.quality.as_deref() {
+        Some(raw) => TtsQuality::parse(raw)?,
+        None => config.tts.quality,
+    };
     let request = TtsRequest {
         text,
-        voice: voice.or_else(|| config.tts.voice.clone()),
-        speed,
+        voice: options.voice.clone().or_else(|| config.tts.voice.clone()),
+        speed: options.speed,
     };
-    let output = output.unwrap_or_else(|| PathBuf::from("wrone-speak.wav"));
+    let output = options
+        .output
+        .clone()
+        .unwrap_or_else(|| PathBuf::from("wrone-speak.wav"));
 
-    // A cache hit must not pay model load or warmup. Resolve it before the
-    // engine is created so repeated daemon requests are effectively free.
+    // HQ settings and preflight are only touched for tiers that can use HQ;
+    // a malformed WRONE_TTS_HQ_* variable must not break balanced playback.
+    let hq = if matches!(quality, TtsQuality::High | TtsQuality::Auto) {
+        let mut hq = wrone_tts::HqConfig::from_env()?;
+        if let Some(binary) = options.hq_binary.clone() {
+            hq.binary = binary;
+        }
+        if let Some(model) = options.hq_model.clone() {
+            hq.model = model;
+        }
+        if let Some(mmproj) = options.hq_mmproj.clone() {
+            hq.mmproj = mmproj;
+        }
+        if let Some(language) = options.hq_lang.clone() {
+            anyhow::ensure!(
+                matches!(language.as_str(), "auto" | "zh" | "en"),
+                "--hq-lang must be auto, zh or en"
+            );
+            hq.language = language;
+        }
+        if let Some(seconds) = options.hq_timeout_secs {
+            anyhow::ensure!(
+                (1..=300).contains(&seconds),
+                "--hq-timeout-secs must be between 1 and 300"
+            );
+            hq.timeout = Duration::from_secs(seconds);
+        }
+        Some(hq)
+    } else {
+        None
+    };
+
+    let report = match &hq {
+        Some(hq) => {
+            println!("hq_binary: {}", hq.binary.display());
+            println!("hq_model:  {}", hq.model.display());
+            println!("hq_mmproj: {}", hq.mmproj.display());
+            println!("hq_lang:   {}", hq.language);
+            println!("hq_timeout_ms: {}", hq.timeout.as_millis());
+            let report = hq.preflight();
+            for check in &report.checks {
+                println!(
+                    "preflight {}: {} ({})",
+                    check.name,
+                    if check.passed { "PASS" } else { "FAIL" },
+                    check.detail
+                );
+            }
+            report
+        }
+        None => HqPreflightReport::new(Vec::new(), 0, 0),
+    };
+
+    let decision = decide(quality, &report)?;
+    match decision.notice() {
+        Some(notice) => println!("quality: {notice}"),
+        None => println!("quality:  {}", decision.tier.as_str()),
+    }
+
+    // A cache hit must not pay model load, warmup or a llama-tts child.
+    // HQ ignores Kokoro's voice/speed, so those do not fragment its keys.
+    let cache_voice = if decision.tier == TtsTier::High {
+        None
+    } else {
+        request.voice.as_deref()
+    };
+    let cache_speed = if decision.tier == TtsTier::High {
+        1.0
+    } else {
+        request.speed
+    };
     let mut cache_target = None;
-    if config.tts.cache_enabled && !no_cache {
-        let cache = TtsCache::new(paths.tts_cache_dir().join("kokoro"));
-        let path = cache.path_for(&request.text, request.voice.as_deref(), request.speed);
+    if config.tts.cache_enabled && !options.no_cache {
+        let cache = TtsCache::new(paths.tts_cache_dir().join(decision.tier.cache_namespace()));
+        let path = cache.path_for(&request.text, cache_voice, cache_speed);
         if let Some(audio) = cache.load(&path)? {
             wrone_audio::wav::write_wav(&output, audio.sample_rate, &audio.samples)
                 .map_err(anyhow::Error::msg)?;
@@ -536,29 +652,53 @@ fn speak(
         cache_target = Some((cache, path));
     }
 
-    let kokoro_paths = KokoroModelPaths::from_model_dir(&model_dir)?;
-    println!("model:    {}", kokoro_paths.model.display());
-    println!(
-        "sha256:   {}  {}",
-        sha12(&kokoro_paths.model)?,
-        kokoro_paths.model.display()
-    );
+    let kokoro_dir = options.model_dir.clone();
+    let kokoro_config = config.clone();
+    let kokoro_paths_handle = paths.clone();
+    let high_config = hq.clone();
+    let tts = QualityTts::select(
+        quality,
+        &report,
+        || {
+            let dir = kokoro_model_dir(kokoro_dir.clone(), &kokoro_config, &kokoro_paths_handle)?;
+            let kokoro_paths = KokoroModelPaths::from_model_dir(&dir)?;
+            println!("model:    {}", kokoro_paths.model.display());
+            match sha12(&kokoro_paths.model) {
+                Ok(digest) => println!("sha256:   {}  {}", digest, kokoro_paths.model.display()),
+                Err(err) => tracing::warn!(error = %err, "cannot hash the Kokoro model"),
+            }
+            let load_started = Instant::now();
+            let engine = SherpaKokoroTts::new(kokoro_paths)?;
+            println!("load:     {} ms", load_started.elapsed().as_millis());
+            println!("sample_rate: {}", engine.sample_rate());
+            println!("speakers: {}", engine.speakers());
+            // First Kokoro call pays onnxruntime/thread-pool initialization
+            // (measured 200-300 ms extra). Warm up once and report it
+            // separately; the first-packet budget applies after warmup.
+            let warmup_ms = engine.warmup()?;
+            println!("warmup:   {warmup_ms} ms");
+            Ok(engine)
+        },
+        || {
+            let hq = high_config.clone().ok_or_else(|| {
+                wrone_foundation::WroneError::Config(
+                    "internal error: HQ tier selected without HQ config".into(),
+                )
+            })?;
+            Ok(wrone_tts::LlamaTtsEngine::new(hq))
+        },
+    )?;
 
-    let load_started = Instant::now();
-    let engine = SherpaKokoroTts::new(kokoro_paths).map_err(anyhow::Error::msg)?;
-    println!("load:     {} ms", load_started.elapsed().as_millis());
-    println!("sample_rate: {}", engine.sample_rate());
-    println!("speakers: {}", engine.speakers());
+    let (audio, kokoro_timings, hq_total_ms) = if let Some(engine) = tts.as_balanced() {
+        let (audio, timings) = engine.synthesize_with_timings(&request)?;
+        (audio, Some(timings), None)
+    } else {
+        let engine = tts.as_high().expect("quality policy selected a backend");
+        let started = Instant::now();
+        let audio = engine.synthesize(&request)?;
+        (audio, None, Some(started.elapsed().as_millis()))
+    };
 
-    // First Kokoro call pays onnxruntime/thread-pool initialization (measured
-    // 200-300 ms extra). Warm up once and report it separately, exactly like
-    // the LLM client does; the first-packet budget applies after warmup.
-    let warmup_ms = engine.warmup().map_err(anyhow::Error::msg)?;
-    println!("warmup:   {warmup_ms} ms");
-
-    let (audio, timings) = engine
-        .synthesize_with_timings(&request)
-        .map_err(anyhow::Error::msg)?;
     if let Some((cache, path)) = &cache_target
         && let Err(err) = cache.store(path, &audio)
     {
@@ -569,13 +709,51 @@ fn speak(
         .map_err(anyhow::Error::msg)?;
 
     println!("cache:    miss");
-    println!("segments: {}", timings.segments);
-    println!("first_segment_ms: {}", timings.first_segment_ms);
-    println!("synth_total_ms: {}", timings.total_ms);
+    if let Some(timings) = kokoro_timings {
+        println!("segments: {}", timings.segments);
+        println!("first_segment_ms: {}", timings.first_segment_ms);
+        println!("synth_total_ms: {}", timings.total_ms);
+    }
+    if let Some(total_ms) = hq_total_ms {
+        println!("hq_total_ms: {total_ms}");
+        // llama-tts is one-shot: the file (and therefore the first playable
+        // packet) only exists after the whole sentence has been decoded.
+        println!("first_packet_ms: {total_ms}");
+        if let Some(engine) = tts.as_high() {
+            println!("peak_rss_kb: {}", engine.last_peak_rss_kb());
+        }
+    } else {
+        println!("peak_rss_kb: {}", peak_rss_kb());
+    }
     println!("wav:      {}", output.display());
     println!("duration_ms: {}", audio.duration_ms());
-    println!("peak_rss_kb: {}", peak_rss_kb());
     Ok(())
+}
+
+#[cfg(feature = "sherpa")]
+fn kokoro_model_dir(
+    explicit: Option<PathBuf>,
+    config: &WroneConfig,
+    paths: &WronePaths,
+) -> wrone_foundation::Result<PathBuf> {
+    if let Some(dir) = explicit {
+        return Ok(dir);
+    }
+    if let Some(dir) = std::env::var_os("WRONE_TTS_MODEL_DIR").map(PathBuf::from) {
+        return Ok(dir);
+    }
+    if let Some(dir) = config.tts.model_dir.clone() {
+        return Ok(dir);
+    }
+    let default = paths.models_dir().join("tts/kokoro-multi-lang-v1_1");
+    if default.is_dir() {
+        Ok(default)
+    } else {
+        Err(wrone_foundation::WroneError::ModelMissing(format!(
+            "{} (pass --model-dir or set WRONE_TTS_MODEL_DIR)",
+            default.display()
+        )))
+    }
 }
 
 #[cfg(feature = "sherpa")]

@@ -110,3 +110,22 @@ runtime = "llama.cpp"
 path = "gemma-4-E2B-it-Q4_0.gguf"
 sha256 = "31d3a3c630d4e71a7416498c42660dd3805066948acaec76a47e1ffac7010132"
 size = 3041378400
+
+[[profiles]]
+id = "tts-qwen3-tts-0-6b-q4-k-m"
+kind = "tts"
+display_name = "Qwen3-TTS 0.6B (Q4_K_M talker + f16 mmproj, llama.cpp)"
+license = "Apache-2.0"
+source_url = "https://modelscope.cn/models/Qwen/Qwen3-TTS-0.6B"
+runtime = "llama.cpp"
+
+[[profiles.files]]
+path = "Qwen3TTS-0.6B-Q4_K_M.gguf"
+sha256 = "1f2ed2fd9a2412e919ce2f5431952859af2abc0cb97d8d147838c0b8b86e93c9"
+size = 361022368
+
+[[profiles.files]]
+path = "mmproj-0.6B-f16.gguf"
+sha256 = "928f08695e11075febff3d08aada8b11af748be5217b4e6c554db0dea5a57a6d"
+size = 620838720
+

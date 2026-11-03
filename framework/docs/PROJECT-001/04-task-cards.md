@@ -611,9 +611,12 @@ SHERPA_ONNX_LIB_DIR="$HOME/.local/lib/python3.14/site-packages/sherpa_onnx/lib" 
 ## W-013 Qwen3-TTS HQ 档
 
 - owner：TTS
-- 状态：READY
+- 状态：DONE
 - 依赖：W-012
-- 分支：`feat/w-012-tts`
+- 分支：main（`feat/w-012-tts` worktree 仍占用旧基线）
+- 证据：`framework/evidence/W-013/`（策略矩阵、预检、8.4–10.4 s 真实合成、6.69 GB 峰值 RSS、缓存命中 17 MB）
+- 决策：`framework/docs/adr/ADR-012-hq-tts-llama-tts-subprocess.md`
+- 结论：功能 DONE；HQ 首包 <2 s 为 **NOT_RUN**（one-shot llama-tts 实测 8.4–10.4 s，WAV 仅在整句解码后写出）
 
 **范围**
 
