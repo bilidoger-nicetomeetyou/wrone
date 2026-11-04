@@ -1047,7 +1047,7 @@ RUSTUP_TOOLCHAIN=stable cargo test -p wrone-foundation -p wrone-core security
 | W-014 | ARCH | DONE |
 | W-015 | ARCH | DONE |
 | W-016 | UI | DONE |
-| W-017 | UI | READY |
-| W-018 | UI | READY |
+| W-017 | UI | DONE |
+| W-018 | UI | DONE |
 | W-019 | QA | READY |
 | W-020 | QA | READY |
