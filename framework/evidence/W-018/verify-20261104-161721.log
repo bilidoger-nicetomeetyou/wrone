@@ -1,0 +1,37 @@
+card: W-018
+date: 2026-11-04T16:17:21+08:00
+toolchain: stable
+root: /home/user/AndroidStudioProjects/wrone
+using card-specific framework/evidence/W-018/verify.sh
+== shell syntax and no sudo ==
+PASS: shell syntax, no sudo
+== build real .deb ==
+ok: rpath=$ORIGIN/../lib/wrone:/home/user/.local/lib/python3.14/site-packages/sherpa_onnx/lib
+== package ==
+-rw-r--r-- 1 <USER> <USER> 12M Nov  4 16:17 /home/user/AndroidStudioProjects/wrone/dist/wrone_0.1.0_amd64.deb
+ new Debian package, version 2.0.
+ size 11819162 bytes: control archive=600 bytes.
+     765 bytes,    18 lines      control
+ Package: wrone
+ Version: 0.1.0
+ Section: utils
+ Priority: optional
+ Architecture: amd64
+ Maintainer: Wrone Contributors <wrone@example.invalid>
+ Installed-Size: 49908
+ Depends: pipewire-bin, ibus, libc6, libgcc-s1, libstdc++6
+ Recommends: gnome-shell-extension-appindicator
+ Homepage: https://github.com/wrone-input/wrone
+ Description: Offline Chinese/English voice input for Ubuntu
+  Wrone is a fully offline voice input method for GNOME Wayland. It commits
+  text directly through IBus, uses sherpa-onnx for streaming Chinese/English
+  speech recognition, and can polish and speak the result with local
+  llama.cpp models.
+  .
+  The package contains the daemon, IBus engine, tray and user services, but
+  no model files. Import models with "wrone models import" after installing.
+built: /home/user/AndroidStudioProjects/wrone/dist/wrone_0.1.0_amd64.deb
+framework/evidence/W-018/verify.sh: line 49: VERSION: unbound variable
+
+summary: PASS=0 FAIL=1 NOT_RUN=0
+FAIL     card-specific verify.sh exit 1

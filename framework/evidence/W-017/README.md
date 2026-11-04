@@ -78,5 +78,5 @@ NOT_RUN: tray screenshot unavailable (org.freedesktop.DBus.Error.AccessDenied)
   `AccessDenied: Screenshot is not allowed`；本机也没有 `gnome-screenshot`/`grim`。
   自动化证据以 watcher 注册列表、菜单布局和 SNI 属性为准，顶栏外观仍需人工目视。
 - **设置窗口**：GTK4/libadwaita 开发头文件缺失（W-016 遗留约束）；菜单项只发通知。
-- **自启动**：托盘尚未安装为 systemd user service，属于 W-018 打包范围。
+- **自启动**：托盘由 W-018 安装的 `wrone-tray.service` 随图形会话启动；源码运行时需手动启动。
 - 托盘不转发 `PartialText`/`FinalText`，日志中不出现转写或 prompt（F-03）。

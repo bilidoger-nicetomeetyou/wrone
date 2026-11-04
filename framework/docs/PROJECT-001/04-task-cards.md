@@ -875,16 +875,18 @@ bash scripts/verify-card.sh W-017
 ## W-018 打包与无 sudo 安装
 
 - owner：UI
-- 状态：READY
+- 状态：DONE
 - 依赖：W-004、W-015、W-016
-- 分支：`feat/w-016-ui`
+- 分支：`feat/w-018-packaging`
 
 **范围**
 
-- `scripts/package-deb.sh`：构建 `wrone_<version>_amd64.deb`，包含 `wrone`/`wrone-daemon`/`wrone-ibus`/`wrone-tray`、component XML、systemd unit、默认配置、许可证。
-- `scripts/install-user.sh` / `uninstall-user.sh`：无 sudo 安装到 `~/.local`，启用 systemd user unit。
+- `scripts/package-deb.sh`：构建 `wrone_<version>_amd64.deb`，包含 `wrone`/`wrone-daemon`/`wrone-ibus`/`wrone-tray`、component XML、systemd user unit、默认配置、许可证。
+- `wrone-daemon` 是 `wrone daemon --foreground` 的兼容启动器，兼容旧 unit 与脚本。
+- 正式包默认构建真实引擎（`sherpa,llama`），随包携带 sherpa-onnx 运行库到 `/usr/lib/wrone`，二进制使用 `$ORIGIN/../lib/wrone`；`--mock` 仅供结构门禁并生成 `+mock` 版本。
+- `scripts/install-user.sh` / `uninstall-user.sh`：无 sudo 安装到 `~/.local`，启用 `wrone-daemon.service` 与 `wrone-tray.service`，用 manifest 精确卸载。
 - 依赖声明：`pipewire-bin`、`ibus`；不依赖 GTK 开发包。
-- 模型不入包；安装后 `wrone models import` 指引。
+- 模型不入包；安装后 `wrone models import` 指引；配置文件与模型在升级/卸载时保留。
 - `dpkg-deb --contents` 与 `--info` 自检。
 
 **非范围**
@@ -895,7 +897,9 @@ bash scripts/verify-card.sh W-017
 **触达文件**
 
 - `scripts/package-deb.sh`、`scripts/install-user.sh`、`scripts/uninstall-user.sh`
-- `packaging/**`
+- `packaging/**`（component、unit、默认配置、`wrone-daemon` 启动器、copyright）
+- `LICENSE-MIT`、`LICENSE-APACHE`
+- `framework/evidence/W-018/**`
 
 **验收断言**
 
@@ -913,11 +917,13 @@ bash scripts/package-deb.sh
 dpkg-deb --info dist/wrone_*.deb
 dpkg-deb --contents dist/wrone_*.deb
 bash -n scripts/install-user.sh scripts/uninstall-user.sh
+bash scripts/verify-card.sh W-018
 ```
 
 **证据**
 
-- `framework/evidence/W-018/`：包信息、内容清单、临时 HOME 安装/卸载记录。
+- `framework/evidence/W-018/`：包信息、内容清单、真实引擎链接、临时 HOME 安装/幂等/卸载记录。
+- 最新卡片日志与全量门禁日志在 `framework/evidence/W-018/README.md` 登记。
 
 ---
 

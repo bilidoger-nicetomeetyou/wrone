@@ -1,0 +1,16 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: wrone
+Source: https://github.com/wrone-input/wrone
+
+Files: *
+Copyright: 2026 Wrone contributors
+License: MIT or Apache-2.0
+ This package is dual-licensed under the MIT license or the Apache License
+ version 2.0.
+ .
+ The complete texts are installed as:
+   /usr/share/doc/wrone/LICENSE-MIT
+   /usr/share/doc/wrone/LICENSE-APACHE
+ .
+ On Debian systems the Apache License 2.0 text is also available as
+ /usr/share/common-licenses/Apache-2.0.

@@ -4,7 +4,8 @@
 
 - 平台：Ubuntu 26.04 LTS / GNOME 50 Wayland / IBus 1.5.34+
 - 状态：**M5 产品化中**。daemon 已装配真实 ASR/LLM/TTS 并通过固定 WAV 端到端验证；
-  配置/模型 CLI（W-016）与托盘（W-017）已完成，GTK 设置页与安装包（W-018）待完成
+  配置/模型 CLI（W-016）、托盘（W-017）与 `.deb`/无 sudo 安装（W-018）已完成；
+  GTK 设置页仍为 `NOT_RUN`，下一步是 W-019/W-020 门禁与安全审计
 - 规划：[`CAPABILITY_MAP.md`](CAPABILITY_MAP.md)
 - 架构基线：[`framework/docs/PROJECT-000/`](framework/docs/PROJECT-000/)
 - 任务卡：[`framework/docs/PROJECT-001/04-task-cards.md`](framework/docs/PROJECT-001/04-task-cards.md)
@@ -55,6 +56,50 @@ systemctl --user status wrone-daemon
 
 `wrone daemon` 默认后台启动并等待 socket 就绪；`--no-hotkeys` 仅用于自动化门禁，
 它会跳过 portal 注册但保留 IPC。
+
+## 安装与卸载（W-018）
+
+`.deb` 默认构建真实引擎（`sherpa,llama`），随包携带 sherpa-onnx 运行库，但不包含
+任何模型。构建与用户级安装：
+
+```bash
+bash scripts/package-deb.sh
+dpkg-deb --info dist/wrone_0.1.0_amd64.deb
+dpkg-deb --contents dist/wrone_0.1.0_amd64.deb
+
+# 无 sudo，安装到 ~/.local；不会覆盖已有 config.toml/daemon.env
+bash scripts/install-user.sh --from-deb dist/wrone_0.1.0_amd64.deb
+```
+
+安装会写入：
+
+- `~/.local/bin/{wrone,wrone-daemon,wrone-ibus,wrone-tray}`
+- `~/.local/lib/wrone/`（`$ORIGIN` 相对路径解析的 sherpa-onnx 运行库）
+- `~/.local/share/ibus/component/wrone-ibus.component.xml`
+- `~/.config/systemd/user/{wrone-daemon.service,wrone-tray.service}`
+- `~/.config/wrone/{config.toml,daemon.env}`（仅当文件不存在时创建，权限 0600）
+- `~/.local/share/wrone/models.toml`（模型清单，供 `wrone models` 使用）
+- `~/.local/share/wrone/install-manifest.txt`（卸载只删这里记录的文件）
+
+然后导入模型并启动：
+
+```bash
+~/.local/bin/wrone doctor
+~/.local/bin/wrone models import asr-streaming-zipformer-bilingual-zh-en /path/to/model
+~/.local/bin/wrone models import asr-sensevoice-small-int8 /path/to/sensevoice
+~/.local/bin/wrone models import tts-kokoro-multi-lang-v1-1-fp32 /path/to/kokoro
+systemctl --user start wrone-daemon.service wrone-tray.service
+```
+
+`pipewire-bin` 与 `ibus` 由包依赖声明；GTK4/Adw 开发包不在依赖里。`--mock` 只用于
+结构门禁，会生成 `wrone_<version>+mock_amd64.deb`，不会静默替换正式包。卸载保留
+配置与模型：
+
+```bash
+bash scripts/uninstall-user.sh
+```
+
+系统级 `/usr` 安装不在 W-018 范围；`dpkg -i` 需要 sudo，本机不可用。
 
 ## 托盘（W-017）
 
@@ -122,4 +167,5 @@ GTK；`cargo build -p wrone-ui --features gui` 在缺少
 
 ## 许可
 
-代码：`MIT OR Apache-2.0`。模型各自遵循其原始许可证，见 `framework/docs/PROJECT-000/02-architecture.md` 的模型登记表。
+代码：`MIT OR Apache-2.0`，完整文本见 `LICENSE-MIT` 与 `LICENSE-APACHE`。
+模型各自遵循其原始许可证，见 `framework/docs/PROJECT-000/02-architecture.md` 的模型登记表。

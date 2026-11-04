@@ -26,7 +26,7 @@ milestones:
   M3: { name: LLM 润色, status: DONE }
   M4: { name: TTS 朗读（Kokoro + HQ）, status: DONE }
   M5: { name: 全局热键与产品化, status: IN_PROGRESS }
-  M6: { name: 打包与交付, status: BLOCKED }
+  M6: { name: 打包与交付, status: IN_PROGRESS }
 
 cards:
   W-001: { title: 工作区/契约/CLI 基线, owner: ARCH, status: DONE }
@@ -46,7 +46,7 @@ cards:
   W-015: { title: daemon 装配与自启动, owner: ARCH, status: DONE }
   W-016: { title: 设置/模型 CLI 与 GUI 预留, owner: UI, status: DONE }
   W-017: { title: 托盘状态指示, owner: UI, status: DONE }
-  W-018: { title: 打包与无 sudo 安装, owner: UI, status: READY }
+  W-018: { title: 打包与无 sudo 安装, owner: UI, status: DONE }
   W-019: { title: 门禁与性能基线, owner: QA, status: READY }
   W-020: { title: 隐私与安全审计, owner: QA, status: READY }
 
@@ -74,5 +74,5 @@ agents:
   VOICE: { worktree: wrone-voice, branch: feat/w-006-voice }
   LLM: { worktree: wrone-llm, branch: feat/w-010-llm }
   TTS: { worktree: wrone-tts, branch: feat/w-012-tts }
-  UI: { worktree: wrone-ui, branch: feat/w-016-ui }
+  UI: { worktree: wrone-ui, branch: feat/w-018-packaging }
   QA: { worktree: wrone-qa, branch: feat/w-019-qa }

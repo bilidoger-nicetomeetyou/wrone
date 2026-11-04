@@ -1,0 +1,161 @@
+card: W-018
+date: 2026-11-04T16:27:25+08:00
+toolchain: stable
+root: /home/user/AndroidStudioProjects/wrone
+using card-specific framework/evidence/W-018/verify.sh
+== shell syntax and no sudo ==
+PASS: shell syntax, no sudo
+== build real .deb ==
+ok: rpath=$ORIGIN/../lib/wrone:/home/user/.local/lib/python3.14/site-packages/sherpa_onnx/lib
+== package ==
+-rw-r--r-- 1 <USER> <USER> 12M Nov  4 16:27 /home/user/AndroidStudioProjects/wrone/dist/wrone_0.1.0_amd64.deb
+ new Debian package, version 2.0.
+ size 11820670 bytes: control archive=600 bytes.
+     765 bytes,    18 lines      control
+ Package: wrone
+ Version: 0.1.0
+ Section: utils
+ Priority: optional
+ Architecture: amd64
+ Maintainer: Wrone Contributors <wrone@example.invalid>
+ Installed-Size: 49912
+ Depends: pipewire-bin, ibus, libc6, libgcc-s1, libstdc++6
+ Recommends: gnome-shell-extension-appindicator
+ Homepage: https://github.com/wrone-input/wrone
+ Description: Offline Chinese/English voice input for Ubuntu
+  Wrone is a fully offline voice input method for GNOME Wayland. It commits
+  text directly through IBus, uses sherpa-onnx for streaming Chinese/English
+  speech recognition, and can polish and speak the result with local
+  llama.cpp models.
+  .
+  The package contains the daemon, IBus engine, tray and user services, but
+  no model files. Import models with "wrone models import" after installing.
+built: /home/user/AndroidStudioProjects/wrone/dist/wrone_0.1.0_amd64.deb
+package: dist/wrone_0.1.0_amd64.deb
+== dpkg-deb --info ==
+ new Debian package, version 2.0.
+ size 11820670 bytes: control archive=600 bytes.
+     765 bytes,    18 lines      control
+ Package: wrone
+ Version: 0.1.0
+ Section: utils
+ Priority: optional
+ Architecture: amd64
+ Maintainer: Wrone Contributors <wrone@example.invalid>
+ Installed-Size: 49912
+ Depends: pipewire-bin, ibus, libc6, libgcc-s1, libstdc++6
+ Recommends: gnome-shell-extension-appindicator
+ Homepage: https://github.com/wrone-input/wrone
+ Description: Offline Chinese/English voice input for Ubuntu
+  Wrone is a fully offline voice input method for GNOME Wayland. It commits
+  text directly through IBus, uses sherpa-onnx for streaming Chinese/English
+  speech recognition, and can polish and speak the result with local
+  llama.cpp models.
+  .
+  The package contains the daemon, IBus engine, tray and user services, but
+  no model files. Import models with "wrone models import" after installing.
+PASS: package metadata and dependencies
+== dpkg-deb --contents ==
+drwxr-xr-x root/root         0 2026-11-04 16:27 ./
+drwxr-xr-x root/root         0 2026-11-04 16:27 ./usr/
+drwxr-xr-x root/root         0 2026-11-04 16:27 ./usr/bin/
+-rwxr-xr-x root/root   9170776 2026-11-04 16:27 ./usr/bin/wrone
+-rwxr-xr-x root/root       605 2026-11-04 16:27 ./usr/bin/wrone-daemon
+-rwxr-xr-x root/root   4481616 2026-11-04 16:27 ./usr/bin/wrone-ibus
+-rwxr-xr-x root/root   5186200 2026-11-04 16:27 ./usr/bin/wrone-tray
+drwxr-xr-x root/root         0 2026-11-04 16:27 ./usr/lib/
+drwxr-xr-x root/root         0 2026-11-04 16:27 ./usr/lib/systemd/
+drwxr-xr-x root/root         0 2026-11-04 16:27 ./usr/lib/systemd/user/
+-rw-r--r-- root/root       555 2026-11-04 16:27 ./usr/lib/systemd/user/wrone-daemon.service
+-rw-r--r-- root/root       327 2026-11-04 16:27 ./usr/lib/systemd/user/wrone-tray.service
+drwxr-xr-x root/root         0 2026-11-04 16:27 ./usr/lib/wrone/
+-rw-r--r-- root/root  27026609 2026-11-04 16:27 ./usr/lib/wrone/libonnxruntime.so
+-rw-r--r-- root/root   5120672 2026-11-04 16:27 ./usr/lib/wrone/libsherpa-onnx-c-api.so
+drwxr-xr-x root/root         0 2026-11-04 16:27 ./usr/share/
+drwxr-xr-x root/root         0 2026-11-04 16:27 ./usr/share/doc/
+drwxr-xr-x root/root         0 2026-11-04 16:27 ./usr/share/doc/wrone/
+-rw-r--r-- root/root     11358 2026-11-04 16:27 ./usr/share/doc/wrone/LICENSE-APACHE
+-rw-r--r-- root/root      1075 2026-11-04 16:27 ./usr/share/doc/wrone/LICENSE-MIT
+-rw-r--r-- root/root      7362 2026-11-04 16:27 ./usr/share/doc/wrone/README.md
+-rw-r--r-- root/root       529 2026-11-04 16:27 ./usr/share/doc/wrone/copyright
+drwxr-xr-x root/root         0 2026-11-04 16:27 ./usr/share/ibus/
+drwxr-xr-x root/root         0 2026-11-04 16:27 ./usr/share/ibus/component/
+-rw-r--r-- root/root      1193 2026-11-04 16:27 ./usr/share/ibus/component/wrone-ibus.component.xml
+drwxr-xr-x root/root         0 2026-11-04 16:27 ./usr/share/wrone/
+-rw-r--r-- root/root      1482 2026-11-04 16:27 ./usr/share/wrone/config.toml.example
+-rw-r--r-- root/root       550 2026-11-04 16:27 ./usr/share/wrone/daemon.env.example
+-rw-r--r-- root/root      3873 2026-11-04 16:27 ./usr/share/wrone/models.toml
+-rw-r--r-- root/root      1187 2026-11-04 16:27 ./usr/share/wrone/wrone-ibus.component.xml.in
+PASS: package contents, no model/audio assets
+== package is the real engine, not mock ==
+PASS: real sherpa-onnx binary with relative library path
+== isolated user install (first run) ==
+installed Wrone into /tmp/opencode/w018-verify/home/.local
+  binaries: /tmp/opencode/w018-verify/home/.local/bin
+  config:   /tmp/opencode/w018-verify/home/.config/wrone/config.toml (preserved on upgrades)
+  models:   /tmp/opencode/w018-verify/home/.local/share/wrone/models (not installed)
+
+next steps:
+  1. /tmp/opencode/w018-verify/home/.local/bin/wrone doctor
+  2. import models (example):
+     /tmp/opencode/w018-verify/home/.local/bin/wrone models import asr-streaming-zipformer-bilingual-zh-en /path/to/model
+     /tmp/opencode/w018-verify/home/.local/bin/wrone models import asr-sensevoice-small-int8 /path/to/sensevoice
+     /tmp/opencode/w018-verify/home/.local/bin/wrone models import tts-kokoro-multi-lang-v1-1-fp32 /path/to/kokoro
+  3. systemctl --user start wrone-daemon.service wrone-tray.service
+component exec: /tmp/opencode/w018-verify/home/.local/bin/wrone-ibus --ibus
+/usr/lib/systemd/user/spice-vdagent.service:23: Unknown key 'StandardError' in section [Install], ignoring.
+PASS: user install files, permissions, units and component
+== installed binary uses the bundled libraries ==
+wrone 0.1.0
+	linux-vdso.so.1 (0x0000741fdcb67000)
+	libsherpa-onnx-c-api.so => /tmp/opencode/w018-verify/home/.local/bin/../lib/wrone/libsherpa-onnx-c-api.so (0x0000741fdc03b000)
+	libgcc_s.so.1 => /usr/lib/x86_64-linux-gnu/libgcc_s.so.1 (0x0000741fdbff5000)
+	libm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6 (0x0000741fdbecf000)
+	libc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6 (0x0000741fdbc00000)
+	/lib64/ld-linux-x86-64.so.2 (0x0000741fdcb69000)
+	libpthread.so.0 => /usr/lib/x86_64-linux-gnu/libpthread.so.0 (0x0000741fdbeca000)
+	libonnxruntime.so => /tmp/opencode/w018-verify/home/.local/bin/../lib/wrone/libonnxruntime.so (0x0000741fda7f0000)
+	libdl.so.2 => /usr/lib/x86_64-linux-gnu/libdl.so.2 (0x0000741fdbec3000)
+	libstdc++.so.6 => /usr/lib/x86_64-linux-gnu/libstdc++.so.6 (0x0000741fda400000)
+	librt.so.1 => /usr/lib/x86_64-linux-gnu/librt.so.1 (0x0000741fdbebe000)
+selftest PASS: state machine + rewrite + playback lifecycle
+models: shipped manifest is discoverable
+wrone doctor
+  config:   /tmp/opencode/w018-verify/home/.config/wrone/config.toml
+  models:   /tmp/opencode/w018-verify/home/.local/share/wrone/models
+  runtime:  /tmp/opencode/w018-verify/run/wrone
+  audio:    pw-record @ 16000 Hz
+  asr:      sherpa / asr-zh-en-streaming
+  llm:      llama-server (enabled=true)
+  tts:      sherpa-kokoro / tts-kokoro-zh-en
+  [ok] pw-record: /usr/bin/pw-record
+  [ok] pw-play: /usr/bin/pw-play
+  [ok] llama-server: /home/user/llama.cpp/App/llama-server
+  [warn] ASR model dir is not configured/imported (W-008)
+  [warn] TTS model dir is not configured/imported (W-012)
+  [warn] IBus: IPC error: cannot read IBus bus directory /tmp/opencode/w018-verify/home/.config/ibus/bus: No such file or directory (os error 2)
+doctor completed (warnings do not fail the S0 gate)
+PASS: wrone doctor and selftest
+== idempotent reinstall preserves config and models ==
+PASS: reinstall is idempotent and preserves user state
+== systemd enable invocation ==
+PASS: install enables wrone-daemon.service and wrone-tray.service
+== uninstall removes package files, keeps config and models ==
+removed: /tmp/opencode/w018-verify/home/.local/share/doc/wrone/LICENSE-MIT
+removed: /tmp/opencode/w018-verify/home/.local/share/doc/wrone/LICENSE-APACHE
+removed: /tmp/opencode/w018-verify/home/.local/share/doc/wrone/README.md
+uninstall-user: skipping /tmp/opencode/w018-verify/home/do-not-delete.txt (not an installer-owned path)
+removed: /tmp/opencode/w018-verify/home/.local/share/wrone/install-manifest.txt
+
+Wrone removed from /tmp/opencode/w018-verify/home/.local
+preserved:
+  config: /tmp/opencode/w018-verify/home/.config/wrone/config.toml
+  env:    /tmp/opencode/w018-verify/home/.config/wrone/daemon.env
+  models: /tmp/opencode/w018-verify/home/.local/share/wrone/models
+IBus may need a re-login to drop the engine from the registry.
+PASS: uninstall is scoped and idempotent
+== summary ==
+PASS: W-018 .deb contents, user install, idempotency, doctor, units, uninstall
+
+summary: PASS=1 FAIL=0 NOT_RUN=0
+PASS     card-specific verify.sh

@@ -1,0 +1,16 @@
+[Unit]
+Description=Wrone status notifier tray
+Documentation=https://github.com/wrone/wrone
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+Environment=RUST_LOG=info
+ExecStart=/usr/bin/env wrone-tray
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=5
+
+[Install]
+WantedBy=graphical-session.target

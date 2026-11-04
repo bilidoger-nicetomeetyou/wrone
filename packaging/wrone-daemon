@@ -1,0 +1,18 @@
+#!/bin/sh
+# Compatibility launcher for the Wrone daemon (W-018).
+#
+# The actual daemon is the `wrone daemon` subcommand. This launcher exists so
+# service files, scripts and users have a stable `wrone-daemon` entry point.
+# It resolves its own directory so it works both from /usr/bin and from
+# ~/.local/bin without relying on PATH.
+set -eu
+
+self=$0
+if command -v readlink >/dev/null 2>&1; then
+  resolved=$(readlink -f -- "$self" 2>/dev/null || true)
+  if [ -n "$resolved" ]; then
+    self=$resolved
+  fi
+fi
+dir=$(CDPATH= cd -- "$(dirname -- "$self")" && pwd)
+exec "$dir/wrone" daemon --foreground "$@"

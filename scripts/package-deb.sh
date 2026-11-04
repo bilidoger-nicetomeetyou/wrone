@@ -1,0 +1,209 @@
+#!/usr/bin/env bash
+# Build the Wrone .deb package (W-018).
+#
+# The default build is the real offline engine: sherpa-onnx (ASR + Kokoro) and
+# the llama.cpp sidecar lifecycle. It fails instead of silently packaging the
+# mock pipeline. The sherpa shared objects are bundled under
+# /usr/lib/wrone and the binaries carry an $ORIGIN/../lib/wrone RUNPATH, so
+# the package works for /usr and for a no-sudo ~/.local install.
+#
+# `--mock` is only for structural CI checks; it prints a warning and produces
+# a package without real speech engines.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
+umask 022
+export RUSTUP_TOOLCHAIN="${RUSTUP_TOOLCHAIN:-stable}"
+export CARGO_NET_OFFLINE="${CARGO_NET_OFFLINE:-true}"
+
+MOCK=0
+for arg in "$@"; do
+  case "$arg" in
+    --mock) MOCK=1 ;;
+    -h|--help)
+      cat <<'EOF'
+usage: package-deb.sh [--mock]
+
+  --mock   build the deterministic mock pipeline instead of the real
+           sherpa-onnx + llama.cpp engines (structural checks only)
+EOF
+      exit 0
+      ;;
+    *) echo "package-deb: unknown argument: $arg" >&2; exit 2 ;;
+  esac
+done
+
+die() {
+  echo "package-deb: $*" >&2
+  exit 1
+}
+
+for cmd in cargo dpkg-deb python3 readelf; do
+  command -v "$cmd" >/dev/null 2>&1 || die "$cmd is required"
+done
+
+VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+[[ -n "$VERSION" ]] || die "cannot read the workspace version from Cargo.toml"
+ARCH="$(dpkg --print-architecture)"
+PACKAGE_VERSION="$VERSION"
+if [[ "$MOCK" -eq 1 ]]; then
+  PACKAGE_VERSION="${VERSION}+mock"
+fi
+DIST="$ROOT/dist"
+STAGE="$DIST/stage/wrone_${PACKAGE_VERSION}_${ARCH}"
+DEB="$DIST/wrone_${PACKAGE_VERSION}_${ARCH}.deb"
+DOC="$STAGE/usr/share/doc/wrone"
+
+rm -rf "$STAGE"
+mkdir -p "$STAGE/DEBIAN" "$STAGE/usr/bin" "$STAGE/usr/lib/systemd/user" \
+  "$STAGE/usr/lib/wrone" "$STAGE/usr/share/ibus/component" \
+  "$STAGE/usr/share/wrone" "$DOC"
+
+echo "== version: $VERSION ($ARCH) =="
+
+if [[ "$MOCK" -eq 0 ]]; then
+  LIB_DIR="${SHERPA_ONNX_LIB_DIR:-${WRONE_NATIVE_LIB_DIR:-}}"
+  if [[ -z "$LIB_DIR" ]]; then
+    LIB_DIR="$(find "$HOME/.local/lib" -maxdepth 4 -type d \
+      -path '*/site-packages/sherpa_onnx/lib' 2>/dev/null | sort | tail -1 || true)"
+  fi
+  [[ -n "$LIB_DIR" && -d "$LIB_DIR" ]] || die \
+    "sherpa-onnx libraries not found; set SHERPA_ONNX_LIB_DIR (see README)"
+  for lib in libsherpa-onnx-c-api.so libonnxruntime.so; do
+    [[ -f "$LIB_DIR/$lib" ]] || die "missing $LIB_DIR/$lib"
+  done
+  export SHERPA_ONNX_LIB_DIR="$LIB_DIR"
+  echo "== native libraries: $LIB_DIR =="
+
+  echo "== build real engine (sherpa,llama) =="
+  cargo rustc --release --offline --locked -p wrone-cli --features sherpa,llama -- \
+    '-Clink-arg=-Wl,-rpath,$ORIGIN/../lib/wrone'
+
+  install -m 0644 "$LIB_DIR/libsherpa-onnx-c-api.so" "$STAGE/usr/lib/wrone/"
+  install -m 0644 "$LIB_DIR/libonnxruntime.so" "$STAGE/usr/lib/wrone/"
+else
+  echo "WARNING: --mock packages the mock pipeline, not the release engine" >&2
+  echo "== build mock engine =="
+  cargo build --release --offline --locked -p wrone-cli
+fi
+
+echo "== build IME and tray =="
+cargo build --release --offline --locked -p wrone-ime
+cargo build --release --offline --locked -p wrone-ui --bin wrone-tray
+
+[[ -x target/release/wrone ]] || die "target/release/wrone is missing"
+[[ -x target/release/wrone-ibus ]] || die "target/release/wrone-ibus is missing"
+[[ -x target/release/wrone-tray ]] || die "target/release/wrone-tray is missing"
+
+install -m 0755 target/release/wrone "$STAGE/usr/bin/wrone"
+install -m 0755 target/release/wrone-ibus "$STAGE/usr/bin/wrone-ibus"
+install -m 0755 target/release/wrone-tray "$STAGE/usr/bin/wrone-tray"
+install -m 0755 packaging/wrone-daemon "$STAGE/usr/bin/wrone-daemon"
+
+# The checked-in unit keeps /usr/bin/env so `systemd-analyze verify` works in
+# a source checkout. Packages get an absolute path, which is valid in /usr.
+sed 's|^ExecStart=.*|ExecStart=/usr/bin/wrone daemon --foreground|' \
+  packaging/wrone-daemon.service >"$STAGE/usr/lib/systemd/user/wrone-daemon.service"
+sed 's|^ExecStart=.*|ExecStart=/usr/bin/wrone-tray|' \
+  packaging/wrone-tray.service >"$STAGE/usr/lib/systemd/user/wrone-tray.service"
+chmod 0644 "$STAGE/usr/lib/systemd/user/wrone-daemon.service" \
+  "$STAGE/usr/lib/systemd/user/wrone-tray.service"
+
+install -m 0644 packaging/wrone-ibus.component.xml \
+  "$STAGE/usr/share/wrone/wrone-ibus.component.xml.in"
+python3 packaging/render-component.py \
+  packaging/wrone-ibus.component.xml \
+  "$STAGE/usr/share/ibus/component/wrone-ibus.component.xml" \
+  /usr/bin/wrone-ibus
+
+install -m 0644 packaging/config.toml.example "$STAGE/usr/share/wrone/config.toml.example"
+install -m 0644 packaging/daemon.env.example "$STAGE/usr/share/wrone/daemon.env.example"
+install -m 0644 framework/models.toml "$STAGE/usr/share/wrone/models.toml"
+install -m 0644 packaging/copyright "$DOC/copyright"
+install -m 0644 LICENSE-MIT "$DOC/LICENSE-MIT"
+install -m 0644 LICENSE-APACHE "$DOC/LICENSE-APACHE"
+install -m 0644 README.md "$DOC/README.md"
+
+INSTALLED_SIZE="$(du -sk "$STAGE/usr" | cut -f1)"
+cat >"$STAGE/DEBIAN/control" <<EOF
+Package: wrone
+Version: $PACKAGE_VERSION
+Section: utils
+Priority: optional
+Architecture: $ARCH
+Maintainer: Wrone Contributors <wrone@example.invalid>
+Installed-Size: $INSTALLED_SIZE
+Depends: pipewire-bin, ibus, libc6, libgcc-s1, libstdc++6
+Recommends: gnome-shell-extension-appindicator
+Homepage: https://github.com/wrone-input/wrone
+Description: Offline Chinese/English voice input for Ubuntu
+ Wrone is a fully offline voice input method for GNOME Wayland. It commits
+ text directly through IBus, uses sherpa-onnx for streaming Chinese/English
+ speech recognition, and can polish and speak the result with local
+ llama.cpp models.
+ .
+ The package contains the daemon, IBus engine, tray and user services, but
+ no model files. Import models with "wrone models import" after installing.
+EOF
+
+echo "== build package =="
+dpkg-deb --root-owner-group --build "$STAGE" "$DEB" >/dev/null
+
+echo "== self-check: metadata =="
+[[ "$(dpkg-deb --field "$DEB" Package)" == "wrone" ]] || die "wrong package name"
+[[ "$(dpkg-deb --field "$DEB" Version)" == "$PACKAGE_VERSION" ]] || die "wrong version"
+[[ "$(dpkg-deb --field "$DEB" Architecture)" == "$ARCH" ]] || die "wrong architecture"
+DEPENDS="$(dpkg-deb --field "$DEB" Depends)"
+[[ "$DEPENDS" == *pipewire-bin* ]] || die "Depends is missing pipewire-bin"
+[[ "$DEPENDS" == *ibus* ]] || die "Depends is missing ibus"
+[[ "$DEPENDS" != *libgtk* && "$DEPENDS" != *pkg-config* ]] || die "Depends includes GTK development packages"
+echo "ok: Package=wrone Version=$PACKAGE_VERSION Architecture=$ARCH"
+echo "ok: Depends=$DEPENDS"
+
+echo "== self-check: contents =="
+dpkg-deb --contents "$DEB" >/dev/null
+CONTENTS="$(dpkg-deb --fsys-tarfile "$DEB" | tar -tf -)"
+for path in \
+  ./usr/bin/wrone \
+  ./usr/bin/wrone-daemon \
+  ./usr/bin/wrone-ibus \
+  ./usr/bin/wrone-tray \
+  ./usr/lib/systemd/user/wrone-daemon.service \
+  ./usr/lib/systemd/user/wrone-tray.service \
+  ./usr/share/ibus/component/wrone-ibus.component.xml \
+  ./usr/share/wrone/config.toml.example \
+  ./usr/share/wrone/daemon.env.example \
+  ./usr/share/wrone/models.toml \
+  ./usr/share/doc/wrone/copyright \
+  ./usr/share/doc/wrone/LICENSE-MIT \
+  ./usr/share/doc/wrone/LICENSE-APACHE; do
+  grep -qxF "$path" <<<"$CONTENTS" || die "package is missing $path"
+done
+if [[ "$MOCK" -eq 0 ]]; then
+  for path in ./usr/lib/wrone/libsherpa-onnx-c-api.so ./usr/lib/wrone/libonnxruntime.so; do
+    grep -qxF "$path" <<<"$CONTENTS" || die "package is missing $path"
+  done
+fi
+if grep -Eqi '\.(onnx|gguf|safetensors|pt|wav)$' <<<"$CONTENTS"; then
+  die "package contains a model or audio asset"
+fi
+echo "ok: all required files present; no model/audio assets"
+
+if [[ "$MOCK" -eq 0 ]]; then
+  echo "== self-check: bundled native libraries =="
+  RPATH="$(readelf -d target/release/wrone | sed -n 's/.*\(RPATH\|RUNPATH\).*\[\(.*\)\]/\2/p')"
+  grep -q '\$ORIGIN/../lib/wrone' <<<"$RPATH" || die \
+    "wrone binary has no \$ORIGIN/../lib/wrone RUNPATH: $RPATH"
+  echo "ok: rpath=$RPATH"
+fi
+
+echo "== package =="
+ls -lh "$DEB"
+dpkg-deb --info "$DEB"
+
+if [[ "${WRONE_KEEP_STAGE:-0}" != "1" ]]; then
+  rm -rf "$STAGE"
+fi
+echo "built: $DEB"

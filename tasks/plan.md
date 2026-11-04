@@ -26,7 +26,7 @@ S0 退出条件：
 | 语音 | VOICE | `feat/w-006-voice` / `wrone-voice` | W-006, W-007, W-008 | 采集/VAD、流式 ASR、二次识别 |
 | 文本润色 | LLM | `feat/w-010-llm` / `wrone-llm` | W-010, W-011 | llama-server 管理、润色客户端 |
 | 朗读 | TTS | `feat/w-012-tts` / `wrone-tts` | W-012, W-013 | Kokoro、Qwen3-TTS HQ |
-| 界面与打包 | UI | `feat/w-016-ui` / `wrone-ui` | W-016, W-017, W-018 | 设置 CLI、托盘、`.deb` |
+| 界面与打包 | UI | `feat/w-018-packaging` / `wrone-ui` | W-016, W-017, W-018 | 设置 CLI、托盘、`.deb` |
 | 质量 | QA | `feat/w-019-qa` / `wrone-qa` | W-019, W-020 | 门禁、性能、隐私审计 |
 
 ## 3. 依赖与顺序
@@ -77,6 +77,6 @@ W-001 基线
 - QA：W-019、W-020
 - ARCH：W-001 收尾、W-002、W-003、W-014
 
-W-009 待真人语料；W-015 已完成。W-016 的配置/模型 CLI 与 W-017 托盘已完成；
-GTK 设置窗口待开发头文件或本地 sysroot，托盘截图因 GNOME 权限记 NOT_RUN。
-下一批：W-018 打包、W-019/W-020 门禁与安全。
+W-009 待真人语料；W-015 已完成。W-016 的配置/模型 CLI、W-017 托盘与 W-018
+打包/无 sudo 安装已完成；GTK 设置窗口待开发头文件或本地 sysroot，托盘截图因
+GNOME 权限记 NOT_RUN。下一批：W-019 门禁与性能基线、W-020 隐私与安全审计。

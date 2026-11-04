@@ -20,3 +20,6 @@ models/
 
 # local evidence scratch
 framework/evidence/**/*.tmp
+
+# packaging output
+dist/
