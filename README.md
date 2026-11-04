@@ -4,7 +4,7 @@
 
 - 平台：Ubuntu 26.04 LTS / GNOME 50 Wayland / IBus 1.5.34+
 - 状态：**M5 产品化中**。daemon 已装配真实 ASR/LLM/TTS 并通过固定 WAV 端到端验证；
-  配置/模型 CLI 已完成（W-016），GTK 设置页、托盘与安装包（W-017/W-018）待完成
+  配置/模型 CLI（W-016）与托盘（W-017）已完成，GTK 设置页与安装包（W-018）待完成
 - 规划：[`CAPABILITY_MAP.md`](CAPABILITY_MAP.md)
 - 架构基线：[`framework/docs/PROJECT-000/`](framework/docs/PROJECT-000/)
 - 任务卡：[`framework/docs/PROJECT-001/04-task-cards.md`](framework/docs/PROJECT-001/04-task-cards.md)
@@ -55,6 +55,24 @@ systemctl --user status wrone-daemon
 
 `wrone daemon` 默认后台启动并等待 socket 就绪；`--no-hotkeys` 仅用于自动化门禁，
 它会跳过 portal 注册但保留 IPC。
+
+## 托盘（W-017）
+
+托盘是纯 Rust `zbus` 的 StatusNotifierItem + DBusMenu，不依赖 GTK：
+
+```bash
+cargo run -p wrone-ui --bin wrone-tray
+```
+
+需要 daemon 已在运行，并需要 `org.kde.StatusNotifierWatcher`（Ubuntu 默认的
+AppIndicator 扩展提供）。没有 watcher 时托盘记录一条 warning 后继续运行，不会崩溃。
+图标随 daemon 状态变化：Idle/Listening/Finalizing/Rewriting/Committing/Speaking/Error。
+菜单提供开始/停止听写、朗读选区、停止朗读、设置和退出；点击走版本化 IPC。
+daemon 重启后托盘自动重连并恢复状态。
+
+`Settings` 目前只弹通知提示配置文件路径（GTK 设置窗口尚未实现）；`Quit tray`
+只退出托盘，不关闭 daemon。自动化证据见 `framework/evidence/W-017/`；GNOME
+禁止自动截图，顶栏截图记为 `NOT_RUN`。
 
 ## 设置与模型（W-016）
 

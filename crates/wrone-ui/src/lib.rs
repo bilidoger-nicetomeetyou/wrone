@@ -11,6 +11,8 @@
 
 use wrone_foundation::{Result, WroneError};
 
+pub mod tray;
+
 /// Whether this build was compiled with the reserved GTK feature.
 pub const GUI_FEATURE: bool = cfg!(feature = "gui");
 

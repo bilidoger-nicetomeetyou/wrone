@@ -821,14 +821,14 @@ RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- models list
 ## W-017 托盘状态指示
 
 - owner：UI
-- 状态：READY
+- 状态：DONE（截图 NOT_RUN，注册与状态变化已用 DBus 实测）
 - 依赖：W-002
-- 分支：`feat/w-016-ui`
+- 分支：`feat/w-017-tray`
 
 **范围**
 
 - 纯 Rust `zbus` 实现 StatusNotifierItem + DBusMenu，注册到 `org.kde.StatusNotifierWatcher`。
-- 状态映射：Idle/Listening/Finalizing/Rewriting/Speaking/Error → 图标/提示文本。
+- 状态映射：Idle/Listening/Finalizing/Rewriting/Committing/Speaking/Error → 图标/提示文本。
 - 菜单：开始/停止听写、朗读选区、停止朗读、设置、退出。
 - 订阅 daemon 事件更新状态；断线重连。
 - 无 GTK 依赖。
@@ -837,6 +837,13 @@ RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- models list
 
 - GNOME Shell 扩展。
 - 悬浮波形。
+
+**触达文件**
+
+- `crates/wrone-ui/src/tray/status.rs`、`menu.rs`、`sni.rs`、`ipc.rs`、`service.rs`
+- `crates/wrone-ui/src/bin/wrone-tray.rs`
+- `crates/wrone-ui/tests/tray_dbus.rs`
+- `crates/wrone-ui/Cargo.toml`、`Cargo.lock`
 
 **验收断言**
 
@@ -851,11 +858,17 @@ RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- models list
 ```bash
 RUSTUP_TOOLCHAIN=stable cargo test -p wrone-ui
 RUSTUP_TOOLCHAIN=stable cargo run -p wrone-ui --bin wrone-tray
+bash scripts/verify-card.sh W-017
 ```
 
 **证据**
 
-- `framework/evidence/W-017/`：单测、DBus 注册、托盘截图或 `NOT_RUN` 说明。
+- `framework/evidence/W-017/`：单测、私有总线集成测试、真实 session bus 注册、
+  菜单点击与状态变化、断线重连、截图 `NOT_RUN` 说明。
+  最新卡片日志 `verify-20261104-153206.log`（PASS=1 FAIL=0 NOT_RUN=1），
+  全量门禁 `framework/evidence/_gates/verify-all-20261104-153214.log`（PASS=12）。
+  截图因 GNOME Shell 50 返回 `AccessDenied: Screenshot is not allowed` 记 NOT_RUN；
+  其余断言均 PASS。
 
 ---
 

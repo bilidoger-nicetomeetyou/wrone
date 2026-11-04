@@ -1,0 +1,73 @@
+card: W-017
+date: 2026-11-04T15:32:06+08:00
+toolchain: stable
+root: /home/user/AndroidStudioProjects/wrone
+using card-specific framework/evidence/W-017/verify.sh
+== build ==
+   Compiling wrone-ui v0.1.0 (/home/user/AndroidStudioProjects/wrone/crates/wrone-ui)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.17s
+== format and clippy ==
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.07s
+== wrone-ui tests (unit + private-bus integration) ==
+   Compiling wrone-ui v0.1.0 (/home/user/AndroidStudioProjects/wrone/crates/wrone-ui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.20s
+     Running unittests src/lib.rs (target/debug/deps/wrone_ui-55bc1eaa1310c037)
+
+running 19 tests
+test tests::headless_frontend_explains_the_gtk_gap ... ok
+test tray::menu::tests::all_actions_have_unique_ids_and_labels ... ok
+test tray::menu::tests::menu_items_trigger_the_expected_ipc_requests ... ok
+test tray::menu::tests::only_click_events_dispatch_actions ... ok
+test tests::gui_feature_flag_matches_the_build_configuration ... ok
+test tray::service::tests::every_remote_action_has_a_request ... ok
+test tray::menu::tests::properties_and_events_are_exposed_for_known_items ... ok
+test tray::service::tests::settings_and_quit_are_local_actions ... ok
+test tray::sni::tests::bus_name_matches_the_status_notifier_convention ... ok
+test tray::sni::tests::state_is_shared_and_updated ... ok
+test tray::sni::tests::tooltip_follows_the_status ... ok
+test tray::status::tests::busy_states_exclude_idle_and_error ... ok
+test tray::status::tests::only_error_needs_attention ... ok
+test tray::status::tests::every_pipeline_state_has_a_distinct_visual_status ... ok
+test tray::menu::tests::layout_contains_all_actions_and_a_separator ... ok
+test tray::ipc::tests::request_once_reports_a_missing_daemon ... ok
+test tray::ipc::tests::request_once_returns_the_matching_response ... ok
+test tray::ipc::tests::transcript_events_do_not_cross_the_tray_channel ... ok
+test tray::ipc::tests::event_loop_reports_state_and_reconnects ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+     Running unittests src/bin/wrone-tray.rs (target/debug/deps/wrone_tray-13645a4aeeb7abf3)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/tray_dbus.rs (target/debug/deps/tray_dbus-479733a3aadf834f)
+
+running 2 tests
+test tray_degrades_without_a_watcher ... ok
+test tray_registers_menu_clicks_and_status_updates ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+   Doc-tests wrone_ui
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+== live StatusNotifierWatcher registration ==
+registered: org.kde.StatusNotifierItem-63622-1
+menu: 6 actions + separator
+status: Idle -> Listening via DBusMenu.Event
+reconnect: daemon stop -> NeedsAttention
+reconnect: daemon restart -> Idle
+menu: Quit tray stopped the process
+== tray screenshot ==
+NOT_RUN: tray screenshot unavailable (Error: GDBus.Error:org.freedesktop.DBus.Error.AccessDenied: Screenshot is not allowed)
+
+W-017 functional gate PASS
+
+summary: PASS=1 FAIL=0 NOT_RUN=1
+PASS     card-specific verify.sh
+NOT_RUN  NOT_RUN: tray screenshot unavailable (Error: GDBus.Error:org.freedesktop.DBus.Error.AccessDenied: Screenshot is not allowed)

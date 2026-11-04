@@ -1815,12 +1815,15 @@ dependencies = [
 name = "wrone-ui"
 version = "0.1.0"
 dependencies = [
+ "anyhow",
  "futures",
  "serde",
  "serde_json",
+ "tempfile",
  "thiserror",
  "tokio",
  "tracing",
+ "uuid",
  "wrone-foundation",
  "zbus",
 ]
