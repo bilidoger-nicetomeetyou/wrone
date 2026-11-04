@@ -25,7 +25,7 @@ milestones:
   M2: { name: 两遍语音听写, status: IN_PROGRESS }
   M3: { name: LLM 润色, status: DONE }
   M4: { name: TTS 朗读（Kokoro + HQ）, status: DONE }
-  M5: { name: 全局热键与产品化, status: BLOCKED }
+  M5: { name: 全局热键与产品化, status: IN_PROGRESS }
   M6: { name: 打包与交付, status: BLOCKED }
 
 cards:
@@ -43,7 +43,7 @@ cards:
   W-012: { title: Kokoro TTS, owner: TTS, status: DONE }
   W-013: { title: Qwen3-TTS HQ 档, owner: TTS, status: DONE }
   W-014: { title: core 两遍流水线, owner: ARCH, status: DONE }
-  W-015: { title: daemon 装配与自启动, owner: ARCH, status: READY }
+  W-015: { title: daemon 装配与自启动, owner: ARCH, status: DONE }
   W-016: { title: 设置/模型 CLI 与 GUI 预留, owner: UI, status: READY }
   W-017: { title: 托盘状态指示, owner: UI, status: READY }
   W-018: { title: 打包与无 sudo 安装, owner: UI, status: READY }

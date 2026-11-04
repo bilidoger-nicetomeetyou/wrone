@@ -1,0 +1,20 @@
+[Unit]
+Description=Wrone offline voice input daemon
+Documentation=https://github.com/wrone/wrone
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+# `--foreground` keeps the process attached so systemd can supervise it.
+# Put model paths and SHERPA_ONNX_LIB_DIR in %h/.config/wrone/daemon.env.
+EnvironmentFile=-%h/.config/wrone/daemon.env
+Environment=RUST_LOG=info
+ExecStart=/usr/bin/env wrone daemon --foreground
+Restart=on-failure
+RestartSec=2
+TimeoutStopSec=5
+KillMode=mixed
+
+[Install]
+WantedBy=graphical-session.target

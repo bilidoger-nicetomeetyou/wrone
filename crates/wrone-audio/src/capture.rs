@@ -1,5 +1,6 @@
 use std::io::{BufReader, Read};
 use std::process::{Child, Command, ExitStatus, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::Duration;
@@ -14,9 +15,47 @@ pub const DEFAULT_CAPTURE_COMMAND: &str = "pw-record";
 /// How much of `pw-record`'s stderr is kept for diagnostics.
 const STDERR_TAIL_BYTES: usize = 8 * 1024;
 
+/// Cloneable control handle for a running capture.
+///
+/// `StopDictation` arrives on the IPC thread while the audio thread is blocked
+/// reading stdout. Requesting a stop kills and reaps the child, so the reader
+/// sees EOF and returns promptly; no thread is left owning a live process.
+#[derive(Clone)]
+pub struct CaptureControl {
+    child: Arc<Mutex<Child>>,
+    stop_requested: Arc<AtomicBool>,
+}
+
+impl CaptureControl {
+    fn new(child: Child) -> Self {
+        Self {
+            child: Arc::new(Mutex::new(child)),
+            stop_requested: Arc::new(AtomicBool::new(false)),
+        }
+    }
+
+    /// Kill and reap the capture child. Safe to call more than once and from
+    /// another thread while the audio loop is reading.
+    pub fn request_stop(&self) {
+        self.stop_requested.store(true, Ordering::Release);
+        if let Ok(mut child) = self.child.lock() {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+    }
+
+    pub fn stop_requested(&self) -> bool {
+        self.stop_requested.load(Ordering::Acquire)
+    }
+
+    pub fn pid(&self) -> u32 {
+        self.child.lock().map(|child| child.id()).unwrap_or(0)
+    }
+}
+
 /// Live microphone capture through `pw-record`.
 pub struct PwRecordSource {
-    child: Child,
+    child: CaptureControl,
     reader: BufReader<std::process::ChildStdout>,
     stderr: StderrTail,
     program: String,
@@ -61,7 +100,7 @@ impl PwRecordSource {
         let stderr = StderrTail::spawn(stderr_pipe);
 
         Ok(Self {
-            child,
+            child: CaptureControl::new(child),
             reader: BufReader::new(stdout),
             stderr,
             program: program.to_string(),
@@ -75,7 +114,12 @@ impl PwRecordSource {
     }
 
     pub fn pid(&self) -> u32 {
-        self.child.id()
+        self.child.pid()
+    }
+
+    /// A cloneable handle that can stop this capture from another thread.
+    pub fn capture_control(&self) -> CaptureControl {
+        self.child.clone()
     }
 
     pub fn device(&self) -> Option<&str> {
@@ -85,25 +129,21 @@ impl PwRecordSource {
     /// Stop the capture process and reap it. Safe to call twice.
     pub fn stop(&mut self) -> Result<()> {
         self.stop_requested = true;
-        if !self.finished {
-            self.finished = true;
-            let _ = self.child.kill();
-        }
-        if self.exit_status.is_none() {
-            self.exit_status = Some(self.child.wait().map_err(|err| {
-                WroneError::Audio(format!("cannot reap {}: {err}", self.program))
-            })?);
-        }
-        self.stderr.join();
-        Ok(())
+        self.child.request_stop();
+        self.finish_stream()
     }
 
     fn finish_stream(&mut self) -> Result<()> {
         self.finished = true;
         if self.exit_status.is_none() {
-            self.exit_status = Some(self.child.wait().map_err(|err| {
-                WroneError::Audio(format!("cannot reap {}: {err}", self.program))
-            })?);
+            let status = self
+                .child
+                .child
+                .lock()
+                .map_err(|_| WroneError::Audio(format!("{} child mutex poisoned", self.program)))?
+                .wait()
+                .map_err(|err| WroneError::Audio(format!("cannot reap {}: {err}", self.program)))?;
+            self.exit_status = Some(status);
         }
         self.stderr.join();
         Ok(())
@@ -189,7 +229,7 @@ impl AudioSource for PwRecordSource {
             Ok(()) => Ok(AudioChunk::new(self.sample_rate, s16le_to_f32(&raw))?),
             Err(err) if err.kind() == std::io::ErrorKind::UnexpectedEof => {
                 self.finish_stream()?;
-                if self.stop_requested {
+                if self.stop_requested || self.child.stop_requested() {
                     return Ok(AudioChunk::empty(self.sample_rate));
                 }
                 match self.exit_status {
@@ -327,6 +367,37 @@ mod tests {
         assert!(message.contains("bogus-device"), "{message}");
         assert!(message.contains("code 7"), "{message}");
         assert!(message.contains("no such device"), "{message}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn external_control_stops_a_blocked_reader() {
+        let tmp = tempfile::tempdir().unwrap();
+        // Never produces data: the reader blocks until the control kills it.
+        let program = fake_capture(tmp.path(), "exec sleep 30");
+        let source =
+            PwRecordSource::start_with_command(program.to_str().unwrap(), None, 16_000).unwrap();
+        let control = source.capture_control();
+        let pid = control.pid();
+        assert!(pid > 0);
+
+        let reader = std::thread::spawn(move || {
+            let mut source = source;
+            let started = std::time::Instant::now();
+            let chunk = source.read_chunk().unwrap();
+            (chunk.is_empty(), started.elapsed())
+        });
+
+        // Give the reader a moment to block on the empty pipe.
+        std::thread::sleep(Duration::from_millis(50));
+        control.request_stop();
+        let (empty, elapsed) = reader.join().unwrap();
+        assert!(empty);
+        assert!(elapsed < Duration::from_secs(2), "{elapsed:?}");
+        assert!(
+            !std::path::Path::new(&format!("/proc/{pid}")).exists(),
+            "capture child {pid} survived the external stop"
+        );
     }
 
     #[cfg(unix)]

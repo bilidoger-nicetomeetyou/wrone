@@ -31,6 +31,31 @@ pub struct HistoryEntry {
     pub used_llm: bool,
 }
 
+/// A streaming dictation session owned by the audio worker thread.
+///
+/// The pipeline keeps state-machine ownership while the caller owns the
+/// blocking audio loop. The session is not `Sync` by design: it must never be
+/// touched from two threads at once (F-04).
+pub struct StreamingSession {
+    asr: Box<dyn AsrSession>,
+    samples: Vec<f32>,
+    sample_rate: u32,
+}
+
+impl StreamingSession {
+    pub fn sample_rate(&self) -> u32 {
+        self.sample_rate
+    }
+
+    pub fn recorded_samples(&self) -> usize {
+        self.samples.len()
+    }
+
+    pub fn recorded_ms(&self) -> u64 {
+        self.samples.len() as u64 * 1_000 / u64::from(self.sample_rate.max(1))
+    }
+}
+
 /// Slack added on top of the configured second-pass budget so that a finalizer
 /// which is a few milliseconds late is not treated as a timeout.
 const FINALIZER_SLACK: Duration = Duration::from_millis(50);
@@ -109,6 +134,26 @@ impl Pipeline {
         });
     }
 
+    /// Abort an in-flight dictation after an adapter failure.
+    ///
+    /// The audio worker calls this when capture or streaming ASR fails so the
+    /// daemon never remains stuck in `Listening`. Failures outside a dictation
+    /// only surface an error event; they never disturb playback state.
+    pub fn fail_dictation(&self, err: WroneError) {
+        match self.state.current() {
+            PipelineState::Listening
+            | PipelineState::Finalizing
+            | PipelineState::Rewriting
+            | PipelineState::Committing => {
+                let _ = self.abort_dictation(err);
+            }
+            _ => {
+                self.report_error(err.to_string());
+                self.active.store(false, Ordering::Release);
+            }
+        }
+    }
+
     fn record_history(&self, text: &str, used_llm: bool) {
         if self.history_limit == 0 {
             return;
@@ -179,37 +224,111 @@ impl Pipeline {
     /// the high-quality second pass. The returned transcript is not yet
     /// rewritten; call [`Pipeline::process_transcript`] next.
     pub fn transcribe_source(&self, source: &mut dyn AudioSource) -> Result<DictationOutcome> {
-        self.begin_dictation()?;
+        let mut session = self.begin_stream(source.sample_rate())?;
+        loop {
+            match source.read_chunk() {
+                Ok(chunk) if chunk.is_empty() => break,
+                Ok(chunk) => {
+                    if let Err(err) = self.accept_stream(&mut session, &chunk) {
+                        return Err(self.abort_dictation(err));
+                    }
+                }
+                Err(err) => return Err(self.abort_dictation(err)),
+            }
+        }
+        self.finish_stream(session)
+    }
 
-        let mut session = match self.deps.asr.create_session() {
-            Ok(session) => session,
+    /// Enter the listening state and create a streaming ASR session.
+    ///
+    /// The daemon feeds audio from a dedicated thread through
+    /// [`Pipeline::accept_stream`]; keeping the session separate from the
+    /// source lets `StopDictation` end capture without a second ASR stack.
+    pub fn begin_stream(&self, sample_rate: u32) -> Result<StreamingSession> {
+        if sample_rate == 0 {
+            return Err(WroneError::Audio(
+                "audio source reported a zero sample rate".into(),
+            ));
+        }
+        self.begin_dictation()?;
+        match self.deps.asr.create_session() {
+            Ok(asr) => Ok(StreamingSession {
+                asr,
+                samples: Vec::new(),
+                sample_rate,
+            }),
+            Err(err) => Err(self.abort_dictation(err)),
+        }
+    }
+
+    /// Feed one chunk and emit a partial when the streaming model changes.
+    pub fn accept_stream(
+        &self,
+        session: &mut StreamingSession,
+        chunk: &AudioChunk,
+    ) -> Result<Option<String>> {
+        if chunk.is_empty() {
+            return Ok(None);
+        }
+        match self.state.current() {
+            PipelineState::Listening => {}
+            // `StopDictation` transitions to `Finalizing` before the capture
+            // child dies; a trailing chunk is no longer part of the utterance.
+            PipelineState::Finalizing => return Ok(None),
+            _ => {
+                return Err(WroneError::Cancelled(
+                    "dictation ended before the audio chunk arrived".into(),
+                ));
+            }
+        }
+        if chunk.sample_rate != session.sample_rate {
+            return Err(WroneError::Audio(format!(
+                "sample rate changed mid-stream: {} -> {}",
+                session.sample_rate, chunk.sample_rate
+            )));
+        }
+        if session.samples.len() + chunk.samples.len()
+            > usize::try_from(session.sample_rate).unwrap_or(64_000) * MAX_SECOND_PASS_SECONDS
+        {
+            return Err(WroneError::Audio(format!(
+                "dictation exceeds the {MAX_SECOND_PASS_SECONDS}s second-pass limit"
+            )));
+        }
+        session.samples.extend_from_slice(&chunk.samples);
+
+        if let Some(partial) = session.asr.accept(chunk)?
+            && !partial.is_final
+        {
+            self.state.emit(CoreEvent::PartialText {
+                text: partial.text.clone(),
+            });
+            return Ok(Some(partial.text));
+        }
+        Ok(None)
+    }
+
+    /// Finish the streaming pass, enter `Finalizing` and run the optional
+    /// high-quality second pass within the configured budget.
+    pub fn finish_stream(&self, mut session: StreamingSession) -> Result<DictationOutcome> {
+        // `StopDictation` moves the pipeline to `Finalizing` before the audio
+        // thread has drained the last chunk. Both entry points are valid; a
+        // cancelled session is not.
+        match self.state.current() {
+            PipelineState::Listening => self.finish_listening()?,
+            PipelineState::Finalizing => {}
+            _ => {
+                self.active.store(false, Ordering::Release);
+                return Err(WroneError::Cancelled(
+                    "dictation was cancelled before finalization".into(),
+                ));
+            }
+        }
+        let streaming = match session.asr.finish() {
+            Ok(transcript) => transcript,
             Err(err) => return Err(self.abort_dictation(err)),
         };
 
-        let mut samples = Vec::new();
-        let mut sample_rate = source.sample_rate();
-        if sample_rate == 0 {
-            return Err(self.abort_dictation(WroneError::Audio(
-                "audio source reported a zero sample rate".into(),
-            )));
-        }
-        let streaming =
-            match self.feed_source(&mut *session, source, &mut samples, &mut sample_rate) {
-                Ok(transcript) => transcript,
-                Err(err) => return Err(self.abort_dictation(err)),
-            };
-
-        // `cancel()` may have moved the pipeline back to Idle while the source
-        // was blocking on the audio thread. Never start a second pass then.
-        if self.state.current() != PipelineState::Listening {
-            self.active.store(false, Ordering::Release);
-            return Err(WroneError::Cancelled(
-                "dictation was cancelled before finalization".into(),
-            ));
-        }
-        self.finish_listening()?;
-
-        let outcome = self.finalize_transcript(streaming, &samples, sample_rate);
+        let outcome = self.finalize_transcript(streaming, &session.samples, session.sample_rate);
         if self.state.current() != PipelineState::Finalizing {
             self.active.store(false, Ordering::Release);
             return Err(WroneError::Cancelled(
@@ -217,44 +336,6 @@ impl Pipeline {
             ));
         }
         Ok(outcome)
-    }
-
-    fn feed_source(
-        &self,
-        session: &mut dyn AsrSession,
-        source: &mut dyn AudioSource,
-        samples: &mut Vec<f32>,
-        sample_rate: &mut u32,
-    ) -> Result<Transcript> {
-        loop {
-            let chunk = source.read_chunk()?;
-            if chunk.is_empty() {
-                break;
-            }
-            if chunk.sample_rate != *sample_rate {
-                return Err(WroneError::Audio(format!(
-                    "sample rate changed mid-stream: {} -> {}",
-                    *sample_rate, chunk.sample_rate
-                )));
-            }
-            if samples.len() + chunk.samples.len()
-                > usize::try_from(*sample_rate).unwrap_or(64_000) * MAX_SECOND_PASS_SECONDS
-            {
-                return Err(WroneError::Audio(format!(
-                    "dictation exceeds the {MAX_SECOND_PASS_SECONDS}s second-pass limit"
-                )));
-            }
-            samples.extend_from_slice(&chunk.samples);
-
-            if let Some(partial) = session.accept(&chunk)?
-                && !partial.is_final
-            {
-                self.state.emit(CoreEvent::PartialText {
-                    text: partial.text.clone(),
-                });
-            }
-        }
-        session.finish()
     }
 
     /// Run the optional high-quality pass on a dedicated worker thread with a

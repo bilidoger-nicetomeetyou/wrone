@@ -7,7 +7,7 @@ use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
 use wrone_asr::mock::MockAsr;
 use wrone_audio::{NullSink, PwRecordSource};
-use wrone_core::daemon::{Daemon, request_once};
+use wrone_core::daemon::request_once;
 use wrone_core::ibus_control::IbusEngineControl;
 use wrone_core::{Pipeline, PipelineDeps};
 use wrone_foundation::config::WroneConfig;
@@ -40,13 +40,16 @@ enum Command {
         #[arg(long)]
         config: Option<PathBuf>,
     },
-    /// Run the local IPC daemon (foreground; systemd manages it in production).
+    /// Run the local IPC daemon (background by default, like systemd services).
     Daemon {
         #[arg(long)]
         config: Option<PathBuf>,
-        /// Accepted for compatibility; the daemon always runs in the foreground.
-        #[arg(long, default_value_t = true)]
+        /// Stay attached to the terminal (systemd units use this).
+        #[arg(long)]
         foreground: bool,
+        /// Use the deterministic mock pipeline instead of real engines.
+        #[arg(long)]
+        mock: bool,
         /// Skip portal global shortcut registration (used by automated gates).
         #[arg(long)]
         no_hotkeys: bool,
@@ -177,8 +180,11 @@ fn main() -> Result<()> {
         Command::Doctor { config } => doctor(config),
         Command::Selftest { config } => selftest(config),
         Command::Daemon {
-            config, no_hotkeys, ..
-        } => daemon(config, no_hotkeys),
+            config,
+            foreground,
+            mock,
+            no_hotkeys,
+        } => daemon(config, foreground, mock, no_hotkeys),
         Command::Status { config } => status(config),
         Command::ConfigPath => {
             let paths = WronePaths::discover()?;
@@ -410,70 +416,143 @@ fn selftest(explicit: Option<PathBuf>) -> Result<()> {
     Ok(())
 }
 
-fn daemon(explicit: Option<PathBuf>, no_hotkeys: bool) -> Result<()> {
-    let (paths, config) = load_config(explicit)?;
-    let pipeline = Arc::new(Pipeline::new(
-        config,
-        PipelineDeps {
-            asr: Arc::new(MockAsr::new("你好世界", "你好")),
-            rewriter: Arc::new(MockRewriter::success("你好，世界。")),
-            tts: Arc::new(MockTts::new()),
-            sink: Arc::new(NullSink),
-            finalizer: None,
-        },
-    ));
-    let runtime = tokio::runtime::Builder::new_multi_thread()
-        .enable_all()
-        .build()?;
-    runtime.block_on(async {
-        let (hotkey_tx, hotkey_rx) = tokio::sync::watch::channel(false);
-        if !no_hotkeys {
-            let pipeline = Arc::clone(&pipeline);
-            let hotkeys = pipeline.config().hotkeys.clone();
-            tokio::spawn(async move {
-                match run_hotkeys(pipeline, hotkeys, hotkey_rx).await {
-                    Ok(()) => tracing::info!("global shortcut service stopped"),
-                    Err(err) => {
-                        // Portal or IBus missing must not take the daemon down:
-                        // the IPC surface keeps working in degraded mode.
-                        tracing::warn!(error = %err, "global shortcut service unavailable; continuing in degraded mode");
-                    }
-                }
-            });
-        }
-        let daemon = Arc::new(Daemon::new(pipeline, paths.socket_path()));
-        println!(
-            "wrone-daemon listening on {} (protocol v{})",
-            paths.socket_path().display(),
-            wrone_foundation::PROTOCOL_VERSION
+fn daemon(explicit: Option<PathBuf>, foreground: bool, mock: bool, no_hotkeys: bool) -> Result<()> {
+    let (paths, config) = load_config(explicit.clone())?;
+    paths.ensure()?;
+    if !foreground {
+        return spawn_background_daemon(explicit, mock, no_hotkeys, &paths);
+    }
+    let options = wrone_core::runtime::DaemonOptions {
+        mock,
+        hotkeys: !no_hotkeys,
+    };
+    wrone_core::runtime::run_daemon(paths, config, options).map_err(Into::into)
+}
+
+/// Start a detached daemon and wait long enough to catch immediate failures
+/// (missing models, bind errors). `systemd` should use `--foreground` instead.
+fn spawn_background_daemon(
+    explicit: Option<PathBuf>,
+    mock: bool,
+    no_hotkeys: bool,
+    paths: &WronePaths,
+) -> Result<()> {
+    use std::os::unix::fs::OpenOptionsExt;
+    use std::process::{Command, Stdio};
+    use std::time::Duration;
+
+    if daemon_socket_alive(paths) {
+        anyhow::bail!(
+            "a daemon is already listening on {}; use `wrone status`",
+            paths.socket_path().display()
         );
-        let result = daemon.run().await;
-        let _ = hotkey_tx.send(true);
-        result
-    })?;
+    }
+    let executable = std::env::current_exe().context("cannot resolve the wrone executable")?;
+    let log_path = paths.cache_dir.join("daemon.log");
+    let log = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .mode(0o600)
+        .open(&log_path)
+        .with_context(|| format!("cannot open {}", log_path.display()))?;
+    let stderr = log.try_clone().context("cannot duplicate the daemon log")?;
+
+    let mut command = Command::new(&executable);
+    command.arg("daemon").arg("--foreground");
+    if mock {
+        command.arg("--mock");
+    }
+    if no_hotkeys {
+        command.arg("--no-hotkeys");
+    }
+    if let Some(config) = explicit {
+        command.arg("--config").arg(config);
+    }
+    let mut child = command
+        .stdin(Stdio::null())
+        .stdout(log)
+        .stderr(stderr)
+        .spawn()
+        .with_context(|| format!("cannot start {}", executable.display()))?;
+    // Real engines load 3+ GB of models before binding; wait for the socket
+    // instead of assuming a fixed startup time.
+    let ready = wait_for_socket(&mut child, &paths.socket_path(), Duration::from_secs(30));
+    if let Err(err) = ready {
+        let _ = child.kill();
+        let _ = child.wait();
+        anyhow::bail!(
+            "{err}\nlast daemon log lines:\n{}",
+            tail_lines(&log_path, 15)
+        );
+    }
+    println!("daemon started in the background (pid {})", child.id());
+    println!("log: {}", log_path.display());
     Ok(())
 }
 
-async fn run_hotkeys(
-    pipeline: Arc<Pipeline>,
-    hotkeys: wrone_foundation::config::HotkeyConfig,
-    shutdown: tokio::sync::watch::Receiver<bool>,
+fn tail_lines(path: &std::path::Path, count: usize) -> String {
+    let text = std::fs::read_to_string(path).unwrap_or_default();
+    let lines: Vec<&str> = text.lines().collect();
+    lines[lines.len().saturating_sub(count)..].join("\n")
+}
+
+fn wait_for_socket(
+    child: &mut std::process::Child,
+    socket: &std::path::Path,
+    timeout: std::time::Duration,
 ) -> Result<()> {
-    let engine = wrone_core::ibus_control::ZbusIbusControl::connect().await?;
-    let portal = wrone_core::portal::ZbusPortal::new();
-    let notifier = wrone_core::portal::CommandNotifier;
-    let shortcuts = wrone_core::portal::shortcuts_from_config(&hotkeys);
-    let service = wrone_core::portal::HotkeyService {
-        portal: &portal,
-        engine: &engine,
-        pipeline: &pipeline,
-        notifier: &notifier,
+    let deadline = std::time::Instant::now() + timeout;
+    loop {
+        if let Some(status) = child.try_wait()? {
+            anyhow::bail!("daemon exited during startup ({status})");
+        }
+        if socket.exists() {
+            return Ok(());
+        }
+        if std::time::Instant::now() >= deadline {
+            anyhow::bail!(
+                "daemon did not create {} within {} s",
+                socket.display(),
+                timeout.as_secs()
+            );
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+}
+
+fn daemon_socket_alive(paths: &WronePaths) -> bool {
+    let socket = paths.socket_path();
+    if !socket.exists() {
+        return false;
+    }
+    let Ok(runtime) = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+    else {
+        return false;
     };
-    service.run(&shortcuts, shutdown).await.map_err(Into::into)
+    runtime.block_on(async {
+        tokio::time::timeout(
+            std::time::Duration::from_millis(300),
+            request_once(
+                &socket,
+                Request::Hello {
+                    client: "wrone-cli".into(),
+                },
+            ),
+        )
+        .await
+        .ok()
+        .and_then(|result| result.ok())
+        .is_some()
+    })
 }
 
 fn status(explicit: Option<PathBuf>) -> Result<()> {
     let (paths, _) = load_config(explicit)?;
+    if let Ok(pid) = std::fs::read_to_string(paths.runtime_dir.join("daemon.pid")) {
+        println!("pid: {}", pid.trim());
+    }
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()?;

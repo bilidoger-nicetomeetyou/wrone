@@ -5,13 +5,12 @@ use async_trait::async_trait;
 use futures::StreamExt;
 use tokio::sync::{mpsc, watch};
 use wrone_foundation::config::HotkeyConfig;
-use wrone_foundation::contracts::PipelineState;
 use wrone_foundation::{Result, WroneError};
 use zbus::zvariant::{OwnedObjectPath, OwnedValue, Value};
 use zbus::{Connection, proxy};
 
 use crate::ibus_control::{ENGINE_NAME, ENGINE_SWITCH_TIMEOUT, IbusEngineControl, activate_engine};
-use crate::pipeline::Pipeline;
+use crate::runtime::DictationOperations;
 
 /// How long to wait for a portal Request to complete (CreateSession /
 /// BindShortcuts). This is a portal round trip, not the engine confirmation
@@ -153,7 +152,7 @@ impl Notifier for NullNotifier {
 pub struct HotkeyService<'a> {
     pub portal: &'a dyn GlobalShortcutsPortal,
     pub engine: &'a dyn IbusEngineControl,
-    pub pipeline: &'a Pipeline,
+    pub dictation: &'a dyn DictationOperations,
     pub notifier: &'a dyn Notifier,
 }
 
@@ -193,7 +192,7 @@ impl HotkeyService<'_> {
     pub async fn handle(&self, action: ShortcutAction) -> Result<()> {
         match action {
             ShortcutAction::ToggleDictation => self.toggle_dictation().await,
-            ShortcutAction::StopSpeaking => self.pipeline.stop_speaking(),
+            ShortcutAction::StopSpeaking => self.dictation.stop_speaking(),
             ShortcutAction::SpeakSelection => {
                 let err = WroneError::Unsupported(
                     "reading the selection requires selection capture (W-017)".into(),
@@ -210,15 +209,11 @@ impl HotkeyService<'_> {
             return Err(err);
         }
 
-        if self.pipeline.state() == PipelineState::Listening {
-            self.pipeline.finish_listening()
-        } else {
-            self.pipeline.begin_dictation()
-        }
+        self.dictation.toggle_dictation()
     }
 
     fn notify_error(&self, err: &WroneError) {
-        self.pipeline.report_error(err.to_string());
+        self.dictation.report_error(&err.to_string());
         self.notifier.notify("Wrone", &err.to_string());
     }
 }
@@ -487,6 +482,7 @@ mod tests {
     use super::*;
     use crate::PipelineDeps;
     use crate::ibus_control::tests::FakeIbus;
+    use crate::pipeline::Pipeline;
     use parking_lot::Mutex;
     use std::collections::VecDeque;
     use std::sync::Arc;
@@ -560,7 +556,7 @@ mod tests {
         HotkeyService {
             portal,
             engine,
-            pipeline,
+            dictation: pipeline,
             notifier,
         }
     }

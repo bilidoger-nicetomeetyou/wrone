@@ -16,11 +16,13 @@ use wrone_foundation::models::ModelProfile;
 use wrone_foundation::{Result, WroneError};
 
 use crate::pipeline::Pipeline;
+use crate::runtime::DictationOperations;
 
 /// Long-running Unix-socket server that exposes the pipeline over the
 /// versioned JSON-Lines protocol in `wrone-foundation::ipc`.
 pub struct Daemon {
     pipeline: Arc<Pipeline>,
+    dictation: Option<Arc<dyn DictationOperations>>,
     socket_path: PathBuf,
     models: Vec<ModelProfile>,
     shutdown: watch::Sender<bool>,
@@ -31,6 +33,7 @@ impl Daemon {
         let (shutdown, _) = watch::channel(false);
         Self {
             pipeline,
+            dictation: None,
             socket_path: socket_path.into(),
             models: Vec::new(),
             shutdown,
@@ -39,6 +42,13 @@ impl Daemon {
 
     pub fn with_models(mut self, models: Vec<ModelProfile>) -> Self {
         self.models = models;
+        self
+    }
+
+    /// Route dictation requests through the audio worker instead of only
+    /// flipping pipeline state (W-015).
+    pub fn with_dictation(mut self, dictation: Arc<dyn DictationOperations>) -> Self {
+        self.dictation = Some(dictation);
         self
     }
 
@@ -80,6 +90,7 @@ impl Daemon {
         set_socket_mode(&socket_path)?;
 
         let pipeline = Arc::clone(&self.pipeline);
+        let dictation = self.dictation.clone();
         let models = Arc::new(self.models.clone());
         let shutdown_tx = self.shutdown.clone();
         let mut shutdown_rx = self.shutdown.subscribe();
@@ -96,11 +107,21 @@ impl Daemon {
                     match accepted {
                         Ok((stream, _addr)) => {
                             let pipeline = Arc::clone(&pipeline);
+                            let dictation = dictation.clone();
                             let models = Arc::clone(&models);
                             let shutdown = shutdown_rx.clone();
                             let shutdown_tx = shutdown_tx.clone();
                             connections.spawn(async move {
-                                if let Err(err) = serve_connection(stream, pipeline, models, shutdown, shutdown_tx).await {
+                                if let Err(err) = serve_connection(
+                                    stream,
+                                    pipeline,
+                                    dictation,
+                                    models,
+                                    shutdown,
+                                    shutdown_tx,
+                                )
+                                .await
+                                {
                                     tracing::debug!(error = %err, "IPC connection ended");
                                 }
                             });
@@ -154,6 +175,7 @@ fn set_dir_mode(_path: &Path, _mode: u32) -> Result<()> {
 async fn serve_connection(
     stream: UnixStream,
     pipeline: Arc<Pipeline>,
+    dictation: Option<Arc<dyn DictationOperations>>,
     models: Arc<Vec<ModelProfile>>,
     mut shutdown: watch::Receiver<bool>,
     shutdown_tx: watch::Sender<bool>,
@@ -234,7 +256,12 @@ async fn serve_connection(
                     Ok(envelope) => match envelope.packet {
                         wrone_foundation::ipc::Packet::Request { id, request } => {
                             let is_shutdown = matches!(request, Request::Shutdown);
-                            let response = handle_request(&pipeline, &models, request);
+                            let response = handle_request(
+                                &pipeline,
+                                dictation.as_deref(),
+                                &models,
+                                request,
+                            );
                             let envelope = Envelope::response(id, response);
                             if is_shutdown {
                                 close_after_reply = true;
@@ -261,7 +288,14 @@ async fn serve_connection(
                     break;
                 }
                 if close_after_reply {
-                    pipeline.cancel().ok();
+                    match dictation.as_deref() {
+                        Some(operations) => {
+                            let _ = operations.cancel();
+                        }
+                        None => {
+                            pipeline.cancel().ok();
+                        }
+                    }
                     let _ = shutdown_tx.send(true);
                     // Give the writer task a chance to flush the Ok response.
                     tokio::time::sleep(std::time::Duration::from_millis(25)).await;
@@ -277,19 +311,33 @@ async fn serve_connection(
     Ok(())
 }
 
-fn handle_request(pipeline: &Pipeline, models: &[ModelProfile], request: Request) -> Response {
+fn handle_request(
+    pipeline: &Pipeline,
+    dictation: Option<&dyn DictationOperations>,
+    models: &[ModelProfile],
+    request: Request,
+) -> Response {
     let result = match request {
         Request::Hello { .. } => Ok(Response::Hello {
             server: "wrone-daemon".into(),
             protocol_version: wrone_foundation::PROTOCOL_VERSION,
         }),
         Request::GetState => Ok(Response::State {
-            state: pipeline.state(),
+            state: dictation.map_or_else(|| pipeline.state(), |ops| ops.state()),
             playback: playback_state(pipeline.state()),
         }),
-        Request::StartDictation { .. } => pipeline.begin_dictation().map(|()| Response::Ok),
-        Request::StopDictation => pipeline.finish_listening().map(|()| Response::Ok),
-        Request::Cancel => pipeline.cancel().map(|()| Response::Ok),
+        Request::StartDictation { .. } => match dictation {
+            Some(operations) => operations.start_dictation().map(|()| Response::Ok),
+            None => pipeline.begin_dictation().map(|()| Response::Ok),
+        },
+        Request::StopDictation => match dictation {
+            Some(operations) => operations.stop_dictation().map(|()| Response::Ok),
+            None => pipeline.finish_listening().map(|()| Response::Ok),
+        },
+        Request::Cancel => match dictation {
+            Some(operations) => operations.cancel().map(|()| Response::Ok),
+            None => pipeline.cancel().map(|()| Response::Ok),
+        },
         Request::Speak { text, source } => match (text, source) {
             (Some(text), _) => pipeline.speak_text(&text).map(|()| Response::Ok),
             (None, SpeakSource::LastTranscript) => match pipeline.latest_transcript() {
@@ -302,7 +350,10 @@ fn handle_request(pipeline: &Pipeline, models: &[ModelProfile], request: Request
                 "speak requires explicit text until selection capture lands (W-017)".into(),
             )),
         },
-        Request::StopSpeaking => pipeline.stop_speaking().map(|()| Response::Ok),
+        Request::StopSpeaking => match dictation {
+            Some(operations) => operations.stop_speaking().map(|()| Response::Ok),
+            None => pipeline.stop_speaking().map(|()| Response::Ok),
+        },
         Request::GetConfig => Ok(Response::Config {
             config: Box::new(pipeline.config().clone()),
         }),

@@ -1,7 +1,7 @@
 # PROJECT-001 任务卡（唯一追踪表）
 
 - 基线：`WRONE-000`
-- 更新：2026-10-30
+- 更新：2026-11-04
 - 维护者：ARCH（Agent 不直接编辑本文件）
 - 状态机：`DRAFT → READY → IN_PROGRESS → REVIEW → DONE`；失败回 `BLOCKED`
 - 证据目录：`framework/evidence/<W-xxx>/`
@@ -712,8 +712,7 @@ RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- selftest
 ## W-015 daemon 装配与自启动
 
 - owner：ARCH
-- 状态：BLOCKED
-- 阻塞原因：等待 W-002/W-010/W-012/W-014 合入
+- 状态：DONE
 - 依赖：W-002、W-003、W-010、W-012、W-014
 - 分支：`feat/w-015-daemon-wiring`
 
@@ -757,6 +756,9 @@ systemctl --user status wrone-daemon
 **证据**
 
 - `framework/evidence/W-015/`：启动/关闭日志、孤儿检查、端到端事件序列。
+  最新卡片日志 `verify-20261104-140415.log`（PASS=1 FAIL=0），全量门禁
+  `framework/evidence/_gates/verify-all-20261104-140514.log`（PASS=12）。
+  物理 portal 按键回放记为 NOT_RUN（无 xdotool/ydotool），其余断言均 PASS。
 
 ---
 
@@ -1004,21 +1006,21 @@ RUSTUP_TOOLCHAIN=stable cargo test -p wrone-foundation -p wrone-core security
 
 | 卡 | owner | 状态 |
 |---|---|---|
-| W-001 | ARCH | IN_PROGRESS |
-| W-002 | ARCH | READY |
-| W-003 | ARCH | READY |
-| W-004 | IME | READY |
-| W-005 | IME | READY |
-| W-006 | VOICE | READY |
-| W-007 | VOICE | READY |
-| W-008 | VOICE | READY |
+| W-001 | ARCH | DONE |
+| W-002 | ARCH | DONE |
+| W-003 | ARCH | DONE |
+| W-004 | IME | DONE |
+| W-005 | IME | DONE |
+| W-006 | VOICE | DONE |
+| W-007 | VOICE | DONE |
+| W-008 | VOICE | DONE |
 | W-009 | VOICE | BLOCKED |
-| W-010 | LLM | READY |
-| W-011 | LLM | READY |
-| W-012 | TTS | READY |
-| W-013 | TTS | READY |
-| W-014 | ARCH | READY |
-| W-015 | ARCH | BLOCKED |
+| W-010 | LLM | DONE |
+| W-011 | LLM | DONE |
+| W-012 | TTS | DONE |
+| W-013 | TTS | DONE |
+| W-014 | ARCH | DONE |
+| W-015 | ARCH | DONE |
 | W-016 | UI | READY |
 | W-017 | UI | READY |
 | W-018 | UI | READY |

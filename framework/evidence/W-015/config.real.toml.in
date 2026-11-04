@@ -1,0 +1,34 @@
+# W-015 real-engine E2E configuration (paths are filled by verify.sh).
+[audio]
+capture_command = "@CAPTURE@"
+sample_rate = 16000
+max_recording_seconds = 30
+vad_enabled = false
+
+[asr]
+backend = "sherpa"
+profile = "asr-zh-en-streaming"
+language = "auto"
+num_threads = 2
+quality = "balanced"
+
+[llm]
+enabled = true
+server_binary = "@LLAMA_SERVER@"
+model = "@LLM_MODEL@"
+host = "127.0.0.1"
+port = 0
+timeout_ms = 1500
+max_tokens = 256
+gpu_layers = 99
+
+[tts]
+enabled = true
+backend = "sherpa-kokoro"
+profile = "tts-kokoro-zh-en"
+quality = "balanced"
+cache_enabled = true
+
+[privacy]
+log_transcripts = false
+retain_history = false

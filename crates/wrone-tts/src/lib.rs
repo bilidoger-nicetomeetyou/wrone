@@ -28,6 +28,22 @@ pub trait TtsEngine: Send + Sync {
     fn synthesize(&self, request: &TtsRequest) -> Result<AudioBuffer>;
 }
 
+/// Let the daemon keep a typed handle for warmup while the pipeline owns an
+/// `Arc<dyn TtsEngine>` (and the quality wrapper selects the backend).
+impl<T: TtsEngine + ?Sized> TtsEngine for std::sync::Arc<T> {
+    fn name(&self) -> &str {
+        (**self).name()
+    }
+
+    fn sample_rate(&self) -> u32 {
+        (**self).sample_rate()
+    }
+
+    fn synthesize(&self, request: &TtsRequest) -> Result<AudioBuffer> {
+        (**self).synthesize(request)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::TtsEngine;

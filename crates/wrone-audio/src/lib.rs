@@ -13,7 +13,7 @@ pub mod resample;
 pub mod vad;
 pub mod wav;
 
-pub use capture::PwRecordSource;
+pub use capture::{CaptureControl, PwRecordSource};
 pub use devices::{AudioDevice, list_audio_sources, validate_device};
 pub use playback::{NullSink, PwPlaySink};
 pub use vad::{

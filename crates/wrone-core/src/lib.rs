@@ -9,8 +9,13 @@ pub mod daemon;
 pub mod ibus_control;
 pub mod pipeline;
 pub mod portal;
+pub mod runtime;
 pub mod state;
 
 pub use daemon::Daemon;
-pub use pipeline::{HistoryEntry, Pipeline, PipelineDeps};
+pub use pipeline::{HistoryEntry, Pipeline, PipelineDeps, StreamingSession};
+pub use runtime::{
+    CaptureBackend, CaptureHandle, CaptureSession, DictationDriver, DictationOperations,
+    MockCaptureBackend, PwRecordBackend,
+};
 pub use state::StateMachine;
