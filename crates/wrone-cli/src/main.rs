@@ -1,5 +1,8 @@
 #![forbid(unsafe_code)]
 
+mod config_cmd;
+mod models_cmd;
+
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -58,6 +61,16 @@ enum Command {
     Status {
         #[arg(long)]
         config: Option<PathBuf>,
+    },
+    /// Read or modify configuration values by dotted path.
+    Config {
+        #[command(subcommand)]
+        action: config_cmd::ConfigAction,
+    },
+    /// List, import or verify local model assets.
+    Models {
+        #[command(subcommand)]
+        action: models_cmd::ModelsAction,
     },
     /// Print the effective configuration path.
     ConfigPath,
@@ -186,6 +199,8 @@ fn main() -> Result<()> {
             no_hotkeys,
         } => daemon(config, foreground, mock, no_hotkeys),
         Command::Status { config } => status(config),
+        Command::Config { action } => config_cmd::run(action),
+        Command::Models { action } => models_cmd::run(action),
         Command::ConfigPath => {
             let paths = WronePaths::discover()?;
             println!("{}", paths.config_file().display());

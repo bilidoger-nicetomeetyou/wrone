@@ -4,7 +4,7 @@
 
 - 平台：Ubuntu 26.04 LTS / GNOME 50 Wayland / IBus 1.5.34+
 - 状态：**M5 产品化中**。daemon 已装配真实 ASR/LLM/TTS 并通过固定 WAV 端到端验证；
-  设置、托盘与安装包（W-016..W-018）待完成
+  配置/模型 CLI 已完成（W-016），GTK 设置页、托盘与安装包（W-017/W-018）待完成
 - 规划：[`CAPABILITY_MAP.md`](CAPABILITY_MAP.md)
 - 架构基线：[`framework/docs/PROJECT-000/`](framework/docs/PROJECT-000/)
 - 任务卡：[`framework/docs/PROJECT-001/04-task-cards.md`](framework/docs/PROJECT-001/04-task-cards.md)
@@ -55,6 +55,43 @@ systemctl --user status wrone-daemon
 
 `wrone daemon` 默认后台启动并等待 socket 就绪；`--no-hotkeys` 仅用于自动化门禁，
 它会跳过 portal 注册但保留 IPC。
+
+## 设置与模型（W-016）
+
+配置使用点号路径，类型从当前值推断；写入是 0600 的原子替换，非法值不会落盘：
+
+```bash
+wrone config list
+wrone config get llm.timeout_ms
+wrone config set llm.timeout_ms 900
+wrone config set audio.device alsa_input.usb-mic
+wrone config set llm.extra_args '["--no-webui","--threads","4"]'
+wrone config unset audio.device
+```
+
+`llm.api_key` 在终端输出中显示为 `<redacted>`，但会保存在 0600 的
+`$XDG_CONFIG_HOME/wrone/config.toml` 中供 llama-server 使用。
+
+模型清单只记录身份、许可证与 SHA-256，模型文件不入 Git（F-05）：
+
+```bash
+wrone models list                 # profile、许可证、大小、本地状态
+wrone models list --verify        # 额外计算 SHA-256（大模型会慢）
+wrone models import asr-streaming-zipformer-bilingual-zh-en \
+  /home/user/AndroidStudioProjects/naoacrtoc/models/asr/streaming-zipformer-bilingual-zh-en-2023-02-20
+wrone models verify
+```
+
+`models import` 会先校验源目录中每个文件的 SHA-256，再在
+`$XDG_DATA_HOME/wrone/models/<profile-id>` 创建**符号链接**，不复制
+`.onnx` / `.gguf`。清单搜索顺序为 `--manifest` →
+`WRONE_MODELS_MANIFEST` → `$XDG_DATA_HOME/wrone/models.toml` →
+`framework/models.toml`；模型根目录可用 `WRONE_MODELS_DIR` 覆盖。
+
+GTK4/Adwaita 设置页保留在 `wrone-ui` 的 `gui` feature 后面。默认构建不链接
+GTK；`cargo build -p wrone-ui --features gui` 在缺少
+`pkg-config`/`libgtk-4-dev`/`libadwaita-1-dev` 时会给出明确的构建错误。
+本机没有这些开发头文件，实际 GUI 验收记为 `NOT_RUN`，CLI 设置面已可用。
 
 ## 当前环境约束
 

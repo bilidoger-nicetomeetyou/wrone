@@ -1,8 +1,11 @@
 use std::fs;
+use std::io::Write;
 use std::net::IpAddr;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
 use crate::contracts::{AsrQuality, TtsQuality};
 use crate::error::{Result, WroneError};
@@ -183,16 +186,79 @@ impl WroneConfig {
         }
     }
 
+    /// Persist the configuration with a 0600 permission and an atomic rename.
+    ///
+    /// The temporary file lives in the same directory as `path`, is fsynced
+    /// before the rename, and is removed on any failure. A reader therefore
+    /// observes either the previous complete file or the new complete file,
+    /// never a half-written TOML document. The config can contain the local
+    /// llama-server API key, so it must stay private (F-03).
     pub fn save(&self, path: &Path) -> Result<()> {
         self.validate()?;
-        if let Some(parent) = path.parent() {
-            fs::create_dir_all(parent)?;
-        }
         let text = toml::to_string_pretty(self)
             .map_err(|err| WroneError::Config(format!("cannot serialize config: {err}")))?;
-        let tmp = path.with_extension("toml.tmp");
-        fs::write(&tmp, text)?;
-        fs::rename(&tmp, path)?;
+        write_atomic(path, text.as_bytes())
+    }
+
+    /// Read a dotted key (for example `llm.timeout_ms`) from the config.
+    pub fn get_value(&self, key: &str) -> Result<Value> {
+        let parts = split_key(key)?;
+        let root = self.to_value()?;
+        lookup(&root, &parts)
+            .cloned()
+            .ok_or_else(|| unknown_key(key))
+    }
+
+    /// Set a dotted key from a command-line string.
+    ///
+    /// The value type is inferred from the current value: numbers stay
+    /// numbers, booleans stay booleans, and optional fields (`null`) accept a
+    /// string. The whole document is deserialized and validated before it is
+    /// returned, so an invalid value never reaches [`Self::save`].
+    pub fn set_value(&mut self, key: &str, raw: &str) -> Result<()> {
+        let parts = split_key(key)?;
+        let mut root = self.to_value()?;
+        let leaf = lookup_mut(&mut root, &parts).ok_or_else(|| unknown_key(key))?;
+        let updated = parse_value(key, leaf, raw)?;
+        *leaf = updated;
+        self.replace_from_value(key, root)
+    }
+
+    /// Clear an optional dotted key (`null` in the serialized config).
+    pub fn unset_value(&mut self, key: &str) -> Result<()> {
+        let parts = split_key(key)?;
+        let mut root = self.to_value()?;
+        let leaf = lookup_mut(&mut root, &parts).ok_or_else(|| unknown_key(key))?;
+        if !leaf.is_null() {
+            *leaf = Value::Null;
+        }
+        self.replace_from_value(key, root).map_err(|err| match err {
+            WroneError::Config(message) if message.contains("invalid type: null") => {
+                WroneError::Config(format!("{key} is required and cannot be unset"))
+            }
+            other => other,
+        })
+    }
+
+    /// Flatten the config into sorted `(dotted_key, value)` pairs.
+    pub fn entries(&self) -> Result<Vec<(String, Value)>> {
+        let root = self.to_value()?;
+        let mut out = Vec::new();
+        flatten("", &root, &mut out);
+        out.sort_by(|left, right| left.0.cmp(&right.0));
+        Ok(out)
+    }
+
+    fn to_value(&self) -> Result<Value> {
+        serde_json::to_value(self)
+            .map_err(|err| WroneError::Config(format!("cannot inspect config: {err}")))
+    }
+
+    fn replace_from_value(&mut self, key: &str, root: Value) -> Result<()> {
+        let updated: Self = serde_json::from_value(root)
+            .map_err(|err| WroneError::Config(format!("{key} is not a valid value: {err}")))?;
+        updated.validate()?;
+        *self = updated;
         Ok(())
     }
 
@@ -243,6 +309,174 @@ fn is_loopback_host(host: &str) -> bool {
     host.parse::<IpAddr>()
         .map(|addr| addr.is_loopback())
         .unwrap_or(false)
+}
+
+fn split_key(key: &str) -> Result<Vec<&str>> {
+    let parts: Vec<&str> = key.split('.').collect();
+    if key.is_empty() || parts.iter().any(|part| part.is_empty()) {
+        return Err(WroneError::Config(format!(
+            "invalid config key {key:?}; use a dotted path like llm.timeout_ms"
+        )));
+    }
+    Ok(parts)
+}
+
+fn unknown_key(key: &str) -> WroneError {
+    WroneError::Config(format!(
+        "unknown config key {key:?}; run `wrone config list` to see the valid keys"
+    ))
+}
+
+fn lookup<'a>(root: &'a Value, parts: &[&str]) -> Option<&'a Value> {
+    let mut current = root;
+    for part in parts {
+        current = current.as_object()?.get(*part)?;
+    }
+    Some(current)
+}
+
+fn lookup_mut<'a>(root: &'a mut Value, parts: &[&str]) -> Option<&'a mut Value> {
+    let mut current = root;
+    for part in parts {
+        current = current.as_object_mut()?.get_mut(*part)?;
+    }
+    Some(current)
+}
+
+fn parse_value(key: &str, current: &Value, raw: &str) -> Result<Value> {
+    let raw = raw.trim();
+    match current {
+        Value::Null => {
+            if raw.eq_ignore_ascii_case("null") {
+                Ok(Value::Null)
+            } else {
+                Ok(Value::String(raw.to_string()))
+            }
+        }
+        Value::Bool(_) => raw
+            .parse::<bool>()
+            .map(Value::Bool)
+            .map_err(|_| WroneError::Config(format!("{key} expects a boolean, got {raw:?}"))),
+        Value::Number(_) => parse_number(key, current, raw),
+        Value::String(_) => Ok(Value::String(raw.to_string())),
+        Value::Array(_) => {
+            let parsed: Value = serde_json::from_str(raw).map_err(|err| {
+                WroneError::Config(format!("{key} expects a JSON array ({err}), got {raw:?}"))
+            })?;
+            if parsed.is_array() {
+                Ok(parsed)
+            } else {
+                Err(WroneError::Config(format!(
+                    "{key} expects a JSON array, got {raw:?}"
+                )))
+            }
+        }
+        Value::Object(_) => {
+            let parsed: Value = serde_json::from_str(raw).map_err(|err| {
+                WroneError::Config(format!("{key} expects JSON ({err}), got {raw:?}"))
+            })?;
+            if parsed.is_object() {
+                Ok(parsed)
+            } else {
+                Err(WroneError::Config(format!(
+                    "{key} expects a JSON object, got {raw:?}"
+                )))
+            }
+        }
+    }
+}
+
+fn parse_number(key: &str, current: &Value, raw: &str) -> Result<Value> {
+    if current.is_f64() || raw.contains(['.', 'e', 'E']) {
+        let number = raw
+            .parse::<f64>()
+            .ok()
+            .and_then(serde_json::Number::from_f64)
+            .ok_or_else(|| WroneError::Config(format!("{key} expects a number, got {raw:?}")))?;
+        return Ok(Value::Number(number));
+    }
+    if let Ok(number) = raw.parse::<i64>() {
+        return Ok(Value::Number(number.into()));
+    }
+    if let Ok(number) = raw.parse::<u64>() {
+        return Ok(Value::Number(number.into()));
+    }
+    Err(WroneError::Config(format!(
+        "{key} expects a number, got {raw:?}"
+    )))
+}
+
+fn flatten(prefix: &str, value: &Value, out: &mut Vec<(String, Value)>) {
+    if let Value::Object(map) = value {
+        for (key, child) in map {
+            let path = if prefix.is_empty() {
+                key.clone()
+            } else {
+                format!("{prefix}.{key}")
+            };
+            flatten(&path, child, out);
+        }
+    } else {
+        out.push((prefix.to_string(), value.clone()));
+    }
+}
+
+static TMP_COUNTER: AtomicU64 = AtomicU64::new(0);
+
+fn write_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
+    let parent = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    fs::create_dir_all(parent)?;
+    let file_name = path
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or("config.toml");
+    let tmp = parent.join(format!(
+        ".{file_name}.tmp-{}-{}",
+        std::process::id(),
+        TMP_COUNTER.fetch_add(1, Ordering::Relaxed)
+    ));
+
+    let result: Result<()> = (|| {
+        let mut file = create_private(&tmp)?;
+        file.write_all(bytes)?;
+        file.sync_all()?;
+        drop(file);
+        fs::rename(&tmp, path)?;
+        Ok(())
+    })();
+    if result.is_err() {
+        let _ = fs::remove_file(&tmp);
+    }
+    result?;
+
+    // Directory fsync makes the rename durable; some filesystems do not
+    // support it, so it is best effort rather than a save failure.
+    if let Ok(dir) = fs::File::open(parent) {
+        let _ = dir.sync_all();
+    }
+    Ok(())
+}
+
+#[cfg(unix)]
+fn create_private(path: &Path) -> std::io::Result<fs::File> {
+    use std::os::unix::fs::OpenOptionsExt;
+
+    fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(path)
+}
+
+#[cfg(not(unix))]
+fn create_private(path: &Path) -> std::io::Result<fs::File> {
+    fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(path)
 }
 
 #[cfg(test)]
@@ -311,5 +545,198 @@ mod tests {
         let path = dir.path().join("config.toml");
         fs::write(&path, "[tts]\nquality = \"ultra\"\n").unwrap();
         assert!(WroneConfig::load(&path).is_err());
+    }
+
+    #[test]
+    fn dotted_paths_infer_types_and_round_trip() {
+        let mut config = WroneConfig::default();
+
+        config.set_value("llm.timeout_ms", "900").unwrap();
+        assert_eq!(config.llm.timeout_ms, 900);
+        config.set_value("tts.speed", "1.25").unwrap();
+        assert!((config.tts.speed - 1.25).abs() < f32::EPSILON);
+        config.set_value("llm.enabled", "false").unwrap();
+        assert!(!config.llm.enabled);
+        config
+            .set_value("audio.device", "alsa_input.usb-mic")
+            .unwrap();
+        assert_eq!(config.audio.device.as_deref(), Some("alsa_input.usb-mic"));
+        config.set_value("asr.quality", "high").unwrap();
+        assert_eq!(config.asr.quality, AsrQuality::High);
+        config
+            .set_value("llm.extra_args", r#"["--no-webui","--threads","4"]"#)
+            .unwrap();
+        assert_eq!(config.llm.extra_args, ["--no-webui", "--threads", "4"]);
+
+        assert_eq!(
+            config.get_value("llm.timeout_ms").unwrap(),
+            serde_json::json!(900)
+        );
+        assert_eq!(config.get_value("llm.enabled").unwrap(), Value::Bool(false));
+    }
+
+    #[test]
+    fn invalid_values_do_not_mutate_the_config() {
+        let mut config = WroneConfig::default();
+        let original = config.clone();
+
+        assert!(config.set_value("llm.timeout_ms", "20").is_err());
+        assert_eq!(config, original);
+
+        assert!(config.set_value("llm.host", "0.0.0.0").is_err());
+        assert_eq!(config, original);
+
+        assert!(config.set_value("tts.speed", "fast").is_err());
+        assert_eq!(config, original);
+
+        assert!(config.set_value("asr.quality", "ultra").is_err());
+        assert_eq!(config, original);
+
+        assert!(config.set_value("llm.timeou", "900").is_err());
+        assert_eq!(config, original);
+    }
+
+    #[test]
+    fn unset_clears_optional_keys_only() {
+        let mut config = WroneConfig::default();
+        config.set_value("audio.device", "mic").unwrap();
+        config.unset_value("audio.device").unwrap();
+        assert!(config.audio.device.is_none());
+
+        assert!(config.unset_value("llm.timeout_ms").is_err());
+        assert_eq!(config.llm.timeout_ms, 1500);
+        assert!(config.unset_value("asr.backend").is_err());
+    }
+
+    #[test]
+    fn entries_are_sorted_dotted_paths() {
+        let config = WroneConfig::default();
+        let entries = config.entries().unwrap();
+        let keys: Vec<&str> = entries.iter().map(|(key, _)| key.as_str()).collect();
+        assert!(keys.contains(&"audio.device"));
+        assert!(keys.contains(&"llm.timeout_ms"));
+        assert!(keys.contains(&"privacy.log_transcripts"));
+        let mut sorted = keys.clone();
+        sorted.sort_unstable();
+        assert_eq!(keys, sorted);
+    }
+
+    #[test]
+    fn save_writes_private_file_without_temp_leftovers() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("nested/config.toml");
+        let config = WroneConfig::default();
+        config.save(&path).unwrap();
+
+        let mode = fs::metadata(&path).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode, 0o600);
+
+        let leftovers: Vec<String> = fs::read_dir(path.parent().unwrap())
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+            .filter(|name| name.contains(".tmp-"))
+            .collect();
+        assert!(
+            leftovers.is_empty(),
+            "temp files left behind: {leftovers:?}"
+        );
+    }
+
+    #[test]
+    fn save_tightens_permissions_of_an_existing_file() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.toml");
+        fs::write(&path, "").unwrap();
+        let mut permissions = fs::metadata(&path).unwrap().permissions();
+        permissions.set_mode(0o644);
+        fs::set_permissions(&path, permissions).unwrap();
+
+        WroneConfig::default().save(&path).unwrap();
+        let mode = fs::metadata(&path).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode, 0o600);
+    }
+
+    #[test]
+    fn invalid_save_never_touches_the_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.toml");
+        fs::write(&path, "# keep me\n").unwrap();
+
+        let mut config = WroneConfig::default();
+        config.llm.timeout_ms = 10;
+        assert!(config.save(&path).is_err());
+
+        assert_eq!(fs::read_to_string(&path).unwrap(), "# keep me\n");
+    }
+
+    #[test]
+    fn failed_replacement_preserves_the_previous_complete_file() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.toml");
+        let mut original = WroneConfig::default();
+        original.llm.timeout_ms = 900;
+        original.save(&path).unwrap();
+        let before = fs::read(&path).unwrap();
+
+        // Simulate a filesystem that stops accepting the replacement (for
+        // example a full disk or an interrupted process): the old file must
+        // stay readable and no temp file may be left behind.
+        let mut permissions = fs::metadata(dir.path()).unwrap().permissions();
+        permissions.set_mode(0o500);
+        fs::set_permissions(dir.path(), permissions).unwrap();
+
+        let mut replacement = WroneConfig::default();
+        replacement.llm.timeout_ms = 901;
+        let result = replacement.save(&path);
+
+        let mut permissions = fs::metadata(dir.path()).unwrap().permissions();
+        permissions.set_mode(0o700);
+        fs::set_permissions(dir.path(), permissions).unwrap();
+
+        assert!(result.is_err());
+        assert_eq!(fs::read(&path).unwrap(), before);
+        let leftovers: Vec<String> = fs::read_dir(dir.path())
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+            .filter(|name| name.contains(".tmp-"))
+            .collect();
+        assert!(
+            leftovers.is_empty(),
+            "temp files left behind: {leftovers:?}"
+        );
+    }
+
+    #[test]
+    fn concurrent_readers_never_observe_a_partial_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.toml");
+        let mut fast = WroneConfig::default();
+        fast.llm.timeout_ms = 900;
+        let mut safe = WroneConfig::default();
+        safe.llm.timeout_ms = 901;
+        fast.save(&path).unwrap();
+
+        let writer_path = path.clone();
+        let writer = std::thread::spawn(move || {
+            for iteration in 0..200 {
+                let config = if iteration % 2 == 0 { &fast } else { &safe };
+                config.save(&writer_path).unwrap();
+            }
+        });
+
+        let mut observed = 0;
+        while !writer.is_finished() || observed < 50 {
+            let config = WroneConfig::load(&path).unwrap();
+            assert!(matches!(config.llm.timeout_ms, 900 | 901));
+            observed += 1;
+        }
+        writer.join().unwrap();
+        assert!(observed >= 50);
     }
 }

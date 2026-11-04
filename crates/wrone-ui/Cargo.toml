@@ -5,6 +5,12 @@ edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 
+[features]
+default = []
+# Reserved GTK4/libadwaita settings page. Requires pkg-config and the GTK4/
+# libadwaita development headers; never enabled by the default workspace build.
+gui = []
+
 [dependencies]
 wrone-foundation = { path = "../wrone-foundation" }
 futures.workspace = true

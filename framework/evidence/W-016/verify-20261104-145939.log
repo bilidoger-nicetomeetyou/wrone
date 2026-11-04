@@ -1,0 +1,124 @@
+card: W-016
+date: 2026-11-04T14:59:39+08:00
+toolchain: stable
+root: /home/user/AndroidStudioProjects/wrone
+using card-specific framework/evidence/W-016/verify.sh
+== build ==
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.06s
+== format and clippy ==
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.08s
+== foundation / UI / CLI tests ==
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running unittests src/lib.rs (target/debug/deps/wrone_foundation-6b340c9290a5629b)
+
+running 28 tests
+test config::tests::default_config_is_valid ... ok
+test config::tests::rejects_non_loopback_llama_server ... ok
+test config::tests::entries_are_sorted_dotted_paths ... ok
+test config::tests::invalid_save_never_touches_the_file ... ok
+test config::tests::tts_quality_defaults_to_balanced_and_parses_names ... ok
+test config::tests::dotted_paths_infer_types_and_round_trip ... ok
+test config::tests::invalid_values_do_not_mutate_the_config ... ok
+test config::tests::save_tightens_permissions_of_an_existing_file ... ok
+test config::tests::save_writes_private_file_without_temp_leftovers ... ok
+test config::tests::rejects_bad_sample_rate_and_speed ... ok
+test contracts::tests::audio_chunk_rejects_empty_and_zero_rate ... ok
+test contracts::tests::silence_rms_is_zero ... ok
+test contracts::tests::state_machine_rejects_illegal_jumps ... ok
+test logging::tests::redaction_does_not_leak_content ... ok
+test ipc::tests::event_round_trips ... ok
+test ipc::tests::rejects_wrong_protocol_version ... ok
+test ipc::tests::request_round_trips ... ok
+test config::tests::failed_replacement_preserves_the_previous_complete_file ... ok
+test logging::tests::summary_counts_shape_only ... ok
+test config::tests::rejects_unknown_tts_quality ... ok
+test config::tests::unset_clears_optional_keys_only ... ok
+test paths::tests::discovers_paths_and_builds_children ... ok
+test models::tests::rejects_duplicate_ids ... ok
+test models::tests::parses_valid_manifest ... ok
+test models::tests::rejects_unsafe_paths_and_bad_hashes ... ok
+test config::tests::round_trips_through_toml ... ok
+test config::tests::tts_quality_round_trips_through_toml ... ok
+test config::tests::concurrent_readers_never_observe_a_partial_file ... ok
+
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+   Doc-tests wrone_foundation
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/deps/wrone_ui-2fe07b709ccf038b)
+
+running 2 tests
+test tests::headless_frontend_explains_the_gtk_gap ... ok
+test tests::gui_feature_flag_matches_the_build_configuration ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests wrone_ui
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running unittests src/main.rs (target/debug/deps/wrone-7fa9d98236b0da08)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/config_models.rs (target/debug/deps/config_models-2bb2b8806ba211f5)
+
+running 13 tests
+test config_list_prints_dotted_effective_values ... ok
+test models_import_does_not_create_a_link_for_an_unknown_profile ... ok
+test models_list_reports_missing_profiles_and_the_manifest_path ... ok
+test models_manifest_can_come_from_the_environment ... ok
+test models_import_rejects_a_bad_checksum_without_linking ... ok
+test models_import_refuses_to_replace_a_real_directory ... ok
+test models_import_is_idempotent_for_the_same_source ... ok
+test models_import_links_a_verified_directory_and_verifies_it ... ok
+test models_verify_detects_content_corruption ... ok
+test config_output_redacts_the_llama_api_key ... ok
+test invalid_config_values_are_rejected_without_writing ... ok
+test config_unset_clears_optional_keys_only ... ok
+test config_set_persists_and_reads_back_with_private_permissions ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+== config set/get/list ==
+llm.timeout_ms = 900
+wrote /tmp/opencode/w016-verify/cfg/wrone/config.toml
+audio.device = test-mic
+wrote /tmp/opencode/w016-verify/cfg/wrone/config.toml
+llm.extra_args = ["--no-webui","--threads","4"]
+wrote /tmp/opencode/w016-verify/cfg/wrone/config.toml
+== config rejects invalid values without writing ==
+== config unset and API key redaction ==
+audio.device = null
+wrote /tmp/opencode/w016-verify/cfg/wrone/config.toml
+llm.api_key = <redacted>
+wrote /tmp/opencode/w016-verify/cfg/wrone/config.toml
+== models list against the repository manifest ==
+== models import: bad checksum must not link ==
+== models import: verified symlink, no copy ==
+== models import: corruption is detected ==
+== real model import (optional) ==
+real_import=verified
+== default build must not link GTK ==
+ui_dependency_edges=212
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/deps/wrone_ui-2fe07b709ccf038b)
+== reserved GTK feature reports missing headers ==
+gui_feature_build_exit=101
+gui_feature_error=actionable
+NOT_RUN: GTK settings window (no libgtk-4-dev/libadwaita-1-dev on this host)
+W-016 PASS
+
+summary: PASS=1 FAIL=0 NOT_RUN=1
+PASS     card-specific verify.sh
+NOT_RUN  NOT_RUN: GTK settings window (no libgtk-4-dev/libadwaita-1-dev on this host)

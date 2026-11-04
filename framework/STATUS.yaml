@@ -44,7 +44,7 @@ cards:
   W-013: { title: Qwen3-TTS HQ 档, owner: TTS, status: DONE }
   W-014: { title: core 两遍流水线, owner: ARCH, status: DONE }
   W-015: { title: daemon 装配与自启动, owner: ARCH, status: DONE }
-  W-016: { title: 设置/模型 CLI 与 GUI 预留, owner: UI, status: READY }
+  W-016: { title: 设置/模型 CLI 与 GUI 预留, owner: UI, status: DONE }
   W-017: { title: 托盘状态指示, owner: UI, status: READY }
   W-018: { title: 打包与无 sudo 安装, owner: UI, status: READY }
   W-019: { title: 门禁与性能基线, owner: QA, status: READY }

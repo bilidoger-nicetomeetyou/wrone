@@ -765,9 +765,9 @@ systemctl --user status wrone-daemon
 ## W-016 设置与模型管理（CLI 优先，GUI 预留）
 
 - owner：UI
-- 状态：READY
+- 状态：DONE（CLI/模型管理 PASS；GTK 设置窗口 NOT_RUN）
 - 依赖：W-002
-- 分支：`feat/w-016-ui`
+- 分支：`feat/w-016-settings-cli`（原计划分支名 `feat/w-016-ui` 被现有 worktree 占用）
 
 **范围**
 
@@ -786,7 +786,8 @@ systemctl --user status wrone-daemon
 **触达文件**
 
 - `crates/wrone-ui/**`
-- `crates/wrone-cli/src/main.rs`（仅 config/models 子命令）
+- `crates/wrone-cli/src/main.rs`（config/models 子命令接线）
+- `crates/wrone-cli/src/config_cmd.rs`、`models_cmd.rs`
 - `crates/wrone-foundation/src/config.rs`（仅必要字段）
 
 **验收断言**
@@ -809,6 +810,11 @@ RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- models list
 **证据**
 
 - `framework/evidence/W-016/`：配置读写、原子写测试、模型导入校验。
+  最新卡片日志 `verify-20261104-145939.log`（PASS=1 FAIL=0 NOT_RUN=1），
+  全量门禁 `framework/evidence/_gates/verify-all-20261104-145952.log`（PASS=12）。
+  `config`/`models` 与真实 ASR 符号链接导入均 PASS；GTK 窗口因本机缺少
+  `pkg-config`/`libgtk-4-dev`/`libadwaita-1-dev` 记 NOT_RUN，`gui` feature
+  的缺失头文件构建错误已被脚本断言。
 
 ---
 
@@ -1021,7 +1027,7 @@ RUSTUP_TOOLCHAIN=stable cargo test -p wrone-foundation -p wrone-core security
 | W-013 | TTS | DONE |
 | W-014 | ARCH | DONE |
 | W-015 | ARCH | DONE |
-| W-016 | UI | READY |
+| W-016 | UI | DONE |
 | W-017 | UI | READY |
 | W-018 | UI | READY |
 | W-019 | QA | READY |

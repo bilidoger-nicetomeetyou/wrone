@@ -26,7 +26,11 @@ wrone-core = { path = "../wrone-core" }
 anyhow.workspace = true
 clap.workspace = true
 hex.workspace = true
+serde_json.workspace = true
 sha2.workspace = true
 tokio.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
