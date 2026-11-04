@@ -46,6 +46,7 @@ pub struct LlamaServerConfig {
     pub port: u16,
     pub api_key: String,
     pub gpu_layers: u16,
+    pub ctx_size: u32,
     pub extra_args: Vec<String>,
     /// Extra environment variables for the child (for example CUDA pinning).
     pub env: Vec<(String, String)>,
@@ -72,6 +73,7 @@ impl LlamaServerConfig {
             port: config.port,
             api_key,
             gpu_layers: config.gpu_layers,
+            ctx_size: config.ctx_size,
             extra_args: config.extra_args.clone(),
             env: Vec::new(),
             startup_timeout: DEFAULT_STARTUP_TIMEOUT,
@@ -89,6 +91,7 @@ impl fmt::Debug for LlamaServerConfig {
             .field("port", &self.port)
             .field("api_key", &"<redacted>")
             .field("gpu_layers", &self.gpu_layers)
+            .field("ctx_size", &self.ctx_size)
             .field("extra_args", &self.extra_args)
             .field(
                 "env_keys",
@@ -438,6 +441,8 @@ fn build_args(config: &LlamaServerConfig) -> Vec<String> {
         config.model.display().to_string(),
         "--n-gpu-layers".to_string(),
         config.gpu_layers.to_string(),
+        "--ctx-size".to_string(),
+        config.ctx_size.to_string(),
         "--no-webui".to_string(),
     ];
     if let Some(mmproj) = &config.mmproj {
@@ -644,6 +649,7 @@ server.serve_forever()
             port: 0,
             api_key: "unit-test-key".into(),
             gpu_layers: 0,
+            ctx_size: 4096,
             extra_args: Vec::new(),
             env: Vec::new(),
             startup_timeout: Duration::from_secs(5),
@@ -811,6 +817,7 @@ server.serve_forever()
         assert_eq!(args[find("--host").unwrap() + 1], "127.0.0.1");
         assert_eq!(args[find("--port").unwrap() + 1], "0");
         assert!(find("--no-webui").is_some());
+        assert_eq!(args[find("--ctx-size").unwrap() + 1], "4096");
         assert!(args.contains(&config.api_key));
     }
 }

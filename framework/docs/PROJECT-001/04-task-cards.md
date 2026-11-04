@@ -930,7 +930,7 @@ bash scripts/verify-card.sh W-018
 ## W-019 门禁与性能基线
 
 - owner：QA
-- 状态：READY
+- 状态：DONE
 - 依赖：W-001
 - 分支：`feat/w-019-qa`
 
@@ -951,6 +951,10 @@ bash scripts/verify-card.sh W-018
 
 - `scripts/verify-all.sh`、`scripts/verify-card.sh`
 - `crates/wrone-cli/src/main.rs`（仅 bench 子命令）
+- `crates/wrone-foundation/src/config.rs`、`crates/wrone-llm/src/server.rs`
+  （W-019 发现 `llama-server` 未限制上下文导致显存超预算，新增 `llm.ctx_size`）
+- `packaging/config.toml.example`
+- `framework/docs/PROJECT-000/04-performance-budgets.md`
 - `.github/workflows/ci.yml`
 - `framework/evidence/W-019/**`
 
@@ -1049,5 +1053,5 @@ RUSTUP_TOOLCHAIN=stable cargo test -p wrone-foundation -p wrone-core security
 | W-016 | UI | DONE |
 | W-017 | UI | DONE |
 | W-018 | UI | DONE |
-| W-019 | QA | READY |
+| W-019 | QA | DONE |
 | W-020 | QA | READY |

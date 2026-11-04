@@ -1,0 +1,92 @@
+{
+  "budgets": {
+    "asr_rtf": 0.5,
+    "asr_second_pass_ms": 800.0,
+    "llm_p95_ms": 900.0,
+    "peak_rss_mb": 3072.0,
+    "peak_vram_mb": 2048.0,
+    "stop_latency_ms": 200.0,
+    "tts_first_packet_ms": 800.0
+  },
+  "host": {
+    "arch": "x86_64",
+    "cpus": 12,
+    "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "os": "linux"
+  },
+  "metrics": {
+    "asr_rtf": {
+      "actual": 0.052,
+      "budget": 0.5,
+      "detail": "streaming decode in 11228 ms",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "ratio"
+    },
+    "asr_second_pass_ms": {
+      "actual": 378.0,
+      "budget": 800.0,
+      "detail": "SenseVoice second pass",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "ms"
+    },
+    "llm_p95_ms": {
+      "actual": 151.0,
+      "budget": 900.0,
+      "detail": "p50 127 ms, 2 LLM inputs, child 2525 ms",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "ms"
+    },
+    "peak_rss_mb": {
+      "actual": 642.7578125,
+      "budget": 3072.0,
+      "detail": "max VmHWM across the bench process and measured stages",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "MB"
+    },
+    "peak_vram_mb": {
+      "actual": 993.0,
+      "budget": 2048.0,
+      "detail": "nvidia-smi baseline 13 MB, absolute peak 1006 MB",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "MB"
+    },
+    "stop_latency_ms": {
+      "actual": 0.655102,
+      "budget": 200.0,
+      "detail": "PwPlaySink::stop on a live silent pw-play child",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "ms"
+    },
+    "tts_first_packet_ms": {
+      "actual": 639.0,
+      "budget": 800.0,
+      "detail": "tier balanced, child 8944 ms",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "ms"
+    }
+  },
+  "overall": {
+    "budgets_met": true,
+    "failed": 0,
+    "measured": 7,
+    "not_run": 0,
+    "require_all": true,
+    "status": "pass"
+  },
+  "schema": "wrone.bench.v1",
+  "version": "0.1.0"
+}

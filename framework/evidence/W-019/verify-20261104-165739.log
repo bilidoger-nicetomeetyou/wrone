@@ -1,0 +1,408 @@
+card: W-019
+date: 2026-11-04T16:57:39+08:00
+toolchain: stable
+root: /home/user/AndroidStudioProjects/wrone-qa
+using card-specific framework/evidence/W-019/verify.sh
+== format ==
+== build (default features) ==
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.06s
+== bench JSON contract (mock build) ==
+PASS: --require-all exits non-zero when metrics are not_run
+--- bench stderr ---
+bench: incomplete (measured=2 not_run=4 failed=0)
+  asr_rtf                not_run: no --wav
+  llm_p95_ms             not_run: no --llm-model
+  peak_rss_mb                9.871 MB    budget 3072
+  peak_vram_mb           not_run: no GPU-backed stage ran (pass --llm-model)
+  stop_latency_ms            0.793 ms    budget 200
+  tts_first_packet_ms    not_run: no --tts-model-dir / WRONE_TTS_MODEL_DIR
+== bench JSON contract (real models) ==
+== build with real engines ==
+   Compiling wrone-cli v0.1.0 (/home/user/AndroidStudioProjects/wrone-qa/crates/wrone-cli)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.71s
+-- real bench run 1 --
+{
+  "budgets": {
+    "asr_rtf": 0.5,
+    "asr_second_pass_ms": 800.0,
+    "llm_p95_ms": 900.0,
+    "peak_rss_mb": 3072.0,
+    "peak_vram_mb": 2048.0,
+    "stop_latency_ms": 200.0,
+    "tts_first_packet_ms": 800.0
+  },
+  "host": {
+    "arch": "x86_64",
+    "cpus": 12,
+    "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "os": "linux"
+  },
+  "metrics": {
+    "asr_rtf": {
+      "actual": 0.052,
+      "budget": 0.5,
+      "detail": "streaming decode in 11228 ms",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "ratio"
+    },
+    "asr_second_pass_ms": {
+      "actual": 378.0,
+      "budget": 800.0,
+      "detail": "SenseVoice second pass",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "ms"
+    },
+    "llm_p95_ms": {
+      "actual": 151.0,
+      "budget": 900.0,
+      "detail": "p50 127 ms, 2 LLM inputs, child 2525 ms",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "ms"
+    },
+    "peak_rss_mb": {
+      "actual": 642.7578125,
+      "budget": 3072.0,
+      "detail": "max VmHWM across the bench process and measured stages",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "MB"
+    },
+    "peak_vram_mb": {
+      "actual": 993.0,
+      "budget": 2048.0,
+      "detail": "nvidia-smi baseline 13 MB, absolute peak 1006 MB",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "MB"
+    },
+    "stop_latency_ms": {
+      "actual": 0.655102,
+      "budget": 200.0,
+      "detail": "PwPlaySink::stop on a live silent pw-play child",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "ms"
+    },
+    "tts_first_packet_ms": {
+      "actual": 639.0,
+      "budget": 800.0,
+      "detail": "tier balanced, child 8944 ms",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "ms"
+    }
+  },
+  "overall": {
+    "budgets_met": true,
+    "failed": 0,
+    "measured": 7,
+    "not_run": 0,
+    "require_all": true,
+    "status": "pass"
+  },
+  "schema": "wrone.bench.v1",
+  "version": "0.1.0"
+}
+bench: pass (measured=7 not_run=0 failed=0)
+  asr_rtf                    0.052 ratio budget 0.5
+  asr_second_pass_ms       378.000 ms    budget 800
+  llm_p95_ms               151.000 ms    budget 900
+  peak_rss_mb              642.758 MB    budget 3072
+  peak_vram_mb             993.000 MB    budget 2048
+  stop_latency_ms            0.655 ms    budget 200
+  tts_first_packet_ms      639.000 ms    budget 800
+PASS: real bench run 1 met every budget
+-- real bench run 2 --
+{
+  "budgets": {
+    "asr_rtf": 0.5,
+    "asr_second_pass_ms": 800.0,
+    "llm_p95_ms": 900.0,
+    "peak_rss_mb": 3072.0,
+    "peak_vram_mb": 2048.0,
+    "stop_latency_ms": 200.0,
+    "tts_first_packet_ms": 800.0
+  },
+  "host": {
+    "arch": "x86_64",
+    "cpus": 12,
+    "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "os": "linux"
+  },
+  "metrics": {
+    "asr_rtf": {
+      "actual": 0.052,
+      "budget": 0.5,
+      "detail": "streaming decode in 10805 ms",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "ratio"
+    },
+    "asr_second_pass_ms": {
+      "actual": 417.0,
+      "budget": 800.0,
+      "detail": "SenseVoice second pass",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "ms"
+    },
+    "llm_p95_ms": {
+      "actual": 152.0,
+      "budget": 900.0,
+      "detail": "p50 127 ms, 2 LLM inputs, child 2558 ms",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "ms"
+    },
+    "peak_rss_mb": {
+      "actual": 643.8359375,
+      "budget": 3072.0,
+      "detail": "max VmHWM across the bench process and measured stages",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "MB"
+    },
+    "peak_vram_mb": {
+      "actual": 993.0,
+      "budget": 2048.0,
+      "detail": "nvidia-smi baseline 13 MB, absolute peak 1006 MB",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "MB"
+    },
+    "stop_latency_ms": {
+      "actual": 1.115767,
+      "budget": 200.0,
+      "detail": "PwPlaySink::stop on a live silent pw-play child",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "ms"
+    },
+    "tts_first_packet_ms": {
+      "actual": 610.0,
+      "budget": 800.0,
+      "detail": "tier balanced, child 9106 ms",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "ms"
+    }
+  },
+  "overall": {
+    "budgets_met": true,
+    "failed": 0,
+    "measured": 7,
+    "not_run": 0,
+    "require_all": true,
+    "status": "pass"
+  },
+  "schema": "wrone.bench.v1",
+  "version": "0.1.0"
+}
+bench: pass (measured=7 not_run=0 failed=0)
+  asr_rtf                    0.052 ratio budget 0.5
+  asr_second_pass_ms       417.000 ms    budget 800
+  llm_p95_ms               152.000 ms    budget 900
+  peak_rss_mb              643.836 MB    budget 3072
+  peak_vram_mb             993.000 MB    budget 2048
+  stop_latency_ms            1.116 ms    budget 200
+  tts_first_packet_ms      610.000 ms    budget 800
+PASS: real bench run 2 met every budget
+--- real bench summary ---
+{
+  "overall": {
+    "budgets_met": true,
+    "failed": 0,
+    "measured": 7,
+    "not_run": 0,
+    "require_all": true,
+    "status": "pass"
+  },
+  "metrics": {
+    "asr_rtf": {
+      "actual": 0.052,
+      "budget": 0.5,
+      "unit": "ratio",
+      "pass": true,
+      "detail": "streaming decode in 11228 ms"
+    },
+    "asr_second_pass_ms": {
+      "actual": 378.0,
+      "budget": 800.0,
+      "unit": "ms",
+      "pass": true,
+      "detail": "SenseVoice second pass"
+    },
+    "llm_p95_ms": {
+      "actual": 151.0,
+      "budget": 900.0,
+      "unit": "ms",
+      "pass": true,
+      "detail": "p50 127 ms, 2 LLM inputs, child 2525 ms"
+    },
+    "peak_rss_mb": {
+      "actual": 642.7578125,
+      "budget": 3072.0,
+      "unit": "MB",
+      "pass": true,
+      "detail": "max VmHWM across the bench process and measured stages"
+    },
+    "peak_vram_mb": {
+      "actual": 993.0,
+      "budget": 2048.0,
+      "unit": "MB",
+      "pass": true,
+      "detail": "nvidia-smi baseline 13 MB, absolute peak 1006 MB"
+    },
+    "stop_latency_ms": {
+      "actual": 0.655102,
+      "budget": 200.0,
+      "unit": "ms",
+      "pass": true,
+      "detail": "PwPlaySink::stop on a live silent pw-play child"
+    },
+    "tts_first_packet_ms": {
+      "actual": 639.0,
+      "budget": 800.0,
+      "unit": "ms",
+      "pass": true,
+      "detail": "tier balanced, child 8944 ms"
+    }
+  }
+}
+== CI workflow syntax ==
+== repeatable full gate ==
+PASS: verify-all.sh returns non-zero on a failing gate
+
+=== environment ===
+root: /home/user/AndroidStudioProjects/wrone-qa
+date: 2026-11-04T16:58:26+08:00
+rustup toolchain: stable
+rustc 1.99.0 (b940084d7 2026-09-28)
+cargo 1.99.0 (5f94df478 2026-08-27)
+Linux <HOSTNAME> 7.0.0-42-generic #42-Ubuntu SMP PREEMPT_DYNAMIC Thu Oct 15 08:06:44 UTC 2026 x86_64 GNU/Linux
+
+=== governance files ===
+PASS    file AGENTS.md
+PASS    file framework/freeze/FROZEN-baseline.yaml
+PASS    file framework/STATUS.yaml
+PASS    file tasks/plan.md
+PASS    file framework/docs/PROJECT-001/04-task-cards.md
+PASS    file framework/models.toml
+freeze clauses: 13 (expect >=13)
+adrs:           12 (expect >=8)
+task cards:     20 (expect >=20)
+PASS    governance counts
+
+=== G0 fmt ===
++ cargo fmt --all -- --check
+PASS    G0 fmt (170 ms)
+
+=== G0 clippy ===
++ cargo clippy --workspace --all-targets -- -D warnings
+PASS    G0 clippy (110 ms)
+
+=== G1 tests ===
++ cargo test --workspace
+PASS    G1 tests (1690 ms)
+
+=== G2 selftest ===
++ cargo run -p wrone-cli -- selftest
+PASS    G2 selftest (80 ms)
+
+=== evidence completeness (DONE cards) ===
+PASS    evidence W-001
+PASS    evidence W-002
+PASS    evidence W-003
+PASS    evidence W-004
+PASS    evidence W-005
+PASS    evidence W-006
+PASS    evidence W-007
+PASS    evidence W-008
+PASS    evidence W-010
+PASS    evidence W-011
+PASS    evidence W-012
+PASS    evidence W-013
+PASS    evidence W-014
+PASS    evidence W-015
+PASS    evidence W-016
+PASS    evidence W-017
+PASS    evidence W-018
+PASS    evidence W-019
+PASS    evidence completeness
+
+=== F-05 model assets not tracked ===
+PASS    no tracked model assets
+
+=== summary ===
+PASS=13 FAIL=0 NOT_RUN=0
+total_elapsed_ms=2190 (2.190 s)
+log: /home/user/AndroidStudioProjects/wrone-qa/framework/evidence/_gates/verify-all-20261104-165826.log
+PASS     file:AGENTS.md                                       
+PASS     file:framework/freeze/FROZEN-baseline.yaml           
+PASS     file:framework/STATUS.yaml                           
+PASS     file:tasks/plan.md                                   
+PASS     file:framework/docs/PROJECT-001/04-task-cards.md     
+PASS     file:framework/models.toml                           
+PASS     governance-counts                                    
+PASS     G0 fmt                                               170 ms
+PASS     G0 clippy                                            110 ms
+PASS     G1 tests                                             1690 ms
+PASS     G2 selftest                                          80 ms
+PASS     evidence-completeness                                
+PASS     F-05-model-assets                                    
+== card gate log with exit codes ==
+card: W-001
+date: 2026-11-04T16:58:28+08:00
+toolchain: stable
+root: /home/user/AndroidStudioProjects/wrone-qa
+
++ RUSTUP_TOOLCHAIN=stable cargo fmt --all -- --check
+PASS(170ms): RUSTUP_TOOLCHAIN=stable cargo fmt --all -- --check
+
++ RUSTUP_TOOLCHAIN=stable cargo clippy --workspace --all-targets -- -D warnings
+PASS(130ms): RUSTUP_TOOLCHAIN=stable cargo clippy --workspace --all-targets -- -D warnings
+
++ RUSTUP_TOOLCHAIN=stable cargo test --workspace
+PASS(1680ms): RUSTUP_TOOLCHAIN=stable cargo test --workspace
+
++ RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- selftest
+PASS(80ms): RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- selftest
+
++ RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- doctor
+PASS(90ms): RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- doctor
+
++ bash scripts/verify-all.sh
+PASS(2260ms): bash scripts/verify-all.sh
+
+total_elapsed_ms=4430
+summary: PASS=6 FAIL=0 NOT_RUN=0
+PASS     RUSTUP_TOOLCHAIN=stable cargo fmt --all -- --check 170 ms
+PASS     RUSTUP_TOOLCHAIN=stable cargo clippy --workspace --all-targets -- -D warnings 130 ms
+PASS     RUSTUP_TOOLCHAIN=stable cargo test --workspace 1680 ms
+PASS     RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- selftest 80 ms
+PASS     RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- doctor 90 ms
+PASS     bash scripts/verify-all.sh 2260 ms
+== summary ==
+FAIL=0 NOT_RUN=0
+PASS(53690ms): card-specific verify.sh
+
+total_elapsed_ms=53720
+summary: PASS=1 FAIL=0 NOT_RUN=0
+PASS     card-specific verify.sh 53690 ms

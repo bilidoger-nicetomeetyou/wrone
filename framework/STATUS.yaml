@@ -47,7 +47,7 @@ cards:
   W-016: { title: 设置/模型 CLI 与 GUI 预留, owner: UI, status: DONE }
   W-017: { title: 托盘状态指示, owner: UI, status: DONE }
   W-018: { title: 打包与无 sudo 安装, owner: UI, status: DONE }
-  W-019: { title: 门禁与性能基线, owner: QA, status: READY }
+  W-019: { title: 门禁与性能基线, owner: QA, status: DONE }
   W-020: { title: 隐私与安全审计, owner: QA, status: READY }
 
 blockers:

@@ -82,6 +82,10 @@ pub struct LlmConfig {
     pub timeout_ms: u64,
     pub max_tokens: u32,
     pub gpu_layers: u16,
+    /// Total context window of the llama-server child. Rewrites are short, and
+    /// llama.cpp otherwise allocates the model's full training context, which
+    /// can consume several GB of VRAM for no benefit (N-07).
+    pub ctx_size: u32,
     pub extra_args: Vec<String>,
 }
 
@@ -98,6 +102,7 @@ impl Default for LlmConfig {
             timeout_ms: 1500,
             max_tokens: 256,
             gpu_layers: 99,
+            ctx_size: 4096,
             extra_args: Vec::new(),
         }
     }
@@ -281,6 +286,11 @@ impl WroneConfig {
         if self.llm.max_tokens == 0 || self.llm.max_tokens > 4096 {
             return Err(WroneError::Config(
                 "llm.max_tokens must be between 1 and 4096".into(),
+            ));
+        }
+        if !(512..=32_768).contains(&self.llm.ctx_size) {
+            return Err(WroneError::Config(
+                "llm.ctx_size must be between 512 and 32768".into(),
             ));
         }
         if !is_loopback_host(&self.llm.host) {
@@ -515,6 +525,18 @@ mod tests {
         let mut config = WroneConfig::default();
         config.tts.speed = 3.0;
         assert!(config.validate().is_err());
+    }
+
+    #[test]
+    fn llm_context_is_bounded_to_protect_vram() {
+        let mut config = WroneConfig::default();
+        assert_eq!(config.llm.ctx_size, 4096);
+        config.llm.ctx_size = 128;
+        assert!(config.validate().is_err());
+        config.llm.ctx_size = 32_769;
+        assert!(config.validate().is_err());
+        config.llm.ctx_size = 4096;
+        config.validate().unwrap();
     }
 
     #[test]

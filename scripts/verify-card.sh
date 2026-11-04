@@ -30,6 +30,19 @@ fi
 
 EVIDENCE="framework/evidence/$CARD"
 mkdir -p "$EVIDENCE"
+# 单调时钟（毫秒）。date +%s%N 受 NTP 回拨影响，会算出负耗时。
+NOW_MS=0
+now_ms() {
+  local up sec frac
+  read -r up _ < /proc/uptime
+  sec="${up%%.*}"
+  frac="${up#*.}00"
+  frac="${frac:0:3}"
+  NOW_MS=$((10#$sec * 1000 + 10#$frac))
+}
+
+now_ms
+START_EPOCH_MS=$NOW_MS
 STAMP="$(date +%Y%m%d-%H%M%S)"
 LOG="$EVIDENCE/verify-$STAMP.log"
 : > "$LOG"
@@ -62,14 +75,21 @@ run_line() {
 
   log ""
   log "+ $line"
+  local started elapsed
+  now_ms
+  started=$NOW_MS
   if bash -o pipefail -c "$line" >>"$LOG" 2>&1; then
-    log "PASS: $line"
-    RESULTS+=("PASS|$line")
+    now_ms
+    elapsed=$((NOW_MS - started))
+    log "PASS(${elapsed}ms): $line"
+    RESULTS+=("PASS|$line|${elapsed} ms")
     PASS=$((PASS + 1))
   else
     local code=$?
-    log "FAIL($code): $line"
-    RESULTS+=("FAIL|$line|exit $code")
+    now_ms
+    elapsed=$((NOW_MS - started))
+    log "FAIL($code, ${elapsed}ms): $line"
+    RESULTS+=("FAIL|$line|exit $code, ${elapsed} ms")
     FAIL=$((FAIL + 1))
   fi
 }
@@ -77,10 +97,17 @@ run_line() {
 if [[ -x "$EVIDENCE/verify.sh" || -f "$EVIDENCE/verify.sh" ]]; then
   log "using card-specific $EVIDENCE/verify.sh"
   BEFORE_LINES="$(wc -l < "$LOG")"
+  now_ms
+  SCRIPT_STARTED=$NOW_MS
   if bash "$EVIDENCE/verify.sh" >>"$LOG" 2>&1; then
-    PASS=$((PASS + 1)); RESULTS+=("PASS|card-specific verify.sh")
+    now_ms
+    SCRIPT_MS=$((NOW_MS - SCRIPT_STARTED))
+    log "PASS(${SCRIPT_MS}ms): card-specific verify.sh"
+    PASS=$((PASS + 1)); RESULTS+=("PASS|card-specific verify.sh|${SCRIPT_MS} ms")
   else
-    code=$?; FAIL=$((FAIL + 1)); RESULTS+=("FAIL|card-specific verify.sh|exit $code")
+    code=$?; now_ms; SCRIPT_MS=$((NOW_MS - SCRIPT_STARTED))
+    log "FAIL($code, ${SCRIPT_MS}ms): card-specific verify.sh"
+    FAIL=$((FAIL + 1)); RESULTS+=("FAIL|card-specific verify.sh|exit $code, ${SCRIPT_MS} ms")
   fi
   # A card script may report an explicitly unmeasured assertion with a
   # line-leading NOT_RUN:. Count those separately so F-10 is honoured even
@@ -112,6 +139,9 @@ else
 fi
 
 log ""
+now_ms
+ELAPSED_MS=$((NOW_MS - START_EPOCH_MS))
+log "total_elapsed_ms=$ELAPSED_MS"
 log "summary: PASS=$PASS FAIL=$FAIL NOT_RUN=$NOT_RUN"
 for result in "${RESULTS[@]}"; do
   IFS='|' read -r status line detail <<< "$result"

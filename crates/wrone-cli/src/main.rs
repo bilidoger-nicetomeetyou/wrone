@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 
+mod bench;
 mod config_cmd;
 mod models_cmd;
 
@@ -40,6 +41,38 @@ enum Command {
     },
     /// Run the deterministic headless pipeline gate.
     Selftest {
+        #[arg(long)]
+        config: Option<PathBuf>,
+    },
+    /// Measure performance budgets and emit a JSON report (W-019).
+    Bench {
+        /// WAV file used for the streaming ASR RTF measurement.
+        #[arg(long)]
+        wav: Option<PathBuf>,
+        /// Streaming zipformer profile directory.
+        #[arg(long)]
+        asr_model_dir: Option<PathBuf>,
+        /// SenseVoice profile directory; enables the second-pass metric.
+        #[arg(long)]
+        asr_final_dir: Option<PathBuf>,
+        /// GGUF model used for the llama-server p50/p95 measurement.
+        #[arg(long)]
+        llm_model: Option<PathBuf>,
+        /// Kokoro or Qwen3-TTS model directory for the first-packet metric.
+        #[arg(long)]
+        tts_model_dir: Option<PathBuf>,
+        /// TTS tier: fast, balanced, high or auto.
+        #[arg(long, default_value = "balanced")]
+        tts_quality: String,
+        /// Repetitions per LLM input.
+        #[arg(long, default_value_t = 5)]
+        llm_repeat: usize,
+        /// Also write the JSON report to this path.
+        #[arg(long)]
+        json_out: Option<PathBuf>,
+        /// Exit non-zero when any budgeted metric could not be measured.
+        #[arg(long)]
+        require_all: bool,
         #[arg(long)]
         config: Option<PathBuf>,
     },
@@ -192,6 +225,29 @@ fn main() -> Result<()> {
     match cli.command {
         Command::Doctor { config } => doctor(config),
         Command::Selftest { config } => selftest(config),
+        Command::Bench {
+            wav,
+            asr_model_dir,
+            asr_final_dir,
+            llm_model,
+            tts_model_dir,
+            tts_quality,
+            llm_repeat,
+            json_out,
+            require_all,
+            config,
+        } => bench::run(bench::BenchOptions {
+            wav,
+            asr_model_dir,
+            asr_final_dir,
+            llm_model,
+            tts_model_dir,
+            tts_quality,
+            llm_repeat,
+            json_out,
+            require_all,
+            config,
+        }),
         Command::Daemon {
             config,
             foreground,

@@ -11,7 +11,20 @@ export RUSTUP_TOOLCHAIN="${RUSTUP_TOOLCHAIN:-stable}"
 QUICK=0
 [[ "${1:-}" == "--quick" ]] && QUICK=1
 
+# 单调时钟（毫秒）。date +%s%N 受 NTP 回拨影响，会算出负耗时。
+NOW_MS=0
+now_ms() {
+  local up sec frac
+  read -r up _ < /proc/uptime
+  sec="${up%%.*}"
+  frac="${up#*.}00"
+  frac="${frac:0:3}"
+  NOW_MS=$((10#$sec * 1000 + 10#$frac))
+}
+
 STAMP="$(date +%Y%m%d-%H%M%S)"
+now_ms
+START_EPOCH_MS=$NOW_MS
 EVIDENCE="$ROOT/framework/evidence/_gates"
 mkdir -p "$EVIDENCE"
 LOG="$EVIDENCE/verify-all-$STAMP.log"
@@ -37,15 +50,22 @@ run() {
   fi
   section "$name"
   printf '+ %s\n' "$*" | tee -a "$LOG"
+  local started elapsed
+  now_ms
+  started=$NOW_MS
   if "$@" >>"$LOG" 2>&1; then
-    printf 'PASS    %s\n' "$name" | tee -a "$LOG"
-    RESULTS+=("PASS|$name|")
+    now_ms
+    elapsed=$((NOW_MS - started))
+    printf 'PASS    %s (%s ms)\n' "$name" "$elapsed" | tee -a "$LOG"
+    RESULTS+=("PASS|$name|${elapsed} ms")
     PASS=$((PASS + 1))
     return 0
   else
     local code=$?
-    printf 'FAIL    %s (exit %s)\n' "$name" "$code" | tee -a "$LOG"
-    RESULTS+=("FAIL|$name|exit $code")
+    now_ms
+    elapsed=$((NOW_MS - started))
+    printf 'FAIL    %s (exit %s, %s ms)\n' "$name" "$code" "$elapsed" | tee -a "$LOG"
+    RESULTS+=("FAIL|$name|exit $code, ${elapsed} ms")
     FAIL=$((FAIL + 1))
     return 0
   fi
@@ -101,6 +121,27 @@ else
   run "G2 selftest" NOT_RUN:"--quick"
 fi
 
+# DONE 卡必须有可读证据：README + 至少一份 verify 日志（F-10）
+section "evidence completeness (DONE cards)"
+missing_evidence=0
+for card in $(awk '/^  W-[0-9]+:/ && /status: DONE/ {gsub(":", "", $1); print $1}' framework/STATUS.yaml); do
+  card_ok=1
+  [[ -s "framework/evidence/$card/README.md" ]] || { printf 'FAIL    %s: missing framework/evidence/%s/README.md\n' "$card" "$card" | tee -a "$LOG"; card_ok=0; }
+  compgen -G "framework/evidence/$card/verify-*.log" >/dev/null || { printf 'FAIL    %s: missing framework/evidence/%s/verify-*.log\n' "$card" "$card" | tee -a "$LOG"; card_ok=0; }
+  if [[ "$card_ok" -eq 1 ]]; then
+    printf 'PASS    evidence %s\n' "$card" | tee -a "$LOG"
+  else
+    missing_evidence=$((missing_evidence + 1))
+  fi
+done
+if [[ "$missing_evidence" -eq 0 ]]; then
+  printf 'PASS    evidence completeness\n' | tee -a "$LOG"
+  PASS=$((PASS + 1)); RESULTS+=("PASS|evidence-completeness|")
+else
+  printf 'FAIL    evidence completeness (%s card(s))\n' "$missing_evidence" | tee -a "$LOG"
+  FAIL=$((FAIL + 1)); RESULTS+=("FAIL|evidence-completeness|$missing_evidence card(s)")
+fi
+
 # 模型资产不得进 Git（F-05）
 section "F-05 model assets not tracked"
 if git ls-files 2>/dev/null | grep -Eq '\.(onnx|gguf|safetensors|pt|bin)$'; then
@@ -113,7 +154,10 @@ else
 fi
 
 section "summary"
+now_ms
+ELAPSED_MS=$((NOW_MS - START_EPOCH_MS))
 printf 'PASS=%d FAIL=%d NOT_RUN=%d\n' "$PASS" "$FAIL" "$NOT_RUN" | tee -a "$LOG"
+printf 'total_elapsed_ms=%d (%d.%03d s)\n' "$ELAPSED_MS" "$((ELAPSED_MS / 1000))" "$((ELAPSED_MS % 1000))" | tee -a "$LOG"
 printf 'log: %s\n' "$LOG" | tee -a "$LOG"
 for result in "${RESULTS[@]}"; do
   IFS='|' read -r status name detail <<< "$result"

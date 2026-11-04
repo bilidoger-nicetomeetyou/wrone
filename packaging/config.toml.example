@@ -31,6 +31,9 @@ port = 0
 timeout_ms = 1500
 max_tokens = 256
 gpu_layers = 99
+# Context window for the sidecar. Keep this small: llama.cpp otherwise
+# allocates the model's full training context and can exceed the VRAM budget.
+ctx_size = 4096
 extra_args = []
 # model = "/path/to/gemma-4-E2B-it-Q4_0.gguf"
 # mmproj = "/path/to/mmproj.gguf"
