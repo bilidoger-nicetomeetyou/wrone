@@ -1,2 +1,2 @@
-scanned_files=58
+scanned_files=62
 violations=0

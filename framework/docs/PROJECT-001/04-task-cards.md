@@ -1048,8 +1048,8 @@ RUSTUP_TOOLCHAIN=stable cargo test -p wrone-llm --features llama security
 
 **范围**
 
-- 以 `0.1.0` 生成预览版发布候选：真实 `sherpa,llama` `.deb`、校验和与
-  release manifest。
+- 以 `0.2.0` 生成预览版发布候选：真实 `sherpa,llama` `.deb`（含
+  `wrone-settings`）、校验和与 release manifest。
 - `scripts/release-check.sh` 聚合全量门禁、W-018 打包/隔离安装/卸载、W-019
   真实性能基线、W-020 安全审计。
 - 发布文档：`CHANGELOG.md`、`RELEASE-NOTES.md`、
@@ -1061,7 +1061,7 @@ RUSTUP_TOOLCHAIN=stable cargo test -p wrone-llm --features llama security
 **非范围**
 
 - 宣布 v1 GA；物理全局热键、真实应用内提交、托盘截图的人工验收。
-- W-009 真人 CER、W-013 HQ 首包达标、W-016 GTK 设置窗口。
+- W-009 真人 CER、W-013 HQ 首包达标、W-022 真实桌面视觉验收。
 - 依赖 CVE 全量扫描、渗透测试、包签名/PPA。
 
 **触达文件**
@@ -1084,7 +1084,7 @@ RUSTUP_TOOLCHAIN=stable cargo test -p wrone-llm --features llama security
 6. 包内为真实引擎、无模型/音频资产；RUNPATH 仅 `$ORIGIN/../lib/wrone`，
    不含构建机绝对路径；`SHA256SUMS` 校验通过并生成 manifest。
 7. 发布说明明确标注 preview/非 GA，并列出 W-003/W-005/W-009/W-013/W-016/
-   W-017/W-020 限制。
+   W-017/W-020/W-022 限制。
 8. 所有断言有命令与输出；人工桌面项以 `GA_BLOCKER` 记录，不混入自动门禁。
 
 **验证命令**
@@ -1096,8 +1096,8 @@ bash scripts/release-check.sh
 **证据**
 
 - `framework/evidence/W-021/verify-*.log`：完整门禁输出。
-- `framework/evidence/W-021/SHA256SUMS-0.1.0.txt`、`release-manifest-0.1.0.txt`、
-  `deb-info-0.1.0.txt`、`deb-files-0.1.0.txt`。
+- `framework/evidence/W-021/SHA256SUMS-0.2.0.txt`、`release-manifest-0.2.0.txt`、
+  `deb-info-0.2.0.txt`、`deb-files-0.2.0.txt`。
 - `README.md`：断言对照、产物校验和、GA 阻塞项与复现命令。
 
 ---

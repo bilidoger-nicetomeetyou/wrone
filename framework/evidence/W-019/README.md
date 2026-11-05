@@ -37,9 +37,10 @@
 | `peak_rss_mb` | 643 MB | < 3 072 MB | PASS |
 | `peak_vram_mb` | 993 MB | < 2 048 MB | PASS |
 
-2026-11-05 发布门禁复跑（当前 `bench-real.json`）：ASR RTF 0.047、
-二次识别 384 ms、LLM p95 151 ms、Kokoro 首包 572 ms、停止 0.73 ms、
-峰值 RSS 647 MB、峰值显存 993 MB；仍为 7/7。
+2026-11-05 0.2.0 发布门禁复跑（当前 `bench-real.json`，见 W-021 日志
+`verify-20261105-131210.log`）：ASR RTF 0.053、二次识别 351 ms、
+LLM p95 153 ms、Kokoro 首包 610 ms、停止 0.68 ms、峰值 RSS 642 MB、
+峰值显存 993 MB；仍为 7/7，`overall.status=pass`、`measured=7`。
 
 完整预算表、退出码语义与失败阈值见
 `framework/docs/PROJECT-000/04-performance-budgets.md`。

@@ -1,6 +1,6 @@
 # 发布候选检查表（PROJECT-000）
 
-> 任务卡：W-021。适用产物：`wrone 0.1.0` 预览版。
+> 任务卡：W-021。适用产物：`wrone 0.2.0` 预览版。
 > 自动化门禁：`bash scripts/release-check.sh`。
 > 证据目录：`framework/evidence/W-021/`。
 >
@@ -11,25 +11,25 @@
 
 **当前判定：PREVIEW / RELEASE CANDIDATE，不是 GA。**
 
-本次自动化门禁结果（2026-11-05，源码提交 `cb023f0`）：
+本次自动化门禁结果（2026-11-05，源码提交 `e1a7422`）：
 
-- `scripts/release-check.sh`：`PASS=1 FAIL=0 NOT_RUN=0`（74 210 ms）。
+- `scripts/release-check.sh`：`PASS=1 FAIL=0 NOT_RUN=0`（162 840 ms）。
 - 全量门禁：`PASS=14 FAIL=0 NOT_RUN=0`（W-020 审计自身是 20/20）。
-- W-018、W-019（7/7）、W-020（20/20）均通过。
-- 产物：`wrone_0.1.0_amd64.deb`，11 862 368 bytes，
-  SHA-256 `6218edc32a7559826185d73734ccfb6b6646a3aeec55c3dee3fd22a19f696b97`。
+- W-018、W-019（7/7）、W-020（20/20）与 W-022 自动部分均通过。
+- 产物：`wrone_0.2.0_amd64.deb`，12 152 480 bytes，
+  SHA-256 `67da7ae2d4ed405458cce2564b5a4cf48d8aa2d9af2a0ebde547bde5a2898cd7`。
 - 详细日志与 manifest：`framework/evidence/W-021/`。
 
 理由：
 
 - 自动化门禁覆盖代码质量、打包、默认档性能、安全审计和安装/卸载。
-- 物理全局热键、真实应用内 IBus 提交、GTK 设置窗口、托盘截图等人工桌面
-  项目仍为 `NOT_RUN`。
+- 物理全局热键、真实应用内 IBus 提交、GTK 设置窗口真实桌面视觉复核、
+  托盘截图等人工桌面项目仍为 `NOT_RUN`。
 - W-009 的真人中英混合 CER 证据仍缺失（`BLOCKED`）。
 - W-013 的 HQ TTS 首包在 CPU-only one-shot 下为 8.4–10.4 s，超过 2 s 预算；
   `high` 保持非默认档。
 
-在这些项目补齐之前，0.1.0 只能作为 preview/RC 给开发者或早期用户试用，
+在这些项目补齐之前，0.2.0 只能作为 preview/RC 给开发者或早期用户试用，
 不得对外宣称 v1 GA。
 
 ## 2. 自动门禁检查表
@@ -49,10 +49,11 @@
 | 性能 | HQ 首包 ≤2 s | `FAIL` / 非默认档 | W-013：8.4–10.4 s；B-004 |
 | 性能 | HQ 档 RSS/VRAM 自动 bench | `NOT_RUN` | 当前 bench 只覆盖默认档 |
 | 打包 | 真实 `.deb` 元数据、内容、无模型/音频资产 | 自动化门禁 | W-018 |
+| 打包 | 包含 `wrone-settings`，运行时依赖 `libgtk-4-1` / `libadwaita-1-0 (>= 1.4.0)` | 自动化门禁 | W-018、W-022 |
 | 打包 | 隔离 `HOME` 安装、幂等重装、`doctor`、卸载保留状态 | 自动化门禁 | W-018 |
 | 打包 | 真实 user systemd enable/start | 部分 | 隔离 `HOME` 用 stub 验证参数；未在真实会话执行 |
 | 文档 | README、CHANGELOG、发布说明、任务卡 | 自动化检查 | W-021 检查文件存在且版本一致 |
-| 可访问性 | GTK 设置窗口键盘/屏幕阅读器 | `NOT_RUN` | W-016 GUI 未构建 |
+| 可访问性 | GTK 设置窗口键盘/屏幕阅读器 | `NOT_RUN` | W-022：仅 Xvfb 映射冒烟，真实 GNOME Wayland 交互未验收 |
 | 可观测性 | daemon 日志、IPC `status`、托盘状态 | 已实现 | 无遥测、无云端上报，符合离线约束 |
 | 回滚 | 卸载/降级不破坏配置和模型 | 自动化门禁 | W-018；安装器 manifest 驱动 |
 | 人工桌面 | 物理热键 → 引擎切换 → 录音 | `NOT_RUN` | W-003 |
@@ -71,7 +72,7 @@
 5. `framework/evidence/W-019/verify.sh`：默认档真实性能基线，要求 7/7 且无
    `NOT_RUN`。
 6. `framework/evidence/W-020/verify.sh`：隐私与安全审计，要求 20/20。
-7. 生成 `dist/SHA256SUMS` 与 `dist/wrone-0.1.0-release-manifest.txt`，复制到
+7. 生成 `dist/SHA256SUMS` 与 `dist/wrone-0.2.0-release-manifest.txt`，复制到
    W-021 证据目录。
 
 任何一步失败，门禁退出非 0。人工桌面项不在自动化门禁中，必须单独补证。
@@ -84,13 +85,13 @@
 git status --short
 bash scripts/release-check.sh
 (cd dist && sha256sum -c SHA256SUMS)
-cat dist/wrone-0.1.0-release-manifest.txt
+cat dist/wrone-0.2.0-release-manifest.txt
 ```
 
 **安装验证**
 
 ```bash
-bash scripts/install-user.sh --from-deb dist/wrone_0.1.0_amd64.deb --no-systemd
+bash scripts/install-user.sh --from-deb dist/wrone_0.2.0_amd64.deb --no-systemd
 ~/.local/bin/wrone doctor
 ~/.local/bin/wrone models list
 bash scripts/uninstall-user.sh --no-systemd
@@ -107,6 +108,7 @@ bash scripts/uninstall-user.sh --no-systemd
 
 - 代码/性能/安全：`framework/evidence/W-019/`、`framework/evidence/W-020/`。
 - 打包/安装：`framework/evidence/W-018/`。
+- GTK 设置窗口：`framework/evidence/W-022/`（自动部分 PASS；真实桌面复核 `NOT_RUN`）。
 - 发布门禁：`framework/evidence/W-021/`（校验和、manifest、完整日志）。
 - 发布说明：`RELEASE-NOTES.md`；变更记录：`CHANGELOG.md`。
 
@@ -114,8 +116,8 @@ bash scripts/uninstall-user.sh --no-systemd
 
 | 角色 | 需要确认 | 状态 |
 |---|---|---|
-| QA | 自动门禁、证据完整性、残余风险 | 2026-11-05 PASS（preview，非 GA） |
+| QA | 自动门禁、证据完整性、残余风险 | 2026-11-05 PASS（0.2.0 preview，非 GA） |
 | ARCH | 版本/范围/是否允许 preview 发布 | 待确认 |
-| UI | 打包、安装/卸载、托盘说明 | W-018/W-021 证据已覆盖自动部分 |
+| UI | 打包、安装/卸载、设置窗口与托盘说明 | W-018/W-021/W-022 自动部分已覆盖；真实桌面视觉复核 `NOT_RUN` |
 | IME/VOICE | 物理热键与真实应用提交 | `NOT_RUN`，GA 前必须补 |
 | LLM/TTS | 默认档预算与 HQ 限制 | 默认档 PASS；HQ 限制已记录 |

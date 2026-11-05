@@ -57,9 +57,9 @@ systemctl --user status wrone-daemon.service
 
 - 全离线 daemon、IPC 协议 v1、mock 与真实引擎装配。
 - IBus preedit/commit 路径的自动化测试；固定 WAV 的真实引擎端到端流水线。
-- 默认性能档 7/7 预算通过（2026-11-05 重跑，RTX 3060 Laptop）：
-  ASR RTF 0.047、二次识别 384 ms、LLM p95 151 ms、Kokoro 首包 572 ms、
-  停止 0.73 ms、峰值 RSS 647 MB、峰值显存 993 MB。
+- 默认性能档 7/7 预算通过（2026-11-05 0.2.0 发布门禁复跑，RTX 3060 Laptop）：
+  ASR RTF 0.053、二次识别 351 ms、LLM p95 153 ms、Kokoro 首包 610 ms、
+  停止 0.68 ms、峰值 RSS 642 MB、峰值显存 993 MB。
 - 真实 `.deb` 构建、隔离 `HOME` 安装、幂等重装、`wrone doctor`、卸载保留
   配置/模型、无模型/音频资产入包；包内包含 `wrone-settings`，运行时依赖
   `libgtk-4-1` 与 `libadwaita-1-0 (>= 1.4.0)`。
