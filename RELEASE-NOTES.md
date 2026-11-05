@@ -1,19 +1,23 @@
-# Wrone 0.2.0 发布说明（预览版）
+# Wrone 0.2.0-preview.2 发布说明（预览版）
 
 > **状态：preview / release candidate。不是 GA 发布。**
 >
-> 版本：`0.2.0`
+> 版本：`0.2.0-preview.2`
 >
 > 平台：Ubuntu 26.04 LTS / GNOME Shell 50 Wayland / IBus 1.5.34+
 >
-> 产物：`dist/wrone_0.2.0_amd64.deb`（真实 `sherpa,llama` 引擎，不含模型）
+> 产物：`dist/wrone_0.2.0-preview.2_amd64.deb`（真实 `sherpa,llama`
+> 引擎，不含模型）
 >
-> **已知阻塞缺陷（2026-11-05 真实 VM 复验）**：本包内的 `wrone-ibus`
-> 把 `CommitText`/`UpdatePreeditText` 发成裸字符串，真实 `ibus-daemon`
-> 反序列化失败并丢弃信号，焦点应用收不到识别文本。该 0.2.0 制品不能用于
-> 语音输入；修复见 `fix/w-005-ibus-text-wire-format`（`4e7a1e2`），
-> A/B 证据见 `framework/evidence/W-022/vm-usage/`。必须重新构建包后再验收，
-> 不能把修复后的 PASS 算到本制品头上。
+> 上一版：`0.2.0-preview.1`。该制品的 `wrone-ibus` 发送裸字符串
+> `CommitText`/`UpdatePreeditText`，真实 `ibus-daemon` 会拒绝并丢弃信号，
+> 因此 preview.1 不能用于语音输入。本版用 `4e7a1e2` 修复了线格式。
+>
+> **本版修复（W-005）**：`CommitText` 体改为 `(v)`、preedit 体改为
+> `(vubu)`，variant 内是序列化的 `IBusText`（`(sa{sv}sv)`）及其
+> `IBusAttrList`（`(sa{sv}av)`）。真实 VM 中 `Ctrl+Alt+Space` → 真实
+> ASR → GTK4 输入框提交通过，`IBUS_SERIALIZATION_CRITICALS=0`；preview.1
+> 的 A/B 失败证据仍在 `framework/evidence/W-022/vm-usage/`。
 
 Wrone 是一个完全离线的中英语音输入法：按热键说话，文本通过 IBus 直接进入
 焦点应用；可选本地 llama.cpp 润色，Kokoro/Qwen3-TTS 朗读。语音、润色和朗读
@@ -35,7 +39,7 @@ bash scripts/release-check.sh
 然后安装到当前用户：
 
 ```bash
-bash scripts/install-user.sh --from-deb dist/wrone_0.2.0_amd64.deb
+bash scripts/install-user.sh --from-deb dist/wrone_0.2.0-preview.2_amd64.deb
 ~/.local/bin/wrone doctor
 ```
 
@@ -118,7 +122,7 @@ bash scripts/uninstall-user.sh
 ```bash
 bash scripts/release-check.sh
 cat dist/SHA256SUMS
-cat dist/wrone-0.2.0-release-manifest.txt
+cat dist/wrone-0.2.0-preview.2-release-manifest.txt
 (cd dist && sha256sum -c SHA256SUMS)
 ```
 

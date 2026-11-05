@@ -3,11 +3,12 @@
 **Ubuntu 离线语音输入法**：IBus 直接提交，sherpa-onnx 流式识别，llama.cpp 本地润色，Kokoro 本地朗读。
 
 - 平台：Ubuntu 26.04 LTS / GNOME 50 Wayland / IBus 1.5.34+
-- 状态：**0.2.0 预览版 / 发布候选**，不是 GA。daemon 已装配真实 ASR/LLM/TTS
+- 状态：**0.2.0-preview.2 预览版 / 发布候选**，不是 GA。daemon 已装配真实 ASR/LLM/TTS
   并通过固定 WAV 端到端验证；配置/模型 CLI（W-016）、托盘（W-017）、
   GTK4/Adwaita 设置窗口（W-022）与 `.deb`/无 sudo 安装（W-018）已完成；
   W-019 默认档性能 7/7、W-020 隐私/安全审计 `PASS=20`、W-021 发布候选门禁
-  已覆盖自动部分。物理热键回放、真实应用提交等人工项仍为 `NOT_RUN`，见
+  已覆盖自动部分。真实 VM 中 ASR → IBus 提交已验证（W-005 修复）；
+  物理热键回放、真实 GNOME Wayland 应用内提交等人工项仍为 `NOT_RUN`，见
   [`RELEASE-NOTES.md`](RELEASE-NOTES.md)。
 - 变更记录：[`CHANGELOG.md`](CHANGELOG.md)
 - 发布检查表：[`framework/docs/PROJECT-000/05-release-readiness.md`](framework/docs/PROJECT-000/05-release-readiness.md)
@@ -28,14 +29,14 @@ bash scripts/release-check.sh    # 全量门禁 + 真实包 + 安装/卸载 + �
 
 ## 发布候选（W-021）
 
-当前产物是 `wrone_0.2.0_amd64.deb` 预览版。自动化发布门禁会重建真实引擎包，
+当前产物是 `wrone_0.2.0-preview.2_amd64.deb` 预览版。自动化发布门禁会重建真实引擎包，
 在隔离 `HOME` 中安装/重装/卸载，重跑默认档性能和隐私审计，并生成
-`dist/SHA256SUMS` 与 `dist/wrone-0.2.0-release-manifest.txt`：
+`dist/SHA256SUMS` 与 `dist/wrone-0.2.0-preview.2-release-manifest.txt`：
 
 ```bash
 bash scripts/release-check.sh
 (cd dist && sha256sum -c SHA256SUMS)
-cat dist/wrone-0.2.0-release-manifest.txt
+cat dist/wrone-0.2.0-preview.2-release-manifest.txt
 ```
 
 自动化门禁通过**不代表** GA 条件满足：物理全局热键、真实应用内提交、托盘截图、
@@ -88,11 +89,11 @@ systemctl --user status wrone-daemon
 
 ```bash
 bash scripts/package-deb.sh
-dpkg-deb --info dist/wrone_0.2.0_amd64.deb
-dpkg-deb --contents dist/wrone_0.2.0_amd64.deb
+dpkg-deb --info dist/wrone_0.2.0-preview.2_amd64.deb
+dpkg-deb --contents dist/wrone_0.2.0-preview.2_amd64.deb
 
 # 无 sudo，安装到 ~/.local；不会覆盖已有 config.toml/daemon.env
-bash scripts/install-user.sh --from-deb dist/wrone_0.2.0_amd64.deb
+bash scripts/install-user.sh --from-deb dist/wrone_0.2.0-preview.2_amd64.deb
 ```
 
 安装会写入：

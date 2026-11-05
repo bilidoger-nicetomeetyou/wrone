@@ -5,6 +5,31 @@ All notable user-facing changes to Wrone are recorded here. The project uses
 GA declaration. See [RELEASE-NOTES.md](RELEASE-NOTES.md) for the verification
 scope and known limitations.
 
+## [0.2.0-preview.2] - 2026-11-05
+
+### Fixed
+
+- IBus text submission (W-005): `wrone-ibus` now emits a serialized
+  `IBusText` object in `CommitText` (`(v)`) and `UpdatePreeditText`
+  (`(vubu)`), with the nested `IBusAttrList` (`(sa{sv}av)`). The
+  preview.1 package sent bare strings; `ibus-daemon` rejected every signal
+  with `ibus_serializable_deserialize_object: should not be reached` and
+  `text != NULL`, so dictated text never reached the focused application.
+- The W-005 gate now rebuilds `wrone-ibus` every run and asserts the
+  serialized wire format instead of the flattened `gdbus monitor` output.
+
+### Verified
+
+- Real Ubuntu 26.04 VM, installed `.deb`, real sherpa-onnx ASR +
+  SenseVoice second pass + Kokoro TTS: `Ctrl+Alt+Space` → GTK4 entry commit
+  passes with zero IBus serialization criticals. The preview.1 artifact
+  fails the same test; the A/B evidence is in
+  `framework/evidence/W-022/vm-usage/`.
+- This is still a preview release: real GNOME Wayland visual/interaction,
+  physical portal hotkey, tray screenshot, W-009 CER and the W-013 HQ TTS
+  budget remain unverified or failing. See
+  [RELEASE-NOTES.md](RELEASE-NOTES.md).
+
 ## [0.2.0] - 2026-11-05
 
 ### Added

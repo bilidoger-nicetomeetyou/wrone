@@ -2117,7 +2117,7 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 
 [[package]]
 name = "wrone-asr"
-version = "0.2.0"
+version = "0.2.0-preview.2"
 dependencies = [
  "hound",
  "serde",
@@ -2130,7 +2130,7 @@ dependencies = [
 
 [[package]]
 name = "wrone-audio"
-version = "0.2.0"
+version = "0.2.0-preview.2"
 dependencies = [
  "hound",
  "serde_json",
@@ -2142,7 +2142,7 @@ dependencies = [
 
 [[package]]
 name = "wrone-cli"
-version = "0.2.0"
+version = "0.2.0-preview.2"
 dependencies = [
  "anyhow",
  "clap",
@@ -2163,7 +2163,7 @@ dependencies = [
 
 [[package]]
 name = "wrone-core"
-version = "0.2.0"
+version = "0.2.0-preview.2"
 dependencies = [
  "async-trait",
  "futures",
@@ -2183,7 +2183,7 @@ dependencies = [
 
 [[package]]
 name = "wrone-foundation"
-version = "0.2.0"
+version = "0.2.0-preview.2"
 dependencies = [
  "directories",
  "serde",
@@ -2198,7 +2198,7 @@ dependencies = [
 
 [[package]]
 name = "wrone-ime"
-version = "0.2.0"
+version = "0.2.0-preview.2"
 dependencies = [
  "anyhow",
  "futures",
@@ -2214,7 +2214,7 @@ dependencies = [
 
 [[package]]
 name = "wrone-llm"
-version = "0.2.0"
+version = "0.2.0-preview.2"
 dependencies = [
  "async-trait",
  "reqwest",
@@ -2229,7 +2229,7 @@ dependencies = [
 
 [[package]]
 name = "wrone-tts"
-version = "0.2.0"
+version = "0.2.0-preview.2"
 dependencies = [
  "hound",
  "serde",
@@ -2243,7 +2243,7 @@ dependencies = [
 
 [[package]]
 name = "wrone-ui"
-version = "0.2.0"
+version = "0.2.0-preview.2"
 dependencies = [
  "anyhow",
  "futures",

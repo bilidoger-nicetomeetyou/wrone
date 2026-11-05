@@ -1,6 +1,6 @@
 # 发布候选检查表（PROJECT-000）
 
-> 任务卡：W-021。适用产物：`wrone 0.2.0` 预览版。
+> 任务卡：W-021。适用产物：`wrone 0.2.0-preview.2` 预览版。
 > 自动化门禁：`bash scripts/release-check.sh`。
 > 证据目录：`framework/evidence/W-021/`。
 >
@@ -16,7 +16,7 @@
 - `scripts/release-check.sh`：`PASS=1 FAIL=0 NOT_RUN=0`（162 840 ms）。
 - 全量门禁：`PASS=14 FAIL=0 NOT_RUN=0`（W-020 审计自身是 20/20）。
 - W-018、W-019（7/7）、W-020（20/20）与 W-022 自动部分均通过。
-- 产物：`wrone_0.2.0_amd64.deb`，12 152 480 bytes，
+- 产物：`wrone_0.2.0-preview.2_amd64.deb`，12 152 480 bytes，
   SHA-256 `67da7ae2d4ed405458cce2564b5a4cf48d8aa2d9af2a0ebde547bde5a2898cd7`。
 - 详细日志与 manifest：`framework/evidence/W-021/`。
 
@@ -29,7 +29,7 @@
 - W-013 的 HQ TTS 首包在 CPU-only one-shot 下为 8.4–10.4 s，超过 2 s 预算；
   `high` 保持非默认档。
 
-在这些项目补齐之前，0.2.0 只能作为 preview/RC 给开发者或早期用户试用，
+在这些项目补齐之前，0.2.0-preview.2 只能作为 preview/RC 给开发者或早期用户试用，
 不得对外宣称 v1 GA。
 
 ## 2. 自动门禁检查表
@@ -72,7 +72,7 @@
 5. `framework/evidence/W-019/verify.sh`：默认档真实性能基线，要求 7/7 且无
    `NOT_RUN`。
 6. `framework/evidence/W-020/verify.sh`：隐私与安全审计，要求 20/20。
-7. 生成 `dist/SHA256SUMS` 与 `dist/wrone-0.2.0-release-manifest.txt`，复制到
+7. 生成 `dist/SHA256SUMS` 与 `dist/wrone-0.2.0-preview.2-release-manifest.txt`，复制到
    W-021 证据目录。
 
 任何一步失败，门禁退出非 0。人工桌面项不在自动化门禁中，必须单独补证。
@@ -85,13 +85,13 @@
 git status --short
 bash scripts/release-check.sh
 (cd dist && sha256sum -c SHA256SUMS)
-cat dist/wrone-0.2.0-release-manifest.txt
+cat dist/wrone-0.2.0-preview.2-release-manifest.txt
 ```
 
 **安装验证**
 
 ```bash
-bash scripts/install-user.sh --from-deb dist/wrone_0.2.0_amd64.deb --no-systemd
+bash scripts/install-user.sh --from-deb dist/wrone_0.2.0-preview.2_amd64.deb --no-systemd
 ~/.local/bin/wrone doctor
 ~/.local/bin/wrone models list
 bash scripts/uninstall-user.sh --no-systemd
@@ -116,7 +116,7 @@ bash scripts/uninstall-user.sh --no-systemd
 
 | 角色 | 需要确认 | 状态 |
 |---|---|---|
-| QA | 自动门禁、证据完整性、残余风险 | 2026-11-05 PASS（0.2.0 preview，非 GA） |
+| QA | 自动门禁、证据完整性、残余风险 | 2026-11-05 PASS（0.2.0-preview.2 preview，非 GA） |
 | ARCH | 版本/范围/是否允许 preview 发布 | 待确认 |
 | UI | 打包、安装/卸载、设置窗口与托盘说明 | W-018/W-021/W-022 自动部分已覆盖；真实桌面视觉复核 `NOT_RUN` |
 | IME/VOICE | 物理热键与真实应用提交 | `NOT_RUN`，GA 前必须补 |
