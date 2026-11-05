@@ -1,6 +1,8 @@
 # W-022 GTK4/Adwaita 设置窗口证据
 
 - 结论：**自动构建、clippy、单测、Xvfb 窗口映射、打包脚本检查 PASS；
+  真实 Ubuntu 26.04 VM 中的安装/使用测试 PASS（修复引擎，覆盖真实 ASR、
+  IBus 提交、Kokoro TTS 与设置窗口）；
   真实 GNOME Wayland 人工视觉复核 NOT_RUN**
 - 日期：2026-11-05
 - 工具链：`RUSTUP_TOOLCHAIN=stable`（rustc 1.99.0），`CARGO_NET_OFFLINE=true`
@@ -65,6 +67,37 @@
 8. **真实桌面视觉复核**
    - **NOT_RUN**：本机无 sudo、无 GTK 开发头文件，且自动化只在 Xvfb 中渲染。
      未在真实 GNOME Wayland 会话人工检查窗口布局/缩放/主题，故不写 PASS。
+   - 2026-11-05 增补：已在真实 Ubuntu 26.04 VM 的 Xvfb/X11 会话中运行
+     安装后的 `wrone-settings`（560×760，`--smoke-test` rc=0），但没有
+     GNOME Wayland、HiDPI、暗色主题或逐控件交互，仍不改变本项 NOT_RUN。
+
+## 真实 VM 安装与使用测试（2026-11-05）
+
+在 Multipass `wrone-vm`（Ubuntu 26.04.1，4 vCPU/5.8 GiB，Xvfb + openbox
+X11，PipeWire 虚拟麦克风）中安装 `dist/wrone_0.2.0_amd64.deb`，导入真实
+sherpa-onnx ASR、SenseVoice 二次识别与 Kokoro TTS，走真实使用路径：
+聚焦 GTK4 输入框 → 引擎本地 `Ctrl+Alt+Space` → ASR → IBus 提交；
+另做 TTS 回环录音与设置窗口启动/截图。LLM 显式关闭。
+
+| 断言 | 发布 0.2.0 引擎 | `4e7a1e2` 修复引擎 |
+|---|---|---|
+| `IBUS_ENGINE` / `DAEMON_SOCKET` | PASS | PASS |
+| `DICTATION_COMMIT` | **FAIL**（输入框为空） | **PASS** |
+| `IBUS_SERIALIZATION_CRITICALS` | 14 | **0** |
+| `TTS_AUDIO` | PASS（25 s 采集窗口内有非静音音频，peak 9170） | PASS（同左） |
+| `SETTINGS_GUI` | PASS（560×760，smoke rc=0） | PASS（同左） |
+| `OVERALL` | **FAIL** | **PASS** |
+
+发布引擎把 `CommitText`/`UpdatePreeditText` 发成裸字符串，`ibus-daemon`
+以 `ibus_serializable_deserialize_object: should not be reached` 和
+`text != NULL` 断言拒绝每条信号。修复提交 `4e7a1e2` 改为序列化
+`IBusText`；W-005 门禁与勘误在 `fix/w-005-ibus-text-wire-format`
+分支的 `4610416`，不在本证据分支内。
+
+完整日志、A/B 原始 critical、截图和复现脚本见
+[`vm-usage/README.md`](vm-usage/README.md)。该测试不覆盖真实 GNOME
+Wayland、物理热键、LLM 润色、实体麦克风/扬声器或设置窗口逐项交互；
+这些仍是 `NOT_RUN`。
 
 ## 关键输出
 

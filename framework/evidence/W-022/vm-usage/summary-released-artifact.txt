@@ -1,0 +1,168 @@
+
+=== environment ===
+date=2026-11-05T15:03:43+08:00
+user=uid=1000(ubuntu) gid=1000(ubuntu) groups=1000(ubuntu),4(adm),24(cdrom),27(sudo),30(dip),102(lxd)
+DISPLAY=:99 XDG_RUNTIME_DIR=/tmp/wrone-runtime
+XDG_SESSION_TYPE=tty
+Linux wrone-vm 7.0.0-38-generic #38-Ubuntu SMP PREEMPT_DYNAMIC Fri Sep  4 09:10:14 UTC 2026 x86_64 GNU/Linux
+wrone 0.2.0
+wrone 0.2.0
+wrone-settings 0.2.0
+Usage:
+
+=== installed package contents ===
+component exec line                            rc=0
+wrone-ibus executable                          rc=0
+wrone-settings executable                      rc=0
+model manifest installed                       rc=0
+
+=== PipeWire virtual microphone ===
+Audio/Sink wrone_clock id=40 driver=true
+Audio/Source wrone_virtual_mic id=48 driver=null
+Audio/Sink wrone_virtual_sink id=49 driver=null
+sink_id=49 source_id=48
+set default sink                               rc=0
+set default source                             rc=0
+default sink volume                            rc=0
+
+=== virtual microphone sanity check (play 0.wav -> capture) ===
+play ASR fixture into virtual sink             rc=0
+duration=6.996s rate=16000 channels=1 peak=7782 rms=1073.7 normalized_rms=0.03277
+
+=== IBus registry and engine ===
+  wrone - Wrone 离线语音
+select wrone engine                            rc=0
+current engine: wrone
+IBUS_ENGINE=PASS
+
+=== wrone daemon with real models ===
+DAEMON_SOCKET=PASS
+wrone status rc=0
+pid: 14153
+daemon: wrone-daemon (protocol v1)
+state: Idle
+playback: Idle
+wrone doctor rc=0
+  [ok] pw-record: /usr/bin/pw-record
+  [ok] pw-play: /usr/bin/pw-play
+  [ok] IBus global engine: wrone
+wrone models list rc=0
+manifest: 6 profiles
+models:   /home/ubuntu/.local/share/wrone/models
+
+asr-streaming-zipformer-bilingual-zh-en  [asr]
+  license: Apache-2.0
+  runtime: sherpa-onnx
+  files:   4, 189.1 MiB
+  path:    /home/ubuntu/.local/share/wrone/models/asr-streaming-zipformer-bilingual-zh-en
+  link:    /mnt/models/asr/streaming-zipformer-bilingual-zh-en-2023-02-20
+  state:   imported, sizes match
+
+asr-sensevoice-small-int8  [asr]
+  license: Apache-2.0
+  runtime: sherpa-onnx
+  files:   2, 230.4 MiB
+  path:    /home/ubuntu/.local/share/wrone/models/asr-sensevoice-small-int8
+  link:    /mnt/models/asr/sensevoice
+  state:   imported, sizes match
+
+llm-qwen3-0.6b-q4-k-m  [llm]
+  license: Apache-2.0
+  runtime: llama.cpp
+  files:   1, 378.3 MiB
+  path:    /home/ubuntu/.local/share/wrone/models/llm-qwen3-0.6b-q4-k-m
+  state:   missing (run `wrone models import`)
+
+tts-kokoro-multi-lang-v1-1-fp32  [tts]
+  license: Apache-2.0
+  runtime: sherpa-onnx
+  files:   5, 369.5 MiB
+  path:    /home/ubuntu/.local/share/wrone/models/tts-kokoro-multi-lang-v1-1-fp32
+  link:    /mnt/models/tts/kokoro-multi-lang-v1_1
+  state:   imported, sizes match
+
+llm-gemma-4-e2b-it-q4-0  [llm]
+  license: Apache-2.0
+  runtime: llama.cpp
+  files:   1, 2.83 GiB
+  path:    /home/ubuntu/.local/share/wrone/models/llm-gemma-4-e2b-it-q4-0
+  state:   missing (run `wrone models import`)
+
+tts-qwen3-tts-0-6b-q4-k-m  [tts]
+  license: Apache-2.0
+  runtime: llama.cpp
+  files:   2, 936.4 MiB
+  path:    /home/ubuntu/.local/share/wrone/models/tts-qwen3-tts-0-6b-q4-k-m
+  state:   missing (run `wrone models import`)
+wrone config list rc=0
+runtime-dir 700 /tmp/wrone-runtime/wrone
+daemon-socket 600 /tmp/wrone-runtime/wrone/daemon.sock
+daemon still running                           rc=0
+
+=== GTK4 IBus entry app ===
+entry window id: 10485765
+
+=== dictation: real streaming ASR + SenseVoice final pass -> IBus commit ===
+RESPONSE {"protocol_version": 1, "server": "wrone-daemon", "type": "hello"}
+RESPONSE {"playback": "idle", "state": "idle", "type": "state"}
+play 0.wav into virtual microphone             rc=0
+RESPONSE {"type": "ok"}
+EVENT {"state": "listening", "type": "state_changed"}
+EVENT {"text": "昨", "type": "partial_text"}
+EVENT {"text": "昨天", "type": "partial_text"}
+EVENT {"text": "昨天是", "type": "partial_text"}
+EVENT {"text": "昨天是 MONDAY", "type": "partial_text"}
+EVENT {"text": "昨天是 MONDAY TODAY", "type": "partial_text"}
+EVENT {"text": "昨天是 MONDAY TODAY IS", "type": "partial_text"}
+EVENT {"text": "昨天是 MONDAY TODAY IS LIB", "type": "partial_text"}
+EVENT {"text": "昨天是 MONDAY TODAY IS LIBR", "type": "partial_text"}
+EVENT {"text": "昨天是 MONDAY TODAY IS LIBR THE", "type": "partial_text"}
+EVENT {"text": "昨天是 MONDAY TODAY IS LIBR THE DAY", "type": "partial_text"}
+EVENT {"text": "昨天是 MONDAY TODAY IS LIBR THE DAY AFTER", "type": "partial_text"}
+EVENT {"text": "昨天是 MONDAY TODAY IS LIBR THE DAY AFTER TOMORROW", "type": "partial_text"}
+EVENT {"text": "昨天是 MONDAY TODAY IS LIBR THE DAY AFTER TOMORROW是", "type": "partial_text"}
+EVENT {"text": "昨天是 MONDAY TODAY IS LIBR THE DAY AFTER TOMORROW是星期三", "type": "partial_text"}
+EVENT {"text": "昨天是 MONDAY TODAY IS LIBR THE DAY AFTER TOMORROW是星期三长", "type": "partial_text"}
+EVENT {"state": "finalizing", "type": "state_changed"}
+EVENT {"state": "rewriting", "type": "state_changed"}
+EVENT {"state": "committing", "type": "state_changed"}
+EVENT {"text": "Z天是MdayTodayday is Li.the day after tomorrow是星期3.", "type": "final_text", "used_llm": false}
+EVENT {"state": "idle", "type": "state_changed"}
+FINAL "Z天是MdayTodayday is Li.the day after tomorrow是星期3."
+entry text: 
+DICTATION_COMMIT=FAIL
+
+=== TTS playback into the virtual microphone ===
+EVENT {"state": "speaking", "type": "state_changed"}
+EVENT {"state": "synthesizing", "type": "playback_state_changed"}
+RESPONSE {"type": "ok"}
+duration=24.980s rate=24000 channels=1 peak=9245 rms=570.6 normalized_rms=0.01741
+TTS_AUDIO=PASS
+
+=== GTK4 settings window in the VM ===
+settings --smoke-test rc=0
+settings window id: 12582917
+WINDOW=12582917
+X=0
+Y=0
+WIDTH=560
+HEIGHT=760
+SCREEN=0
+SETTINGS_GUI=PASS
+
+=== privacy and cleanup ===
+transcript matches in daemon log: 0
+daemon log size: 2114
+[2m2026-11-05T07:04:01.557669Z[0m [34mDEBUG[0m daemon starting [3mmock[0m[2m=[0mfalse [3mhotkeys[0m[2m=[0mfalse
+[2m2026-11-05T07:04:04.000260Z[0m [32m INFO[0m streaming ASR model loaded [3mencoder[0m[2m=[0m/home/ubuntu/.local/share/wrone/models/asr-streaming-zipformer-bilingual-zh-en/encoder-epoch-99-avg-1.int8.onnx [3mthreads[0m[2m=[0m4 [3mdecoding[0m[2m=[0mgreedy_search
+[2m2026-11-05T07:04:07.156704Z[0m [32m INFO[0m second-pass ASR model loaded [3mmodel[0m[2m=[0m/home/ubuntu/.local/share/wrone/models/asr-sensevoice-small-int8/model.int8.onnx [3mlanguage[0m[2m=[0mauto [3mitn[0m[2m=[0mtrue
+/workspace/sherpa-onnx/csrc/lexicon.cc:ConvertTokensToIds:93 Unknown token: ❓
+[2m2026-11-05T07:04:09.860049Z[0m [34mDEBUG[0m Kokoro TTS ready [3mpath[0m[2m=[0m/home/ubuntu/.local/share/wrone/models/tts-kokoro-multi-lang-v1-1-fp32/model.onnx [3msample_rate[0m[2m=[0m24000 [3mspeakers[0m[2m=[0m103 [3mthreads[0m[2m=[0m4
+[2m2026-11-05T07:04:10.446263Z[0m [34mDEBUG[0m Kokoro segment synthesized [3msegment[0m[2m=[0m1 [3mof[0m[2m=[0m1 [3mchars[0m[2m=[0m2 [3melapsed_ms[0m[2m=[0m585
+[2m2026-11-05T07:04:10.446302Z[0m [32m INFO[0m warmup finished [3mengine[0m[2m=[0m"kokoro-tts" [3melapsed_ms[0m[2m=[0m585 [3mwall_ms[0m[2m=[0m585
+[2m2026-11-05T07:04:29.857447Z[0m [34mDEBUG[0m streaming ASR finished [3mbytes[0m[2m=[0m948480 [3mend_ms[0m[2m=[0m14820 [3mchars[0m[2m=[0m52
+[2m2026-11-05T07:04:30.399091Z[0m [34mDEBUG[0m second-pass ASR decoded [3melapsed_ms[0m[2m=[0m540 [3maudio_ms[0m[2m=[0m14820
+[2m2026-11-05T07:04:30.399222Z[0m [34mDEBUG[0m high-quality second pass replaced the streaming final [3mbudget_ms[0m[2m=[0m800
+[2m2026-11-05T07:04:36.762001Z[0m [34mDEBUG[0m Kokoro segment synthesized [3msegment[0m[2m=[0m1 [3mof[0m[2m=[0m2 [3mchars[0m[2m=[0m3 [3melapsed_ms[0m[2m=[0m518
+[2m2026-11-05T07:04:38.034496Z[0m [34mDEBUG[0m Kokoro segment synthesized [3msegment[0m[2m=[0m2 [3mof[0m[2m=[0m2 [3mchars[0m[2m=[0m17 [3melapsed_ms[0m[2m=[0m1272
+OVERALL=FAIL

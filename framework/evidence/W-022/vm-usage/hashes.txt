@@ -1,0 +1,19 @@
+# W-022 VM usage evidence hashes
+# generated 2026-11-05
+
+## package under test
+67da7ae2d4ed405458cce2564b5a4cf48d8aa2d9af2a0ebde547bde5a2898cd7  dist/wrone_0.2.0_amd64.deb
+
+## IBus engine binaries
+# shipped in wrone_0.2.0_amd64.deb (VM backup /home/ubuntu/wrone-ibus.0.2.0.orig)
+ef3c3208b8e0dc4ecf5e5c56169e7592bb0abaafc88bf5e96bf1ad909fb0094e  wrone-ibus (released 0.2.0)
+# built from fix/w-005-ibus-text-wire-format 4e7a1e2
+25a30be6b0dec6a5f0261a57e4c05ec67350c9880286be6bc5f0f32720b5e253  wrone-ibus (patched)
+
+## captured audio (test fixture output, not committed)
+92153a2c575bca1ee74cfedf121922d06d39b45573122e0618fda7f633f4912b  dist/vm-results/results-patched/results/tts.wav
+
+## screenshots
+04805ad3553106757e03f9baffc203e52cbe7bbd5375288261b424409d02fd93  screenshots/dictation-preedit.png
+a21ae09532cefa465601a2ca64d57bf0c3db09d5766f19242d490106c9d66b6a  screenshots/entry-after-commit.png
+eabc6f372e095a90a769b2c6cee46d9503d7155471b4081cd68400e676ee2c9f  screenshots/settings-window.png

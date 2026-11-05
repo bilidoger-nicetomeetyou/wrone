@@ -1,0 +1,3 @@
+signal time=1793864032.344618 sender=:1.7 -> destination=(null destination) serial=29 path=/org/freedesktop/IBus/Engine/wrone; interface=org.freedesktop.IBus.Engine; member=CommitText
+   variant       string "Z天是MdayTodayday is Li Ba.the day after tomorrow是星期3."
+signal time=1793864032.344661 sender=:1.7 -> destination=(null destination) serial=30 path=/org/freedesktop/IBus/Engine/wrone; interface=org.freedesktop.IBus.Engine; member=HidePreeditText

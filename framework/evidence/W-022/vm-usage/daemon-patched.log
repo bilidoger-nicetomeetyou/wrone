@@ -1,0 +1,15 @@
+[2m2026-11-05T07:15:19.726704Z[0m [34mDEBUG[0m daemon starting [3mmock[0m[2m=[0mfalse [3mhotkeys[0m[2m=[0mfalse
+[2m2026-11-05T07:15:21.847478Z[0m [32m INFO[0m streaming ASR model loaded [3mencoder[0m[2m=[0m/home/ubuntu/.local/share/wrone/models/asr-streaming-zipformer-bilingual-zh-en/encoder-epoch-99-avg-1.int8.onnx [3mthreads[0m[2m=[0m4 [3mdecoding[0m[2m=[0mgreedy_search
+[2m2026-11-05T07:15:24.801741Z[0m [32m INFO[0m second-pass ASR model loaded [3mmodel[0m[2m=[0m/home/ubuntu/.local/share/wrone/models/asr-sensevoice-small-int8/model.int8.onnx [3mlanguage[0m[2m=[0mauto [3mitn[0m[2m=[0mtrue
+/workspace/sherpa-onnx/csrc/lexicon.cc:ConvertTokensToIds:93 Unknown token: ❓
+[2m2026-11-05T07:15:26.971539Z[0m [34mDEBUG[0m Kokoro TTS ready [3mpath[0m[2m=[0m/home/ubuntu/.local/share/wrone/models/tts-kokoro-multi-lang-v1-1-fp32/model.onnx [3msample_rate[0m[2m=[0m24000 [3mspeakers[0m[2m=[0m103 [3mthreads[0m[2m=[0m4
+[2m2026-11-05T07:15:27.504263Z[0m [34mDEBUG[0m Kokoro segment synthesized [3msegment[0m[2m=[0m1 [3mof[0m[2m=[0m1 [3mchars[0m[2m=[0m2 [3melapsed_ms[0m[2m=[0m532
+[2m2026-11-05T07:15:27.504301Z[0m [32m INFO[0m warmup finished [3mengine[0m[2m=[0m"kokoro-tts" [3melapsed_ms[0m[2m=[0m532 [3mwall_ms[0m[2m=[0m532
+[2m2026-11-05T07:15:47.082820Z[0m [34mDEBUG[0m streaming ASR finished [3mbytes[0m[2m=[0m954880 [3mend_ms[0m[2m=[0m14920 [3mchars[0m[2m=[0m47
+[2m2026-11-05T07:15:47.443262Z[0m [34mDEBUG[0m second-pass ASR decoded [3melapsed_ms[0m[2m=[0m359 [3maudio_ms[0m[2m=[0m14920
+[2m2026-11-05T07:15:47.444363Z[0m [34mDEBUG[0m high-quality second pass replaced the streaming final [3mbudget_ms[0m[2m=[0m800
+[2m2026-11-05T07:15:53.002828Z[0m [34mDEBUG[0m Kokoro segment synthesized [3msegment[0m[2m=[0m1 [3mof[0m[2m=[0m2 [3mchars[0m[2m=[0m3 [3melapsed_ms[0m[2m=[0m542
+[2m2026-11-05T07:15:54.325863Z[0m [34mDEBUG[0m Kokoro segment synthesized [3msegment[0m[2m=[0m2 [3mof[0m[2m=[0m2 [3mchars[0m[2m=[0m17 [3melapsed_ms[0m[2m=[0m1322
+[2m2026-11-05T07:16:22.343013Z[0m [32m INFO[0m shutdown signal received
+[2m2026-11-05T07:16:22.343906Z[0m [32m INFO[0m socket server stopped
+[2m2026-11-05T07:16:22.343967Z[0m [32m INFO[0m daemon stopped

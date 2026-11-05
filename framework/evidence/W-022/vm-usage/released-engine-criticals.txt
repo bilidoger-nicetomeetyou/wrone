@@ -1,0 +1,33 @@
+released 0.2.0 engine: (ibus-daemon:17835): IBUS-CRITICAL **: 15:33:40.042: 15:33:40. 42391: file ibusserializable.c: line 298 (ibus_serializable_deserialize_object): should not be reached
+released 0.2.0 engine: (ibus-daemon:17835): IBUS-CRITICAL **: 15:33:40.042: 15:33:40. 42485: bus_engine_proxy_g_signal: assertion 'text != NULL' failed
+released 0.2.0 engine: (ibus-daemon:17835): IBUS-CRITICAL **: 15:33:40.359: 15:33:40.359383: file ibusserializable.c: line 298 (ibus_serializable_deserialize_object): should not be reached
+released 0.2.0 engine: (ibus-daemon:17835): IBUS-CRITICAL **: 15:33:40.359: 15:33:40.359430: bus_engine_proxy_g_signal: assertion 'text != NULL' failed
+released 0.2.0 engine: (ibus-daemon:17835): IBUS-CRITICAL **: 15:33:40.683: 15:33:40.683387: file ibusserializable.c: line 298 (ibus_serializable_deserialize_object): should not be reached
+released 0.2.0 engine: (ibus-daemon:17835): IBUS-CRITICAL **: 15:33:40.683: 15:33:40.683440: bus_engine_proxy_g_signal: assertion 'text != NULL' failed
+released 0.2.0 engine: (ibus-daemon:17835): IBUS-CRITICAL **: 15:33:41.640: 15:33:41.640386: file ibusserializable.c: line 298 (ibus_serializable_deserialize_object): should not be reached
+released 0.2.0 engine: (ibus-daemon:17835): IBUS-CRITICAL **: 15:33:41.640: 15:33:41.640437: bus_engine_proxy_g_signal: assertion 'text != NULL' failed
+released 0.2.0 engine: (ibus-daemon:17835): IBUS-CRITICAL **: 15:33:43.555: 15:33:43.555517: file ibusserializable.c: line 298 (ibus_serializable_deserialize_object): should not be reached
+released 0.2.0 engine: (ibus-daemon:17835): IBUS-CRITICAL **: 15:33:43.555: 15:33:43.555557: bus_engine_proxy_g_signal: assertion 'text != NULL' failed
+released 0.2.0 engine: (ibus-daemon:17835): IBUS-CRITICAL **: 15:33:43.877: 15:33:43.877481: file ibusserializable.c: line 298 (ibus_serializable_deserialize_object): should not be reached
+released 0.2.0 engine: (ibus-daemon:17835): IBUS-CRITICAL **: 15:33:43.877: 15:33:43.877523: bus_engine_proxy_g_signal: assertion 'text != NULL' failed
+released 0.2.0 engine: (ibus-daemon:17835): IBUS-CRITICAL **: 15:33:44.519: 15:33:44.519625: file ibusserializable.c: line 298 (ibus_serializable_deserialize_object): should not be reached
+released 0.2.0 engine: (ibus-daemon:17835): IBUS-CRITICAL **: 15:33:44.519: 15:33:44.519666: bus_engine_proxy_g_signal: assertion 'text != NULL' failed
+released 0.2.0 engine: (ibus-daemon:17835): IBUS-CRITICAL **: 15:33:45.158: 15:33:45.158497: file ibusserializable.c: line 298 (ibus_serializable_deserialize_object): should not be reached
+released 0.2.0 engine: (ibus-daemon:17835): IBUS-CRITICAL **: 15:33:45.158: 15:33:45.158546: bus_engine_proxy_g_signal: assertion 'text != NULL' failed
+released 0.2.0 engine: (ibus-daemon:17835): IBUS-CRITICAL **: 15:33:46.435: 15:33:46.435562: file ibusserializable.c: line 298 (ibus_serializable_deserialize_object): should not be reached
+released 0.2.0 engine: (ibus-daemon:17835): IBUS-CRITICAL **: 15:33:46.435: 15:33:46.435605: bus_engine_proxy_g_signal: assertion 'text != NULL' failed
+released 0.2.0 engine: (ibus-daemon:17835): IBUS-CRITICAL **: 15:33:46.756: 15:33:46.756538: file ibusserializable.c: line 298 (ibus_serializable_deserialize_object): should not be reached
+released 0.2.0 engine: (ibus-daemon:17835): IBUS-CRITICAL **: 15:33:46.756: 15:33:46.756579: bus_engine_proxy_g_signal: assertion 'text != NULL' failed
+released 0.2.0 engine: (ibus-daemon:17835): IBUS-CRITICAL **: 15:33:47.398: 15:33:47.398405: file ibusserializable.c: line 298 (ibus_serializable_deserialize_object): should not be reached
+released 0.2.0 engine: (ibus-daemon:17835): IBUS-CRITICAL **: 15:33:47.398: 15:33:47.398446: bus_engine_proxy_g_signal: assertion 'text != NULL' failed
+released 0.2.0 engine: (ibus-daemon:17835): IBUS-CRITICAL **: 15:33:48.679: 15:33:48.679753: file ibusserializable.c: line 298 (ibus_serializable_deserialize_object): should not be reached
+released 0.2.0 engine: (ibus-daemon:17835): IBUS-CRITICAL **: 15:33:48.679: 15:33:48.679795: bus_engine_proxy_g_signal: assertion 'text != NULL' failed
+released 0.2.0 engine: (ibus-daemon:17835): IBUS-CRITICAL **: 15:33:49.000: 15:33:49.    23: file ibusserializable.c: line 298 (ibus_serializable_deserialize_object): should not be reached
+released 0.2.0 engine: (ibus-daemon:17835): IBUS-CRITICAL **: 15:33:49.000: 15:33:49.    65: bus_engine_proxy_g_signal: assertion 'text != NULL' failed
+released 0.2.0 engine: (ibus-daemon:17835): IBUS-CRITICAL **: 15:33:52.344: 15:33:52.344480: file ibusserializable.c: line 298 (ibus_serializable_deserialize_object): should not be reached
+released 0.2.0 engine: (ibus-daemon:17835): IBUS-CRITICAL **: 15:33:52.344: 15:33:52.344534: bus_engine_proxy_g_signal: assertion 'text != NULL' failed
+serialization criticals: 14
+assertion text != NULL: 14
+emitted UpdatePreeditText: 13
+emitted CommitText: 1
+entry text: []

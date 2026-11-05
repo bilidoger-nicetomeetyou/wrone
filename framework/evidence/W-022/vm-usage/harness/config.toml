@@ -1,0 +1,28 @@
+[audio]
+sample_rate = 16000
+device = "wrone_virtual_mic"
+max_recording_seconds = 60
+vad_enabled = true
+
+[asr]
+backend = "sherpa"
+model_dir = "/home/ubuntu/.local/share/wrone/models/asr-streaming-zipformer-bilingual-zh-en"
+language = "auto"
+num_threads = 4
+endpoint_silence_ms = 3000
+quality = "balanced"
+
+[llm]
+enabled = false
+
+[tts]
+enabled = true
+backend = "sherpa-kokoro"
+model_dir = "/home/ubuntu/.local/share/wrone/models/tts-kokoro-multi-lang-v1-1-fp32"
+quality = "balanced"
+speed = 1.0
+cache_enabled = false
+
+[privacy]
+log_transcripts = false
+retain_history = false
