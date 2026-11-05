@@ -1,7 +1,7 @@
 # PROJECT-001 任务卡（唯一追踪表）
 
 - 基线：`WRONE-000`
-- 更新：2026-11-04
+- 更新：2026-11-05
 - 维护者：ARCH（Agent 不直接编辑本文件）
 - 状态机：`DRAFT → READY → IN_PROGRESS → REVIEW → DONE`；失败回 `BLOCKED`
 - 证据目录：`framework/evidence/<W-xxx>/`
@@ -1169,6 +1169,600 @@ bash scripts/verify-card.sh W-022
 
 ---
 
+## W-023 真实 GNOME Wayland 全局热键与 IBus 提交验收
+
+- owner：QA（IME/ARCH 协助）
+- 状态：READY
+- 依赖：W-003、W-005、W-021
+- 分支：`test/w-023-wayland-e2e`
+
+**范围**
+
+- 在真实 Ubuntu 26.04 / GNOME Shell 50.1 Wayland 会话中，用**物理键盘**
+  触发 `Ctrl+Alt+Space`（不是 Xvfb、不是 IPC 伪造、不是 `xdotool`）。
+- 验证 F-11：引擎未激活时，portal 触发后必须先
+  `SetGlobalEngine("wrone")` 并确认 `GetGlobalEngine() == "wrone"`，之后才
+  允许 `state=Listening` 和开麦；切换失败不得录音。
+- 验证 preedit 与 commit：在 GNOME Text Editor 中聚焦输入框，说固定中英
+  混合句，preedit 可见，最终文本提交到焦点应用；`ibus-daemon` 无
+  `ibus_serializable_deserialize_object` / `text != NULL` critical。
+- 验证取消与焦点安全：Escape 取消后迟到 partial/final 不提交；听写/收尾
+  期间切换焦点，不得把文本提交到未知应用（F-11）。
+- 新增 `scripts/verify-wayland-e2e.sh`：采集会话信息、portal/IBus/daemon
+  日志、断言结果；人工步骤以清单 + 录屏/截图补证。
+
+**非范围**
+
+- 修复本卡发现的 IME/portal 缺陷；缺陷另开模块卡，不在此卡静默改代码。
+- 设置窗口/托盘（W-024）、systemd/升级（W-025）、CER（W-009）。
+- 用 Xvfb、容器或纯 IPC 代替真实 Wayland 物理按键。
+
+**触达文件**
+
+- `framework/evidence/W-023/**`
+- `scripts/verify-wayland-e2e.sh`
+- `framework/docs/PROJECT-000/05-release-readiness.md`（仅状态行）
+
+**验收断言**
+
+1. 环境断言：`XDG_SESSION_TYPE=wayland`、GNOME Shell 50.x、IBus 1.5.34-rc2、
+   安装的是 preview.2 或更新制品；否则 `NOT_RUN`。
+2. 物理热键触发后，日志顺序为 portal `Activated` → `SetGlobalEngine` 成功 →
+   `state=Listening`；`SetGlobalEngine` 之前无 `pw-record` 子进程。
+3. 固定中英混合句在 Text Editor 中产生可见 preedit，并提交最终文本；
+   `IBUS_SERIALIZATION_CRITICALS=0`。
+4. 引擎切换失败（可注入 portal/IBus 错误）时，给出可见错误，不录音、
+   不提交。
+5. Escape 取消后无迟到提交；听写期间切换焦点不产生跨应用文本注入。
+6. 证据包含：会话信息、`ibus engine` 前后值、daemon/portal 日志、
+   输入框前后截图或录屏、制品 SHA-256、断言脚本输出。
+7. 物理键盘/麦克风不可用时，本卡只能记 `NOT_RUN`，不得用 Xvfb 结果替代。
+
+**验证命令**
+
+```bash
+bash scripts/verify-wayland-e2e.sh --checklist
+bash framework/evidence/W-023/verify.sh
+```
+
+**证据**
+
+- `framework/evidence/W-023/README.md`：场景、人工步骤、结果与 `NOT_RUN` 边界。
+- `framework/evidence/W-023/logs/`：portal、IBus、daemon、`ibus engine` 前后值。
+- `framework/evidence/W-023/media/`：preedit、commit、焦点切换、错误提示的截图/录屏。
+- `framework/evidence/W-023/verify-*.log`：脚本输出与退出码。
+
+---
+
+## W-024 真实 Wayland 设置窗口、托盘与可访问性验收
+
+- owner：UI
+- 状态：READY
+- 依赖：W-017、W-022
+- 分支：`test/w-024-ui-acceptance`
+
+**范围**
+
+- 在真实 GNOME Wayland 会话中打开安装后的 `wrone-settings`，检查 7 组设置
+  （Audio / Recognition / TTS / Local polish / Hotkeys / Privacy / Configuration）。
+- 交互闭环：修改至少 5 个字段（音频设备、端点静音、TTS 档位、热键、隐私
+  开关）→ 保存 → 关闭 → 重开，确认持久化；未暴露字段（模型路径、API key、
+  端口、`extra_args`）原样保留；配置文件权限 0600。
+- 错误路径：非法值显示可读错误，配置文件字节不变（保存前后 SHA-256 相同）。
+- 托盘：图标在 GNOME 顶栏可见；菜单可启动/停止听写、朗读最近文本、打开
+  设置、退出；7 个状态（Idle/Listening/Finalizing/Rewriting/Speaking/Error
+  等）与实际状态一致。
+- 可访问性：仅键盘完成一次设置保存；控件有可读标签/角色（Orca 或
+  accessibility inspector）；100% 与 200% 缩放、明/暗主题下无截断。
+- 截图/录屏落盘；GNOME 拒绝截图时用手机拍照或录屏替代并注明。
+
+**非范围**
+
+- 运行时配置热更新（W-027）；新增设置字段；托盘重新设计。
+- 修复核心/daemon 缺陷；此类问题另开卡。
+
+**触达文件**
+
+- `crates/wrone-ui/**`
+- `framework/evidence/W-024/**`
+- `scripts/verify-ui-desktop.sh`
+- `framework/docs/PROJECT-000/05-release-readiness.md`（仅状态行）
+
+**验收断言**
+
+1. 设置窗口可从托盘和 `/usr/bin/wrone-settings` 打开；7 组全部渲染，
+   560×760 布局在 100% 缩放下无截断。
+2. 5 个字段保存后重开仍生效；未暴露字段值保持不变；文件权限为 0600。
+3. 非法值被拒绝并显示错误；保存前后配置文件 SHA-256 相同。
+4. 托盘图标可见；菜单动作全部可执行；状态变化与 daemon 事件一致。
+5. 仅键盘可完成“修改一个字段并保存”；Orca/可访问性检查能读出关键控件。
+6. 200% 缩放与暗色主题下无文本截断/控件重叠。
+7. 证据包含明/暗/200% 截图、托盘截图、错误页截图、录屏与文件权限输出。
+8. 真实 Wayland/Orca 不可用时明确记 `NOT_RUN`。
+
+**验证命令**
+
+```bash
+bash scripts/verify-ui-desktop.sh --checklist
+bash framework/evidence/W-024/verify.sh
+```
+
+**证据**
+
+- `framework/evidence/W-024/README.md`：交互矩阵、可访问性结果、`NOT_RUN` 边界。
+- `framework/evidence/W-024/media/`：设置页、错误页、托盘、明暗主题、200% 缩放。
+- `framework/evidence/W-024/logs/`：`--smoke-test`、配置哈希、权限、托盘/daemon 日志。
+
+---
+
+## W-025 真实 user systemd、崩溃恢复与升级/回滚
+
+- owner：UI（ARCH 协助）
+- 状态：READY
+- 依赖：W-018、W-021
+- 分支：`test/w-025-session-lifecycle`
+
+**范围**
+
+- 在真实登录会话中执行 `systemctl --user enable --now wrone-daemon.service
+  wrone-tray.service`，验证 `is-enabled`/`is-active`、进程属主、socket 权限。
+- 注销/重新登录、重启后自动启动；不得出现重复 daemon/tray。
+- 崩溃恢复：`kill -9` daemon，验证 `Restart=on-failure` 在 5 s 内拉起；
+  下一次听写可正常提交。tray 同样验证。
+- 升级/回滚：preview.2 → v1.0.0 RC `.deb` 覆盖安装，配置、模型、API key
+  保留，版本正确；再降级回 preview.2；卸载后配置/模型保留。
+- journald 日志脱敏：听写后 journal 中无转写全文、无 API key；错误信息
+  包含可操作的恢复提示。
+
+**非范围**
+
+- 重写安装器；除非发现阻断性缺陷，改动仅限 unit/安装脚本必要部分。
+- 真实 Wayland 热键/提交（W-023）、设置窗口视觉（W-024）。
+
+**触达文件**
+
+- `packaging/wrone-daemon.service`、`packaging/wrone-tray.service`
+- `scripts/install-user.sh`、`scripts/uninstall-user.sh`
+- `framework/evidence/W-025/**`
+- `framework/docs/PROJECT-000/05-release-readiness.md`（仅状态行）
+
+**验收断言**
+
+1. 真实登录会话中 enable/start 成功；`systemctl --user is-enabled` 输出
+   `enabled`，`is-active` 输出 `active`。
+2. 注销/登录与重启后服务自动恢复；daemon/tray 各只有一个实例。
+3. `kill -9` daemon 后 5 s 内恢复；恢复后 `wrone status` 正常、下一次
+   `Ctrl+Alt+Space` 听写可提交。
+4. 升级/降级/卸载矩阵全部通过；配置与模型保留；socket 目录 0700、
+   socket 0600。
+5. journald 无转写全文/API key；F-03 脱敏保持。
+6. 证据包含 `systemctl` 输出、journal 片段、升级前后版本、文件校验和、
+   录屏或截图。
+
+**验证命令**
+
+```bash
+bash framework/evidence/W-025/verify.sh
+```
+
+**证据**
+
+- `framework/evidence/W-025/README.md`：会话、崩溃、升级/回滚矩阵。
+- `framework/evidence/W-025/logs/`：systemctl、journal、版本、权限、哈希。
+- `framework/evidence/W-025/media/`：登录后托盘/设置、崩溃恢复录屏。
+
+---
+
+## W-026 依赖 CVE、SBOM 与供应链门禁
+
+- owner：QA
+- 状态：READY
+- 依赖：W-020、W-021
+- 分支：`feat/w-026-supply-chain`
+
+**范围**
+
+- 在 `cargo audit` 与 `cargo deny` 中选择一个（开工时由 ARCH 定，不新增
+  运行时依赖），接入离线 advisory DB 快照；记录数据库版本与 SHA-256。
+- 许可证 allowlist：MIT / Apache-2.0 / BSD / ISC 等；拒绝 GPL 运行时依赖
+  （Kokoro 为 Apache-2.0）。生成 Rust 依赖与打包 native 库
+  （sherpa-onnx、onnxruntime、llama.cpp 相关）的 SBOM。
+- `scripts/verify-supply-chain.sh`：发现 high/critical CVE、非 allowlist
+  许可证、缺失校验和即失败；输出 JSON/Markdown 报告。
+- 接入 `scripts/release-check.sh` 与 CI；数据库缺失时明确 `NOT_RUN`，不得
+  静默跳过。
+- 渗透测试清单：F-07 回环/API key、IPC 权限、模型导入路径穿越/符号链接、
+  日志注入、超大输入 DoS、恶意 WAV/模型文件；逐项给出命令与结果。
+- 已知风险/例外写入 ADR 或 `03-security.md`，不得口头豁免。
+
+**非范围**
+
+- 外部渗透测试公司/红队；制品签名（W-030）；模型训练供应链。
+- 运行时新增网络服务。
+
+**触达文件**
+
+- `scripts/verify-supply-chain.sh`、`scripts/release-check.sh`
+- `deny.toml` 或 `audit.toml`（二选一）
+- `framework/evidence/W-026/**`
+- `framework/docs/PROJECT-000/03-security.md`
+- `.github/workflows/ci.yml`
+
+**验收断言**
+
+1. 干净构建：0 个 high/critical CVE；0 个非 allowlist 许可证；SBOM 覆盖
+   所有 Rust 依赖和打包 native 库。
+2. 固定 fixture 中注入一个已知 advisory，门禁必须失败；恢复后通过。
+3. 离线模式使用固定数据库快照；数据库缺失时门禁 `NOT_RUN` 并阻止发布。
+4. 渗透测试清单全部 PASS，或有 ADR 批准的例外；F-07 回环/API key 实测。
+5. 发布门禁与 CI 均调用该脚本；报告与 SBOM 的 SHA-256 落盘。
+
+**验证命令**
+
+```bash
+bash scripts/verify-supply-chain.sh
+bash scripts/release-check.sh
+```
+
+**证据**
+
+- `framework/evidence/W-026/README.md`：工具选择、数据库快照、例外。
+- `framework/evidence/W-026/cve-report.json`、`sbom.cdx.json`、`licenses.txt`。
+- `framework/evidence/W-026/pentest-checklist.md`：逐项命令与结果。
+
+---
+
+## W-027 运行时配置热更新与设置保存闭环
+
+- owner：ARCH（UI 协助）
+- 状态：READY
+- 依赖：W-016、W-022
+- 分支：`feat/w-027-live-config`
+
+**范围**
+
+- 定义 `SetConfig` 的字段矩阵：
+  - **hot-apply**：`asr.endpoint_silence_ms`、`tts.quality`、`tts.voice`、
+    `tts.speed`、`privacy.log_transcripts`、`privacy.retain_history`、
+    `hotkeys.*`（portal 重新注册）。
+  - **restart-required**：模型路径、`audio.device`、`audio.sample_rate`、
+    `llm.*`、端口/密钥等。
+- 事务化应用：validate → 应用 → 以 0600 原子写盘；任一步失败回滚内存状态，
+  文件字节不变。听写/朗读进行中返回 `busy`，不得半生效。
+- IPC 响应增加 `applied` / `restart_required` / `rejected` 语义；设置窗口
+  如实显示，不把“需重启”写成“已生效”。
+- 热键变更只在 portal 注册成功后提交；旧热键必须注销，失败保留旧值。
+- 涉及 `wrone-foundation` IPC 契约变更，先写 ADR 并由 ARCH/QA 双签。
+
+**非范围**
+
+- 新增设置字段；模型/音频设备动态枚举；GUI 下载页。
+- 无需重启即可切换模型后端（明确记为 restart-required）。
+
+**触达文件**
+
+- `crates/wrone-foundation/src/ipc.rs`
+- `crates/wrone-core/src/daemon.rs`、`crates/wrone-core/src/pipeline.rs`
+- `crates/wrone-ui/src/settings/**`
+- `framework/evidence/W-027/**`
+- `framework/docs/adr/ADR-0xx-runtime-config.md`
+
+**验收断言**
+
+1. 字段矩阵有单测：hot-apply 立即生效；restart-required 返回明确响应且
+   不部分应用。
+2. 非法配置返回 `rejected`，旧配置继续生效，文件 SHA-256 不变。
+3. 听写/朗读中 `SetConfig` 返回 `busy`；结束后可正常应用。
+4. 热键变更后旧热键失效、新热键生效；portal 注册失败时旧热键保留。
+5. 设置窗口提示与 daemon 响应一致；无“假成功”。
+6. 集成测试覆盖保存 → 行为变化 → 重开设置窗口 → 值持久化。
+
+**验证命令**
+
+```bash
+RUSTUP_TOOLCHAIN=stable cargo test -p wrone-core config
+RUSTUP_TOOLCHAIN=stable cargo test -p wrone-ui settings
+bash framework/evidence/W-027/verify.sh
+```
+
+**证据**
+
+- `framework/evidence/W-027/README.md`：字段矩阵与事务语义。
+- `framework/evidence/W-027/logs/`：非法配置、busy、热键失败、成功应用。
+- ADR 文件与双签记录。
+
+---
+
+## W-028 长稳、故障注入与资源回归
+
+- owner：QA
+- 状态：READY
+- 依赖：W-014、W-015、W-019
+- 分支：`test/w-028-soak`
+
+**范围**
+
+- `scripts/soak.sh`：2 h CI 冒烟 + GA 前 8 h；循环真实/固定 WAV 听写、
+  TTS、LLM 润色、焦点切换；每 30 s 采样 RSS、VRAM、fd、线程数、子进程。
+- 资源阈值：warmup 后 RSS 增长 ≤10%，VRAM ≤5%，fd/线程不持续增长；
+  无崩溃/挂起；退出后无残留 `llama-server`/`llama-tts`/`pw-record`/`pw-play`。
+- `scripts/fault-inject.sh`：模型缺失/损坏、`llama-server` 崩溃/挂起、
+  `pw-record`/`pw-play` 失败、磁盘满、socket 权限错误、portal 不可用、
+  daemon `kill -9`；断言显式错误、自动恢复或明确失败，不静默回退 mock/云端。
+- suspend/resume、音频设备热插拔、网络关闭（离线仍可用）。
+- 输出 JSON 时间序列 + Markdown 摘要；失败样本保留日志。
+
+**非范围**
+
+- 性能优化；新功能；外部压测集群。
+- 真人 CER（W-009）与 HQ 首包优化（W-031）。
+
+**触达文件**
+
+- `scripts/soak.sh`、`scripts/fault-inject.sh`
+- `framework/evidence/W-028/**`
+- `framework/docs/PROJECT-000/04-performance-budgets.md`（仅阈值说明）
+
+**验收断言**
+
+1. 2 h soak PASS；GA 前 8 h soak PASS；无崩溃/挂起/状态机卡死。
+2. 资源增长在阈值内；200 次听写后无残留子进程。
+3. 每个故障注入用例都有明确错误/恢复结果；不得静默回退或丢失用户文本。
+4. suspend/resume 后音频与 IPC 恢复；设备热插拔后下一次听写使用可用设备。
+5. 网络关闭时离线功能不受影响；任何代码路径不访问云端。
+6. 证据包含原始采样 JSON、摘要、失败用例日志与复现命令。
+
+**验证命令**
+
+```bash
+bash scripts/soak.sh --duration 2h
+bash scripts/fault-inject.sh
+bash scripts/soak.sh --duration 8h --ga
+```
+
+**证据**
+
+- `framework/evidence/W-028/README.md`：场景、阈值、结果。
+- `framework/evidence/W-028/soak-*.json`、`faults-*.log`、`summary.md`。
+
+---
+
+## W-029 模型获取、离线 bundle 与首次安装闭环
+
+- owner：UI（ARCH 协助）
+- 状态：READY
+- 依赖：W-016、W-018
+- 分支：`feat/w-029-model-provisioning`
+
+**范围**
+
+- 新增 `wrone models download <profile>`：ModelScope 为主源，HTTPS、断点
+  续传、进度、SHA-256/尺寸校验、许可证展示与记录、临时目录 + 原子重命名；
+  失败不留半成品。
+- 新增离线 bundle：`wrone models bundle create|verify|import`，包含 manifest、
+  许可证、SHA-256；用于无网络机器；bundle 本身可校验。
+- `wrone models list --verify` 与 `doctor` 对缺失模型给出下一步命令；运行时
+  缺失模型仍显式失败，不回落 mock/云端（F-02）。
+- 安装文档覆盖：联网下载、内网镜像/离线 bundle、手动 import 三条路径。
+- 新增 HTTP 客户端依赖或使用受控子进程必须先写 ADR；不得 shell 拼接。
+
+**非范围**
+
+- 模型训练/转换；新模型家族；GUI 下载页面（可后续）。
+- 运行时自动下载；GA 运行期仍完全离线。
+
+**触达文件**
+
+- `crates/wrone-cli/src/models_cmd.rs`
+- `crates/wrone-foundation/src/models.rs`（下载/校验逻辑）
+- `scripts/install-user.sh`、`README.md`
+- `framework/evidence/W-029/**`
+- ADR（如新增依赖）
+
+**验收断言**
+
+1. 新鲜 `HOME` 下载一个 fixture profile 成功；SHA-256/尺寸正确；中断后可
+   续传，最终只有一个完整目录。
+2. 错误哈希/尺寸失败并清理临时文件；路径穿越/符号链接被拒绝。
+3. 离线 bundle create → verify → import 在断网环境成功；bundle 篡改后失败。
+4. 许可证展示并写入 manifest/报告；F-05 满足。
+5. 缺失模型时 `doctor`/daemon 明确报错并给出命令；无云端/mock 回落。
+6. 默认测试用本地 HTTP fixture，不访问外网；发布门禁不依赖网络。
+
+**验证命令**
+
+```bash
+RUSTUP_TOOLCHAIN=stable cargo test -p wrone-cli models
+bash framework/evidence/W-029/verify.sh --offline
+```
+
+**证据**
+
+- `framework/evidence/W-029/README.md`：三条安装路径、断点续传、离线 bundle。
+- `framework/evidence/W-029/logs/`：下载、校验失败、断网导入、许可证。
+- `framework/evidence/W-029/bundle-manifest.json` + SHA-256。
+
+---
+
+## W-030 制品签名与可复现构建
+
+- owner：QA（UI 协助）
+- 状态：READY
+- 依赖：W-021、W-026
+- 分支：`feat/w-030-signed-release`
+
+**范围**
+
+- 可复现 `.deb`：以源码提交时间设置 `SOURCE_DATE_EPOCH`，固定文件顺序/
+  mtime，Rust 构建加 `--remap-path-prefix` 去除构建机路径；同一源码两次
+  干净构建的 `.deb` SHA-256 必须一致。
+- 发布签名：对 `SHA256SUMS` 与 release manifest 生成 GPG 分离签名
+  （环境已有 `gpg`；如改用 minisign 先写 ADR）；公钥指纹写入 README/
+  发布说明；私钥不入库。
+- `scripts/verify-release.sh <deb>`：校验签名 → `SHA256SUMS` → manifest →
+  包元数据/版本/引擎/无模型资产；任一失败退出非 0。
+- SBOM 与构建 provenance 一并附在 `dist/` 与 W-030 证据中。
+- 发布门禁接入可复现性检查与签名校验。
+
+**非范围**
+
+- PPA/apt 仓库托管；密钥仪式/HSM；外部公证。
+- 修改运行时功能。
+
+**触达文件**
+
+- `scripts/package-deb.sh`、`scripts/release-check.sh`
+- `scripts/verify-release.sh`
+- `README.md`、`RELEASE-NOTES.md`
+- `framework/evidence/W-030/**`
+
+**验收断言**
+
+1. 两次干净构建的 `.deb` SHA-256 完全一致；若平台工具导致差异，必须定位
+   到具体文件并修复，不得只写“接受差异”。
+2. `SHA256SUMS` 与 manifest 均有有效分离签名；公钥指纹可公开验证。
+3. 篡改包/校验和/manifest/签名任一文件，`verify-release.sh` 必须失败。
+4. 包内版本、引擎 feature、RUNPATH、无模型/音频资产断言仍通过。
+5. SBOM 与 provenance 随制品发布并有 SHA-256。
+6. 私钥未出现在仓库、日志或证据中。
+
+**验证命令**
+
+```bash
+bash scripts/package-deb.sh
+bash scripts/package-deb.sh
+sha256sum dist/wrone_1.0.0_amd64.deb
+gpg --verify dist/SHA256SUMS.asc dist/SHA256SUMS
+bash scripts/verify-release.sh dist/wrone_1.0.0_amd64.deb
+```
+
+**证据**
+
+- `framework/evidence/W-030/README.md`：可复现步骤、签名密钥指纹、验证流程。
+- `framework/evidence/W-030/build-1.sha256`、`build-2.sha256`、`verify-release.log`。
+- `dist/SHA256SUMS.asc`、`dist/wrone-1.0.0-release-manifest.txt.asc`。
+
+---
+
+## W-031 HQ TTS 首包与资源预算
+
+- owner：TTS
+- 状态：READY
+- 依赖：W-013、W-019
+- 分支：`feat/w-031-hq-tts-budget`
+
+**范围**
+
+- 在目标 RTX 3060 Laptop 上实测 Qwen3-TTS HQ：GPU/CUDA 路径、持久进程与
+  one-shot 的对比；优化首包（分段流式、预热、缓存），目标 N-04 ≤2 s。
+- 记录 HQ 峰值 RSS/VRAM，验证 N-06/N-07（HQ RSS <10 GB、VRAM <4 GB）；
+  与 LLM 同时驻留时给出互斥/预检策略。
+- 若 2 s 无法达成：`high` 保持非默认档，`auto` 只在预检通过时选 HQ，
+  降档必须产生可见事件/通知；发布说明不得宣称 HQ 默认达标。
+- 扩展 bench 报告 HQ 指标（如已有 `tts_first_packet_ms`，补充 RSS/VRAM
+  与硬件/后端字段）；`--require-all` 能对 HQ 预算判定。
+- 连续 10 句合成无孤儿进程；停止朗读 ≤200 ms。
+
+**非范围**
+
+- 声音克隆；模型训练；新 TTS 家族；Kokoro 默认档替换。
+- 把 HQ 强设为默认档而不看实测。
+
+**触达文件**
+
+- `crates/wrone-tts/src/llama.rs`
+- `crates/wrone-cli/src/bench.rs`
+- `framework/evidence/W-031/**`
+- `framework/docs/PROJECT-000/04-performance-budgets.md`
+
+**验收断言**
+
+1. HQ bench 在目标硬件上有可复现的首包数值；≤2000 ms 才可写 PASS。
+2. HQ 峰值 RSS <10 GB、VRAM <4 GB；与 LLM 同时运行时预检/互斥明确。
+3. `auto` 预检失败时可见降档并说明原因；`high` 不静默回落。
+4. 连续 10 句无孤儿 `llama-tts`；停止 ≤200 ms。
+5. 日志不含待朗读全文（F-03）。
+6. 证据包含原始 stdout/JSON、硬件、模型哈希、失败样本。
+
+**验证命令**
+
+```bash
+RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- bench \
+  --tts-model-dir "$WRONE_TTS_MODEL_DIR" --tts-quality high \
+  --json-out framework/evidence/W-031/bench-hq.json
+bash framework/evidence/W-031/verify.sh
+```
+
+**证据**
+
+- `framework/evidence/W-031/README.md`：硬件、后端、优化前后对比、结论。
+- `framework/evidence/W-031/bench-hq.json`、`timings.txt`、`rss-vram.txt`。
+- `framework/evidence/W-031/failure/`：不达标样本与降档日志（如有）。
+
+---
+
+## W-032 v1.0.0 GA 发布门禁
+
+- owner：QA（ARCH 双签）
+- 状态：DRAFT
+- 依赖：W-009、W-023、W-024、W-025、W-026、W-027、W-028、W-029、W-030、W-031
+- 分支：`release/w-032-ga`
+
+**范围**
+
+- 版本升至 `1.0.0`；更新 `Cargo.toml`、IBus component、CHANGELOG、
+  RELEASE-NOTES、README、manifest 模板。
+- 冻结功能；只修复 GA 门禁发现的阻断缺陷。
+- 重跑全部自动门禁 + 真实 GNOME Wayland 验收 + 真实 VM 安装/升级 +
+  2 h soak（GA 前 8 h）+ CVE/SBOM + 签名/可复现校验。
+- `framework/STATUS.yaml` 所有 GA 卡 DONE；未关闭的 `NOT_RUN` 必须有
+  ADR 批准且不在 GA 声明范围内。
+- 创建 annotated tag `v1.0.0`，记录源码提交、证据提交、制品 SHA-256。
+
+**非范围**
+
+- 新功能；v1.1 backlog；外部应用商店/PPA 上架（如未确认）。
+- 把 preview 阶段的人工项继续留到 GA 后。
+
+**触达文件**
+
+- `Cargo.toml`、`Cargo.lock`、`packaging/wrone-ibus.component.xml`
+- `CHANGELOG.md`、`RELEASE-NOTES.md`、`README.md`
+- `framework/STATUS.yaml`、`framework/evidence/W-032/**`
+- `dist/`（制品与校验和）
+
+**验收断言**
+
+1. W-009、W-023..W-031 全部 DONE；`STATUS.yaml` 无 GA 级 `NOT_RUN`。
+2. `bash scripts/release-check.sh` `PASS=1 FAIL=0 NOT_RUN=0`。
+3. 真实 GNOME Wayland：物理热键、IBus 提交、设置/托盘、systemd 全部 PASS。
+4. 真实 VM：安装、升级、降级、卸载、重启恢复 PASS。
+5. 默认档 7/7 预算；HQ 达标或明确非默认；soak 无崩溃/泄漏。
+6. 0 个 high/critical CVE；SBOM、签名、可复现构建校验 PASS。
+7. 发布文档与制品/版本/manifest/SHA-256 一致；至少一名非作者复核。
+8. tag `v1.0.0` 指向证据提交，manifest 记录源码提交与制品哈希。
+
+**验证命令**
+
+```bash
+bash scripts/release-check.sh
+bash framework/evidence/W-023/verify.sh
+bash framework/evidence/W-024/verify.sh
+bash framework/evidence/W-025/verify.sh
+bash scripts/soak.sh --duration 8h --ga
+bash scripts/verify-supply-chain.sh
+bash scripts/verify-release.sh dist/wrone_1.0.0_amd64.deb
+```
+
+**证据**
+
+- `framework/evidence/W-032/README.md`：GA 判定、依赖卡状态、残余风险。
+- `framework/evidence/W-032/verify-*.log`、`SHA256SUMS-1.0.0.txt`、
+  `release-manifest-1.0.0.txt`、`signatures/`。
+- `framework/STATUS.yaml` 更新记录与 tag 说明。
+
+---
+
 ## 附录：状态汇总
 
 | 卡 | owner | 状态 |
@@ -1195,3 +1789,13 @@ bash scripts/verify-card.sh W-022
 | W-020 | QA | DONE |
 | W-021 | QA | DONE |
 | W-022 | UI | DONE |
+| W-023 | QA | READY |
+| W-024 | UI | READY |
+| W-025 | UI | READY |
+| W-026 | QA | READY |
+| W-027 | ARCH | READY |
+| W-028 | QA | READY |
+| W-029 | UI | READY |
+| W-030 | QA | READY |
+| W-031 | TTS | READY |
+| W-032 | QA | DRAFT |

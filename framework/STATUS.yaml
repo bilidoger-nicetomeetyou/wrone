@@ -4,7 +4,7 @@
 project: WRONE
 baseline: WRONE-000
 updated: 2026-11-05
-phase: M6 发布准备（0.2.0-preview.2 预览版）
+phase: M7 GA 验收（0.2.0-preview.2 已发布，目标 v1.0.0）
 overall: IN_PROGRESS
 
 environment:
@@ -26,7 +26,8 @@ milestones:
   M3: { name: LLM 润色, status: DONE }
   M4: { name: TTS 朗读（Kokoro + HQ）, status: DONE }
   M5: { name: 全局热键与产品化, status: IN_PROGRESS }
-  M6: { name: 打包与交付, status: IN_PROGRESS }
+  M6: { name: 打包与交付（preview.2）, status: DONE }
+  M7: { name: GA 验收与 v1.0.0 发布, status: IN_PROGRESS }
 
 cards:
   W-001: { title: 工作区/契约/CLI 基线, owner: ARCH, status: DONE }
@@ -51,6 +52,16 @@ cards:
   W-020: { title: 隐私与安全审计, owner: QA, status: DONE }
   W-021: { title: 发布候选打包与验收, owner: QA, status: DONE }
   W-022: { title: GTK4/Adwaita 设置窗口, owner: UI, status: DONE, note: 真实 GNOME Wayland 视觉复核 NOT_RUN }
+  W-023: { title: 真实 Wayland 全局热键与 IBus 提交验收, owner: QA, status: READY }
+  W-024: { title: 真实 Wayland 设置/托盘/可访问性验收, owner: UI, status: READY }
+  W-025: { title: 真实 user systemd 与升级回滚, owner: UI, status: READY }
+  W-026: { title: 依赖 CVE、SBOM 与供应链门禁, owner: QA, status: READY }
+  W-027: { title: 运行时配置热更新, owner: ARCH, status: READY }
+  W-028: { title: 长稳与故障注入, owner: QA, status: READY }
+  W-029: { title: 模型获取与离线 bundle, owner: UI, status: READY }
+  W-030: { title: 制品签名与可复现构建, owner: QA, status: READY }
+  W-031: { title: HQ TTS 首包与资源预算, owner: TTS, status: READY }
+  W-032: { title: v1.0.0 GA 发布门禁, owner: QA, status: DRAFT }
 
 releases:
   current: 0.2.0-preview.2
@@ -73,12 +84,16 @@ releases:
       status: SUPERSEDED / DO_NOT_DISTRIBUTE
       reason: wrone-ibus 发送裸字符串 CommitText/UpdatePreeditText，ibus-daemon 丢弃，DICTATION_COMMIT=FAIL
   ga_not_run:
-    - W-003 物理 portal 热键回放
-    - W-005/W-022 真实 GNOME Wayland 应用内提交与视觉复核
-    - W-009 真人中英混合 CER（BLOCKED）
-    - W-013 HQ TTS 首包预算（high 非默认档）
-    - W-017 GNOME 托盘截图
-    - W-020 依赖 CVE 扫描与渗透测试
+    - W-009 真人中英混合 CER（BLOCKED，缺语料）
+    - W-023 真实 GNOME Wayland 物理热键与 IBus 提交
+    - W-024 真实 Wayland 设置窗口/托盘/可访问性
+    - W-025 真实 user systemd、崩溃恢复与升级/回滚
+    - W-026 依赖 CVE、SBOM 与渗透测试
+    - W-027 运行时配置热更新
+    - W-028 长稳、故障注入与资源回归
+    - W-029 模型获取与离线 bundle
+    - W-030 制品签名与可复现构建
+    - W-031 HQ TTS 首包与资源预算（high 非默认档）
 
 blockers:
   - id: B-001
