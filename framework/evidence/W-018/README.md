@@ -23,9 +23,9 @@
 - `wrone` 带 `sherpa`/`llama` feature，`readelf -d` 显示依赖
   `libsherpa-onnx-c-api.so` / `libonnxruntime.so`。
 - 两个 `.so` 随包安装到 `/usr/lib/wrone`（用户安装为 `~/.local/lib/wrone`）。
-- 二进制带有 `$ORIGIN/../lib/wrone` 相对 RUNPATH，因此同一份二进制在 `/usr/bin`
-  和 `~/.local/bin` 都能解析到对应目录下的运行库；证据中 `ldd` 指向隔离 HOME 的
-  `~/.local/lib/wrone`。
+- 二进制带有 `$ORIGIN/../lib/wrone` 相对 RUNPATH，且不含构建机绝对路径，因此同一份
+  二进制在 `/usr/bin` 和 `~/.local/bin` 都能解析到对应目录下的运行库；证据中 `ldd`
+  指向隔离 HOME 的 `~/.local/lib/wrone`。本地开发构建仍保留绝对 wheel 路径。
 
 `--mock` 只用于结构门禁，包版本为 `0.1.0+mock`，不会覆盖正式包，也不会被
 W-018 卡门禁采用。
@@ -58,12 +58,14 @@ bash scripts/verify-card.sh W-018
 
 ## 结果
 
-- 最新卡片日志：`framework/evidence/W-018/verify-20261104-162725.log`
-  （`summary: PASS=1 FAIL=0 NOT_RUN=0`）
+- 最新卡片日志：`framework/evidence/W-018/verify-20261105-115329.log`
+  （`summary: PASS=1 FAIL=0 NOT_RUN=0`；包含发布包 RUNPATH 无绝对路径检查）。
+- 上一轮日志：`framework/evidence/W-018/verify-20261104-162725.log`
+  （`summary: PASS=1 FAIL=0 NOT_RUN=0`）。
 - 首次执行日志 `verify-20261104-161721.log` 因门禁脚本自身 `VERSION` 变量顺序错误失败，
   修复后重跑通过；保留该日志用于说明失败原因，不作为 PASS 证据。
 - 全量门禁：`framework/evidence/_gates/verify-all-20261104-162820.log`
-  （`PASS=12 FAIL=0 NOT_RUN=0`）。
+  （`PASS=12 FAIL=0 NOT_RUN=0`）；发布门禁复跑见 W-021 证据。
 
 ## 已知限制
 

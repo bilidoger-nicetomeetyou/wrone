@@ -9,8 +9,15 @@ use std::path::PathBuf;
 fn main() {
     println!("cargo:rerun-if-env-changed=SHERPA_ONNX_LIB_DIR");
     println!("cargo:rerun-if-env-changed=WRONE_NATIVE_LIB_DIR");
+    println!("cargo:rerun-if-env-changed=WRONE_PACKAGE_BUILD");
 
     if env::var_os("CARGO_FEATURE_SHERPA").is_none() {
+        return;
+    }
+    // `package-deb.sh` supplies the relocatable $ORIGIN/../lib/wrone rpath.
+    // Embedding the developer's absolute library path would make the release
+    // binary depend on this machine's home directory.
+    if env::var_os("WRONE_PACKAGE_BUILD").is_some() {
         return;
     }
     let Some(dir) = resolve_lib_dir() else {

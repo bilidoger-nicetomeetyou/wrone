@@ -75,9 +75,11 @@ section "full workspace gate"
 if ! bash scripts/verify-all.sh 2>&1 | tee "$WORK/verify-all.log"; then
   fail "scripts/verify-all.sh failed"
 fi
-grep -Eq '^PASS=[0-9]+ FAIL=0 NOT_RUN=0$' "$WORK/verify-all.log" \
+VERIFY_SUMMARY="$(grep -E '^PASS=[0-9]+ FAIL=0 NOT_RUN=0$' "$WORK/verify-all.log" \
+  | tail -n 1)"
+[[ -n "$VERIFY_SUMMARY" ]] \
   || { tail -n 50 "$WORK/verify-all.log" >&2; fail "verify-all did not report a clean pass"; }
-pass "verify-all passed with no NOT_RUN"
+pass "verify-all passed with no NOT_RUN ($VERIFY_SUMMARY)"
 
 section "package, isolated install and uninstall (W-018)"
 if ! bash framework/evidence/W-018/verify.sh 2>&1 | tee "$WORK/w018.log"; then
@@ -135,10 +137,25 @@ if grep -Eqi '\.(onnx|gguf|safetensors|pt|wav)$' "$WORK/deb-files.txt"; then
   grep -Ei '\.(onnx|gguf|safetensors|pt|wav)$' "$WORK/deb-files.txt" >&2
   fail "release package contains a model or audio asset"
 fi
-readelf -d target/release/wrone | grep -Fq 'libsherpa-onnx-c-api' \
+rm -rf "$WORK/release-package"
+dpkg-deb -x "$DEB" "$WORK/release-package"
+PKG_BIN="$WORK/release-package/usr/bin/wrone"
+readelf -d "$PKG_BIN" | grep -Fq 'libsherpa-onnx-c-api' \
   || fail "packaged binary is not linked against sherpa-onnx"
-readelf -d target/release/wrone | grep -Fq '$ORIGIN/../lib/wrone' \
-  || fail "packaged binary has no relative RUNPATH for bundled libraries"
+PKG_RPATH="$(readelf -d "$PKG_BIN" \
+  | sed -n 's/.*\(RPATH\|RUNPATH\).*\[\(.*\)\]/\2/p')"
+grep -Fq '$ORIGIN/../lib/wrone' <<<"$PKG_RPATH" \
+  || fail "packaged binary has no relative RUNPATH for bundled libraries: $PKG_RPATH"
+for bin in wrone wrone-ibus wrone-tray; do
+  path="$WORK/release-package/usr/bin/$bin"
+  [[ -f "$path" ]] || fail "release package is missing usr/bin/$bin"
+  rpath="$(readelf -d "$path" \
+    | sed -n 's/.*\(RPATH\|RUNPATH\).*\[\(.*\)\]/\2/p')"
+  if tr ':' '\n' <<<"$rpath" | grep -q '^/'; then
+    fail "release package leaks an absolute RUNPATH in $bin: $rpath"
+  fi
+done
+pass "release package uses only relative RUNPATHs"
 
 (cd dist && sha256sum "$(basename "$DEB")" >SHA256SUMS)
 (cd dist && sha256sum -c SHA256SUMS >/dev/null) \

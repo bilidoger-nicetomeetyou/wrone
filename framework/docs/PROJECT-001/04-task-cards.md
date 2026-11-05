@@ -1081,7 +1081,8 @@ RUSTUP_TOOLCHAIN=stable cargo test -p wrone-llm --features llama security
 3. W-018 真实 `.deb`、隔离安装、幂等重装、`doctor`、卸载通过。
 4. W-019 默认档 7/7 预算通过，`bench-real.json` 无 `not_run`/`failed`。
 5. W-020 审计 `PASS=20 FAIL=0 NOT_RUN=0`。
-6. 包内为真实引擎、无模型/音频资产；`SHA256SUMS` 校验通过并生成 manifest。
+6. 包内为真实引擎、无模型/音频资产；RUNPATH 仅 `$ORIGIN/../lib/wrone`，
+   不含构建机绝对路径；`SHA256SUMS` 校验通过并生成 manifest。
 7. 发布说明明确标注 preview/非 GA，并列出 W-003/W-005/W-009/W-013/W-016/
    W-017/W-020 限制。
 8. 所有断言有命令与输出；人工桌面项以 `GA_BLOCKER` 记录，不混入自动门禁。

@@ -27,7 +27,7 @@
 | # | 断言 | 命令 / 证据 | 结果 |
 |---|---|---|---|
 | 1 | 发布源码路径无未提交改动；版本与发布文档一致 | `git status --porcelain` 过滤 `framework/evidence/`、`dist/`；`Cargo.toml` / `CHANGELOG.md` / `RELEASE-NOTES.md` | PASS：源码提交 `0924fcf`，版本 `0.1.0` |
-| 2 | 全量门禁通过且 `NOT_RUN=0` | `bash scripts/verify-all.sh` | PASS：`PASS=20 FAIL=0 NOT_RUN=0` |
+| 2 | 全量门禁通过且 `NOT_RUN=0` | `bash scripts/verify-all.sh` | PASS：`PASS=14 FAIL=0 NOT_RUN=0` |
 | 3 | 真实 `.deb`、隔离安装、幂等重装、`doctor`、卸载 | `framework/evidence/W-018/verify.sh` | PASS：包内容/依赖/真实引擎/隔离 HOME/重装保留配置/卸载保留状态 |
 | 4 | 默认档 7/7 性能预算通过 | `framework/evidence/W-019/verify.sh` + `bench-real.json` | PASS：`overall.status=pass`、`not_run=0`、`failed=0`、`measured=7` |
 | 5 | 隐私与安全审计 20/20 | `framework/evidence/W-020/verify.sh` | PASS：`PASS=20 FAIL=0 NOT_RUN=0` |

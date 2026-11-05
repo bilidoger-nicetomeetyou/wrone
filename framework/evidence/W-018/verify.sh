@@ -90,11 +90,19 @@ fi
 echo "PASS: package contents, no model/audio assets"
 
 echo "== package is the real engine, not mock =="
-readelf -d target/release/wrone | grep -q 'libsherpa-onnx-c-api' \
+rm -rf "$WORK/package"
+dpkg-deb -x "$DEB" "$WORK/package"
+PKG_BIN="$WORK/package/usr/bin/wrone"
+readelf -d "$PKG_BIN" | grep -q 'libsherpa-onnx-c-api' \
   || fail "the packaged binary is not linked against sherpa-onnx"
-readelf -d target/release/wrone | grep -q '\$ORIGIN/../lib/wrone' \
-  || fail "the binary has no relative RUNPATH for the bundled libraries"
-echo "PASS: real sherpa-onnx binary with relative library path"
+PKG_RPATH="$(readelf -d "$PKG_BIN" \
+  | sed -n 's/.*\(RPATH\|RUNPATH\).*\[\(.*\)\]/\2/p')"
+grep -q '\$ORIGIN/../lib/wrone' <<<"$PKG_RPATH" \
+  || fail "the packaged binary has no relative RUNPATH for the bundled libraries: $PKG_RPATH"
+if tr ':' '\n' <<<"$PKG_RPATH" | grep -q '^/'; then
+  fail "the packaged binary leaks an absolute RUNPATH: $PKG_RPATH"
+fi
+echo "PASS: real sherpa-onnx binary with relative-only RUNPATH"
 
 # Everything below must not touch the real user's config, models or systemd
 # units, so switch to a fresh HOME before running install-user.sh.

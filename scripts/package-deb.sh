@@ -78,6 +78,9 @@ if [[ "$MOCK" -eq 0 ]]; then
   echo "== native libraries: $LIB_DIR =="
 
   echo "== build real engine (sherpa,llama) =="
+  # Keep the developer's library path out of the package. The explicit link
+  # argument below is the only rpath the release binary needs.
+  export WRONE_PACKAGE_BUILD=1
   cargo rustc --release --offline --locked -p wrone-cli --features sherpa,llama -- \
     '-Clink-arg=-Wl,-rpath,$ORIGIN/../lib/wrone'
 
@@ -196,6 +199,9 @@ if [[ "$MOCK" -eq 0 ]]; then
   RPATH="$(readelf -d target/release/wrone | sed -n 's/.*\(RPATH\|RUNPATH\).*\[\(.*\)\]/\2/p')"
   grep -q '\$ORIGIN/../lib/wrone' <<<"$RPATH" || die \
     "wrone binary has no \$ORIGIN/../lib/wrone RUNPATH: $RPATH"
+  if tr ':' '\n' <<<"$RPATH" | grep -q '^/'; then
+    die "wrone binary has an absolute RUNPATH: $RPATH"
+  fi
   echo "ok: rpath=$RPATH"
 fi
 

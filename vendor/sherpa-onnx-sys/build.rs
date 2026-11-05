@@ -39,6 +39,7 @@ const SHERPA_ONNX_STATIC_LIBS: &[&str] = &[
 fn main() {
     println!("cargo:rerun-if-env-changed=SHERPA_ONNX_LIB_DIR");
     println!("cargo:rerun-if-env-changed=WRONE_NATIVE_LIB_DIR");
+    println!("cargo:rerun-if-env-changed=WRONE_PACKAGE_BUILD");
 
     if env::var_os("DOCS_RS").is_some() {
         // docs.rs has no native artifacts; `cargo doc` still needs to typecheck.
@@ -58,7 +59,11 @@ fn main() {
     println!("cargo:rustc-link-search=native={}", lib_dir.display());
     // Only affects this crate's own test/doc targets; downstream binaries get
     // their rpath through `crates/wrone-cli/build.rs` or LD_LIBRARY_PATH.
-    println!("cargo:rustc-link-arg=-Wl,-rpath,{}", lib_dir.display());
+    // Release packages bundle the shared objects and supply a relocatable
+    // $ORIGIN rpath, so never embed the build host's path there.
+    if env::var_os("WRONE_PACKAGE_BUILD").is_none() {
+        println!("cargo:rustc-link-arg=-Wl,-rpath,{}", lib_dir.display());
+    }
 
     let target_os = env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
     if link_mode_is_shared() {

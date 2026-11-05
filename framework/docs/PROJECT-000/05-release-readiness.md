@@ -14,7 +14,7 @@
 本次自动化门禁结果（2026-11-05，源码提交 `0924fcf`）：
 
 - `scripts/release-check.sh`：`PASS=1 FAIL=0 NOT_RUN=0`（73 820 ms）。
-- 全量门禁：`PASS=20 FAIL=0 NOT_RUN=0`。
+- 全量门禁：`PASS=14 FAIL=0 NOT_RUN=0`（W-020 审计自身是 20/20）。
 - W-018、W-019（7/7）、W-020（20/20）均通过。
 - 产物：`wrone_0.1.0_amd64.deb`，11 862 038 bytes，
   SHA-256 `b162a2cdb6cfefd5907365ae519b02dffeaddd38de3433338e4f5d9a5d48b7d0`。

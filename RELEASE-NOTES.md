@@ -60,6 +60,8 @@ systemctl --user status wrone-daemon.service
   停止 0.70 ms、峰值 RSS 650 MB、峰值显存 993 MB。
 - 真实 `.deb` 构建、隔离 `HOME` 安装、幂等重装、`wrone doctor`、卸载保留
   配置/模型、无模型/音频资产入包。
+- 发布包 RUNPATH 仅含 `$ORIGIN/../lib/wrone`，不含构建机绝对路径；本地开发构建
+  仍保留绝对库路径，便于直接运行 `target/release/wrone`。
 - 安全审计：58 个生产 Rust 文件静态扫描 0 违规；runtime 0700、socket 0600、
   pid 0600、config 0600；`WRONE_LOG=debug` 听写日志无转写文本/API key。
 - 发布候选门禁：`bash scripts/release-check.sh`。

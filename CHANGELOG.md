@@ -47,6 +47,9 @@ scope and known limitations.
 
 ### Fixed
 
+- Release `.deb` binaries no longer embed the developer's absolute sherpa-onnx
+  wheel path. Packages carry only `$ORIGIN/../lib/wrone`; local dev and test
+  builds still get the absolute library path they need.
 - `WRONE_LOG=debug` was previously ignored because logging only read
   `RUST_LOG`.
 - Security contract tests now use a consistent `security_*` prefix so the card

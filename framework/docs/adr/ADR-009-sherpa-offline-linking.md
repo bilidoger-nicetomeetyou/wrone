@@ -52,7 +52,8 @@
 - `cargo` 构建需要 `SHERPA_ONNX_LIB_DIR`（或 `WRONE_NATIVE_LIB_DIR`）；CI 的
   `sherpa` 作业必须显式设置，缺失时构建失败并打印可操作提示。
 - `wrone-asr/build.rs` 与 `wrone-cli/build.rs` 为测试/二进制补 rpath，避免依赖
-  `LD_LIBRARY_PATH`。
+  `LD_LIBRARY_PATH`。`scripts/package-deb.sh` 设置 `WRONE_PACKAGE_BUILD=1`，发布包
+  只嵌入 `$ORIGIN/../lib/wrone`，不泄漏构建机绝对路径；普通开发构建行为不变。
 - 该决策把“静态库”红线改为“feature 门控的共享库链接”。冻结面 F-01..F-13 未变更；
   若后续要恢复静态链接，需新增 ADR 并重新评估离线构建成本。
 - 证据：`framework/evidence/W-007/`、`W-008/`；同 WAV 的 Python/Rust 输出对比记录在
