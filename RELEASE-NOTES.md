@@ -67,14 +67,15 @@ systemctl --user status wrone-daemon.service
 ## 已验证内容
 
 - 全离线 daemon、IPC 协议 v1、mock 与真实引擎装配。
-- IBus 引擎的 zbus 合同测试；**真实 IBus 提交在 0.2.0 制品上为 `FAIL`**
-  （`ibus-daemon` 拒绝裸字符串信号，见顶部阻塞缺陷），修复版已在真实 VM 的
-  GTK4 输入框中提交成功，但需要重新打包后才能算作发布产物通过。
-- 固定 WAV 的真实引擎端到端流水线（daemon 内部 ASR/TTS）；不包含 IBus
-  焦点应用落盘。
-- 默认性能档 7/7 预算通过（2026-11-05 0.2.0 发布门禁复跑，RTX 3060 Laptop）：
-  ASR RTF 0.053、二次识别 351 ms、LLM p95 153 ms、Kokoro 首包 610 ms、
-  停止 0.68 ms、峰值 RSS 642 MB、峰值显存 993 MB。
+- IBus 引擎的 zbus 合同测试；真实 IBus 提交已在 `0.2.0-preview.2`
+  发布包上通过：真实 Ubuntu 26.04 VM 中 `Ctrl+Alt+Space` → 真实 ASR →
+  GTK4 输入框提交，`IBUS_SERIALIZATION_CRITICALS=0`。preview.1 的
+  `DICTATION_COMMIT=FAIL` 对照见 `framework/evidence/W-022/vm-usage/`。
+- 固定 WAV 的真实引擎端到端流水线（daemon 内部 ASR/TTS）；IBus 焦点
+  应用落盘由上述 VM 测试覆盖。
+- 默认性能档 7/7 预算通过（2026-11-05 0.2.0-preview.2 发布门禁复跑，
+  RTX 3060 Laptop）：ASR RTF 0.053、二次识别 369 ms、LLM p95 154 ms、
+  Kokoro 首包 688 ms、停止 0.80 ms、峰值 RSS 644.6 MB、峰值显存 993 MB。
 - 真实 `.deb` 构建、隔离 `HOME` 安装、幂等重装、`wrone doctor`、卸载保留
   配置/模型、无模型/音频资产入包；包内包含 `wrone-settings`，运行时依赖
   `libgtk-4-1` 与 `libadwaita-1-0 (>= 1.4.0)`。
@@ -93,7 +94,7 @@ systemctl --user status wrone-daemon.service
 | 项 | 状态 | 影响 |
 |---|---|---|
 | W-003 物理全局热键 | `NOT_RUN` | 自动化覆盖 portal 注册与 `SetGlobalEngine("wrone")`，但未在真实桌面按键上回放 |
-| W-005 真实应用提交 | `FAIL`（0.2.0 制品） | 真实 VM 中 `ibus-daemon` 拒绝裸字符串 `CommitText`/`UpdatePreeditText`，输入框为空；修复 `4e7a1e2` 后同一路径 PASS，但需重新打包。详见 `framework/evidence/W-022/vm-usage/` |
+| W-005 真实应用提交 | `PASS`（VM X11）/ `NOT_RUN`（Wayland） | `0.2.0-preview.2` 在真实 VM 中把 ASR 结果提交进 GTK4 输入框，0 个 IBus critical；真实 GNOME Wayland 尚未复验。preview.1 的 FAIL 对照见 `framework/evidence/W-022/vm-usage/` |
 | W-009 ASR 质量证据 | `BLOCKED` | 缺 20 条真人中英混合录音，CER 未测 |
 | W-013 HQ TTS 首包 | `FAIL`（非默认档） | Qwen3-TTS one-shot CPU-only 实测 8.4–10.4 s，超过 2 s 预算；`high` 不是默认档 |
 | W-016 / W-022 GTK 设置窗口 | 自动化 PASS；视觉复核 `NOT_RUN` | W-016 的 CLI 配置/模型管理已完成；W-022 的真实窗口已构建、打包并通过 Xvfb 映射冒烟，但真实 GNOME Wayland 下的布局、HiDPI、主题和输入焦点未人工验收 |
@@ -129,6 +130,6 @@ cat dist/wrone-0.2.0-preview.2-release-manifest.txt
 发布门禁会重跑全量门禁、W-018 打包/安装/卸载、W-019 真实性能基线和 W-020
 安全审计，并把校验和与 manifest 写入 `framework/evidence/W-021/`。
 重新构建 `.deb` 可能因构建时间产生不同校验和；分发时必须使用同一次门禁产出的
-包与 manifest。自动化门禁通过**不代表**上表中的手工桌面项已完成；0.2.0 还存在
-已确认的 IBus 提交缺陷，必须先合入 `4e7a1e2`、重新构建并复验相关项，才能再次
-作为 preview/RC 分发。
+包与 manifest。自动化门禁通过**不代表**上表中的手工桌面项已完成；本版已修复
+preview.1 的 IBus 提交缺陷并在真实 VM 中复验，但真实 GNOME Wayland、
+物理热键、托盘等人工项仍是 GA 阻塞项，preview.2 仍不是 GA。

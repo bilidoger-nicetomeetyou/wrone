@@ -4,7 +4,7 @@
 project: WRONE
 baseline: WRONE-000
 updated: 2026-11-05
-phase: M6 发布准备（预览版）
+phase: M6 发布准备（0.2.0-preview.2 预览版）
 overall: IN_PROGRESS
 
 environment:
@@ -50,6 +50,35 @@ cards:
   W-019: { title: 门禁与性能基线, owner: QA, status: DONE }
   W-020: { title: 隐私与安全审计, owner: QA, status: DONE }
   W-021: { title: 发布候选打包与验收, owner: QA, status: DONE }
+  W-022: { title: GTK4/Adwaita 设置窗口, owner: UI, status: DONE, note: 真实 GNOME Wayland 视觉复核 NOT_RUN }
+
+releases:
+  current: 0.2.0-preview.2
+  artifacts:
+    - version: 0.2.0-preview.2
+      deb: dist/wrone_0.2.0-preview.2_amd64.deb
+      size_bytes: 12160858
+      sha256: f9b6ccc38c968b5626582694086d29c8d9ddf23cc3b2fbadb057c4ef42162d9b
+      source_commit: 02d46ac738262fbd9ce2b63d5a7a22621af08193
+      tag: v0.2.0-preview.2
+      channel: preview
+      vm_usage: PASS (Ubuntu 26.04 VM, Xvfb/X11; DICTATION_COMMIT=PASS, IBUS_SERIALIZATION_CRITICALS=0)
+      evidence: framework/evidence/W-021/, framework/evidence/W-022/vm-usage/
+    - version: 0.2.0-preview.1
+      deb: dist/wrone_0.2.0_amd64.deb
+      size_bytes: 12152480
+      sha256: 67da7ae2d4ed405458cce2564b5a4cf48d8aa2d9af2a0ebde547bde5a2898cd7
+      tag: v0.2.0-preview.1
+      channel: preview
+      status: SUPERSEDED / DO_NOT_DISTRIBUTE
+      reason: wrone-ibus 发送裸字符串 CommitText/UpdatePreeditText，ibus-daemon 丢弃，DICTATION_COMMIT=FAIL
+  ga_not_run:
+    - W-003 物理 portal 热键回放
+    - W-005/W-022 真实 GNOME Wayland 应用内提交与视觉复核
+    - W-009 真人中英混合 CER（BLOCKED）
+    - W-013 HQ TTS 首包预算（high 非默认档）
+    - W-017 GNOME 托盘截图
+    - W-020 依赖 CVE 扫描与渗透测试
 
 blockers:
   - id: B-001

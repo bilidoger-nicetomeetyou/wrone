@@ -64,14 +64,13 @@ scope and known limitations.
 ### Known limitations
 
 The 0.2.0 artifact is a preview/release candidate, **not** a GA release.
-**The shipped `wrone-ibus` also fails real IBus submission:** it sends
+**The preview.1 artifact's `wrone-ibus` fails real IBus submission:** it sends
 `CommitText`/`UpdatePreeditText` as bare strings, which `ibus-daemon` rejects
 with serialization criticals, so dictated text never reaches the focused
-application. The fix is on `fix/w-005-ibus-text-wire-format` (`4e7a1e2`); the
-artifact must be rebuilt and re-verified before it can be used for dictation.
-Physical desktop hotkey replay, the GTK window's real GNOME Wayland visual
-review, the tray screenshot, W-009 CER and the W-013 HQ first-packet budget are
-still unverified or failing. See
+application. This is fixed in `0.2.0-preview.2` (`4e7a1e2`) and re-verified in
+a real VM. Physical desktop hotkey replay, the GTK window's real GNOME Wayland
+visual review, the tray screenshot, W-009 CER and the W-013 HQ first-packet
+budget are still unverified or failing. See
 [RELEASE-NOTES.md](RELEASE-NOTES.md) for the complete list.
 
 ## [0.1.0] - 2026-11-05

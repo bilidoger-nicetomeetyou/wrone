@@ -11,20 +11,25 @@
 
 **当前判定：PREVIEW / RELEASE CANDIDATE，不是 GA。**
 
-本次自动化门禁结果（2026-11-05，源码提交 `e1a7422`）：
+本次自动化门禁结果（2026-11-05，源码提交 `02d46ac`）：
 
-- `scripts/release-check.sh`：`PASS=1 FAIL=0 NOT_RUN=0`（162 840 ms）。
+- `scripts/release-check.sh`：`PASS=1 FAIL=0 NOT_RUN=0`（104 920 ms）。
 - 全量门禁：`PASS=14 FAIL=0 NOT_RUN=0`（W-020 审计自身是 20/20）。
 - W-018、W-019（7/7）、W-020（20/20）与 W-022 自动部分均通过。
-- 产物：`wrone_0.2.0-preview.2_amd64.deb`，12 152 480 bytes，
-  SHA-256 `67da7ae2d4ed405458cce2564b5a4cf48d8aa2d9af2a0ebde547bde5a2898cd7`。
+- 产物：`wrone_0.2.0-preview.2_amd64.deb`，12 160 858 bytes，
+  SHA-256 `f9b6ccc38c968b5626582694086d29c8d9ddf23cc3b2fbadb057c4ef42162d9b`。
+- 真实 VM 安装测试：同一 `.deb` 在 Ubuntu 26.04 VM 中
+  `DICTATION_COMMIT=PASS`、`IBUS_SERIALIZATION_CRITICALS=0`、
+  `TTS_AUDIO=PASS`、`SETTINGS_GUI=PASS`、`OVERALL=PASS`；
+  preview.1 的 FAIL 对照见 `framework/evidence/W-022/vm-usage/`。
 - 详细日志与 manifest：`framework/evidence/W-021/`。
 
 理由：
 
 - 自动化门禁覆盖代码质量、打包、默认档性能、安全审计和安装/卸载。
-- 物理全局热键、真实应用内 IBus 提交、GTK 设置窗口真实桌面视觉复核、
-  托盘截图等人工桌面项目仍为 `NOT_RUN`。
+- 物理全局热键、真实 GNOME Wayland 应用内 IBus 提交、GTK 设置窗口真实
+  桌面视觉复核、托盘截图等人工桌面项目仍为 `NOT_RUN`（VM 的 X11 路径
+  已通过）。
 - W-009 的真人中英混合 CER 证据仍缺失（`BLOCKED`）。
 - W-013 的 HQ TTS 首包在 CPU-only one-shot 下为 8.4–10.4 s，超过 2 s 预算；
   `high` 保持非默认档。
@@ -57,7 +62,7 @@
 | 可观测性 | daemon 日志、IPC `status`、托盘状态 | 已实现 | 无遥测、无云端上报，符合离线约束 |
 | 回滚 | 卸载/降级不破坏配置和模型 | 自动化门禁 | W-018；安装器 manifest 驱动 |
 | 人工桌面 | 物理热键 → 引擎切换 → 录音 | `NOT_RUN` | W-003 |
-| 人工桌面 | 真实应用光标处提交 | `NOT_RUN` | W-005 |
+| 人工桌面 | 真实应用光标处提交 | `PASS`（VM X11）/ `NOT_RUN`（Wayland） | W-005；`framework/evidence/W-022/vm-usage/` |
 | 人工桌面 | 托盘顶栏可见、截图 | `NOT_RUN` | W-017；GNOME 拒绝自动截图 |
 
 ## 3. 自动化门禁组成
@@ -119,5 +124,5 @@ bash scripts/uninstall-user.sh --no-systemd
 | QA | 自动门禁、证据完整性、残余风险 | 2026-11-05 PASS（0.2.0-preview.2 preview，非 GA） |
 | ARCH | 版本/范围/是否允许 preview 发布 | 待确认 |
 | UI | 打包、安装/卸载、设置窗口与托盘说明 | W-018/W-021/W-022 自动部分已覆盖；真实桌面视觉复核 `NOT_RUN` |
-| IME/VOICE | 物理热键与真实应用提交 | `NOT_RUN`，GA 前必须补 |
+| IME/VOICE | 物理热键与真实应用提交 | 物理热键 `NOT_RUN`；真实应用提交 VM X11 `PASS`，Wayland 待补 |
 | LLM/TTS | 默认档预算与 HQ 限制 | 默认档 PASS；HQ 限制已记录 |
