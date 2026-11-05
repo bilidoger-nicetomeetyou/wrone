@@ -54,7 +54,7 @@
 ```bash
 cat framework/evidence/W-021/SHA256SUMS-0.1.0.txt
 cat framework/evidence/W-021/release-manifest-0.1.0.txt
-sha256sum -c dist/SHA256SUMS
+(cd dist && sha256sum -c SHA256SUMS)
 ```
 
 `deb-info-0.1.0.txt` 记录包元数据；`deb-files-0.1.0.txt` 记录包内文件清单。

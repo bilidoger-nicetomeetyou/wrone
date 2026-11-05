@@ -34,7 +34,7 @@ bash scripts/release-check.sh    # 全量门禁 + 真实包 + 安装/卸载 + �
 
 ```bash
 bash scripts/release-check.sh
-sha256sum -c dist/SHA256SUMS
+(cd dist && sha256sum -c SHA256SUMS)
 cat dist/wrone-0.1.0-release-manifest.txt
 ```
 

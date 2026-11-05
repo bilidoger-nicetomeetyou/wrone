@@ -83,7 +83,7 @@
 ```bash
 git status --short
 bash scripts/release-check.sh
-sha256sum -c dist/SHA256SUMS
+(cd dist && sha256sum -c SHA256SUMS)
 cat dist/wrone-0.1.0-release-manifest.txt
 ```
 

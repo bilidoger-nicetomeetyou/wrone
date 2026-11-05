@@ -17,7 +17,7 @@ Wrone 是一个完全离线的中英语音输入法：按热键说话，文本�
 
 ```bash
 bash scripts/release-check.sh
-sha256sum -c dist/SHA256SUMS
+(cd dist && sha256sum -c SHA256SUMS)
 ```
 
 只做开发构建时可运行 `bash scripts/package-deb.sh`；该命令不生成发布校验和
@@ -99,7 +99,7 @@ bash scripts/uninstall-user.sh
 bash scripts/release-check.sh
 cat dist/SHA256SUMS
 cat dist/wrone-0.1.0-release-manifest.txt
-sha256sum -c dist/SHA256SUMS
+(cd dist && sha256sum -c SHA256SUMS)
 ```
 
 发布门禁会重跑全量门禁、W-018 打包/安装/卸载、W-019 真实性能基线和 W-020
