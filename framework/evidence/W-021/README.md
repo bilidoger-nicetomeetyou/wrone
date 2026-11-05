@@ -11,6 +11,29 @@
   与 `...-131448.log`（W-019 性能门禁内的复跑）
 - 复现：`bash scripts/release-check.sh`
 
+## 0.2.0-preview.2 复验（2026-11-05 15:58）
+
+- 源码提交：`02d46ac`（含 W-005 修复 `4e7a1e2`、门禁 `4610416` 与
+  preview.2 版本/文档）
+- 门禁：`PASS=1 FAIL=0 NOT_RUN=0`（104 920 ms）
+- 日志：`framework/evidence/W-021/verify-20261105-155809.log`
+- 全量门禁：`PASS=14 FAIL=0 NOT_RUN=0`
+- 产物：`dist/wrone_0.2.0-preview.2_amd64.deb`
+  - 大小：`12 160 858` bytes
+  - SHA-256：`f9b6ccc38c968b5626582694086d29c8d9ddf23cc3b2fbadb057c4ef42162d9b`
+  - Manifest：`release-manifest-0.2.0-preview.2.txt`
+- 真实 VM 复验（同一 `.deb`，Ubuntu 26.04，Xvfb/X11）：
+  `DICTATION_COMMIT=PASS`、`IBUS_SERIALIZATION_CRITICALS=0`、
+  `TTS_AUDIO=PASS`、`SETTINGS_GUI=PASS`、`OVERALL=PASS`。
+  preview.1 的 `DICTATION_COMMIT=FAIL` 对照见
+  `framework/evidence/W-022/vm-usage/`。
+
+preview.2 修复了 preview.1 的 IBus 线格式缺陷；其余 GA 阻塞项
+（W-003、W-009、W-013、W-017、W-020 以及真实 GNOME Wayland 的
+W-005/W-022 复核）仍未关闭。
+
+## 0.2.0-preview.1（历史）
+
 产物：
 
 | 项 | 值 |
@@ -36,18 +59,18 @@
 | 7 | 发布说明标注 preview/非 GA 并列出 GA 阻塞项 | `grep` 检查 `RELEASE-NOTES.md` | PASS：W-003/W-005/W-009/W-013/W-016/W-017/W-020/W-022 均已列出 |
 | 8 | 人工桌面项以 `GA_BLOCKER` 记录，不混入自动门禁 | 本日志末尾 `GA_BLOCKER` 段 | PASS：未把人工项写成自动 PASS |
 
-## 本次性能（2026-11-05 0.2.0 门禁重跑）
+## 本次性能（2026-11-05 0.2.0-preview.2 门禁重跑）
 
 来源：`framework/evidence/W-019/bench-real.json`，默认档、`--require-all`。
 
 | 指标 | 实测 | 预算 | 结果 |
 |---|---|---|---|
 | ASR RTF | 0.053 | ≤ 0.5 | PASS |
-| 二次识别 | 351 ms | ≤ 800 ms | PASS |
-| LLM p95 | 153 ms | ≤ 900 ms | PASS |
-| Kokoro 首包 | 610 ms | ≤ 800 ms | PASS |
-| 停止朗读 | 0.68 ms | ≤ 200 ms | PASS |
-| 峰值 RSS | 642 MB | < 3 072 MB | PASS |
+| 二次识别 | 369 ms | ≤ 800 ms | PASS |
+| LLM p95 | 154 ms | ≤ 900 ms | PASS |
+| Kokoro 首包 | 688 ms | ≤ 800 ms | PASS |
+| 停止朗读 | 0.80 ms | ≤ 200 ms | PASS |
+| 峰值 RSS | 644.6 MB | < 3 072 MB | PASS |
 | 峰值显存 | 993 MB | < 2 048 MB | PASS |
 
 ## 产物校验

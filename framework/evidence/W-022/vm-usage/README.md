@@ -1,13 +1,15 @@
 # W-022 真实 VM 安装与使用测试证据
 
-- 结论：**在真实 Ubuntu 26.04 虚拟机中安装 `wrone_0.2.0_amd64.deb` 后，
-  ASR → IBus 提交、TTS 播放、设置窗口、daemon/doctor 均通过真实运行验证；
-  但发布的 0.2.0 `wrone-ibus` 引擎存在 IBus 线格式缺陷，原样安装时
-  `DICTATION_COMMIT=FAIL`。用 `4e7a1e2` 重新构建的引擎替换后
-  `OVERALL=PASS`。真实 GNOME Wayland 人工视觉/交互复核仍为 `NOT_RUN`。**
+- 结论：**在真实 Ubuntu 26.04 虚拟机中，`0.2.0-preview.1` 包
+  `DICTATION_COMMIT=FAIL`（IBus 线格式缺陷）；含 `4e7a1e2` 修复的
+  `0.2.0-preview.2` 包原样安装后 `OVERALL=PASS`，真实 ASR、IBus 提交、
+  TTS 与设置窗口均通过。真实 GNOME Wayland 人工视觉/交互复核仍为
+  `NOT_RUN`。**
 - 日期：2026-11-05
-- 被测包：`dist/wrone_0.2.0_amd64.deb`
+- 被测包 1（失败对照）：`dist/wrone_0.2.0_amd64.deb`
   SHA-256 `67da7ae2d4ed405458cce2564b5a4cf48d8aa2d9af2a0ebde547bde5a2898cd7`
+- 被测包 2（通过）：`dist/wrone_0.2.0-preview.2_amd64.deb`
+  SHA-256 `f9b6ccc38c968b5626582694086d29c8d9ddf23cc3b2fbadb057c4ef42162d9b`
 - VM：Multipass `wrone-vm`，Ubuntu 26.04.1 LTS，
   kernel `7.0.0-38-generic`，4 vCPU / 5.8 GiB RAM / 38 GB 磁盘
 - 桌面环境：**Xvfb 1440×900 + openbox（X11）**，不是 GNOME Wayland
@@ -69,6 +71,30 @@ retain_history = false
 | `DICTATION_COMMIT` | **FAIL** | **PASS** |
 | 完整 harness | `OVERALL=FAIL` | `OVERALL=PASS` |
 
+### preview.2 发布包复验
+
+上面的修复引擎最初是手工替换 `/usr/bin/wrone-ibus` 验证的。为排除
+“只有手工替换才通过”，2026-11-05 16:01 又用发布门禁重新构建的
+`wrone_0.2.0-preview.2_amd64.deb` 在 VM 内 `dpkg -i` 覆盖安装，
+确认落盘引擎为 `e2cf1d45…`、组件 `<exec>` 为
+`/usr/bin/wrone-ibus --ibus`，然后用同一套 `run_test.sh` 重跑：
+
+```text
+wrone 0.2.0-preview.2
+IBUS_ENGINE=PASS
+DAEMON_SOCKET=PASS
+entry text: 昨天是Mdaytoday is Li.the day after tomorrow是星期3。
+DICTATION_COMMIT=PASS
+IBUS_SERIALIZATION_CRITICALS=0
+TTS_AUDIO=PASS
+SETTINGS_GUI=PASS
+transcript matches in daemon log: 0
+OVERALL=PASS
+```
+
+原始日志与截图在 `preview2/`。这一步证明了**发布制品本身**（不是手工
+替换的二进制）在真实 VM 中可用。
+
 发布引擎的 `CommitText` 信号体是裸字符串：
 
 ```text
@@ -106,13 +132,13 @@ IBus 的 `CommitText`/`UpdatePreeditText` 不接收裸字符串，而是要求�
 现在每次重建并断言序列化结构。
 
 > **发布影响**：`dist/wrone_0.2.0_amd64.deb` 与 `v0.2.0-preview.1`
-> 中的引擎仍是缺陷版本。0.2.0 不能作为“语音输入可用”的预览版发布，
-> 需要重新构建包后再验收；不能把本文件的修复后 PASS 算到现有 0.2.0
-> 制品头上。
+> 是缺陷版本，不能分发。`0.2.0-preview.2` 已包含修复，并已用发布包在
+> 真实 VM 中复验通过（见上）；只能分发 preview.2 或更新版本。
 
 ## 3. 修复后完整运行结果
 
-来自 `summary-patched.txt`：
+来自 `summary-patched.txt`（手工替换修复引擎）与 `preview2/summary.txt`
+（preview.2 发布包，结果相同）：
 
 | 断言 | 结果 | 实际观察 |
 |---|---|---|
@@ -213,5 +239,6 @@ sudo install -m 0755 /home/ubuntu/wrone-ibus-fixed /usr/bin/wrone-ibus
 - `daemon-patched.log`、`doctor.log`、`entry.txt`、`tts-analysis.txt`、
   `settings-smoke.log`：修复运行的关键输出
 - `screenshots/`：preedit、commit 后输入框、设置窗口
+- `preview2/`：`0.2.0-preview.2` 发布包原样安装后的同一套完整日志与截图
 - `hashes.txt`：包、两个引擎、截图与 TTS 录音的 SHA-256
 - `harness/`：可复现脚本与测试配置

@@ -17,3 +17,12 @@ ef3c3208b8e0dc4ecf5e5c56169e7592bb0abaafc88bf5e96bf1ad909fb0094e  wrone-ibus (re
 04805ad3553106757e03f9baffc203e52cbe7bbd5375288261b424409d02fd93  screenshots/dictation-preedit.png
 a21ae09532cefa465601a2ca64d57bf0c3db09d5766f19242d490106c9d66b6a  screenshots/entry-after-commit.png
 eabc6f372e095a90a769b2c6cee46d9503d7155471b4081cd68400e676ee2c9f  screenshots/settings-window.png
+
+## preview.2 release artifact (2026-11-05 16:01 VM run)
+f9b6ccc38c968b5626582694086d29c8d9ddf23cc3b2fbadb057c4ef42162d9b  dist/wrone_0.2.0-preview.2_amd64.deb
+e2cf1d45b7fb9f69c8d787d2d2ad6891f8d41a144aa5a306607c4d7310acb13a  wrone-ibus (from preview.2 .deb, VM /usr/bin/wrone-ibus)
+
+### preview.2 screenshots
+04805ad3553106757e03f9baffc203e52cbe7bbd5375288261b424409d02fd93  screenshots/dictation-preedit.png
+3555564a5a3e0823a6bbc6e15fee9e9e1e4d9c0acde234b0c996276a0e11d9bf  screenshots/entry-after-commit.png
+eabc6f372e095a90a769b2c6cee46d9503d7155471b4081cd68400e676ee2c9f  screenshots/settings-window.png

@@ -1,0 +1,1 @@
+duration=24.980s rate=24000 channels=1 peak=9254 rms=570.3 normalized_rms=0.01741
