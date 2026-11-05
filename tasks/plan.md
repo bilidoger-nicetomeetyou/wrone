@@ -83,8 +83,9 @@ GNOME 权限记 NOT_RUN。W-019 门禁与性能基线已完成（默认档 7/7 �
 `llama-server` 增加 `ctx_size` 后显存 4.7GB→993MB）。W-020 隐私与安全审计已完成：
 生产代码 58 个文件静态扫描 0 违规，runtime 0700/socket 0600/pid 0600/config 0600，
 `WRONE_LOG=debug` 听写日志无文本/密钥，安全测试 8/8、校验测试 9/9、原文回退通过。
-W-021 发布候选门禁已建立：`bash scripts/release-check.sh` 聚合全量门禁、真实
-`.deb` 隔离安装/卸载、默认档性能和隐私审计，并生成校验和/manifest。当前
+W-021 发布候选门禁已完成（`PASS=1 FAIL=0 NOT_RUN=0`）：`bash scripts/release-check.sh`
+聚合全量门禁、真实 `.deb` 隔离安装/卸载、默认档性能和隐私审计，并生成
+校验和/manifest。当前
 0.1.0 只作为 preview/RC，不是 GA；物理热键回放、真实应用提交、GTK 设置窗口、
 托盘截图、W-009 CER、W-013 HQ 首包等仍为 `NOT_RUN`/`FAIL`，GA 前必须逐项补证。
 残余风险 R-01..R-09 见 `framework/docs/PROJECT-000/03-security.md`，发布检查表见

@@ -11,6 +11,15 @@
 
 **当前判定：PREVIEW / RELEASE CANDIDATE，不是 GA。**
 
+本次自动化门禁结果（2026-11-05，源码提交 `0924fcf`）：
+
+- `scripts/release-check.sh`：`PASS=1 FAIL=0 NOT_RUN=0`（73 820 ms）。
+- 全量门禁：`PASS=20 FAIL=0 NOT_RUN=0`。
+- W-018、W-019（7/7）、W-020（20/20）均通过。
+- 产物：`wrone_0.1.0_amd64.deb`，11 862 038 bytes，
+  SHA-256 `b162a2cdb6cfefd5907365ae519b02dffeaddd38de3433338e4f5d9a5d48b7d0`。
+- 详细日志与 manifest：`framework/evidence/W-021/`。
+
 理由：
 
 - 自动化门禁覆盖代码质量、打包、默认档性能、安全审计和安装/卸载。
@@ -105,7 +114,7 @@ bash scripts/uninstall-user.sh --no-systemd
 
 | 角色 | 需要确认 | 状态 |
 |---|---|---|
-| QA | 自动门禁、证据完整性、残余风险 | 自动化门禁通过后签核 |
+| QA | 自动门禁、证据完整性、残余风险 | 2026-11-05 PASS（preview，非 GA） |
 | ARCH | 版本/范围/是否允许 preview 发布 | 待确认 |
 | UI | 打包、安装/卸载、托盘说明 | W-018/W-021 证据已覆盖自动部分 |
 | IME/VOICE | 物理热键与真实应用提交 | `NOT_RUN`，GA 前必须补 |

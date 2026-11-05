@@ -12,12 +12,16 @@ Wrone 是一个完全离线的中英语音输入法：按热键说话，文本�
 
 ## 安装（无 sudo）
 
-先构建真实引擎包并校验校验和：
+先构建真实引擎包并校验校验和。推荐直接跑发布门禁，它会构建包并生成
+`dist/SHA256SUMS`：
 
 ```bash
-bash scripts/package-deb.sh
+bash scripts/release-check.sh
 sha256sum -c dist/SHA256SUMS
 ```
+
+只做开发构建时可运行 `bash scripts/package-deb.sh`；该命令不生成发布校验和
+（manifest 是 W-021 发布门禁的产物）。
 
 然后安装到当前用户：
 

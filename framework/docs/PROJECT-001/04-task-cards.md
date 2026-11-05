@@ -1042,7 +1042,7 @@ RUSTUP_TOOLCHAIN=stable cargo test -p wrone-llm --features llama security
 ## W-021 发布候选打包与验收
 
 - owner：QA
-- 状态：IN_PROGRESS
+- 状态：DONE
 - 依赖：W-018、W-019、W-020
 - 分支：`feat/w-021-release`
 
@@ -1125,4 +1125,4 @@ bash scripts/release-check.sh
 | W-018 | UI | DONE |
 | W-019 | QA | DONE |
 | W-020 | QA | DONE |
-| W-021 | QA | IN_PROGRESS |
+| W-021 | QA | DONE |

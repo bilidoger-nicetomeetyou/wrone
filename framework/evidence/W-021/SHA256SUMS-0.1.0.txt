@@ -1,0 +1,1 @@
+b162a2cdb6cfefd5907365ae519b02dffeaddd38de3433338e4f5d9a5d48b7d0  wrone_0.1.0_amd64.deb
