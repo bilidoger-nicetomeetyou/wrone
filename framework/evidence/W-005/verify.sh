@@ -29,7 +29,7 @@ if timeout 3 gdbus call --address "$ADDR" --dest org.freedesktop.DBus --object-p
 fi
 
 BIN="$ROOT/target/debug/wrone-ibus"
-[[ -x "$BIN" ]] || cargo build -p wrone-ime --bin wrone-ibus --offline
+RUSTUP_TOOLCHAIN=stable cargo build -p wrone-ime --bin wrone-ibus --offline
 
 TMP="$(mktemp -d /tmp/opencode/wrone-w005.XXXXXX)"
 ENGINE_PID=""
@@ -146,9 +146,13 @@ wait "$MONITOR_PID" 2>/dev/null || true
 MONITOR_PID=""
 wait "$FAKE_PID" 2>/dev/null || true
 grep -q '"type":"start_dictation"' "$TMP/fake-daemon.log"
-grep -q "UpdatePreeditText (<'你好'>, uint32 2, true, uint32 0)" "$TMP/monitor.log"
-grep -q "CommitText (<'你好，世界。'>,)" "$TMP/monitor.log"
-grep -q "HidePreeditText ()" "$TMP/monitor.log"
+# IBus signals carry a variant holding a serialized IBusText object. Asserting
+# the bare string here is what let the 0.2.0 wire-format bug through: gdbus
+# monitor flattens the variant, so the old output looked correct while
+# ibus-daemon rejected every signal.
+grep -Fq "UpdatePreeditText (<<('IBusText', @a{sv} {}, '你好', <('IBusAttrList', @a{sv} {}, @av [])>)>>, uint32 2, true, uint32 0)" "$TMP/monitor.log"
+grep -Fq "CommitText (<<('IBusText', @a{sv} {}, '你好，世界。', <('IBusAttrList', @a{sv} {}, @av [])>)>>,)" "$TMP/monitor.log"
+grep -Fq "HidePreeditText ()" "$TMP/monitor.log"
 cat "$TMP/monitor.log"
 
 echo "W-005 PASS"
