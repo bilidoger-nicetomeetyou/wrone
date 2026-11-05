@@ -600,7 +600,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn socket_permissions_are_private() {
+    async fn security_socket_permissions_are_private() {
         use std::os::unix::fs::PermissionsExt;
 
         let (_daemon, path, _dir) = start_daemon().await;

@@ -509,7 +509,7 @@ mod tests {
     }
 
     #[test]
-    fn rejects_non_loopback_llama_server() {
+    fn security_rejects_non_loopback_llama_server() {
         let mut config = WroneConfig::default();
         config.llm.host = "0.0.0.0".into();
         assert!(config.validate().is_err());

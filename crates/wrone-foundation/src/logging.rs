@@ -4,7 +4,8 @@ use tracing_subscriber::EnvFilter;
 /// syntax; the default is intentionally quiet for a desktop daemon.
 pub fn init(debug: bool) {
     let default = if debug { "debug" } else { "info" };
-    let filter = EnvFilter::try_from_default_env()
+    let filter = EnvFilter::try_from_env("WRONE_LOG")
+        .or_else(|_| EnvFilter::try_from_default_env())
         .unwrap_or_else(|_| EnvFilter::new(format!("wrone={default},warn")));
 
     let _ = tracing_subscriber::fmt()
@@ -32,7 +33,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn redaction_does_not_leak_content() {
+    fn security_log_redaction_does_not_leak_content() {
         let secret = "这是一段不能进日志的听写内容";
         let redacted = redact_text(secret);
         assert!(!redacted.contains("听写"));

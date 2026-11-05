@@ -1,0 +1,7 @@
+event state_changed
+event partial_text
+event state_changed
+event state_changed
+event state_changed
+event final_text used_llm=True
+event state_changed

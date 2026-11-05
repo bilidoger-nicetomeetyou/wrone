@@ -668,7 +668,7 @@ pub fn assemble(paths: &WronePaths, config: WroneConfig, mock: bool) -> Result<D
     }
     #[cfg(all(feature = "sherpa", feature = "llama"))]
     {
-        return assemble_real(paths, config);
+        assemble_real(paths, config)
     }
     #[cfg(not(all(feature = "sherpa", feature = "llama")))]
     {
@@ -1075,6 +1075,11 @@ pub struct DaemonOptions {
 
 /// Run the daemon until SIGTERM/SIGINT. Writes and removes its pid file.
 pub fn run_daemon(paths: WronePaths, config: WroneConfig, options: DaemonOptions) -> Result<()> {
+    tracing::debug!(
+        mock = options.mock,
+        hotkeys = options.hotkeys,
+        "daemon starting"
+    );
     paths.ensure()?;
     let app = assemble(&paths, config, options.mock)?;
     let pid = PidFile::create(paths.runtime_dir.join("daemon.pid"))?;

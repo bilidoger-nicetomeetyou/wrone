@@ -5,7 +5,9 @@
 - 平台：Ubuntu 26.04 LTS / GNOME 50 Wayland / IBus 1.5.34+
 - 状态：**M5 产品化中**。daemon 已装配真实 ASR/LLM/TTS 并通过固定 WAV 端到端验证；
   配置/模型 CLI（W-016）、托盘（W-017）与 `.deb`/无 sudo 安装（W-018）已完成；
-  GTK 设置页仍为 `NOT_RUN`，下一步是 W-019/W-020 门禁与安全审计
+  W-019 性能基线（默认档 7/7 达标）与 W-020 隐私/安全审计（`PASS=20`）已完成，
+  下一步是发布准备。GTK 设置页仍为 `NOT_RUN`；残余风险见
+  [`framework/docs/PROJECT-000/03-security.md`](framework/docs/PROJECT-000/03-security.md)
 - 规划：[`CAPABILITY_MAP.md`](CAPABILITY_MAP.md)
 - 架构基线：[`framework/docs/PROJECT-000/`](framework/docs/PROJECT-000/)
 - 任务卡：[`framework/docs/PROJECT-001/04-task-cards.md`](framework/docs/PROJECT-001/04-task-cards.md)
@@ -17,6 +19,7 @@ cargo fmt --all
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 bash scripts/verify-all.sh
+bash scripts/audit-security.sh   # 静态扫描 + 权限 + 脱敏日志
 ```
 
 ## 运行 daemon（W-015）

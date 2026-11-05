@@ -1,0 +1,1 @@
+reqwest references only in crates/wrone-llm/src

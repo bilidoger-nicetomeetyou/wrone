@@ -20,6 +20,7 @@ impl TtsCache {
 
     pub fn ensure(&self) -> Result<()> {
         fs::create_dir_all(&self.dir)?;
+        restrict_dir(&self.dir)?;
         Ok(())
     }
 
@@ -88,8 +89,39 @@ impl TtsCache {
                 .map_err(|err| WroneError::Tts(format!("cannot finalize cache WAV: {err}")))?;
         }
         fs::rename(&tmp, path)?;
+        restrict_file(path)?;
         Ok(())
     }
+}
+
+#[cfg(unix)]
+fn restrict_dir(path: &Path) -> Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+
+    let mut perms = fs::metadata(path)?.permissions();
+    perms.set_mode(0o700);
+    fs::set_permissions(path, perms)?;
+    Ok(())
+}
+
+#[cfg(not(unix))]
+fn restrict_dir(_path: &Path) -> Result<()> {
+    Ok(())
+}
+
+#[cfg(unix)]
+fn restrict_file(path: &Path) -> Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+
+    let mut perms = fs::metadata(path)?.permissions();
+    perms.set_mode(0o600);
+    fs::set_permissions(path, perms)?;
+    Ok(())
+}
+
+#[cfg(not(unix))]
+fn restrict_file(_path: &Path) -> Result<()> {
+    Ok(())
 }
 
 #[cfg(test)]
@@ -118,6 +150,25 @@ mod tests {
         let loaded = cache.load(&path).unwrap().unwrap();
         assert_eq!(loaded.sample_rate, 24_000);
         assert_eq!(loaded.samples.len(), 2_400);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn security_cache_files_are_private() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = tempfile::tempdir().unwrap();
+        let cache = TtsCache::new(dir.path().join("tts"));
+        let path = cache.path_for("secret text", None, 1.0);
+        let audio = AudioBuffer {
+            sample_rate: 24_000,
+            samples: vec![0.1; 240],
+        };
+        cache.store(&path, &audio).unwrap();
+        let dir_mode = fs::metadata(&cache.dir).unwrap().permissions().mode() & 0o777;
+        let file_mode = fs::metadata(&path).unwrap().permissions().mode() & 0o777;
+        assert_eq!(dir_mode, 0o700, "cache dir was {dir_mode:o}");
+        assert_eq!(file_mode, 0o600, "cache file was {file_mode:o}");
     }
 
     #[test]

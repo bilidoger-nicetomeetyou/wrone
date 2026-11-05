@@ -27,6 +27,12 @@ jobs:
         run: cargo test --workspace
       - name: Selftest
         run: cargo run -p wrone-cli -- selftest
+      - name: Security audit (W-020)
+        run: bash scripts/audit-security.sh
+        env:
+          # The audit enables the optional llama feature, which may need a
+          # fresh download on a cold CI cache. Local runs stay offline.
+          CARGO_NET_OFFLINE: "false"
       - name: Bench JSON contract
         run: |
           cargo run -p wrone-cli -- bench --json-out bench.json

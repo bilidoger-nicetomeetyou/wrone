@@ -984,9 +984,9 @@ python3 -c "import yaml; yaml.safe_load(open('.github/workflows/ci.yml'))"
 ## W-020 隐私与安全审计
 
 - owner：QA
-- 状态：READY
+- 状态：DONE
 - 依赖：W-002、W-010、W-014
-- 分支：`feat/w-019-qa`
+- 分支：`feat/w-020-qa`
 
 **范围**
 
@@ -1008,6 +1008,11 @@ python3 -c "import yaml; yaml.safe_load(open('.github/workflows/ci.yml'))"
 - `scripts/audit-security.sh`
 - `framework/docs/PROJECT-000/03-security.md`
 - `framework/evidence/W-020/**`
+- `crates/wrone-foundation/src/{logging,config}.rs`
+- `crates/wrone-core/src/{runtime,daemon}.rs`
+- `crates/wrone-llm/src/{server,rewriter}.rs`
+- `crates/wrone-tts/src/{cache,llama}.rs`
+- `packaging/config.toml.example`
 
 **验收断言**
 
@@ -1022,12 +1027,15 @@ python3 -c "import yaml; yaml.safe_load(open('.github/workflows/ci.yml'))"
 
 ```bash
 bash scripts/audit-security.sh
-RUSTUP_TOOLCHAIN=stable cargo test -p wrone-foundation -p wrone-core security
+RUSTUP_TOOLCHAIN=stable cargo test -p wrone-foundation -p wrone-core -p wrone-tts security
+RUSTUP_TOOLCHAIN=stable cargo test -p wrone-llm --features llama security
 ```
 
 **证据**
 
 - `framework/evidence/W-020/`：扫描结果、权限 stat、脱敏日志样例、风险清单。
+- `audit-latest/static-scan.txt`、`security-tests.log`、`daemon.log`、`ipc-client.log`。
+- `README.md`：验收断言与证据对照、残余风险摘要。
 
 ---
 
@@ -1054,4 +1062,4 @@ RUSTUP_TOOLCHAIN=stable cargo test -p wrone-foundation -p wrone-core security
 | W-017 | UI | DONE |
 | W-018 | UI | DONE |
 | W-019 | QA | DONE |
-| W-020 | QA | READY |
+| W-020 | QA | DONE |

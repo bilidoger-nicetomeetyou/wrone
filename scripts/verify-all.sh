@@ -117,8 +117,10 @@ run "G1 tests" cargo test --workspace
 
 if [[ "$QUICK" -eq 0 ]]; then
   run "G2 selftest" cargo run -p wrone-cli -- selftest
+  run "W-020 security audit" bash scripts/audit-security.sh
 else
   run "G2 selftest" NOT_RUN:"--quick"
+  run "W-020 security audit" NOT_RUN:"--quick"
 fi
 
 # DONE 卡必须有可读证据：README + 至少一份 verify 日志（F-10）

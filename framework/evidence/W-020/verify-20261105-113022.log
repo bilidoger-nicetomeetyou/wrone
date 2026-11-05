@@ -1,0 +1,140 @@
+card: W-020
+date: 2026-11-05T11:30:22+08:00
+toolchain: stable
+root: /home/user/AndroidStudioProjects/wrone-qa
+using card-specific framework/evidence/W-020/verify.sh
++ bash scripts/audit-security.sh
+
+-- environment --
+root: /home/user/AndroidStudioProjects/wrone-qa
+date: 2026-11-05T11:30:22+08:00
+out:  /home/user/AndroidStudioProjects/wrone-qa/framework/evidence/W-020/audit-latest
+toolchain: stable
+cargo offline: true
+
+-- static scan (production Rust) --
+scanned_files=58
+violations=0
+PASS    no shell execution, wildcard bind, cloud endpoint or non-loopback URL in production Rust
+
+-- network client scope --
+PASS    only wrone-llm owns an HTTP client (loopback rewrite sidecar)
+
+-- model assets --
+PASS    no model artifacts tracked by git (F-05)
+
+-- security tests --
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/deps/wrone_core-f0cb017ce6439e76)
+
+running 1 test
+test daemon::tests::security_socket_permissions_are_private ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 48 filtered out; finished in 0.01s
+
+     Running unittests src/lib.rs (target/debug/deps/wrone_foundation-3e8c3fb421c2bf07)
+
+running 2 tests
+test logging::tests::security_log_redaction_does_not_leak_content ... ok
+test config::tests::security_rejects_non_loopback_llama_server ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 27 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/wrone_tts-f85ae23d21c16f7a)
+
+running 2 tests
+test cache::tests::security_cache_files_are_private ... ok
+test llama::tests::security_failure_diagnostics_are_redacted ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 33 filtered out; finished in 0.01s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/deps/wrone_llm-da4c3978dcc37384)
+
+running 5 tests
+test rewriter::tests::security_debug_output_redacts_the_api_key ... ok
+test server::tests::security_rejects_non_loopback_host ... ok
+test server::tests::build_args_pins_loopback_and_security_flags ... ok
+test rewriter::tests::security_rejects_non_loopback_urls ... ok
+test server::tests::security_debug_output_redacts_the_api_key ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 27 filtered out; finished in 0.00s
+
+PASS    security tests passed (8/8 named assertions)
+
+-- LLM output validation and fallback --
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/deps/wrone_llm-da4c3978dcc37384)
+
+running 9 tests
+test validate::tests::rejects_assistant_answers ... ok
+test validate::tests::accepts_a_normal_cleanup ... ok
+test validate::tests::rejects_inserted_or_changed_words ... ok
+test validate::tests::rejects_language_flip ... ok
+test validate::tests::strips_code_fences_and_quotes ... ok
+test validate::tests::rejects_runaway_expansion ... ok
+test validate::tests::accepts_punctuation_case_and_filler_removal ... ok
+test validate::tests::rejects_empty ... ok
+test validate::tests::rejects_unrequested_translation ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 23 filtered out; finished in 0.00s
+
+PASS    sanitize_output validator tests passed
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/deps/wrone_llm-da4c3978dcc37384)
+
+running 1 test
+test rewriter::tests::rejected_output_falls_back_to_raw_text ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 31 filtered out; finished in 0.00s
+
+PASS    rejected LLM output falls back to the raw transcript
+
+-- runtime setup --
+PASS    workspace CLI builds for the runtime audit
+isolated runtime: /tmp/opencode/wrone-audit-ClRy2M
+config path: /tmp/opencode/wrone-audit-ClRy2M/config/wrone/config.toml
+
+-- secret redaction --
+config get llm.api_key -> <redacted>
+PASS    config get redacts llm.api_key
+PASS    config list does not contain the key
+config file mode: 600
+PASS    config file is 0600
+
+-- daemon socket permissions --
+runtime dir: /tmp/opencode/wrone-audit-ClRy2M/run/wrone mode=700
+socket:      /tmp/opencode/wrone-audit-ClRy2M/run/wrone/daemon.sock mode=600
+pid file:    mode=600
+PASS    runtime directory is 0700
+PASS    IPC socket is 0600
+PASS    pid file is 0600
+
+-- dictation log redaction --
+event state_changed
+event partial_text
+event state_changed
+event state_changed
+event state_changed
+event final_text used_llm=True
+event state_changed
+PASS    mock dictation reached final_text over the IPC socket
+PASS    WRONE_LOG=debug enabled debug output (daemon starting)
+PASS    daemon log does not contain the streaming mock transcript
+PASS    daemon log does not contain the rewritten mock transcript
+PASS    daemon log does not contain the partial mock transcript
+PASS    daemon log does not contain the audit API key
+PASS    daemon shut down cleanly
+
+-- summary --
+PASS=20 FAIL=0 NOT_RUN=0
+artifacts: /home/user/AndroidStudioProjects/wrone-qa/framework/evidence/W-020/audit-latest
+PASS audit artifacts are non-empty
+PASS threat model and residual-risk register are present
+PASS security test log contains passing results
+W-020 verify.sh: PASS
+PASS(1070ms): card-specific verify.sh
+
+total_elapsed_ms=1090
+summary: PASS=1 FAIL=0 NOT_RUN=0
+PASS     card-specific verify.sh 1070 ms

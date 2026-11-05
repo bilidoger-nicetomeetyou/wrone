@@ -716,7 +716,7 @@ server.serve_forever()
     }
 
     #[test]
-    fn rejects_non_loopback_host() {
+    fn security_rejects_non_loopback_host() {
         let tmp = tempfile::tempdir().unwrap();
         let mut config = config(tmp.path(), fake_server(tmp.path()));
         config.host = "0.0.0.0".into();
@@ -777,7 +777,7 @@ server.serve_forever()
     }
 
     #[test]
-    fn debug_output_redacts_the_api_key() {
+    fn security_debug_output_redacts_the_api_key() {
         let tmp = tempfile::tempdir().unwrap();
         let config = config(tmp.path(), fake_server(tmp.path()));
         let rendered = format!("{config:?}");

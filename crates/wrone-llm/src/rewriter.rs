@@ -581,7 +581,7 @@ mod tests {
     }
 
     #[test]
-    fn rejects_non_loopback_urls() {
+    fn security_rejects_non_loopback_urls() {
         for url in [
             "http://192.0.2.5:8080",
             "https://127.0.0.1:8080",
@@ -630,7 +630,7 @@ mod tests {
     }
 
     #[test]
-    fn debug_output_redacts_the_api_key() {
+    fn security_debug_output_redacts_the_api_key() {
         let config = LlamaRewriterConfig::new("http://127.0.0.1:1234", "secret-key");
         let rendered = format!("{config:?}");
         assert!(!rendered.contains("secret-key"));

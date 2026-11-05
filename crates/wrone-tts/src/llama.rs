@@ -711,7 +711,7 @@ exec sleep 30
     }
 
     #[test]
-    fn failure_diagnostics_are_redacted() {
+    fn security_failure_diagnostics_are_redacted() {
         let dir = temp_dir();
         let script = r#"#!/usr/bin/env bash
 echo 'TOP_SECRET_TEXT' >&2
