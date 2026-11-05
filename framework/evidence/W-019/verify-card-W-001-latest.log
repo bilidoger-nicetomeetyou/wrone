@@ -1,10 +1,10 @@
 card: W-001
-date: 2026-11-05T11:43:41+08:00
+date: 2026-11-05T11:56:10+08:00
 toolchain: stable
 root: /home/user/AndroidStudioProjects/wrone-qa
 
 + RUSTUP_TOOLCHAIN=stable cargo fmt --all -- --check
-PASS(160ms): RUSTUP_TOOLCHAIN=stable cargo fmt --all -- --check
+PASS(150ms): RUSTUP_TOOLCHAIN=stable cargo fmt --all -- --check
 
 + RUSTUP_TOOLCHAIN=stable cargo clippy --workspace --all-targets -- -D warnings
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.08s
@@ -15,10 +15,10 @@ PASS(110ms): RUSTUP_TOOLCHAIN=stable cargo clippy --workspace --all-targets -- -
      Running unittests src/lib.rs (target/debug/deps/wrone_asr-7211f13391473bf4)
 
 running 4 tests
-test tests::mock_engine_emits_partial_then_final ... ok
 test model::tests::missing_directory_is_reported ... ok
-test model::tests::discovers_epoch_suffixed_zipformer_files ... ok
 test model::tests::missing_offline_model_is_reported ... ok
+test tests::mock_engine_emits_partial_then_final ... ok
+test model::tests::discovers_epoch_suffixed_zipformer_files ... ok
 
 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
@@ -32,25 +32,25 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 
 running 23 tests
 test capture::tests::args_are_arrays_and_include_device ... ok
+test capture::tests::rejects_bad_sample_rate ... ok
+test devices::tests::matches_name_nick_description_and_serial ... ok
 test capture::tests::converts_s16le_to_normalized_f32 ... ok
 test devices::tests::parses_sources_and_ignores_sinks ... ok
-test devices::tests::matches_name_nick_description_and_serial ... ok
 test playback::tests::empty_buffer_is_rejected ... ok
 test playback::tests::null_sink_reports_not_playing ... ok
-test capture::tests::rejects_bad_sample_rate ... ok
-test resample::tests::preserves_dc_approximately ... ok
-test resample::tests::same_rate_is_identity ... ok
 test devices::tests::unknown_device_lists_available_sources ... ok
+test resample::tests::preserves_dc_approximately ... ok
 test resample::tests::rejects_zero_rate ... ok
+test resample::tests::same_rate_is_identity ... ok
 test wav::tests::rejects_missing_file ... ok
 test wav::tests::rejects_stereo_input ... ok
 test vad::tests::no_speech_has_a_clear_error ... ok
+test resample::tests::downsamples_length ... ok
+test capture::tests::failing_capture_reports_device_and_exit_code ... ok
 test vad::tests::max_duration_stops_a_long_utterance ... ok
 test vad::tests::pre_roll_is_included_in_the_recording ... ok
-test capture::tests::failing_capture_reports_device_and_exit_code ... ok
-test resample::tests::downsamples_length ... ok
-test wav::tests::wav_source_round_trips_samples ... ok
 test vad::tests::pure_silence_is_not_speech ... ok
+test wav::tests::wav_source_round_trips_samples ... ok
 test vad::tests::tone_starts_and_endpoint_silence_stops ... ok
 test capture::tests::stop_reaps_the_capture_process ... ok
 test capture::tests::external_control_stops_a_blocked_reader ... ok
@@ -70,13 +70,13 @@ test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 
 running 8 tests
 test bench::tests::budget_boundary_is_inclusive ... ok
-test bench::tests::not_run_metric_never_passes ... ok
 test bench::tests::overall_status_prefers_fail_then_incomplete ... ok
+test bench::tests::not_run_metric_never_passes ... ok
 test bench::tests::parses_asr_rtf_and_rss ... ok
-test bench::tests::parses_second_pass_and_both_tts_tiers ... ok
-test bench::tests::missing_values_are_none_not_zero ... ok
 test bench::tests::parses_llm_summary ... ok
+test bench::tests::missing_values_are_none_not_zero ... ok
 test bench::tests::vram_without_a_gpu_stage_is_not_run_even_if_samples_exist ... ok
+test bench::tests::parses_second_pass_and_both_tts_tiers ... ok
 
 test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
@@ -84,17 +84,17 @@ test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 
 running 13 tests
 test config_list_prints_dotted_effective_values ... ok
+test models_list_reports_missing_profiles_and_the_manifest_path ... ok
 test models_import_does_not_create_a_link_for_an_unknown_profile ... ok
 test models_manifest_can_come_from_the_environment ... ok
 test models_import_rejects_a_bad_checksum_without_linking ... ok
-test models_list_reports_missing_profiles_and_the_manifest_path ... ok
 test models_import_refuses_to_replace_a_real_directory ... ok
 test models_import_is_idempotent_for_the_same_source ... ok
 test models_verify_detects_content_corruption ... ok
-test config_output_redacts_the_llama_api_key ... ok
 test models_import_links_a_verified_directory_and_verifies_it ... ok
-test config_unset_clears_optional_keys_only ... ok
+test config_output_redacts_the_llama_api_key ... ok
 test invalid_config_values_are_rejected_without_writing ... ok
+test config_unset_clears_optional_keys_only ... ok
 test config_set_persists_and_reads_back_with_private_permissions ... ok
 
 test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
@@ -103,23 +103,23 @@ test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fin
 
 running 49 tests
 test ibus_control::tests::ibus_address_file_is_parsed ... ok
-test ibus_control::tests::live_ibus_round_trip_when_configured ... ok
 test ibus_control::tests::successful_engine_switch_is_confirmed ... ok
+test ibus_control::tests::live_ibus_round_trip_when_configured ... ok
 test pipeline::tests::asr_failure_returns_to_idle_and_releases_the_guard ... ok
 test pipeline::tests::cancel_in_listening_and_finalizing_returns_idle ... ok
+test pipeline::tests::empty_transcript_does_not_call_llm ... ok
+test pipeline::tests::falls_back_when_llm_answers_instead_of_rewriting ... ok
 test pipeline::tests::falls_back_when_llm_fails ... ok
 test pipeline::tests::fast_quality_skips_finalizer ... ok
-test pipeline::tests::falls_back_when_llm_answers_instead_of_rewriting ... ok
-test pipeline::tests::empty_transcript_does_not_call_llm ... ok
-test pipeline::tests::history_is_bounded_and_keeps_latest ... ok
 test pipeline::tests::second_dictation_is_busy_and_can_restart_after_cancel ... ok
+test pipeline::tests::history_is_bounded_and_keeps_latest ... ok
 test pipeline::tests::second_pass_failure_falls_back_to_streaming_final ... ok
 test pipeline::tests::second_pass_is_used_and_rewritten ... ok
 test pipeline::tests::speak_and_stop_return_to_idle ... ok
 test pipeline::tests::speaking_while_dictating_is_busy ... ok
 test pipeline::tests::transcribe_source_reaches_finalizing ... ok
-test pipeline::tests::speaking_is_stopped_when_dictation_starts ... ok
 test pipeline::tests::tts_failure_returns_to_idle ... ok
+test pipeline::tests::speaking_is_stopped_when_dictation_starts ... ok
 test pipeline::tests::uses_valid_llm_output ... ok
 test portal::tests::live_portal_create_session_when_configured ... ok
 test portal::tests::portal_registers_and_maps_all_three_shortcuts ... ok
@@ -133,10 +133,10 @@ test portal::tests::unavailable_portal_is_a_recoverable_error ... ok
 test runtime::tests::assemble_without_features_requires_explicit_mock ... ok
 test daemon::tests::security_socket_permissions_are_private ... ok
 test daemon::tests::bad_protocol_version_is_rejected ... ok
-test runtime::tests::double_start_is_rejected_until_the_worker_exits ... ok
 test daemon::tests::concurrent_clients_are_served ... ok
-test runtime::tests::pid_file_is_private_and_removed_on_drop ... ok
 test daemon::tests::hello_and_state_round_trip ... ok
+test runtime::tests::double_start_is_rejected_until_the_worker_exits ... ok
+test runtime::tests::pid_file_is_private_and_removed_on_drop ... ok
 test runtime::tests::driver_commits_the_rewritten_transcript ... ok
 test state::tests::allows_valid_transitions_and_rejects_invalid ... ok
 test state::tests::emits_state_events ... ok
@@ -152,39 +152,39 @@ test runtime::tests::cancel_commits_nothing ... ok
 test pipeline::tests::partials_are_not_blocked_by_the_second_pass ... ok
 test portal::tests::engine_switch_failure_reports_error_and_does_not_record ... ok
 
-test result: ok. 49 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s
+test result: ok. 49 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
 
      Running unittests src/lib.rs (target/debug/deps/wrone_foundation-3e8c3fb421c2bf07)
 
 running 29 tests
 test config::tests::default_config_is_valid ... ok
 test config::tests::invalid_save_never_touches_the_file ... ok
-test config::tests::rejects_bad_sample_rate_and_speed ... ok
 test config::tests::llm_context_is_bounded_to_protect_vram ... ok
-test config::tests::rejects_unknown_tts_quality ... ok
+test config::tests::rejects_bad_sample_rate_and_speed ... ok
 test config::tests::entries_are_sorted_dotted_paths ... ok
+test config::tests::security_rejects_non_loopback_llama_server ... ok
+test config::tests::tts_quality_defaults_to_balanced_and_parses_names ... ok
 test config::tests::invalid_values_do_not_mutate_the_config ... ok
+test contracts::tests::audio_chunk_rejects_empty_and_zero_rate ... ok
+test config::tests::save_writes_private_file_without_temp_leftovers ... ok
 test config::tests::save_tightens_permissions_of_an_existing_file ... ok
 test config::tests::failed_replacement_preserves_the_previous_complete_file ... ok
-test config::tests::save_writes_private_file_without_temp_leftovers ... ok
-test config::tests::tts_quality_defaults_to_balanced_and_parses_names ... ok
-test contracts::tests::silence_rms_is_zero ... ok
-test contracts::tests::audio_chunk_rejects_empty_and_zero_rate ... ok
-test contracts::tests::state_machine_rejects_illegal_jumps ... ok
-test logging::tests::security_log_redaction_does_not_leak_content ... ok
-test logging::tests::summary_counts_shape_only ... ok
-test ipc::tests::event_round_trips ... ok
-test ipc::tests::rejects_wrong_protocol_version ... ok
+test config::tests::rejects_unknown_tts_quality ... ok
 test config::tests::unset_clears_optional_keys_only ... ok
 test config::tests::dotted_paths_infer_types_and_round_trip ... ok
-test paths::tests::discovers_paths_and_builds_children ... ok
+test config::tests::tts_quality_round_trips_through_toml ... ok
+test contracts::tests::silence_rms_is_zero ... ok
+test config::tests::round_trips_through_toml ... ok
+test contracts::tests::state_machine_rejects_illegal_jumps ... ok
+test logging::tests::security_log_redaction_does_not_leak_content ... ok
+test ipc::tests::rejects_wrong_protocol_version ... ok
+test ipc::tests::event_round_trips ... ok
+test logging::tests::summary_counts_shape_only ... ok
 test ipc::tests::request_round_trips ... ok
+test paths::tests::discovers_paths_and_builds_children ... ok
 test models::tests::rejects_duplicate_ids ... ok
 test models::tests::parses_valid_manifest ... ok
-test config::tests::tts_quality_round_trips_through_toml ... ok
 test models::tests::rejects_unsafe_paths_and_bad_hashes ... ok
-test config::tests::round_trips_through_toml ... ok
-test config::tests::security_rejects_non_loopback_llama_server ... ok
 test config::tests::concurrent_readers_never_observe_a_partial_file ... ok
 
 test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
@@ -192,20 +192,20 @@ test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fin
      Running unittests src/lib.rs (target/debug/deps/wrone_ime-5da542c6d94a4888)
 
 running 15 tests
-test tests::engine_identity_is_stable ... ok
-test tests::final_text_commits_then_clears_preedit ... ok
 test tests::default_binding_is_toggle ... ok
-test tests::escape_is_only_consumed_while_active ... ok
-test tests::final_text_after_cancel_is_not_committed ... ok
 test tests::error_notifies_and_clears_preedit ... ok
 test tests::maps_default_chords_and_ignores_releases ... ok
+test tests::escape_is_only_consumed_while_active ... ok
+test tests::final_text_commits_then_clears_preedit ... ok
 test tests::partial_text_updates_preedit_with_char_cursor ... ok
+test tests::final_text_after_cancel_is_not_committed ... ok
 test tests::partial_after_cancel_is_ignored ... ok
-test tests::reset_clears_preedit_without_commit ... ok
 test tests::selection_is_clamped_to_text_length ... ok
-test tests::speak_falls_back_to_last_transcript_without_selection ... ok
-test tests::speak_uses_selection_when_available ... ok
 test tests::toggle_is_ignored_while_finalizing ... ok
+test tests::speak_falls_back_to_last_transcript_without_selection ... ok
+test tests::engine_identity_is_stable ... ok
+test tests::reset_clears_preedit_without_commit ... ok
+test tests::speak_uses_selection_when_available ... ok
 test tests::toggle_starts_and_stops_dictation ... ok
 
 test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
@@ -214,28 +214,28 @@ test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fin
 
 running 7 tests
 test bus::tests::parses_address_file ... ok
-test service::tests::factory_accepts_only_wrone ... ok
-test service::tests::escape_is_forwarded_when_idle ... ok
-test ipc::tests::error_response_is_surfaced_to_the_user ... ok
 test service::tests::process_key_event_starts_dictation_without_blocking ... ok
+test service::tests::escape_is_forwarded_when_idle ... ok
+test service::tests::factory_accepts_only_wrone ... ok
 test service::tests::speak_uses_surrounding_text_selection ... ok
 test ipc::tests::state_response_syncs_engine_core ... ok
+test ipc::tests::error_response_is_surfaced_to_the_user ... ok
 
 test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
      Running unittests src/lib.rs (target/debug/deps/wrone_llm-6fdd5d4983b6c91d)
 
 running 10 tests
-test validate::tests::rejects_assistant_answers ... ok
-test validate::tests::rejects_empty ... ok
 test validate::tests::accepts_a_normal_cleanup ... ok
-test validate::tests::rejects_language_flip ... ok
+test validate::tests::rejects_assistant_answers ... ok
 test validate::tests::accepts_punctuation_case_and_filler_removal ... ok
-test validate::tests::rejects_unrequested_translation ... ok
+test validate::tests::rejects_empty ... ok
+test validate::tests::rejects_language_flip ... ok
 test validate::tests::rejects_inserted_or_changed_words ... ok
-test tests::mock_rewriter_returns_configured_text ... ok
-test validate::tests::strips_code_fences_and_quotes ... ok
 test validate::tests::rejects_runaway_expansion ... ok
+test validate::tests::strips_code_fences_and_quotes ... ok
+test validate::tests::rejects_unrequested_translation ... ok
+test tests::mock_rewriter_returns_configured_text ... ok
 
 test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
@@ -244,26 +244,25 @@ test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fin
 running 35 tests
 test cache::tests::key_changes_with_voice_and_speed ... ok
 test cache::tests::missing_cache_returns_none ... ok
-test cache::tests::security_cache_files_are_private ... ok
 test llama::tests::language_auto_prefers_zh_for_mixed_text ... ok
-test llama::tests::preflight_rejects_a_non_executable_binary ... ok
+test cache::tests::security_cache_files_are_private ... ok
 test llama::tests::preflight_fails_closed_on_memory ... ok
-test llama::tests::prompt_file_is_private_and_contains_the_text ... ok
+test llama::tests::preflight_rejects_a_non_executable_binary ... ok
 test llama::tests::preflight_reports_missing_model_and_binary ... ok
+test llama::tests::prompt_file_is_private_and_contains_the_text ... ok
 test cached::tests::trait_synthesis_uses_the_cache ... ok
-test cached::tests::voice_and_speed_changes_miss ... ok
 test quality::tests::auto_fallback_constructs_only_kokoro_and_keeps_the_reason ... ok
+test cached::tests::voice_and_speed_changes_miss ... ok
 test quality::tests::auto_ready_constructs_only_the_hq_backend ... ok
 test quality::tests::cache_namespaces_separate_the_backends ... ok
-test cached::tests::second_request_is_served_from_cache ... ok
 test quality::tests::empty_report_is_not_ready ... ok
 test quality::tests::fast_ignores_a_failed_hq_report ... ok
 test quality::tests::high_failure_never_constructs_kokoro ... ok
 test quality::tests::high_success_constructs_only_the_hq_backend ... ok
-test cache::tests::stores_and_loads_audio ... ok
 test quality::tests::quality_matrix_matches_adr_004 ... ok
-test segment::tests::closing_quotes_stay_with_the_sentence ... ok
 test segment::tests::empty_and_punctuation_only_inputs_have_no_segments ... ok
+test segment::tests::closing_quotes_stay_with_the_sentence ... ok
+test cache::tests::stores_and_loads_audio ... ok
 test segment::tests::english_word_keeps_its_trailing_comma ... ok
 test segment::tests::english_never_splits_words ... ok
 test segment::tests::first_segment_ends_at_the_earliest_soft_stop ... ok
@@ -272,6 +271,7 @@ test segment::tests::later_segments_stay_within_budget ... ok
 test segment::tests::long_text_is_fully_covered ... ok
 test segment::tests::mixed_chinese_and_english ... ok
 test segment::tests::oversized_word_is_kept_whole ... ok
+test cached::tests::second_request_is_served_from_cache ... ok
 test tests::mock_tts_generates_audible_length ... ok
 test llama::tests::rejects_an_unreadable_wav ... ok
 test llama::tests::security_failure_diagnostics_are_redacted ... ok
@@ -285,20 +285,20 @@ test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fin
 running 19 tests
 test tests::gui_feature_flag_matches_the_build_configuration ... ok
 test tests::headless_frontend_explains_the_gtk_gap ... ok
+test tray::menu::tests::all_actions_have_unique_ids_and_labels ... ok
+test tray::menu::tests::menu_items_trigger_the_expected_ipc_requests ... ok
 test tray::menu::tests::only_click_events_dispatch_actions ... ok
 test tray::service::tests::every_remote_action_has_a_request ... ok
-test tray::menu::tests::all_actions_have_unique_ids_and_labels ... ok
+test tray::service::tests::settings_and_quit_are_local_actions ... ok
+test tray::menu::tests::properties_and_events_are_exposed_for_known_items ... ok
 test tray::sni::tests::bus_name_matches_the_status_notifier_convention ... ok
 test tray::sni::tests::state_is_shared_and_updated ... ok
-test tray::status::tests::busy_states_exclude_idle_and_error ... ok
-test tray::ipc::tests::request_once_reports_a_missing_daemon ... ok
-test tray::menu::tests::menu_items_trigger_the_expected_ipc_requests ... ok
 test tray::sni::tests::tooltip_follows_the_status ... ok
-test tray::status::tests::every_pipeline_state_has_a_distinct_visual_status ... ok
-test tray::service::tests::settings_and_quit_are_local_actions ... ok
-test tray::status::tests::only_error_needs_attention ... ok
 test tray::menu::tests::layout_contains_all_actions_and_a_separator ... ok
-test tray::menu::tests::properties_and_events_are_exposed_for_known_items ... ok
+test tray::status::tests::busy_states_exclude_idle_and_error ... ok
+test tray::status::tests::every_pipeline_state_has_a_distinct_visual_status ... ok
+test tray::status::tests::only_error_needs_attention ... ok
+test tray::ipc::tests::request_once_reports_a_missing_daemon ... ok
 test tray::ipc::tests::request_once_returns_the_matching_response ... ok
 test tray::ipc::tests::transcript_events_do_not_cross_the_tray_channel ... ok
 test tray::ipc::tests::event_loop_reports_state_and_reconnects ... ok
@@ -317,7 +317,7 @@ running 2 tests
 test tray_degrades_without_a_watcher ... ok
 test tray_registers_menu_clicks_and_status_updates ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
 
    Doc-tests wrone_asr
 
@@ -367,7 +367,7 @@ running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-PASS(1650ms): RUSTUP_TOOLCHAIN=stable cargo test --workspace
+PASS(1660ms): RUSTUP_TOOLCHAIN=stable cargo test --workspace
 
 + RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- selftest
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.05s
@@ -376,7 +376,7 @@ selftest PASS: state machine + rewrite + playback lifecycle
 PASS(70ms): RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- selftest
 
 + RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- doctor
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.06s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.05s
      Running `target/debug/wrone doctor`
 wrone doctor
   config:   /home/user/.config/wrone/config.toml
@@ -399,7 +399,7 @@ PASS(80ms): RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- doctor
 
 === environment ===
 root: /home/user/AndroidStudioProjects/wrone-qa
-date: 2026-11-05T11:43:43+08:00
+date: 2026-11-05T11:56:12+08:00
 rustup toolchain: stable
 rustc 1.99.0 (b940084d7 2026-09-28)
 cargo 1.99.0 (5f94df478 2026-08-27)
@@ -423,7 +423,7 @@ PASS    G0 fmt (170 ms)
 
 === G0 clippy ===
 + cargo clippy --workspace --all-targets -- -D warnings
-PASS    G0 clippy (110 ms)
+PASS    G0 clippy (120 ms)
 
 === G1 tests ===
 + cargo test --workspace
@@ -431,11 +431,11 @@ PASS    G1 tests (1640 ms)
 
 === G2 selftest ===
 + cargo run -p wrone-cli -- selftest
-PASS    G2 selftest (80 ms)
+PASS    G2 selftest (70 ms)
 
 === W-020 security audit ===
 + bash scripts/audit-security.sh
-PASS    W-020 security audit (1060 ms)
+PASS    W-020 security audit (1040 ms)
 
 === evidence completeness (DONE cards) ===
 PASS    evidence W-001
@@ -457,6 +457,7 @@ PASS    evidence W-017
 PASS    evidence W-018
 PASS    evidence W-019
 PASS    evidence W-020
+PASS    evidence W-021
 PASS    evidence completeness
 
 === F-05 model assets not tracked ===
@@ -464,8 +465,8 @@ PASS    no tracked model assets
 
 === summary ===
 PASS=14 FAIL=0 NOT_RUN=0
-total_elapsed_ms=3210 (3.210 s)
-log: /home/user/AndroidStudioProjects/wrone-qa/framework/evidence/_gates/verify-all-20261105-114343.log
+total_elapsed_ms=3190 (3.190 s)
+log: /home/user/AndroidStudioProjects/wrone-qa/framework/evidence/_gates/verify-all-20261105-115612.log
 PASS     file:AGENTS.md                                       
 PASS     file:framework/freeze/FROZEN-baseline.yaml           
 PASS     file:framework/STATUS.yaml                           
@@ -474,19 +475,19 @@ PASS     file:framework/docs/PROJECT-001/04-task-cards.md
 PASS     file:framework/models.toml                           
 PASS     governance-counts                                    
 PASS     G0 fmt                                               170 ms
-PASS     G0 clippy                                            110 ms
+PASS     G0 clippy                                            120 ms
 PASS     G1 tests                                             1640 ms
-PASS     G2 selftest                                          80 ms
-PASS     W-020 security audit                                 1060 ms
+PASS     G2 selftest                                          70 ms
+PASS     W-020 security audit                                 1040 ms
 PASS     evidence-completeness                                
 PASS     F-05-model-assets                                    
-PASS(3240ms): bash scripts/verify-all.sh
+PASS(3230ms): bash scripts/verify-all.sh
 
-total_elapsed_ms=5390
+total_elapsed_ms=5360
 summary: PASS=6 FAIL=0 NOT_RUN=0
-PASS     RUSTUP_TOOLCHAIN=stable cargo fmt --all -- --check 160 ms
+PASS     RUSTUP_TOOLCHAIN=stable cargo fmt --all -- --check 150 ms
 PASS     RUSTUP_TOOLCHAIN=stable cargo clippy --workspace --all-targets -- -D warnings 110 ms
-PASS     RUSTUP_TOOLCHAIN=stable cargo test --workspace 1650 ms
+PASS     RUSTUP_TOOLCHAIN=stable cargo test --workspace 1660 ms
 PASS     RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- selftest 70 ms
 PASS     RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- doctor 80 ms
-PASS     bash scripts/verify-all.sh 3240 ms
+PASS     bash scripts/verify-all.sh 3230 ms

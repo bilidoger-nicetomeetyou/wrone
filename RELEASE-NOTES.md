@@ -56,8 +56,8 @@ systemctl --user status wrone-daemon.service
 - 全离线 daemon、IPC 协议 v1、mock 与真实引擎装配。
 - IBus preedit/commit 路径的自动化测试；固定 WAV 的真实引擎端到端流水线。
 - 默认性能档 7/7 预算通过（2026-11-05 重跑，RTX 3060 Laptop）：
-  ASR RTF 0.049、二次识别 356 ms、LLM p95 155 ms、Kokoro 首包 588 ms、
-  停止 0.70 ms、峰值 RSS 650 MB、峰值显存 993 MB。
+  ASR RTF 0.047、二次识别 384 ms、LLM p95 151 ms、Kokoro 首包 572 ms、
+  停止 0.73 ms、峰值 RSS 647 MB、峰值显存 993 MB。
 - 真实 `.deb` 构建、隔离 `HOME` 安装、幂等重装、`wrone doctor`、卸载保留
   配置/模型、无模型/音频资产入包。
 - 发布包 RUNPATH 仅含 `$ORIGIN/../lib/wrone`，不含构建机绝对路径；本地开发构建
@@ -106,5 +106,6 @@ cat dist/wrone-0.1.0-release-manifest.txt
 
 发布门禁会重跑全量门禁、W-018 打包/安装/卸载、W-019 真实性能基线和 W-020
 安全审计，并把校验和与 manifest 写入 `framework/evidence/W-021/`。
-自动化门禁通过**不代表**上表中的手工桌面项已完成；在完成这些项目之前，
-0.1.0 只作为 preview/RC 使用。
+重新构建 `.deb` 可能因构建时间产生不同校验和；分发时必须使用同一次门禁产出的
+包与 manifest。自动化门禁通过**不代表**上表中的手工桌面项已完成；在完成这些
+项目之前，0.1.0 只作为 preview/RC 使用。

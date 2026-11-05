@@ -1,5 +1,5 @@
  new Debian package, version 2.0.
- size 11862038 bytes: control archive=599 bytes.
+ size 11862368 bytes: control archive=599 bytes.
      765 bytes,    18 lines      control
  Package: wrone
  Version: 0.1.0

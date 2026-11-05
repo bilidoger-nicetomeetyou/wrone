@@ -2,12 +2,12 @@ schema: wrone.release.v1
 version: 0.1.0
 channel: preview
 architecture: amd64
-commit: 0924fcf8cbc3179f9aff3d2ec2dfa28ed1a50c5f
-commit_date: 2026-11-05T11:42:29+08:00
-built_at: 2026-11-05T11:43:48+08:00
+commit: cb023f044f25e4cd7ac86aec477d63e10d681f86
+commit_date: 2026-11-05T11:54:57+08:00
+built_at: 2026-11-05T11:56:17+08:00
 package: wrone_0.1.0_amd64.deb
-size_bytes: 11862038
-sha256: b162a2cdb6cfefd5907365ae519b02dffeaddd38de3433338e4f5d9a5d48b7d0
+size_bytes: 11862368
+sha256: 6218edc32a7559826185d73734ccfb6b6646a3aeec55c3dee3fd22a19f696b97
 features: sherpa,llama
 rustc: rustc 1.99.0 (b940084d7 2026-09-28)
 cargo: cargo 1.99.0 (5f94df478 2026-08-27)
