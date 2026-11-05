@@ -33,6 +33,20 @@ jobs:
           # The audit enables the optional llama feature, which may need a
           # fresh download on a cold CI cache. Local runs stay offline.
           CARGO_NET_OFFLINE: "false"
+      - name: Release gate syntax
+        run: |
+          bash -n scripts/release-check.sh
+          bash -n framework/evidence/W-021/verify.sh
+          grep -q '不是 GA 发布' RELEASE-NOTES.md
+      - name: Package structure (mock)
+        run: |
+          bash scripts/package-deb.sh --mock
+          DEB="$(ls dist/wrone_*+mock_*_"$(dpkg --print-architecture)".deb)"
+          dpkg-deb --info "$DEB" >/dev/null
+          dpkg-deb --contents "$DEB" >/dev/null
+        env:
+          # Cold CI caches need to fetch dependencies; local runs stay offline.
+          CARGO_NET_OFFLINE: "false"
       - name: Bench JSON contract
         run: |
           cargo run -p wrone-cli -- bench --json-out bench.json

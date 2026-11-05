@@ -1,0 +1,104 @@
+# Wrone 0.1.0 发布说明（预览版）
+
+> **状态：preview / release candidate。不是 GA 发布。**
+>
+> 版本：`0.1.0`  
+> 平台：Ubuntu 26.04 LTS / GNOME Shell 50 Wayland / IBus 1.5.34+  
+> 产物：`dist/wrone_0.1.0_amd64.deb`（真实 `sherpa,llama` 引擎，不含模型）
+
+Wrone 是一个完全离线的中英语音输入法：按热键说话，文本通过 IBus 直接进入
+焦点应用；可选本地 llama.cpp 润色，Kokoro/Qwen3-TTS 朗读。语音、润色和朗读
+都在本机完成，不调用云端服务。
+
+## 安装（无 sudo）
+
+先构建真实引擎包并校验校验和：
+
+```bash
+bash scripts/package-deb.sh
+sha256sum -c dist/SHA256SUMS
+```
+
+然后安装到当前用户：
+
+```bash
+bash scripts/install-user.sh --from-deb dist/wrone_0.1.0_amd64.deb
+~/.local/bin/wrone doctor
+```
+
+导入模型（模型不入包，路径按本机实际位置替换）：
+
+```bash
+~/.local/bin/wrone models import asr-streaming-zipformer-bilingual-zh-en \
+  /path/to/streaming-zipformer
+~/.local/bin/wrone models import asr-sensevoice-small-int8 /path/to/sensevoice
+~/.local/bin/wrone models import tts-kokoro-multi-lang-v1-1-fp32 /path/to/kokoro
+~/.local/bin/wrone models list --verify
+```
+
+启动用户服务：
+
+```bash
+systemctl --user start wrone-daemon.service wrone-tray.service
+systemctl --user status wrone-daemon.service
+```
+
+安装器会保留已有的 `~/.config/wrone/config.toml` 和 `~/.config/wrone/daemon.env`。
+`llama-server`、模型目录和 GPU 层数在 `config.toml` / `daemon.env` 中配置；
+模型缺失时 daemon 显式失败，不会回落到 mock 或云端。
+
+## 已验证内容
+
+- 全离线 daemon、IPC 协议 v1、mock 与真实引擎装配。
+- IBus preedit/commit 路径的自动化测试；固定 WAV 的真实引擎端到端流水线。
+- 默认性能档 7/7 预算通过（2026-11-05 重跑，RTX 3060 Laptop）：
+  ASR RTF 0.049、二次识别 356 ms、LLM p95 155 ms、Kokoro 首包 588 ms、
+  停止 0.70 ms、峰值 RSS 650 MB、峰值显存 993 MB。
+- 真实 `.deb` 构建、隔离 `HOME` 安装、幂等重装、`wrone doctor`、卸载保留
+  配置/模型、无模型/音频资产入包。
+- 安全审计：58 个生产 Rust 文件静态扫描 0 违规；runtime 0700、socket 0600、
+  pid 0600、config 0600；`WRONE_LOG=debug` 听写日志无转写文本/API key。
+- 发布候选门禁：`bash scripts/release-check.sh`。
+
+## 已知限制（GA 阻塞项）
+
+| 项 | 状态 | 影响 |
+|---|---|---|
+| W-003 物理全局热键 | `NOT_RUN` | 自动化覆盖 portal 注册与 `SetGlobalEngine("wrone")`，但未在真实桌面按键上回放 |
+| W-005 真实应用提交 | `NOT_RUN` | zbus/IBus 测试通过，但未在真实 GNOME 应用中手工确认光标处提交 |
+| W-009 ASR 质量证据 | `BLOCKED` | 缺 20 条真人中英混合录音，CER 未测 |
+| W-013 HQ TTS 首包 | `FAIL`（非默认档） | Qwen3-TTS one-shot CPU-only 实测 8.4–10.4 s，超过 2 s 预算；`high` 不是默认档 |
+| W-016 GTK 设置窗口 | `NOT_RUN` | 本机无 GTK4/Adw/dbus/asound 开发头文件；CLI 配置和模型管理可用 |
+| W-017 托盘截图 | `NOT_RUN` | GNOME 拒绝自动截图；托盘功能有自动化 IPC 测试 |
+| W-018 真实 user systemd 启用 | 部分 | 隔离 `HOME` 中用 stub 验证 `systemctl --user enable` 参数；未在真实会话执行 |
+| W-020 依赖 CVE / 渗透测试 | `NOT_RUN` | 非 W-020 范围；另有残余风险 R-01..R-09 |
+
+安全残余风险（同 UID IPC、API key 出现在 `llama-server` argv、TTS 缓存、
+模型清单无签名等）见
+[`framework/docs/PROJECT-000/03-security.md`](framework/docs/PROJECT-000/03-security.md)。
+
+## 回滚与卸载
+
+卸载只删除安装清单中的文件，保留配置和模型：
+
+```bash
+systemctl --user disable --now wrone-tray.service wrone-daemon.service
+bash scripts/uninstall-user.sh
+```
+
+降级时直接安装旧版本 `.deb` 即可；安装器是幂等的，配置和模型不会被覆盖。
+本项目没有数据库迁移或不可逆状态。
+
+## 验证发布产物
+
+```bash
+bash scripts/release-check.sh
+cat dist/SHA256SUMS
+cat dist/wrone-0.1.0-release-manifest.txt
+sha256sum -c dist/SHA256SUMS
+```
+
+发布门禁会重跑全量门禁、W-018 打包/安装/卸载、W-019 真实性能基线和 W-020
+安全审计，并把校验和与 manifest 写入 `framework/evidence/W-021/`。
+自动化门禁通过**不代表**上表中的手工桌面项已完成；在完成这些项目之前，
+0.1.0 只作为 preview/RC 使用。

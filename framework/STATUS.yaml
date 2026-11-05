@@ -3,8 +3,8 @@
 
 project: WRONE
 baseline: WRONE-000
-updated: 2026-11-04
-phase: S1 语音输入核心
+updated: 2026-11-05
+phase: M6 发布准备（预览版）
 overall: IN_PROGRESS
 
 environment:
@@ -49,6 +49,7 @@ cards:
   W-018: { title: 打包与无 sudo 安装, owner: UI, status: DONE }
   W-019: { title: 门禁与性能基线, owner: QA, status: DONE }
   W-020: { title: 隐私与安全审计, owner: QA, status: DONE }
+  W-021: { title: 发布候选打包与验收, owner: QA, status: IN_PROGRESS }
 
 blockers:
   - id: B-001
@@ -75,4 +76,4 @@ agents:
   LLM: { worktree: wrone-llm, branch: feat/w-010-llm }
   TTS: { worktree: wrone-tts, branch: feat/w-012-tts }
   UI: { worktree: wrone-ui, branch: feat/w-018-packaging }
-  QA: { worktree: wrone-qa, branch: feat/w-020-qa }
+  QA: { worktree: wrone-qa, branch: feat/w-021-release }

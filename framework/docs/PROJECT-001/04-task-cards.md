@@ -1039,6 +1039,68 @@ RUSTUP_TOOLCHAIN=stable cargo test -p wrone-llm --features llama security
 
 ---
 
+## W-021 发布候选打包与验收
+
+- owner：QA
+- 状态：IN_PROGRESS
+- 依赖：W-018、W-019、W-020
+- 分支：`feat/w-021-release`
+
+**范围**
+
+- 以 `0.1.0` 生成预览版发布候选：真实 `sherpa,llama` `.deb`、校验和与
+  release manifest。
+- `scripts/release-check.sh` 聚合全量门禁、W-018 打包/隔离安装/卸载、W-019
+  真实性能基线、W-020 安全审计。
+- 发布文档：`CHANGELOG.md`、`RELEASE-NOTES.md`、
+  `framework/docs/PROJECT-000/05-release-readiness.md`。
+- 明确区分“自动化门禁通过”和“GA 仍需人工桌面验收”，不得把
+  `NOT_RUN` 写成 PASS。
+- CI 增加 mock 包结构检查与发布脚本语法检查。
+
+**非范围**
+
+- 宣布 v1 GA；物理全局热键、真实应用内提交、托盘截图的人工验收。
+- W-009 真人 CER、W-013 HQ 首包达标、W-016 GTK 设置窗口。
+- 依赖 CVE 全量扫描、渗透测试、包签名/PPA。
+
+**触达文件**
+
+- `scripts/release-check.sh`
+- `framework/evidence/W-021/**`
+- `CHANGELOG.md`、`RELEASE-NOTES.md`
+- `framework/docs/PROJECT-000/05-release-readiness.md`
+- `README.md`、`tasks/plan.md`、`framework/STATUS.yaml`
+- `.github/workflows/ci.yml`
+
+**验收断言**
+
+1. 发布源码路径无未提交改动；`Cargo.toml` 版本与 `CHANGELOG.md`、
+   `RELEASE-NOTES.md` 一致。
+2. `scripts/verify-all.sh` 通过且 `NOT_RUN=0`。
+3. W-018 真实 `.deb`、隔离安装、幂等重装、`doctor`、卸载通过。
+4. W-019 默认档 7/7 预算通过，`bench-real.json` 无 `not_run`/`failed`。
+5. W-020 审计 `PASS=20 FAIL=0 NOT_RUN=0`。
+6. 包内为真实引擎、无模型/音频资产；`SHA256SUMS` 校验通过并生成 manifest。
+7. 发布说明明确标注 preview/非 GA，并列出 W-003/W-005/W-009/W-013/W-016/
+   W-017/W-020 限制。
+8. 所有断言有命令与输出；人工桌面项以 `GA_BLOCKER` 记录，不混入自动门禁。
+
+**验证命令**
+
+```bash
+bash scripts/release-check.sh
+```
+
+**证据**
+
+- `framework/evidence/W-021/verify-*.log`：完整门禁输出。
+- `framework/evidence/W-021/SHA256SUMS-0.1.0.txt`、`release-manifest-0.1.0.txt`、
+  `deb-info-0.1.0.txt`、`deb-files-0.1.0.txt`。
+- `README.md`：断言对照、产物校验和、GA 阻塞项与复现命令。
+
+---
+
 ## 附录：状态汇总
 
 | 卡 | owner | 状态 |
@@ -1063,3 +1125,4 @@ RUSTUP_TOOLCHAIN=stable cargo test -p wrone-llm --features llama security
 | W-018 | UI | DONE |
 | W-019 | QA | DONE |
 | W-020 | QA | DONE |
+| W-021 | QA | IN_PROGRESS |

@@ -3,11 +3,14 @@
 **Ubuntu 离线语音输入法**：IBus 直接提交，sherpa-onnx 流式识别，llama.cpp 本地润色，Kokoro 本地朗读。
 
 - 平台：Ubuntu 26.04 LTS / GNOME 50 Wayland / IBus 1.5.34+
-- 状态：**M5 产品化中**。daemon 已装配真实 ASR/LLM/TTS 并通过固定 WAV 端到端验证；
-  配置/模型 CLI（W-016）、托盘（W-017）与 `.deb`/无 sudo 安装（W-018）已完成；
-  W-019 性能基线（默认档 7/7 达标）与 W-020 隐私/安全审计（`PASS=20`）已完成，
-  下一步是发布准备。GTK 设置页仍为 `NOT_RUN`；残余风险见
-  [`framework/docs/PROJECT-000/03-security.md`](framework/docs/PROJECT-000/03-security.md)
+- 状态：**0.1.0 预览版 / 发布候选**，不是 GA。daemon 已装配真实 ASR/LLM/TTS
+  并通过固定 WAV 端到端验证；配置/模型 CLI（W-016）、托盘（W-017）与
+  `.deb`/无 sudo 安装（W-018）已完成；W-019 默认档性能 7/7、W-020 隐私/安全
+  审计 `PASS=20`、W-021 发布候选门禁已覆盖自动部分。GTK 设置页、物理热键回放、
+  真实应用提交等人工项仍为 `NOT_RUN`，见
+  [`RELEASE-NOTES.md`](RELEASE-NOTES.md)。
+- 变更记录：[`CHANGELOG.md`](CHANGELOG.md)
+- 发布检查表：[`framework/docs/PROJECT-000/05-release-readiness.md`](framework/docs/PROJECT-000/05-release-readiness.md)
 - 规划：[`CAPABILITY_MAP.md`](CAPABILITY_MAP.md)
 - 架构基线：[`framework/docs/PROJECT-000/`](framework/docs/PROJECT-000/)
 - 任务卡：[`framework/docs/PROJECT-001/04-task-cards.md`](framework/docs/PROJECT-001/04-task-cards.md)
@@ -20,7 +23,24 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 bash scripts/verify-all.sh
 bash scripts/audit-security.sh   # 静态扫描 + 权限 + 脱敏日志
+bash scripts/release-check.sh    # 全量门禁 + 真实包 + 安装/卸载 + 性能/安全
 ```
+
+## 发布候选（W-021）
+
+当前产物是 `wrone_0.1.0_amd64.deb` 预览版。自动化发布门禁会重建真实引擎包，
+在隔离 `HOME` 中安装/重装/卸载，重跑默认档性能和隐私审计，并生成
+`dist/SHA256SUMS` 与 `dist/wrone-0.1.0-release-manifest.txt`：
+
+```bash
+bash scripts/release-check.sh
+sha256sum -c dist/SHA256SUMS
+cat dist/wrone-0.1.0-release-manifest.txt
+```
+
+自动化门禁通过**不代表** GA 条件满足：物理全局热键、真实应用内提交、GTK
+设置窗口、托盘截图、W-009 CER、W-013 HQ 首包等仍是已知限制。安装步骤、
+验证范围和回滚方式见 [`RELEASE-NOTES.md`](RELEASE-NOTES.md)。
 
 ## 运行 daemon（W-015）
 
