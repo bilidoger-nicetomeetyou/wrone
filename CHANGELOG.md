@@ -5,6 +5,45 @@ All notable user-facing changes to Wrone are recorded here. The project uses
 GA declaration. See [RELEASE-NOTES.md](RELEASE-NOTES.md) for the verification
 scope and known limitations.
 
+## [0.2.0] - 2026-11-05
+
+### Added
+
+- GTK4/libadwaita settings window (`wrone-settings`, W-022) with pages for
+  audio, recognition, text-to-speech, local polish, hotkeys and privacy. It
+  validates through `WroneConfig::validate`, writes the TOML file atomically
+  with `0600`, and preserves model paths, the API key, the port and
+  `extra_args` that the window does not expose.
+- Explicit settings error page: a malformed configuration is never replaced
+  with defaults, and a rejected value keeps the previous file intact.
+- Reproducible GUI build behind the optional `gui` feature:
+  `scripts/gtk-dev.Dockerfile` (Ubuntu 26.04, GTK 4.22, libadwaita 1.9) plus
+  `scripts/build-gui.sh`, which uses the host toolchain when the GTK headers
+  are present and Docker otherwise.
+- The tray's `Settings` action now launches the sibling `wrone-settings`
+  binary, falls back to `PATH`, and only shows a notification if the binary
+  cannot start.
+- `.deb` and no-sudo installs ship `wrone-settings` and declare the
+  `libgtk-4-1` / `libadwaita-1-0 (>= 1.4.0)` runtime dependencies. GTK
+  development packages remain out of the dependency list.
+
+### Changed
+
+- The default workspace build still does not link GTK and does not need
+  `pkg-config` or GTK/Adw development headers. Only `--features gui` builds
+  the settings binary.
+- `wrone-settings --smoke-test` maps the window under Xvfb, verifies that it
+  was presented, and exits without writing the configuration; used by the
+  W-022 gate.
+
+### Known limitations
+
+The 0.2.0 artifact is a preview/release candidate, **not** a GA release.
+Physical desktop hotkey replay, real-application IBus submission, the GTK
+window's real GNOME Wayland visual review, the tray screenshot, W-009 CER and
+the W-013 HQ first-packet budget are still unverified or failing. See
+[RELEASE-NOTES.md](RELEASE-NOTES.md) for the complete list.
+
 ## [0.1.0] - 2026-11-05
 
 ### Added

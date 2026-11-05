@@ -765,7 +765,7 @@ systemctl --user status wrone-daemon
 ## W-016 设置与模型管理（CLI 优先，GUI 预留）
 
 - owner：UI
-- 状态：DONE（CLI/模型管理 PASS；GTK 设置窗口 NOT_RUN）
+- 状态：DONE（CLI/模型管理 PASS；GTK 设置窗口由 W-022 交付）
 - 依赖：W-002
 - 分支：`feat/w-016-settings-cli`（原计划分支名 `feat/w-016-ui` 被现有 worktree 占用）
 
@@ -1102,6 +1102,73 @@ bash scripts/release-check.sh
 
 ---
 
+## W-022 GTK4/Adwaita 设置窗口
+
+- owner：UI
+- 状态：DONE（自动构建与 Xvfb 映射 PASS；真实桌面视觉复核 NOT_RUN）
+- 依赖：W-016、W-018
+- 分支：`feat/w-022-gtk-settings`
+
+**范围**
+
+- `wrone-ui` 的 `gui` feature 接入真实 GTK4/libadwaita 依赖；默认 workspace
+  构建仍不链接 GTK、不需要开发头文件。
+- 新增 `wrone-settings` 二进制：音频设备/采样率/VAD、ASR 档位/语言/线程/
+  端点静音、TTS 开关/档位/音色/语速/缓存、LLM 开关、四个热键、隐私开关，
+  通过 `WroneConfig::validate` 与原子 `save` 写回 TOML。
+- 未在界面暴露的字段（模型路径、API key、端口、extra_args 等）保存时原样保留。
+- 配置损坏时显示错误窗口，不静默用默认值覆盖。
+- 托盘 `Settings` 菜单启动同位目录的 `wrone-settings`；启动失败才回退通知。
+- `.deb`/用户安装包含 `wrone-settings`，声明 `libgtk-4-1`、`libadwaita-1-0 (>= 1.4.0)`；
+  GTK 开发包不进入运行时依赖。
+- 提供 `scripts/build-gui.sh` 与 `scripts/gtk-dev.Dockerfile`，在无 sudo、
+  无 GTK 开发头文件的主机上通过 Docker 构建。
+
+**非范围**
+
+- 运行时热切换 daemon 配置；保存后提示重启 daemon 生效。
+- 热键捕获控件（当前为文本编辑，沿用配置字符串）。
+- 音频设备枚举、模型下载页面。
+- 真实桌面（GNOME Wayland）人工视觉验收与截图。
+
+**触达文件**
+
+- `crates/wrone-ui/Cargo.toml`、`build.rs`、`src/lib.rs`
+- `crates/wrone-ui/src/settings/**`、`src/bin/wrone-settings.rs`
+- `crates/wrone-ui/src/tray/service.rs`
+- `scripts/build-gui.sh`、`scripts/gtk-dev.Dockerfile`
+- `scripts/package-deb.sh`、`scripts/install-user.sh`、`scripts/uninstall-user.sh`
+- `Cargo.lock`
+- `framework/evidence/W-022/**`
+
+**验收断言**
+
+1. 默认 `cargo tree -p wrone-ui -e normal` 不含 `gtk4`/`libadwaita`；
+   默认 workspace 构建通过。
+2. `--features gui` 在 GTK4 4.22.4 / libadwaita 1.9.1 环境编译通过，
+   `cargo clippy --features gui --all-targets -- -D warnings` 通过。
+3. 设置草稿保留未暴露字段，解析失败与越界值返回配置错误；保存为 0600 原子写。
+4. `wrone-settings --smoke-test` 在 Xvfb 下创建并映射窗口后退出 0；
+   有效配置不被修改。
+5. 损坏配置打开显式错误窗口，不覆盖原文件。
+6. 发布二进制链接 `libgtk-4.so.1`/`libadwaita-1.so.0`，无绝对 RUNPATH。
+7. 打包/安装/卸载脚本包含 `wrone-settings` 且运行时依赖不含 GTK 开发包。
+8. 人工桌面视觉复核未执行时明确记 `NOT_RUN`，不写成 PASS。
+
+**验证命令**
+
+```bash
+bash scripts/verify-card.sh W-022
+```
+
+**证据**
+
+- `framework/evidence/W-022/verify-*.log`：默认构建、GUI 构建、clippy、
+  Xvfb 有效/损坏配置 smoke、打包脚本检查。
+- `framework/evidence/W-022/README.md`：断言对照与复现说明。
+
+---
+
 ## 附录：状态汇总
 
 | 卡 | owner | 状态 |
@@ -1127,3 +1194,4 @@ bash scripts/release-check.sh
 | W-019 | QA | DONE |
 | W-020 | QA | DONE |
 | W-021 | QA | DONE |
+| W-022 | UI | DONE |

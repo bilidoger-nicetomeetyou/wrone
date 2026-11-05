@@ -154,12 +154,67 @@ async fn handle_action(ipc: &TrayIpc, action: MenuAction) {
 }
 
 fn open_settings(config_path: &Path) {
-    tracing::warn!(
-        config = %config_path.display(),
-        "the settings window is not available in this build; edit the configuration file"
-    );
+    let binary = settings_binary();
+    match tokio::process::Command::new(&binary)
+        .arg("--config")
+        .arg(config_path)
+        .spawn()
+    {
+        Ok(mut child) => {
+            let binary = binary.clone();
+            let config_path = config_path.to_path_buf();
+            tokio::spawn(async move {
+                match child.wait().await {
+                    Ok(status) if status.success() => tracing::debug!(
+                        binary = %binary.display(),
+                        "settings window closed"
+                    ),
+                    Ok(status) => {
+                        tracing::warn!(
+                            binary = %binary.display(),
+                            status = %status,
+                            "settings window exited with an error"
+                        );
+                        notify_settings_unavailable(
+                            &config_path,
+                            &format!("wrone-settings exited with {status}"),
+                        );
+                    }
+                    Err(err) => tracing::warn!(error = %err, "cannot wait for wrone-settings"),
+                }
+            });
+        }
+        Err(err) => {
+            tracing::warn!(
+                binary = %binary.display(),
+                error = %err,
+                "cannot launch the settings window; falling back to a notification"
+            );
+            notify_settings_unavailable(
+                config_path,
+                &format!("cannot launch {}: {err}", binary.display()),
+            );
+        }
+    }
+}
+
+/// Prefer the `wrone-settings` binary installed next to the tray, so a source
+/// checkout or a user-local install never picks up a stale system copy.
+fn sibling_settings(current_exe: &Path) -> Option<PathBuf> {
+    let candidate = current_exe.parent()?.join("wrone-settings");
+    candidate.is_file().then_some(candidate)
+}
+
+fn settings_binary() -> PathBuf {
+    std::env::current_exe()
+        .ok()
+        .and_then(|exe| sibling_settings(&exe))
+        .unwrap_or_else(|| PathBuf::from("wrone-settings"))
+}
+
+fn notify_settings_unavailable(config_path: &Path, reason: &str) {
     let message = format!(
-        "The settings window is not available yet. Edit {} instead.",
+        "The settings window could not open ({reason}). Edit {} instead.",
         config_path.display()
     );
     match tokio::process::Command::new("notify-send")
@@ -201,5 +256,23 @@ mod tests {
         ] {
             assert!(action.request().is_some(), "{action:?}");
         }
+    }
+
+    #[test]
+    fn settings_binary_prefers_the_tray_sibling() {
+        let dir = tempfile::tempdir().unwrap();
+        let tray = dir.path().join("wrone-tray");
+        let settings = dir.path().join("wrone-settings");
+        std::fs::write(&tray, b"").unwrap();
+        std::fs::write(&settings, b"").unwrap();
+        assert_eq!(sibling_settings(&tray), Some(settings));
+    }
+
+    #[test]
+    fn missing_settings_sibling_falls_back_to_path() {
+        let dir = tempfile::tempdir().unwrap();
+        let tray = dir.path().join("wrone-tray");
+        std::fs::write(&tray, b"").unwrap();
+        assert_eq!(sibling_settings(&tray), None);
     }
 }

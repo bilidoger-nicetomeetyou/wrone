@@ -1,10 +1,12 @@
-# Wrone 0.1.0 发布说明（预览版）
+# Wrone 0.2.0 发布说明（预览版）
 
 > **状态：preview / release candidate。不是 GA 发布。**
 >
-> 版本：`0.1.0`  
-> 平台：Ubuntu 26.04 LTS / GNOME Shell 50 Wayland / IBus 1.5.34+  
-> 产物：`dist/wrone_0.1.0_amd64.deb`（真实 `sherpa,llama` 引擎，不含模型）
+> 版本：`0.2.0`
+>
+> 平台：Ubuntu 26.04 LTS / GNOME Shell 50 Wayland / IBus 1.5.34+
+>
+> 产物：`dist/wrone_0.2.0_amd64.deb`（真实 `sherpa,llama` 引擎，不含模型）
 
 Wrone 是一个完全离线的中英语音输入法：按热键说话，文本通过 IBus 直接进入
 焦点应用；可选本地 llama.cpp 润色，Kokoro/Qwen3-TTS 朗读。语音、润色和朗读
@@ -26,7 +28,7 @@ bash scripts/release-check.sh
 然后安装到当前用户：
 
 ```bash
-bash scripts/install-user.sh --from-deb dist/wrone_0.1.0_amd64.deb
+bash scripts/install-user.sh --from-deb dist/wrone_0.2.0_amd64.deb
 ~/.local/bin/wrone doctor
 ```
 
@@ -59,7 +61,12 @@ systemctl --user status wrone-daemon.service
   ASR RTF 0.047、二次识别 384 ms、LLM p95 151 ms、Kokoro 首包 572 ms、
   停止 0.73 ms、峰值 RSS 647 MB、峰值显存 993 MB。
 - 真实 `.deb` 构建、隔离 `HOME` 安装、幂等重装、`wrone doctor`、卸载保留
-  配置/模型、无模型/音频资产入包。
+  配置/模型、无模型/音频资产入包；包内包含 `wrone-settings`，运行时依赖
+  `libgtk-4-1` 与 `libadwaita-1-0 (>= 1.4.0)`。
+- GTK4/libadwaita 设置窗口（W-022）：音频/识别/TTS/润色/热键/隐私字段可编辑，
+  保存复用 `WroneConfig::validate` 与 0600 原子写，未暴露字段原样保留；损坏的
+  配置显示错误页而不是被默认值覆盖。Xvfb 下窗口映射冒烟通过；真实 GNOME 桌面
+  视觉复核仍为 `NOT_RUN`。
 - 发布包 RUNPATH 仅含 `$ORIGIN/../lib/wrone`，不含构建机绝对路径；本地开发构建
   仍保留绝对库路径，便于直接运行 `target/release/wrone`。
 - 安全审计：58 个生产 Rust 文件静态扫描 0 违规；runtime 0700、socket 0600、
@@ -74,7 +81,7 @@ systemctl --user status wrone-daemon.service
 | W-005 真实应用提交 | `NOT_RUN` | zbus/IBus 测试通过，但未在真实 GNOME 应用中手工确认光标处提交 |
 | W-009 ASR 质量证据 | `BLOCKED` | 缺 20 条真人中英混合录音，CER 未测 |
 | W-013 HQ TTS 首包 | `FAIL`（非默认档） | Qwen3-TTS one-shot CPU-only 实测 8.4–10.4 s，超过 2 s 预算；`high` 不是默认档 |
-| W-016 GTK 设置窗口 | `NOT_RUN` | 本机无 GTK4/Adw/dbus/asound 开发头文件；CLI 配置和模型管理可用 |
+| W-016 / W-022 GTK 设置窗口 | 自动化 PASS；视觉复核 `NOT_RUN` | W-016 的 CLI 配置/模型管理已完成；W-022 的真实窗口已构建、打包并通过 Xvfb 映射冒烟，但真实 GNOME Wayland 下的布局、HiDPI、主题和输入焦点未人工验收 |
 | W-017 托盘截图 | `NOT_RUN` | GNOME 拒绝自动截图；托盘功能有自动化 IPC 测试 |
 | W-018 真实 user systemd 启用 | 部分 | 隔离 `HOME` 中用 stub 验证 `systemctl --user enable` 参数；未在真实会话执行 |
 | W-020 依赖 CVE / 渗透测试 | `NOT_RUN` | 非 W-020 范围；另有残余风险 R-01..R-09 |
@@ -100,7 +107,7 @@ bash scripts/uninstall-user.sh
 ```bash
 bash scripts/release-check.sh
 cat dist/SHA256SUMS
-cat dist/wrone-0.1.0-release-manifest.txt
+cat dist/wrone-0.2.0-release-manifest.txt
 (cd dist && sha256sum -c SHA256SUMS)
 ```
 
@@ -108,4 +115,4 @@ cat dist/wrone-0.1.0-release-manifest.txt
 安全审计，并把校验和与 manifest 写入 `framework/evidence/W-021/`。
 重新构建 `.deb` 可能因构建时间产生不同校验和；分发时必须使用同一次门禁产出的
 包与 manifest。自动化门禁通过**不代表**上表中的手工桌面项已完成；在完成这些
-项目之前，0.1.0 只作为 preview/RC 使用。
+项目之前，0.2.0 只作为 preview/RC 使用。

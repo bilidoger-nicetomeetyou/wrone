@@ -96,13 +96,22 @@ echo "== build IME and tray =="
 cargo build --release --offline --locked -p wrone-ime
 cargo build --release --offline --locked -p wrone-ui --bin wrone-tray
 
+echo "== build GTK settings window =="
+# The settings binary is behind the `gui` feature and needs GTK system
+# headers. On this host those live in the checked-in Ubuntu 26.04 Docker
+# image; build-gui.sh falls back to the host toolchain when pkg-config can
+# resolve gtk4 and libadwaita-1.
+WRONE_GTK_IMAGE="${WRONE_GTK_IMAGE:-wrone-gtk-dev}" bash scripts/build-gui.sh
+
 [[ -x target/release/wrone ]] || die "target/release/wrone is missing"
 [[ -x target/release/wrone-ibus ]] || die "target/release/wrone-ibus is missing"
 [[ -x target/release/wrone-tray ]] || die "target/release/wrone-tray is missing"
+[[ -x target/release/wrone-settings ]] || die "target/release/wrone-settings is missing"
 
 install -m 0755 target/release/wrone "$STAGE/usr/bin/wrone"
 install -m 0755 target/release/wrone-ibus "$STAGE/usr/bin/wrone-ibus"
 install -m 0755 target/release/wrone-tray "$STAGE/usr/bin/wrone-tray"
+install -m 0755 target/release/wrone-settings "$STAGE/usr/bin/wrone-settings"
 install -m 0755 packaging/wrone-daemon "$STAGE/usr/bin/wrone-daemon"
 
 # The checked-in unit keeps /usr/bin/env so `systemd-analyze verify` works in
@@ -138,7 +147,7 @@ Priority: optional
 Architecture: $ARCH
 Maintainer: Wrone Contributors <wrone@example.invalid>
 Installed-Size: $INSTALLED_SIZE
-Depends: pipewire-bin, ibus, libc6, libgcc-s1, libstdc++6
+Depends: pipewire-bin, ibus, libc6, libgcc-s1, libstdc++6, libgtk-4-1, libadwaita-1-0 (>= 1.4.0)
 Recommends: gnome-shell-extension-appindicator
 Homepage: https://github.com/wrone-input/wrone
 Description: Offline Chinese/English voice input for Ubuntu
@@ -147,8 +156,9 @@ Description: Offline Chinese/English voice input for Ubuntu
  speech recognition, and can polish and speak the result with local
  llama.cpp models.
  .
- The package contains the daemon, IBus engine, tray and user services, but
- no model files. Import models with "wrone models import" after installing.
+ The package contains the daemon, IBus engine, tray, GTK settings window and
+ user services, but no model files. Import models with "wrone models import"
+ after installing.
 EOF
 
 echo "== build package =="
@@ -161,7 +171,10 @@ echo "== self-check: metadata =="
 DEPENDS="$(dpkg-deb --field "$DEB" Depends)"
 [[ "$DEPENDS" == *pipewire-bin* ]] || die "Depends is missing pipewire-bin"
 [[ "$DEPENDS" == *ibus* ]] || die "Depends is missing ibus"
-[[ "$DEPENDS" != *libgtk* && "$DEPENDS" != *pkg-config* ]] || die "Depends includes GTK development packages"
+[[ "$DEPENDS" == *libgtk-4-1* ]] || die "Depends is missing the GTK4 runtime"
+[[ "$DEPENDS" == *libadwaita-1-0* ]] || die "Depends is missing the libadwaita runtime"
+[[ "$DEPENDS" != *libgtk-4-dev* && "$DEPENDS" != *libadwaita-1-dev* && "$DEPENDS" != *pkg-config* ]] \
+  || die "Depends includes GTK development packages"
 echo "ok: Package=wrone Version=$PACKAGE_VERSION Architecture=$ARCH"
 echo "ok: Depends=$DEPENDS"
 
@@ -173,6 +186,7 @@ for path in \
   ./usr/bin/wrone-daemon \
   ./usr/bin/wrone-ibus \
   ./usr/bin/wrone-tray \
+  ./usr/bin/wrone-settings \
   ./usr/lib/systemd/user/wrone-daemon.service \
   ./usr/lib/systemd/user/wrone-tray.service \
   ./usr/share/ibus/component/wrone-ibus.component.xml \
@@ -204,6 +218,13 @@ if [[ "$MOCK" -eq 0 ]]; then
   fi
   echo "ok: rpath=$RPATH"
 fi
+
+SETTINGS_RPATH="$(readelf -d target/release/wrone-settings \
+  | sed -n 's/.*\(RPATH\|RUNPATH\).*\[\(.*\)\]/\2/p')"
+if tr ':' '\n' <<<"$SETTINGS_RPATH" | grep -q '^/'; then
+  die "wrone-settings has an absolute RUNPATH: $SETTINGS_RPATH"
+fi
+echo "ok: settings rpath=${SETTINGS_RPATH:-<none>}"
 
 echo "== package =="
 ls -lh "$DEB"

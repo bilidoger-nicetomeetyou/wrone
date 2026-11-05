@@ -1,0 +1,36 @@
+card: W-022
+date: 2026-11-05T13:10:23+08:00
+toolchain: stable
+root: /home/user/AndroidStudioProjects/wrone-ui-gtk
+using card-specific framework/evidence/W-022/verify.sh
+== shell syntax ==
+PASS: GUI and packaging scripts parse
+== default workspace stays GTK-free ==
+PASS: default build has no GTK dependency or system-header requirement
+== headless settings model ==
+PASS: draft parsing, validation, persistence and tray launch tests pass
+== build GTK settings window ==
+== building wrone-settings (release) in wrone-gtk-dev ==
+   Compiling wrone-ui v0.2.0 (/home/user/AndroidStudioProjects/wrone-ui-gtk/crates/wrone-ui)
+   Compiling wrone-foundation v0.2.0 (/home/user/AndroidStudioProjects/wrone-ui-gtk/crates/wrone-foundation)
+warning: wrone-ui@0.2.0: GTK4/libadwaita headers detected; building the W-022 GTK settings window
+    Finished `release` profile [optimized] target(s) in 11.75s
+built: /home/user/AndroidStudioProjects/wrone-ui-gtk/target/release/wrone-settings
+PASS: release binary links GTK4/libadwaita with no absolute RUNPATH
+== GUI clippy and tests (gui feature) ==
+PASS: gui feature passes clippy and unit tests
+== headless X11 smoke: valid configuration ==
+PASS: GTK window builds, maps and exits without touching the config
+== headless X11 smoke: invalid configuration ==
+PASS: invalid config opens the explicit error window and is left untouched
+== package integration ==
+PASS: packaging, install and uninstall scripts include the settings binary
+
+PASS: W-022 GTK settings window
+NOT_RUN: real GNOME Wayland visual review (Xvfb mapping only)
+PASS(32080ms): card-specific verify.sh
+
+total_elapsed_ms=32110
+summary: PASS=1 FAIL=0 NOT_RUN=1
+PASS     card-specific verify.sh 32080 ms
+NOT_RUN  NOT_RUN: real GNOME Wayland visual review (Xvfb mapping only) 

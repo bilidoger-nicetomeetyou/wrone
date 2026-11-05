@@ -65,7 +65,7 @@ grep -Fq "不是 GA 发布" RELEASE-NOTES.md \
   || fail "RELEASE-NOTES.md must explicitly say this is not a GA release"
 grep -Fq "已知限制" RELEASE-NOTES.md \
   || fail "RELEASE-NOTES.md has no known-limitations section"
-for id in W-003 W-005 W-009 W-013 W-016 W-017 W-020; do
+for id in W-003 W-005 W-009 W-013 W-016 W-017 W-020 W-022; do
   grep -Fq "$id" RELEASE-NOTES.md \
     || fail "RELEASE-NOTES.md does not record the $id limitation"
 done
@@ -146,7 +146,7 @@ PKG_RPATH="$(readelf -d "$PKG_BIN" \
   | sed -n 's/.*\(RPATH\|RUNPATH\).*\[\(.*\)\]/\2/p')"
 grep -Fq '$ORIGIN/../lib/wrone' <<<"$PKG_RPATH" \
   || fail "packaged binary has no relative RUNPATH for bundled libraries: $PKG_RPATH"
-for bin in wrone wrone-ibus wrone-tray; do
+for bin in wrone wrone-ibus wrone-tray wrone-settings; do
   path="$WORK/release-package/usr/bin/$bin"
   [[ -f "$path" ]] || fail "release package is missing usr/bin/$bin"
   rpath="$(readelf -d "$path" \
@@ -197,7 +197,7 @@ GA_BLOCKER W-003 physical portal hotkey has not been replayed on the real deskto
 GA_BLOCKER W-005 real-application IBus commit has not been manually confirmed
 GA_BLOCKER W-009 real human CER corpus is missing
 GA_BLOCKER W-013 HQ TTS first packet is 8.4-10.4 s, above the 2 s budget
-GA_BLOCKER W-016 GTK settings window is not built on this machine
+GA_BLOCKER W-022 GTK settings window has no real GNOME Wayland visual/interaction review
 GA_BLOCKER W-017 tray screenshot is unavailable under GNOME restrictions
 GA_BLOCKER W-020 dependency CVE scan and penetration test are not part of the audit
 EOF

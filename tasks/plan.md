@@ -73,20 +73,21 @@ W-001 基线
 - VOICE：W-006、W-007、W-008
 - LLM：W-010、W-011
 - TTS：W-012、W-013
-- UI：W-016、W-017、W-018
+- UI：W-016、W-017、W-018、W-022
 - QA：W-019、W-020
 - ARCH：W-001 收尾、W-002、W-003、W-014
 
-W-009 待真人语料；W-015 已完成。W-016 的配置/模型 CLI、W-017 托盘与 W-018
-打包/无 sudo 安装已完成；GTK 设置窗口待开发头文件或本地 sysroot，托盘截图因
-GNOME 权限记 NOT_RUN。W-019 门禁与性能基线已完成（默认档 7/7 预算达标，
+W-009 待真人语料；W-015 已完成。W-016 的配置/模型 CLI、W-017 托盘、W-018
+打包/无 sudo 安装与 W-022 GTK4/libadwaita 设置窗口已完成；窗口通过 Docker
+构建、Xvfb 映射冒烟与打包检查，真实 GNOME 桌面视觉复核记 NOT_RUN，托盘截图
+因 GNOME 权限记 NOT_RUN。W-019 门禁与性能基线已完成（默认档 7/7 预算达标，
 `llama-server` 增加 `ctx_size` 后显存 4.7GB→993MB）。W-020 隐私与安全审计已完成：
 生产代码 58 个文件静态扫描 0 违规，runtime 0700/socket 0600/pid 0600/config 0600，
 `WRONE_LOG=debug` 听写日志无文本/密钥，安全测试 8/8、校验测试 9/9、原文回退通过。
 W-021 发布候选门禁已完成（`PASS=1 FAIL=0 NOT_RUN=0`）：`bash scripts/release-check.sh`
 聚合全量门禁、真实 `.deb` 隔离安装/卸载、默认档性能和隐私审计，并生成
-校验和/manifest。当前
-0.1.0 只作为 preview/RC，不是 GA；物理热键回放、真实应用提交、GTK 设置窗口、
-托盘截图、W-009 CER、W-013 HQ 首包等仍为 `NOT_RUN`/`FAIL`，GA 前必须逐项补证。
+校验和/manifest。0.2.0 只作为 preview/RC，不是 GA；物理热键回放、真实应用提交、
+GTK 窗口真实桌面视觉复核、托盘截图、W-009 CER、W-013 HQ 首包等仍为
+`NOT_RUN`/`FAIL`，GA 前必须逐项补证。
 残余风险 R-01..R-09 见 `framework/docs/PROJECT-000/03-security.md`，发布检查表见
 `framework/docs/PROJECT-000/05-release-readiness.md`。

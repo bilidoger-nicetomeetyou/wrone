@@ -3,11 +3,11 @@
 **Ubuntu 离线语音输入法**：IBus 直接提交，sherpa-onnx 流式识别，llama.cpp 本地润色，Kokoro 本地朗读。
 
 - 平台：Ubuntu 26.04 LTS / GNOME 50 Wayland / IBus 1.5.34+
-- 状态：**0.1.0 预览版 / 发布候选**，不是 GA。daemon 已装配真实 ASR/LLM/TTS
-  并通过固定 WAV 端到端验证；配置/模型 CLI（W-016）、托盘（W-017）与
-  `.deb`/无 sudo 安装（W-018）已完成；W-019 默认档性能 7/7、W-020 隐私/安全
-  审计 `PASS=20`、W-021 发布候选门禁已覆盖自动部分。GTK 设置页、物理热键回放、
-  真实应用提交等人工项仍为 `NOT_RUN`，见
+- 状态：**0.2.0 预览版 / 发布候选**，不是 GA。daemon 已装配真实 ASR/LLM/TTS
+  并通过固定 WAV 端到端验证；配置/模型 CLI（W-016）、托盘（W-017）、
+  GTK4/Adwaita 设置窗口（W-022）与 `.deb`/无 sudo 安装（W-018）已完成；
+  W-019 默认档性能 7/7、W-020 隐私/安全审计 `PASS=20`、W-021 发布候选门禁
+  已覆盖自动部分。物理热键回放、真实应用提交等人工项仍为 `NOT_RUN`，见
   [`RELEASE-NOTES.md`](RELEASE-NOTES.md)。
 - 变更记录：[`CHANGELOG.md`](CHANGELOG.md)
 - 发布检查表：[`framework/docs/PROJECT-000/05-release-readiness.md`](framework/docs/PROJECT-000/05-release-readiness.md)
@@ -28,19 +28,20 @@ bash scripts/release-check.sh    # 全量门禁 + 真实包 + 安装/卸载 + �
 
 ## 发布候选（W-021）
 
-当前产物是 `wrone_0.1.0_amd64.deb` 预览版。自动化发布门禁会重建真实引擎包，
+当前产物是 `wrone_0.2.0_amd64.deb` 预览版。自动化发布门禁会重建真实引擎包，
 在隔离 `HOME` 中安装/重装/卸载，重跑默认档性能和隐私审计，并生成
-`dist/SHA256SUMS` 与 `dist/wrone-0.1.0-release-manifest.txt`：
+`dist/SHA256SUMS` 与 `dist/wrone-0.2.0-release-manifest.txt`：
 
 ```bash
 bash scripts/release-check.sh
 (cd dist && sha256sum -c SHA256SUMS)
-cat dist/wrone-0.1.0-release-manifest.txt
+cat dist/wrone-0.2.0-release-manifest.txt
 ```
 
-自动化门禁通过**不代表** GA 条件满足：物理全局热键、真实应用内提交、GTK
-设置窗口、托盘截图、W-009 CER、W-013 HQ 首包等仍是已知限制。安装步骤、
-验证范围和回滚方式见 [`RELEASE-NOTES.md`](RELEASE-NOTES.md)。
+自动化门禁通过**不代表** GA 条件满足：物理全局热键、真实应用内提交、托盘截图、
+W-009 CER、W-013 HQ 首包等仍是已知限制。GTK 设置窗口已通过 Xvfb 映射冒烟，
+但真实 GNOME 桌面视觉复核仍为 `NOT_RUN`。安装步骤、验证范围和回滚方式见
+[`RELEASE-NOTES.md`](RELEASE-NOTES.md)。
 
 ## 运行 daemon（W-015）
 
@@ -87,16 +88,16 @@ systemctl --user status wrone-daemon
 
 ```bash
 bash scripts/package-deb.sh
-dpkg-deb --info dist/wrone_0.1.0_amd64.deb
-dpkg-deb --contents dist/wrone_0.1.0_amd64.deb
+dpkg-deb --info dist/wrone_0.2.0_amd64.deb
+dpkg-deb --contents dist/wrone_0.2.0_amd64.deb
 
 # 无 sudo，安装到 ~/.local；不会覆盖已有 config.toml/daemon.env
-bash scripts/install-user.sh --from-deb dist/wrone_0.1.0_amd64.deb
+bash scripts/install-user.sh --from-deb dist/wrone_0.2.0_amd64.deb
 ```
 
 安装会写入：
 
-- `~/.local/bin/{wrone,wrone-daemon,wrone-ibus,wrone-tray}`
+- `~/.local/bin/{wrone,wrone-daemon,wrone-ibus,wrone-tray,wrone-settings}`
 - `~/.local/lib/wrone/`（`$ORIGIN` 相对路径解析的 sherpa-onnx 运行库）
 - `~/.local/share/ibus/component/wrone-ibus.component.xml`
 - `~/.config/systemd/user/{wrone-daemon.service,wrone-tray.service}`
@@ -114,9 +115,10 @@ bash scripts/install-user.sh --from-deb dist/wrone_0.1.0_amd64.deb
 systemctl --user start wrone-daemon.service wrone-tray.service
 ```
 
-`pipewire-bin` 与 `ibus` 由包依赖声明；GTK4/Adw 开发包不在依赖里。`--mock` 只用于
-结构门禁，会生成 `wrone_<version>+mock_amd64.deb`，不会静默替换正式包。卸载保留
-配置与模型：
+`pipewire-bin` 与 `ibus` 由包依赖声明；GTK 运行时（`libgtk-4-1`、
+`libadwaita-1-0 >= 1.4`）随 `wrone-settings` 一起声明，GTK/Adw 开发包不在
+依赖里。`--mock` 只用于结构门禁，会生成 `wrone_<version>+mock_amd64.deb`，
+不会静默替换正式包。卸载保留配置与模型：
 
 ```bash
 bash scripts/uninstall-user.sh
@@ -138,9 +140,10 @@ AppIndicator 扩展提供）。没有 watcher 时托盘记录一条 warning 后�
 菜单提供开始/停止听写、朗读选区、停止朗读、设置和退出；点击走版本化 IPC。
 daemon 重启后托盘自动重连并恢复状态。
 
-`Settings` 目前只弹通知提示配置文件路径（GTK 设置窗口尚未实现）；`Quit tray`
-只退出托盘，不关闭 daemon。自动化证据见 `framework/evidence/W-017/`；GNOME
-禁止自动截图，顶栏截图记为 `NOT_RUN`。
+`Settings` 启动与托盘同目录的 `wrone-settings`（安装后为
+`~/.local/bin/wrone-settings`），第二个实例会激活已有窗口；只有启动失败时才
+回退到通知。`Quit tray` 只退出托盘，不关闭 daemon。自动化证据见
+`framework/evidence/W-017/`；GNOME 禁止自动截图，顶栏截图记为 `NOT_RUN`。
 
 ## 设置与模型（W-016）
 
@@ -174,10 +177,25 @@ wrone models verify
 `WRONE_MODELS_MANIFEST` → `$XDG_DATA_HOME/wrone/models.toml` →
 `framework/models.toml`；模型根目录可用 `WRONE_MODELS_DIR` 覆盖。
 
-GTK4/Adwaita 设置页保留在 `wrone-ui` 的 `gui` feature 后面。默认构建不链接
-GTK；`cargo build -p wrone-ui --features gui` 在缺少
-`pkg-config`/`libgtk-4-dev`/`libadwaita-1-dev` 时会给出明确的构建错误。
-本机没有这些开发头文件，实际 GUI 验收记为 `NOT_RUN`，CLI 设置面已可用。
+### 图形设置窗口（W-022）
+
+`wrone-settings` 是真实 GTK4/libadwaita 窗口，编辑音频、ASR、TTS、LLM、
+热键和隐私字段；保存走 `WroneConfig::validate` 与 0600 原子写，未在界面
+暴露的模型路径/API key 会原样保留。保存后需重启 daemon 生效：
+
+```bash
+# 安装包已包含该二进制时
+wrone-settings
+# 源码构建：主机有 GTK 头文件时直接构建，否则使用 checked-in Docker 镜像
+bash scripts/build-gui.sh
+./target/release/wrone-settings --config ~/.config/wrone/config.toml
+```
+
+`gui` feature 是可选的，默认 workspace 构建不链接 GTK。`scripts/build-gui.sh`
+在缺少 `pkg-config`/`libgtk-4-dev`/`libadwaita-1-dev` 时自动使用
+`scripts/gtk-dev.Dockerfile`（Ubuntu 26.04 + GTK 4.22 + libadwaita 1.9）。
+`--smoke-test` 仅用于 CI：创建并映射窗口后退出，返回 0 表示 GTK 正常初始化。
+配置损坏时窗口显示错误页，不会用默认值覆盖原文件。
 
 ## 当前环境约束
 
@@ -186,7 +204,8 @@ GTK；`cargo build -p wrone-ui --features gui` 在缺少
 - `wrone-core`、`wrone-audio`、`wrone-asr`、`wrone-llm`、`wrone-tts`、`wrone-ime`、`wrone-cli` 必须能在**无系统开发头文件**的环境构建。
 - 音频采集/播放优先使用已安装的 `pw-record` / `pw-play`。
 - IBus 引擎使用纯 Rust D-Bus（zbus）实现，避免依赖 `libdbus-1-dev`。
-- `wrone-ui` 的 GTK4 前端是**可选的后续任务**；GUI 构建需要另行准备本地 sysroot 或安装 dev 包。CLI 与托盘（纯 Rust）先保证可用。
+- `wrone-ui` 的默认构建仍只含托盘（纯 Rust）；GTK 设置窗口在 `gui` feature 后，
+  由 `scripts/build-gui.sh` 通过 Docker 构建，不要求主机安装开发包。
 
 ## 许可
 

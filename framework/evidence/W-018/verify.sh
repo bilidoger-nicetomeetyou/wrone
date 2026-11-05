@@ -33,7 +33,7 @@ assert_absent() {
 
 echo "== shell syntax and no sudo =="
 bash -n scripts/package-deb.sh scripts/install-user.sh scripts/uninstall-user.sh \
-  packaging/wrone-daemon
+  scripts/build-gui.sh packaging/wrone-daemon
 if grep -nE '^[[:space:]]*sudo([[:space:]]|$)' \
   scripts/package-deb.sh scripts/install-user.sh scripts/uninstall-user.sh; then
   fail "installer/package scripts must not call sudo"
@@ -60,7 +60,10 @@ dpkg-deb --info "$DEB" | tee "$WORK/info.txt"
 DEPENDS="$(dpkg-deb --field "$DEB" Depends)"
 [[ "$DEPENDS" == *pipewire-bin* ]] || fail "Depends is missing pipewire-bin"
 [[ "$DEPENDS" == *ibus* ]] || fail "Depends is missing ibus"
-[[ "$DEPENDS" != *libgtk* && "$DEPENDS" != *pkg-config* ]] || fail "GTK development dependency found"
+[[ "$DEPENDS" == *libgtk-4-1* ]] || fail "Depends is missing the GTK4 runtime"
+[[ "$DEPENDS" == *libadwaita-1-0* ]] || fail "Depends is missing the libadwaita runtime"
+[[ "$DEPENDS" != *libgtk-4-dev* && "$DEPENDS" != *libadwaita-1-dev* && "$DEPENDS" != *pkg-config* ]] \
+  || fail "GTK development dependency found"
 echo "PASS: package metadata and dependencies"
 
 echo "== dpkg-deb --contents =="
@@ -71,6 +74,7 @@ for path in \
   ./usr/bin/wrone-daemon \
   ./usr/bin/wrone-ibus \
   ./usr/bin/wrone-tray \
+  ./usr/bin/wrone-settings \
   ./usr/lib/wrone/libsherpa-onnx-c-api.so \
   ./usr/lib/wrone/libonnxruntime.so \
   ./usr/lib/systemd/user/wrone-daemon.service \
@@ -131,12 +135,16 @@ DAEMON_UNIT="$XDG_CONFIG_HOME/systemd/user/wrone-daemon.service"
 TRAY_UNIT="$XDG_CONFIG_HOME/systemd/user/wrone-tray.service"
 for path in \
   "$BIN/wrone" "$BIN/wrone-daemon" "$BIN/wrone-ibus" "$BIN/wrone-tray" \
+  "$BIN/wrone-settings" \
   "$LIB/libsherpa-onnx-c-api.so" \
   "$LIB/libonnxruntime.so" \
   "$COMPONENT" "$DAEMON_UNIT" "$TRAY_UNIT" "$CONFIG" "$ENVFILE" \
   "$DATA/wrone/models.toml"; do
   assert_file "$path"
 done
+"$BIN/wrone-settings" --version
+[[ "$("$BIN/wrone-settings" --version)" == "wrone-settings $VERSION" ]] \
+  || fail "installed wrone-settings reports the wrong version"
 [[ "$(stat -c '%a' "$CONFIG")" == "600" ]] || fail "config is not 0600"
 [[ "$(stat -c '%a' "$ENVFILE")" == "600" ]] || fail "daemon.env is not 0600"
 grep -q "ExecStart=%h/.local/bin/wrone daemon --foreground" "$DAEMON_UNIT" \
@@ -228,6 +236,7 @@ fi
 tail -12 "$WORK/uninstall.log"
 for path in \
   "$BIN/wrone" "$BIN/wrone-daemon" "$BIN/wrone-ibus" "$BIN/wrone-tray" \
+  "$BIN/wrone-settings" \
   "$LIB/libsherpa-onnx-c-api.so" \
   "$LIB/libonnxruntime.so" \
   "$COMPONENT" "$DAEMON_UNIT" "$TRAY_UNIT"; do

@@ -93,6 +93,7 @@ for path in \
   "$BIN_SRC/wrone" \
   "$BIN_SRC/wrone-ibus" \
   "$BIN_SRC/wrone-tray" \
+  "$BIN_SRC/wrone-settings" \
   "$DAEMON_SRC" \
   "$UNIT_SRC/wrone-daemon.service" \
   "$UNIT_SRC/wrone-tray.service" \
@@ -100,7 +101,7 @@ for path in \
   "$CONFIG_SRC" \
   "$ENV_SRC" \
   "$MODELS_MANIFEST_SRC"; do
-  [[ -e "$path" ]] || die "missing $path; run scripts/package-deb.sh first"
+  [[ -e "$path" ]] || die "missing $path; run scripts/package-deb.sh (or scripts/build-gui.sh for wrone-settings) first"
 done
 command -v python3 >/dev/null 2>&1 || die "python3 is required to render the IBus component"
 command -v readelf >/dev/null 2>&1 || die "readelf (binutils) is required to inspect the binary"
@@ -170,10 +171,12 @@ install_executable "$BIN_SRC/wrone" "$BIN_DIR/wrone"
 install_executable "$DAEMON_SRC" "$BIN_DIR/wrone-daemon"
 install_executable "$BIN_SRC/wrone-ibus" "$BIN_DIR/wrone-ibus"
 install_executable "$BIN_SRC/wrone-tray" "$BIN_DIR/wrone-tray"
+install_executable "$BIN_SRC/wrone-settings" "$BIN_DIR/wrone-settings"
 record "$BIN_DIR/wrone"
 record "$BIN_DIR/wrone-daemon"
 record "$BIN_DIR/wrone-ibus"
 record "$BIN_DIR/wrone-tray"
+record "$BIN_DIR/wrone-settings"
 
 if [[ "$HAS_SHERPA" -eq 1 ]]; then
   echo "== bundled sherpa-onnx libraries =="

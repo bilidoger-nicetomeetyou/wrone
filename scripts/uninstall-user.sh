@@ -54,6 +54,7 @@ else
     "$BIN_DIR/wrone-daemon"
     "$BIN_DIR/wrone-ibus"
     "$BIN_DIR/wrone-tray"
+    "$BIN_DIR/wrone-settings"
     "$LIB_DIR/libsherpa-onnx-c-api.so"
     "$LIB_DIR/libonnxruntime.so"
     "$COMPONENT_DIR/wrone-ibus.component.xml"
@@ -77,7 +78,7 @@ fi
 allowed_path() {
   case "$1" in
     "$BIN_DIR/wrone" | "$BIN_DIR/wrone-daemon" | \
-      "$BIN_DIR/wrone-ibus" | "$BIN_DIR/wrone-tray") ;;
+      "$BIN_DIR/wrone-ibus" | "$BIN_DIR/wrone-tray" | "$BIN_DIR/wrone-settings") ;;
     "$LIB_DIR/libsherpa-onnx-c-api.so" | "$LIB_DIR/libonnxruntime.so") ;;
     "$COMPONENT_DIR/wrone-ibus.component.xml") ;;
     "$DROPIN") ;;

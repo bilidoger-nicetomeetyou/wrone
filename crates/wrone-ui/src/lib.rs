@@ -3,38 +3,48 @@
 //! Settings and tray frontend.
 //!
 //! GTK4/libadwaita development headers are intentionally not required for the
-//! default workspace build. W-016 ships the headless settings surface as
-//! `wrone config`, reserves the GTK page behind the optional `gui` feature and
-//! keeps the tray/settings IPC client buildable without system headers (F-09).
-//! The actual settings window is tracked as NOT_RUN until a follow-up card has
-//! a local sysroot or the dev packages installed.
+//! default workspace build. The headless settings surface remains available as
+//! `wrone config`; the real settings window is the `wrone-settings` binary
+//! behind the optional `gui` feature (W-022). The tray and its IPC client stay
+//! buildable without system headers (F-09).
 
-use wrone_foundation::{Result, WroneError};
+use wrone_foundation::Result;
+#[cfg(not(feature = "gui"))]
+use wrone_foundation::WroneError;
 
+pub mod settings;
 pub mod tray;
 
-/// Whether this build was compiled with the reserved GTK feature.
+/// Whether this build was compiled with the GTK settings window.
 pub const GUI_FEATURE: bool = cfg!(feature = "gui");
 
+/// Open the settings window (GUI builds) or explain how to get it.
 pub fn run() -> Result<()> {
-    let message = if GUI_FEATURE {
-        "GTK4 headers are available, but the settings window is not implemented yet; \
-         use `wrone config` (W-016, GUI recorded as NOT_RUN)"
-    } else {
-        "the GTK settings page is not built in this configuration; use `wrone config` \
-         or rebuild with --features gui after installing libgtk-4-dev/libadwaita-1-dev (W-016)"
-    };
-    Err(WroneError::Unsupported(message.into()))
+    #[cfg(feature = "gui")]
+    {
+        settings::run_default()
+    }
+    #[cfg(not(feature = "gui"))]
+    {
+        let _ = GUI_FEATURE;
+        Err(WroneError::Unsupported(
+            "the GTK settings window is not built in this configuration; use `wrone config` \
+             or install/build `wrone-settings` with --features gui"
+                .into(),
+        ))
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    #[cfg(not(feature = "gui"))]
     #[test]
     fn headless_frontend_explains_the_gtk_gap() {
         let err = run().unwrap_err().to_string();
         assert!(err.contains("GTK"), "{err}");
+        assert!(err.contains("wrone-settings"), "{err}");
         assert!(err.contains("wrone config"), "{err}");
     }
 

@@ -1,4 +1,4 @@
-//! Build-time probe for the reserved GTK4/libadwaita settings page (W-016).
+//! Build-time probe for the GTK4/libadwaita settings window (W-022).
 //!
 //! The default workspace build never links GTK. Enabling `--features gui`
 //! requires the development headers; when they are absent this script fails
@@ -28,8 +28,7 @@ fn main() {
     }
 
     println!(
-        "cargo:warning=GTK4/libadwaita headers detected; the W-016 settings page is \
-         still a reserved headless stub (GUI acceptance is tracked as NOT_RUN)"
+        "cargo:warning=GTK4/libadwaita headers detected; building the W-022 GTK settings window"
     );
 }
 
