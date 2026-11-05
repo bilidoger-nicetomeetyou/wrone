@@ -7,6 +7,13 @@
 > 平台：Ubuntu 26.04 LTS / GNOME Shell 50 Wayland / IBus 1.5.34+
 >
 > 产物：`dist/wrone_0.2.0_amd64.deb`（真实 `sherpa,llama` 引擎，不含模型）
+>
+> **已知阻塞缺陷（2026-11-05 真实 VM 复验）**：本包内的 `wrone-ibus`
+> 把 `CommitText`/`UpdatePreeditText` 发成裸字符串，真实 `ibus-daemon`
+> 反序列化失败并丢弃信号，焦点应用收不到识别文本。该 0.2.0 制品不能用于
+> 语音输入；修复见 `fix/w-005-ibus-text-wire-format`（`4e7a1e2`），
+> A/B 证据见 `framework/evidence/W-022/vm-usage/`。必须重新构建包后再验收，
+> 不能把修复后的 PASS 算到本制品头上。
 
 Wrone 是一个完全离线的中英语音输入法：按热键说话，文本通过 IBus 直接进入
 焦点应用；可选本地 llama.cpp 润色，Kokoro/Qwen3-TTS 朗读。语音、润色和朗读
@@ -56,7 +63,11 @@ systemctl --user status wrone-daemon.service
 ## 已验证内容
 
 - 全离线 daemon、IPC 协议 v1、mock 与真实引擎装配。
-- IBus preedit/commit 路径的自动化测试；固定 WAV 的真实引擎端到端流水线。
+- IBus 引擎的 zbus 合同测试；**真实 IBus 提交在 0.2.0 制品上为 `FAIL`**
+  （`ibus-daemon` 拒绝裸字符串信号，见顶部阻塞缺陷），修复版已在真实 VM 的
+  GTK4 输入框中提交成功，但需要重新打包后才能算作发布产物通过。
+- 固定 WAV 的真实引擎端到端流水线（daemon 内部 ASR/TTS）；不包含 IBus
+  焦点应用落盘。
 - 默认性能档 7/7 预算通过（2026-11-05 0.2.0 发布门禁复跑，RTX 3060 Laptop）：
   ASR RTF 0.053、二次识别 351 ms、LLM p95 153 ms、Kokoro 首包 610 ms、
   停止 0.68 ms、峰值 RSS 642 MB、峰值显存 993 MB。
@@ -78,7 +89,7 @@ systemctl --user status wrone-daemon.service
 | 项 | 状态 | 影响 |
 |---|---|---|
 | W-003 物理全局热键 | `NOT_RUN` | 自动化覆盖 portal 注册与 `SetGlobalEngine("wrone")`，但未在真实桌面按键上回放 |
-| W-005 真实应用提交 | `NOT_RUN` | zbus/IBus 测试通过，但未在真实 GNOME 应用中手工确认光标处提交 |
+| W-005 真实应用提交 | `FAIL`（0.2.0 制品） | 真实 VM 中 `ibus-daemon` 拒绝裸字符串 `CommitText`/`UpdatePreeditText`，输入框为空；修复 `4e7a1e2` 后同一路径 PASS，但需重新打包。详见 `framework/evidence/W-022/vm-usage/` |
 | W-009 ASR 质量证据 | `BLOCKED` | 缺 20 条真人中英混合录音，CER 未测 |
 | W-013 HQ TTS 首包 | `FAIL`（非默认档） | Qwen3-TTS one-shot CPU-only 实测 8.4–10.4 s，超过 2 s 预算；`high` 不是默认档 |
 | W-016 / W-022 GTK 设置窗口 | 自动化 PASS；视觉复核 `NOT_RUN` | W-016 的 CLI 配置/模型管理已完成；W-022 的真实窗口已构建、打包并通过 Xvfb 映射冒烟，但真实 GNOME Wayland 下的布局、HiDPI、主题和输入焦点未人工验收 |
@@ -114,5 +125,6 @@ cat dist/wrone-0.2.0-release-manifest.txt
 发布门禁会重跑全量门禁、W-018 打包/安装/卸载、W-019 真实性能基线和 W-020
 安全审计，并把校验和与 manifest 写入 `framework/evidence/W-021/`。
 重新构建 `.deb` 可能因构建时间产生不同校验和；分发时必须使用同一次门禁产出的
-包与 manifest。自动化门禁通过**不代表**上表中的手工桌面项已完成；在完成这些
-项目之前，0.2.0 只作为 preview/RC 使用。
+包与 manifest。自动化门禁通过**不代表**上表中的手工桌面项已完成；0.2.0 还存在
+已确认的 IBus 提交缺陷，必须先合入 `4e7a1e2`、重新构建并复验相关项，才能再次
+作为 preview/RC 分发。
