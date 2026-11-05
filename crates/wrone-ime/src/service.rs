@@ -1,5 +1,6 @@
 //! zbus implementation of the IBus engine object and factory.
 
+use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use anyhow::{Context, Result, bail};
@@ -7,7 +8,7 @@ use serde::Serialize;
 use tokio::sync::mpsc::UnboundedSender;
 use wrone_foundation::ipc::Request;
 use wrone_ime::{Effect, EngineCore, ImeAction, map_key};
-use zbus::zvariant::{DynamicType, ObjectPath, OwnedObjectPath, Value};
+use zbus::zvariant::{DynamicType, ObjectPath, OwnedObjectPath, StructureBuilder, Value};
 
 pub const FACTORY_PATH: &str = "/org/freedesktop/IBus/Factory";
 pub const ENGINE_PATH: &str = "/org/freedesktop/IBus/Engine/wrone";
@@ -186,23 +187,45 @@ pub async fn emit_effects(
     while let Some(effect) = effects.recv().await {
         match effect {
             Effect::UpdatePreedit { text, cursor } => {
-                emit(
-                    &connection,
-                    &path,
-                    "UpdatePreeditText",
-                    &(Value::from(text), cursor, true, 0u32),
-                )
-                .await;
+                let body = (ibus_text(&text), cursor, true, 0u32);
+                emit(&connection, &path, "UpdatePreeditText", &body).await;
             }
             Effect::HidePreedit => {
                 emit(&connection, &path, "HidePreeditText", &()).await;
             }
             Effect::CommitText(text) => {
-                emit(&connection, &path, "CommitText", &(Value::from(text),)).await;
+                let body = (ibus_text(&text),);
+                emit(&connection, &path, "CommitText", &body).await;
             }
             Effect::Notify(message) => notify(&message),
         }
     }
+}
+
+/// Build the D-Bus `IBusText` payload used by IBus engine signals.
+///
+/// IBus does not send plain strings over the wire. `CommitText` and
+/// `UpdatePreeditText` carry a variant containing an `IBusText` serialized as
+/// `(s a{sv} s v)`; the trailing variant holds an `IBusAttrList` serialized as
+/// `(s a{sv} av)`. Emitting a bare string makes `ibus-daemon` log
+/// `ibus_serializable_deserialize_object: should not be reached` and drop the
+/// signal, so the text never reaches the focused application.
+fn ibus_text(text: &str) -> Value<'static> {
+    let attachments = || Value::from(HashMap::<String, Value<'static>>::new());
+    let attr_list = StructureBuilder::new()
+        .add_field("IBusAttrList")
+        .append_field(attachments())
+        .append_field(Value::from(Vec::<Value<'static>>::new()))
+        .build()
+        .expect("IBusAttrList is a non-empty structure");
+    let text = StructureBuilder::new()
+        .add_field("IBusText")
+        .append_field(attachments())
+        .add_field(text.to_string())
+        .append_field(Value::Value(Box::new(Value::Structure(attr_list))))
+        .build()
+        .expect("IBusText is a non-empty structure");
+    Value::Value(Box::new(Value::Structure(text)))
 }
 
 async fn emit<B>(connection: &zbus::Connection, path: &ObjectPath<'_>, member: &str, body: &B)
@@ -257,6 +280,39 @@ mod tests {
         };
         assert!(factory.create_engine("wrone".into()).is_ok());
         assert!(factory.create_engine("xkb:us::eng".into()).is_err());
+    }
+
+    #[test]
+    fn ibus_text_uses_the_serialized_object_wire_format() {
+        let value = ibus_text("你好");
+        assert_eq!(value.value_signature().to_string(), "v");
+
+        let Value::Value(inner) = value else {
+            panic!("IBusText payload must be a variant");
+        };
+        let Value::Structure(text) = *inner else {
+            panic!("IBusText variant must hold a structure");
+        };
+        assert_eq!(text.signature().to_string(), "(sa{sv}sv)");
+        let fields = text.fields();
+        assert_eq!(fields[0], Value::from("IBusText"));
+        assert_eq!(fields[1].value_signature().to_string(), "a{sv}");
+        assert_eq!(fields[2], Value::from("你好"));
+
+        let Value::Value(inner) = &fields[3] else {
+            panic!("IBusText attributes must be a variant");
+        };
+        let Value::Structure(attrs) = &**inner else {
+            panic!("IBusAttrList variant must hold a structure");
+        };
+        assert_eq!(attrs.signature().to_string(), "(sa{sv}av)");
+        assert_eq!(attrs.fields()[0], Value::from("IBusAttrList"));
+        assert_eq!(attrs.fields()[2].value_signature().to_string(), "av");
+
+        let commit = (ibus_text("你好"),);
+        assert_eq!(commit.signature().to_string(), "(v)");
+        let preedit = (ibus_text("你好"), 2u32, true, 0u32);
+        assert_eq!(preedit.signature().to_string(), "(vubu)");
     }
 
     #[test]
