@@ -62,6 +62,7 @@ cards:
   W-030: { title: 制品签名与可复现构建, owner: QA, status: READY }
   W-031: { title: HQ TTS 首包与资源预算, owner: TTS, status: READY }
   W-032: { title: v1.0.0 GA 发布门禁, owner: QA, status: DRAFT }
+  W-035: { title: selftest 与用户配置隔离, owner: QA, status: DONE, evidence: framework/evidence/W-035/ }
 
 releases:
   current: 0.2.0-preview.2

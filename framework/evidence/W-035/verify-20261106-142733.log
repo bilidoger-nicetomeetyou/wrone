@@ -1,0 +1,40 @@
+card: W-035
+date: 2026-11-06T14:27:33+08:00
+toolchain: stable
+root: /home/user/AndroidStudioProjects/wrone-project/wrone
+using card-specific framework/evidence/W-035/verify.sh
+
+== focused regression tests ==
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running tests/selftest.rs (target/debug/deps/selftest-a895838ac53532dc)
+
+running 2 tests
+test selftest_still_rejects_invalid_user_config ... ok
+test selftest_ignores_disabled_llm_and_tts_in_user_config ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+PASS: disabled llm/tts config still passes; invalid config still fails
+
+== build the binary ==
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.06s
+
+== local selftest config isolation ==
+PASS: default config (no file) passes and no config file is created
+PASS: enabled config passes; SHA-256 and mode unchanged (c7bcc0a70be43cdf8da9adb1112d489a57ff4fbd846439cee28ca5fd883e56e9 600)
+PASS: disabled config passes; SHA-256 and mode unchanged (3827d73d48bea06da72f59758a1ad4e93c61bd1697d7b63ef9ee39e6c53064d6 600)
+
+== VM retest with a disabled llm/tts config ==
+selftest PASS: state machine + rewrite + playback lifecycle
+SELFTEST_EXIT=0
+CONFIG_BEFORE=3827d73d48bea06da72f59758a1ad4e93c61bd1697d7b63ef9ee39e6c53064d6 600
+CONFIG_AFTER=3827d73d48bea06da72f59758a1ad4e93c61bd1697d7b63ef9ee39e6c53064d6 600
+CONFIG_UNCHANGED=yes
+PASS: VM selftest passed with llm.enabled=false and tts.enabled=false
+
+W-035 verify.sh: PASS
+PASS(1350ms): card-specific verify.sh
+
+total_elapsed_ms=1370
+summary: PASS=1 FAIL=0 NOT_RUN=0
+PASS     card-specific verify.sh 1350 ms

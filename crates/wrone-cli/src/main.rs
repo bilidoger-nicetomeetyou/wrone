@@ -451,7 +451,12 @@ fn doctor(explicit: Option<PathBuf>) -> Result<()> {
 }
 
 fn selftest(explicit: Option<PathBuf>) -> Result<()> {
-    let (_, config) = load_config(explicit)?;
+    let (_, mut config) = load_config(explicit)?;
+    // The selftest injects deterministic mocks below. A user config that
+    // disables the real LLM/TTS must not turn the self-check into a false
+    // failure; force only the in-memory flags, never the file (W-035).
+    config.llm.enabled = true;
+    config.tts.enabled = true;
     let pipeline = Pipeline::new(
         config,
         PipelineDeps {

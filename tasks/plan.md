@@ -21,6 +21,7 @@ Wrone 的主链路已经打通，不再从零规划：
 | 全局热键与引擎切换 | W-003 / W-005 | 自动测试 DONE；真实 GNOME Wayland 物理按键仍 `NOT_RUN` |
 | 设置窗口、托盘、打包 | W-016 / W-017 / W-018 / W-022 | DONE；真实 Wayland 视觉/交互仍 `NOT_RUN` |
 | 门禁、性能、安全 | W-019 / W-020 / W-021 | DONE；依赖 CVE/SBOM 仍缺 |
+| 自检 | W-035 | DONE；selftest 使用内存配置副本，`llm/tts.enabled=false` 与 VM 复测均 PASS，配置文件不变 |
 | 发布 | W-021 | `0.2.0-preview.2` 已切版：`.deb` SHA-256 `f9b6ccc3…62d9b`，发布门禁 14/14，真实 VM `OVERALL=PASS` |
 
 因此，本阶段的工作重点是**生产级闭环**，不是重写架构：
@@ -74,6 +75,7 @@ v1.0.0 必须同时满足：
 | W-025 | UI / ARCH | 真实 user systemd、kill -9 恢复、升级/降级/卸载、日志脱敏 | READY |
 | W-009 | VOICE | 20 条真人中英混合 CER 语料与质量门禁 | BLOCKED（缺语料） |
 | W-031 | TTS | HQ TTS 首包 ≤2 s、RSS/VRAM 预算与 `auto` 策略 | READY |
+| W-035 | QA / CLI | `selftest` 与用户 `llm/tts` 配置隔离，VM 失败修复 | DONE |
 
 ### 3.2 P1：生产加固
 

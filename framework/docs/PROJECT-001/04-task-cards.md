@@ -1763,6 +1763,61 @@ bash scripts/verify-release.sh dist/wrone_1.0.0_amd64.deb
 
 ---
 
+## W-035 selftest 与用户配置隔离
+
+- owner：QA（ARCH/CLI 协助）
+- 状态：DONE
+- 依赖：W-021
+- 分支：`fix/w-035-selftest-config`
+
+**范围**
+
+- 复现 VM 失败：VM 配置 `llm.enabled=false` 时，`wrone selftest` 报
+  `unexpected rewrite: 你好世界`。
+- `selftest` 使用 `WroneConfig` 的**内存副本**强制 `llm.enabled=true`、
+  `tts.enabled=true`，再注入 `MockRewriter` / `MockTts`；不得写回用户配置。
+- 增加回归测试：临时配置 `llm.enabled=false` 且 `tts.enabled=false` 时，
+  `selftest` 仍 PASS；配置文件 SHA-256 前后不变。
+- 在 `wrone-vm` 的现有 `llm.enabled=false` 配置上重跑 `wrone selftest`，
+  结果落盘。
+
+**非范围**
+
+- 改变 selftest 的测试内容（仍覆盖状态机、rewrite、playback）。
+- 修改用户配置默认值；修复真实 LLM/TTS 模型缺失错误。
+- 把 selftest 失败伪装成 PASS；用户配置本身非法时仍应显式失败。
+
+**触达文件**
+
+- `crates/wrone-cli/src/main.rs`
+- `crates/wrone-cli/tests/**`（如需要拆出可测试入口）
+- `framework/evidence/W-035/**`
+
+**验收断言**
+
+1. `wrone selftest` 在 `llm.enabled=false`、`tts.enabled=false` 的配置上
+   PASS，输出 `selftest PASS`。
+2. 默认配置与 `llm.enabled=true` 配置同样 PASS。
+3. 运行前后配置文件字节不变（SHA-256 相同），权限不变。
+4. VM 内同一失败配置复测 PASS；日志包含命令、退出码、配置路径。
+5. 用户配置非法（TOML 错误/越界值）时 selftest 仍显式失败，不静默用默认值。
+6. `cargo test --workspace` 与 `bash scripts/verify-all.sh` 通过。
+
+**验证命令**
+
+```bash
+RUSTUP_TOOLCHAIN=stable cargo test -p wrone-cli
+RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- selftest
+bash framework/evidence/W-035/verify.sh
+```
+
+**证据**
+
+- `framework/evidence/W-035/README.md`：根因、修复、VM 复测结果。
+- `framework/evidence/W-035/logs/`：本机/VM selftest、配置哈希、退出码。
+
+---
+
 ## 附录：状态汇总
 
 | 卡 | owner | 状态 |
@@ -1799,3 +1854,4 @@ bash scripts/verify-release.sh dist/wrone_1.0.0_amd64.deb
 | W-030 | QA | READY |
 | W-031 | TTS | READY |
 | W-032 | QA | DRAFT |
+| W-035 | QA | DONE |
