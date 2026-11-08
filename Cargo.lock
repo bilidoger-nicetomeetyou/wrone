@@ -2166,7 +2166,6 @@ name = "wrone-core"
 version = "0.2.0-preview.2"
 dependencies = [
  "async-trait",
- "futures",
  "parking_lot",
  "tempfile",
  "thiserror",
@@ -2204,6 +2203,7 @@ dependencies = [
  "futures",
  "serde",
  "serde_json",
+ "tempfile",
  "thiserror",
  "tokio",
  "tracing",

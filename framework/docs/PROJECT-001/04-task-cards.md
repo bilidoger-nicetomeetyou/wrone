@@ -116,7 +116,7 @@ RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- status
 ## W-003 全局热键 portal 与引擎切换
 
 - owner：ARCH
-- 状态：DONE
+- 状态：DONE（历史；触发机制已由 ADR-013/W-034 取代，不再作为当前验收依据）
 - 依赖：W-002
 - 分支：`feat/w-003-global-shortcut`
 
@@ -759,6 +759,8 @@ systemctl --user status wrone-daemon
   最新卡片日志 `verify-20261104-140415.log`（PASS=1 FAIL=0），全量门禁
   `framework/evidence/_gates/verify-all-20261104-140514.log`（PASS=12）。
   物理 portal 按键回放记为 NOT_RUN（无 xdotool/ydotool），其余断言均 PASS。
+- 2026-11-06 注：ADR-013 移除了 portal 启动项，改由输入框 `FocusIn` 触发；
+  本卡历史实现与证据保留，当前行为以 W-034/W-036 为准。
 
 ---
 
@@ -1169,33 +1171,41 @@ bash scripts/verify-card.sh W-022
 
 ---
 
-## W-023 真实 GNOME Wayland 全局热键与 IBus 提交验收
+## W-023 真实 GNOME Wayland 输入框聚焦自动听写与 IBus 提交验收
 
 - owner：QA（IME/ARCH 协助）
 - 状态：READY
-- 依赖：W-003、W-005、W-021
+- 依赖：W-005、W-021、W-034、W-036
 - 分支：`test/w-023-wayland-e2e`
 
 **范围**
 
-- 在真实 Ubuntu 26.04 / GNOME Shell 50.1 Wayland 会话中，用**物理键盘**
-  触发 `Ctrl+Alt+Space`（不是 Xvfb、不是 IPC 伪造、不是 `xdotool`）。
-- 验证 F-11：引擎未激活时，portal 触发后必须先
-  `SetGlobalEngine("wrone")` 并确认 `GetGlobalEngine() == "wrone"`，之后才
-  允许 `state=Listening` 和开麦；切换失败不得录音。
-- 验证 preedit 与 commit：在 GNOME Text Editor 中聚焦输入框，说固定中英
-  混合句，preedit 可见，最终文本提交到焦点应用；`ibus-daemon` 无
-  `ibus_serializable_deserialize_object` / `text != NULL` critical。
-- 验证取消与焦点安全：Escape 取消后迟到 partial/final 不提交；听写/收尾
-  期间切换焦点，不得把文本提交到未知应用（F-11）。
-- 新增 `scripts/verify-wayland-e2e.sh`：采集会话信息、portal/IBus/daemon
-  日志、断言结果；人工步骤以清单 + 录屏/截图补证。
+- 在真实 Ubuntu 26.04 / GNOME Shell 50.1 Wayland 会话中，把 Wrone 选为
+  当前 IBus 输入法，**不使用任何快捷键**。
+- 聚焦 GNOME Text Editor 的可编辑输入框，验证自动开麦、托盘
+  `Listening`、preedit、停顿后 final/commit 到同一焦点应用。
+- 验证 Wrone 不再注册全局快捷键：`org.gnome.settings-daemon.global-shortcuts
+  applications` 不含 Wrone，dconf 无 `dev.wrone.Wrone` 节点，不出现 portal
+  授权对话框，`dev.wrone.Wrone.desktop` 不是运行依赖。
+- 验证 F-11 替代条款：`ContentType` 为 `PASSWORD` / `PIN` / `TERMINAL` 或
+  hints 含 `PRIVATE` / `HIDDEN_TEXT` 时不得自动开麦；使用会报告
+  `ContentType` 的真实客户端（GTK 密码框、PIN 框、VTE 终端）逐项验证。
+  客户端不上报 `ContentType` 时按普通输入框处理，记录为已知边界，不判失败。
+- 验证焦点安全：听写/收尾期间 `FocusOut`、切换应用、切换 IBus 输入法、
+  `Reset`/`Disable`，均取消且不提交；迟到 `FinalText` 不跨应用提交。
+- 验证键盘共存：Wrone 选中时普通 ASCII 输入不被吞；`Escape` 只在听写/预编辑
+  活跃时取消，空闲时交还应用。
+- 验证无声超时：聚焦普通输入框但不说话，约 3 s 后静默回 `Idle`，不弹错误
+  通知，`pw-record` 子进程退出，托盘回到非 Listening。
+- 更新 `scripts/verify-wayland-e2e.sh`：采集会话信息、`ibus engine`、
+  `ContentType` 日志、daemon 状态、焦点切换、portal/dconf 断言；人工步骤
+  以清单 + 录屏/截图补证。
 
 **非范围**
 
-- 修复本卡发现的 IME/portal 缺陷；缺陷另开模块卡，不在此卡静默改代码。
-- 设置窗口/托盘（W-024）、systemd/升级（W-025）、CER（W-009）。
-- 用 Xvfb、容器或纯 IPC 代替真实 Wayland 物理按键。
+- 修复本卡发现的 IME/core 缺陷；缺陷另开模块卡，不在此卡静默改代码。
+- 设置窗口/托盘视觉（W-024）、systemd/升级（W-025）、CER（W-009）。
+- 用 Xvfb、容器、AT-SPI 伪造或 IPC 直接调用代替真实 Wayland 焦点与提交。
 
 **触达文件**
 
@@ -1206,17 +1216,24 @@ bash scripts/verify-card.sh W-022
 **验收断言**
 
 1. 环境断言：`XDG_SESSION_TYPE=wayland`、GNOME Shell 50.x、IBus 1.5.34-rc2、
-   安装的是 preview.2 或更新制品；否则 `NOT_RUN`。
-2. 物理热键触发后，日志顺序为 portal `Activated` → `SetGlobalEngine` 成功 →
-   `state=Listening`；`SetGlobalEngine` 之前无 `pw-record` 子进程。
-3. 固定中英混合句在 Text Editor 中产生可见 preedit，并提交最终文本；
+   安装的是包含 W-034/W-036 的新制品；否则 `NOT_RUN`。
+2. 无全局快捷键：`applications` 数组不含 Wrone；dconf 无
+   `/org/gnome/settings-daemon/global-shortcuts/dev.wrone.Wrone`；无
+   `dev.wrone.Wrone.desktop` 运行依赖；daemon 日志无 GlobalShortcuts 会话。
+3. 聚焦 Text Editor 输入框后，日志顺序为 `FocusIn` → `StartDictation` →
+   `state=Listening`；未按任何键；无 `SetGlobalEngine` 调用。
+4. 固定中英混合句产生可见 preedit，并提交到同一焦点应用；
    `IBUS_SERIALIZATION_CRITICALS=0`。
-4. 引擎切换失败（可注入 portal/IBus 错误）时，给出可见错误，不录音、
-   不提交。
-5. Escape 取消后无迟到提交；听写期间切换焦点不产生跨应用文本注入。
-6. 证据包含：会话信息、`ibus engine` 前后值、daemon/portal 日志、
-   输入框前后截图或录屏、制品 SHA-256、断言脚本输出。
-7. 物理键盘/麦克风不可用时，本卡只能记 `NOT_RUN`，不得用 Xvfb 结果替代。
+5. 密码/PIN/终端客户端报告排除型 `ContentType` 后无 `pw-record` 启动；
+   离开后再次聚焦同一密码框（客户端不重发相同值）仍不得开麦；若
+   `ContentType` 迟到，引擎取消且无提交。
+6. 听写中 `FocusOut`/切换应用/切换输入法后无 `CommitText` 到新焦点；
+   迟到 `FinalText` 被丢弃；`Escape` 取消后同样无迟到提交。
+7. 普通 ASCII 输入不被吞；无声聚焦 3 s 内静默结束且无错误通知。
+8. 证据包含：会话信息、`ibus engine` 前后值、`ContentType` 记录、
+   daemon 日志、`pw-record` 进程检查、输入框前后截图/录屏、制品 SHA-256。
+9. 无真实 Wayland 图形会话或物理麦克风时，本卡只能记 `NOT_RUN` +
+   原因；不得用 Xvfb/容器/IPC 伪造结果替代。
 
 **验证命令**
 
@@ -1228,8 +1245,10 @@ bash framework/evidence/W-023/verify.sh
 **证据**
 
 - `framework/evidence/W-023/README.md`：场景、人工步骤、结果与 `NOT_RUN` 边界。
-- `framework/evidence/W-023/logs/`：portal、IBus、daemon、`ibus engine` 前后值。
-- `framework/evidence/W-023/media/`：preedit、commit、焦点切换、错误提示的截图/录屏。
+- `framework/evidence/W-023/logs/`：`ContentType`、IBus、daemon、`ibus engine`
+  前后值、`pw-record` 进程检查、dconf/portal 断言。
+- `framework/evidence/W-023/media/`：聚焦启动、preedit、commit、焦点切换、
+  密码/终端排除的截图/录屏。
 - `framework/evidence/W-023/verify-*.log`：脚本输出与退出码。
 
 ---
@@ -1238,20 +1257,21 @@ bash framework/evidence/W-023/verify.sh
 
 - owner：UI
 - 状态：READY
-- 依赖：W-017、W-022
+- 依赖：W-017、W-022、W-036
 - 分支：`test/w-024-ui-acceptance`
 
 **范围**
 
-- 在真实 GNOME Wayland 会话中打开安装后的 `wrone-settings`，检查 7 组设置
-  （Audio / Recognition / TTS / Local polish / Hotkeys / Privacy / Configuration）。
-- 交互闭环：修改至少 5 个字段（音频设备、端点静音、TTS 档位、热键、隐私
+- 在真实 GNOME Wayland 会话中打开安装后的 `wrone-settings`，检查 6 组设置
+  （Audio / Recognition / TTS / Local polish / Privacy / Configuration）。
+  Hotkeys 组已由 W-036 删除，不再属于验收范围。
+- 交互闭环：修改至少 4 个字段（音频设备、端点静音、TTS 档位、隐私
   开关）→ 保存 → 关闭 → 重开，确认持久化；未暴露字段（模型路径、API key、
   端口、`extra_args`）原样保留；配置文件权限 0600。
 - 错误路径：非法值显示可读错误，配置文件字节不变（保存前后 SHA-256 相同）。
-- 托盘：图标在 GNOME 顶栏可见；菜单可启动/停止听写、朗读最近文本、打开
-  设置、退出；7 个状态（Idle/Listening/Finalizing/Rewriting/Speaking/Error
-  等）与实际状态一致。
+- 托盘：图标在 GNOME 顶栏可见；菜单可朗读最近文本、停止朗读、打开设置、
+  退出；**不提供手动开始/停止听写**（焦点触发是唯一入口）。7 个状态
+  （Idle/Listening/Finalizing/Rewriting/Speaking/Error 等）与实际状态一致。
 - 可访问性：仅键盘完成一次设置保存；控件有可读标签/角色（Orca 或
   accessibility inspector）；100% 与 200% 缩放、明/暗主题下无截断。
 - 截图/录屏落盘；GNOME 拒绝截图时用手机拍照或录屏替代并注明。
@@ -1270,11 +1290,12 @@ bash framework/evidence/W-023/verify.sh
 
 **验收断言**
 
-1. 设置窗口可从托盘和 `/usr/bin/wrone-settings` 打开；7 组全部渲染，
+1. 设置窗口可从托盘和 `/usr/bin/wrone-settings` 打开；6 组全部渲染，
    560×760 布局在 100% 缩放下无截断。
-2. 5 个字段保存后重开仍生效；未暴露字段值保持不变；文件权限为 0600。
+2. 4 个字段保存后重开仍生效；未暴露字段值保持不变；文件权限为 0600。
 3. 非法值被拒绝并显示错误；保存前后配置文件 SHA-256 相同。
-4. 托盘图标可见；菜单动作全部可执行；状态变化与 daemon 事件一致。
+4. 托盘图标可见；朗读最近文本、停止朗读、设置、退出全部可执行；
+   托盘不提供手动开始/停止听写；状态变化与 daemon 事件一致。
 5. 仅键盘可完成“修改一个字段并保存”；Orca/可访问性检查能读出关键控件。
 6. 200% 缩放与暗色主题下无文本截断/控件重叠。
 7. 证据包含明/暗/200% 截图、托盘截图、错误页截图、录屏与文件权限输出。
@@ -1423,15 +1444,15 @@ bash scripts/release-check.sh
 
 - 定义 `SetConfig` 的字段矩阵：
   - **hot-apply**：`asr.endpoint_silence_ms`、`tts.quality`、`tts.voice`、
-    `tts.speed`、`privacy.log_transcripts`、`privacy.retain_history`、
-    `hotkeys.*`（portal 重新注册）。
+    `tts.speed`、`privacy.log_transcripts`、`privacy.retain_history`。
   - **restart-required**：模型路径、`audio.device`、`audio.sample_rate`、
     `llm.*`、端口/密钥等。
+  - `hotkeys.*` 已由 ADR-013/W-036 从配置契约删除，不在热更新矩阵内。
 - 事务化应用：validate → 应用 → 以 0600 原子写盘；任一步失败回滚内存状态，
   文件字节不变。听写/朗读进行中返回 `busy`，不得半生效。
 - IPC 响应增加 `applied` / `restart_required` / `rejected` 语义；设置窗口
   如实显示，不把“需重启”写成“已生效”。
-- 热键变更只在 portal 注册成功后提交；旧热键必须注销，失败保留旧值。
+- 全局快捷键已移除；不再有 portal 注册/注销或“旧热键保留”语义。
 - 涉及 `wrone-foundation` IPC 契约变更，先写 ADR 并由 ARCH/QA 双签。
 
 **非范围**
@@ -1453,7 +1474,8 @@ bash scripts/release-check.sh
    不部分应用。
 2. 非法配置返回 `rejected`，旧配置继续生效，文件 SHA-256 不变。
 3. 听写/朗读中 `SetConfig` 返回 `busy`；结束后可正常应用。
-4. 热键变更后旧热键失效、新热键生效；portal 注册失败时旧热键保留。
+4. hot-apply 字段立即生效；restart-required 字段返回明确响应且不半生效；
+   配置中不再出现 `hotkeys.*`。
 5. 设置窗口提示与 daemon 响应一致；无“假成功”。
 6. 集成测试覆盖保存 → 行为变化 → 重开设置窗口 → 值持久化。
 
@@ -1468,7 +1490,7 @@ bash framework/evidence/W-027/verify.sh
 **证据**
 
 - `framework/evidence/W-027/README.md`：字段矩阵与事务语义。
-- `framework/evidence/W-027/logs/`：非法配置、busy、热键失败、成功应用。
+- `framework/evidence/W-027/logs/`：非法配置、busy、restart-required、成功应用。
 - ADR 文件与双签记录。
 
 ---
@@ -1487,8 +1509,10 @@ bash framework/evidence/W-027/verify.sh
 - 资源阈值：warmup 后 RSS 增长 ≤10%，VRAM ≤5%，fd/线程不持续增长；
   无崩溃/挂起；退出后无残留 `llama-server`/`llama-tts`/`pw-record`/`pw-play`。
 - `scripts/fault-inject.sh`：模型缺失/损坏、`llama-server` 崩溃/挂起、
-  `pw-record`/`pw-play` 失败、磁盘满、socket 权限错误、portal 不可用、
-  daemon `kill -9`；断言显式错误、自动恢复或明确失败，不静默回退 mock/云端。
+  `pw-record`/`pw-play` 失败、磁盘满、socket 权限错误、daemon `kill -9`；
+  另加焦点故障：`FocusIn` 后 daemon 不可用、`FocusOut` 与启动竞态、
+  迟到/重复 `ContentType`、听写中切换输入法。断言显式错误、自动恢复或
+  明确失败，不静默回退 mock/云端。
 - suspend/resume、音频设备热插拔、网络关闭（离线仍可用）。
 - 输出 JSON 时间序列 + Markdown 摘要；失败样本保留日志。
 
@@ -1705,7 +1729,8 @@ bash framework/evidence/W-031/verify.sh
 
 - owner：QA（ARCH 双签）
 - 状态：DRAFT
-- 依赖：W-009、W-023、W-024、W-025、W-026、W-027、W-028、W-029、W-030、W-031
+- 依赖：W-009、W-023、W-024、W-025、W-026、W-027、W-028、W-029、W-030、
+  W-031、W-034、W-035、W-036
 - 分支：`release/w-032-ga`
 
 **范围**
@@ -1733,9 +1758,11 @@ bash framework/evidence/W-031/verify.sh
 
 **验收断言**
 
-1. W-009、W-023..W-031 全部 DONE；`STATUS.yaml` 无 GA 级 `NOT_RUN`。
+1. W-009、W-023..W-031、W-034..W-036 全部 DONE；W-033 为 `CANCELLED`；
+   `STATUS.yaml` 无 GA 级 `NOT_RUN`。
 2. `bash scripts/release-check.sh` `PASS=1 FAIL=0 NOT_RUN=0`。
-3. 真实 GNOME Wayland：物理热键、IBus 提交、设置/托盘、systemd 全部 PASS。
+3. 真实 GNOME Wayland：输入框聚焦自动听写、无全局快捷键、IBus 提交、
+   设置/托盘、systemd 全部 PASS。
 4. 真实 VM：安装、升级、降级、卸载、重启恢复 PASS。
 5. 默认档 7/7 预算；HQ 达标或明确非默认；soak 无崩溃/泄漏。
 6. 0 个 high/critical CVE；SBOM、签名、可复现构建校验 PASS。
@@ -1760,6 +1787,205 @@ bash scripts/verify-release.sh dist/wrone_1.0.0_amd64.deb
 - `framework/evidence/W-032/verify-*.log`、`SHA256SUMS-1.0.0.txt`、
   `release-manifest-1.0.0.txt`、`signatures/`。
 - `framework/STATUS.yaml` 更新记录与 tag 说明。
+
+---
+
+## W-033 XDG GlobalShortcuts 宿主 app id 注册（已取消）
+
+- owner：ARCH
+- 状态：CANCELLED（被 ADR-013 取代；不得合并）
+- 依赖：W-003、W-021
+- 分支：`fix/w-033-portal-app-id`（不合并）
+- 发现于：W-023 真实 GNOME Wayland 预检
+- 取消原因：用户 2026-11-06 明确要求**不注册任何全局快捷键**，改为输入框
+  聚焦自动听写。portal app-id、`GlobalShortcuts` 会话和
+  `dev.wrone.Wrone.desktop` 均不再需要。
+
+**取消处置**
+
+- W-034 删除 `crates/wrone-core/src/portal.rs` 中的 GlobalShortcuts 代码，
+  仅保留 `Notifier`（迁移到独立 `notify` 模块）。
+- W-036 删除 `packaging/dev.wrone.Wrone.desktop`、
+  `crates/wrone-core/tests/portal_app_id.rs` 及打包/安装脚本中的安装项。
+- 当前工作区里 W-033 的未提交改动不得作为独立提交合并；由 W-034/W-036
+  以“删除 portal 触发”为目标统一处理。
+- 历史证据保留在 `framework/evidence/W-033/`，仅证明“portal app-id 修复曾
+  可用”，不再作为当前验收依据。
+
+**历史范围（不再执行）**
+
+- 在 `GlobalShortcuts.CreateSession` 之前调用
+  `org.freedesktop.host.portal.Registry.Register("dev.wrone.Wrone")`。
+- 新增并安装 `packaging/dev.wrone.Wrone.desktop`。
+- 旧版 portal 的 Registry 兼容降级与 app-id 契约测试。
+
+**验收断言（历史，仅供审计）**
+
+1. 在 xdg-desktop-portal 1.21 / GNOME 50 上，日志顺序为
+   `host app id registered` → `global shortcut session ready`。
+2. `.deb` 与用户级安装后，`.desktop` 文件位于标准 applications 目录。
+3. 旧版 portal 无 Registry 接口时只记录 debug，不崩溃。
+4. `cargo test -p wrone-core --test portal_app_id` 通过。
+5. 真实 portal 的 `CreateSession` 与 `BindShortcuts` 成功。
+
+**当前验证命令**
+
+```bash
+# 取消卡不进入发布门禁；以下仅用于审计历史证据
+NOT_RUN: W-033 已取消，由 ADR-013/W-034/W-036 取代
+```
+
+**证据**
+
+- `framework/evidence/W-033/README.md`：历史根因、portal 版本、修复日志。
+- 取消依据：ADR-013、`framework/evidence/_gates/host-cleanup-20261106.log`。
+
+---
+
+## W-034 输入框聚焦自动听写与焦点安全（移除 portal 触发）
+
+- owner：IME（ARCH 协助）
+- 状态：DRAFT（实现与自动门禁 PASS；ADR-013 获 QA/SEC 双签后关门）
+- 依赖：W-005、ADR-013、W-033（取消）
+- 分支：`feat/w-034-focus-dictation`
+
+**范围**
+
+- 在 `org.freedesktop.IBus.Engine` 上实现只写属性 `ContentType`（`(uu)`），
+  按 `FocusInId` 的输入上下文路径保存 `purpose` / `hints`；用 zbus 内省
+  测试确认 `access="write"`、`type="(uu)"`。
+- 实现只读属性 `FocusId`，返回 `true`（裸布尔）；实现
+  `FocusInId(object_path, client)` / `FocusOutId(object_path)`。Ubuntu 默认
+  `use-global-engine=true` 时 daemon 只创建一个引擎对象并把
+  `FocusInId`/`FocusOutId` 发给它，因此**上下文隔离必须按
+  `input_context_path`，不能按引擎对象路径**。非全局模式下
+  `Factory.CreateEngine` 仍须返回唯一路径，所有对象共享一个 `EngineCore`、
+  命令队列和 IPC 连接。
+- `EngineCore` 增加焦点状态：`enabled_for`、`focused { engine, context }`、
+  每个上下文的 `purpose` / `hints` / `seen`、每个引擎对象最近一次收到的
+  `ContentType` 回退、`focus_epoch`、`start_pending`、
+  `active_engine` / `active_context` / `active_epoch`。
+  上下文表有上限（`MAX_CONTEXTS`）；超限时拒绝新听写并告警，不得无界
+  增长或跳过排除判定。所有方法保持无 I/O、无阻塞（F-04）。
+- `FocusInId` / `FocusIn`：
+  - 记录 `focused`，推进 `focus_epoch`，把该上下文标记为“本次焦点尚未
+    刷新”（最近一次值仍保留，供超时回退）；
+  - 在 `FOCUS_CONTENT_TYPE_GRACE = 50 ms` 内等待该上下文的
+    `SetContentType`；收到新值则按新值判定；超时优先沿用该上下文最近一次
+    `ContentType`；该上下文从未上报过时沿用该引擎对象最近一次收到的值；
+    两者都没有才按 `FREE_FORM` 处理；
+  - 允许时发送 `StartDictation { mode: Focus }`；`Enable` 本身不启动；
+  - IBus 首次聚焦可能先发 `FocusIn` 再发 `Enable`：`FocusIn` 先挂起启动，
+    `Enable` 只允许完成该挂起项；确认启动时要求 `enabled_for == engine`
+    且焦点匹配；
+  - IBus 可能先发无 id 的 `FocusIn`，再补发 `FocusInId`：同一引擎的合成
+    上下文必须原地升级为真实路径，保留 epoch、待启动项和活跃会话，不得
+    取消或重启；
+  - IBus 对同一上下文重复 `FocusInId` 会去重，本卡按输入上下文焦点变化
+    触发，不把“同一框内移动光标不重启”判为缺陷；
+  - 若引擎已在 `Finalizing`/`Rewriting`/`Committing`，不启动新会话，避免与
+    上一会话的提交竞争；状态回到 `Idle` 且仍聚焦时再尝试，下一次
+    `FocusIn` 也会重试。
+- 排除规则：`purpose ∈ {PASSWORD(8), PIN(9), TERMINAL(10)}`，或
+  `hints & (PRIVATE(2048) | HIDDEN_TEXT(4096)) != 0`。
+- `FocusOut` / `FocusOutId` / `Disable` / `Reset`：
+  - 取消活跃听写（`Request::Cancel`）、清空本地 preedit、清除焦点/待启动；
+    IBus 已在上下文失焦时清除预编辑，不向新焦点发送 `HidePreedit`；
+  - 推进 `focus_epoch`；即使随后收到 `FinalText` 也不得提交；
+  - **不清空**该上下文的最近 `ContentType`：IBus 客户端/daemon 按值缓存，
+    同一密码框再次聚焦时不会重发，清空会导致漏判；不同上下文不共享缓存。
+- 焦点安全：
+  - 可见 effect（`UpdatePreedit` / `HidePreedit` / `CommitText`）携带生成
+    时的 `focus_epoch` 与目标引擎对象路径；`emit_effects` 在发送前比对
+    当前 epoch 与当前焦点对象，过期或目标不匹配则丢弃。
+  - `EngineCore::set_state` 不得仅凭 `StateChanged(Listening)` 重新把
+    `dictation_active` 置为 true；只有引擎自己发出 `StartDictation` 才能
+    授权提交。FocusOut 之后迟到的 `StateChanged(Listening)` 不得复活提交。
+  - `FinalText` 仅在 `dictation_active` 为 true、目标上下文仍聚焦且 epoch
+    匹配时提交。
+- IPC 加法扩展 `DictationMode::Focus`（协议版本仍为 1）：
+  - 该模式 3 s 内无语音时静默回 `Idle`，不弹错误通知；
+  - CLI/测试 `Toggle` 模式保持既有最长录音/错误语义；托盘不提供手动入口；
+  - daemon 的 `StartDictation` 处理必须把 mode 传给 `DictationDriver`。
+- 引擎键位收敛：删除 `Ctrl+Alt+Space` / `Ctrl+Alt+R` / `Ctrl+Alt+S`
+  绑定与对应 `ImeAction` 映射；仅保留 `Escape` 取消（活跃时消费）。
+- 删除 portal 触发：
+  - `crates/wrone-core/src/portal.rs` 的 GlobalShortcuts 会话、代理、
+    `HotkeyService`、`Shortcut`、`HOST_APP_ID`、`normalize_trigger`；
+  - `runtime.rs` 的 `hotkeys` 选项、hotkey task、watch channel；
+  - `ibus_control.rs` 的 `SetGlobalEngine` 确认门与写侧 trait，保留
+    `GetGlobalEngine` 只读查询供 `doctor` 使用；
+  - `WroneError::PortalUnavailable`；
+  - `crates/wrone-core/tests/portal_app_id.rs`（portal app-id 契约测试）；
+  - `Notifier` / `CommandNotifier` 迁移到 `crates/wrone-core/src/notify.rs`，
+    不依赖 portal。
+- `wrone daemon --no-hotkeys` 改为隐藏兼容 no-op，避免历史证据脚本失效；
+  输出 debug 日志说明参数已废弃。
+
+**非范围**
+
+- 删除 `HotkeyConfig` / 设置 UI / 打包 `.desktop`（W-036）。
+- `selftest` 配置隔离（W-035）。
+- 真实 Wayland 人工验收（W-023）；新增自动听写开关或托盘暂停（另开 ADR）。
+- 修改冻结面；F-11 更新必须等 ADR-013 双签。
+
+**触达文件**
+
+- `crates/wrone-ime/src/lib.rs`、`service.rs`、`ipc.rs`
+- `crates/wrone-foundation/src/ipc.rs`
+- `crates/wrone-core/src/runtime.rs`、`daemon.rs`、`portal.rs`、`ibus_control.rs`
+- `crates/wrone-core/src/lib.rs`、`crates/wrone-core/src/notify.rs`（新）
+- `crates/wrone-cli/src/main.rs`（仅 `--no-hotkeys` 兼容）
+- `framework/evidence/W-034/**`
+
+**验收断言**
+
+1. 运行时内省显示 `ContentType` 为 `(uu)` 只写属性、`FocusId` 为只读
+   `b`，并包含 `FocusInId` / `FocusOutId` 方法；`Properties.Get FocusId`
+   返回 true。`Factory.CreateEngine` 连续调用返回不同对象路径。
+2. 同一个引擎对象上交替 `FocusInId(context_a)` / `ContentType(普通)` /
+   `FocusOutId`、`FocusInId(context_b)` / `ContentType(PASSWORD)` /
+   `FocusOutId`，再 `FocusInId(context_a)` 且**不重发** ContentType：
+   context_a 启动、context_b 永不启动，context_a 再次聚焦仍启动；
+   密码上下文不得继承普通上下文的允许判定。`PRIVATE` / `HIDDEN_TEXT` /
+   `PIN` / `TERMINAL` 同样排除。无 id `FocusIn` 后补发 `FocusInId` 必须
+   原地升级，不产生 `Cancel` 或第二次 `StartDictation`。
+3. `FocusIn` 后 50 ms 内到达的排除型 `ContentType` 取消待启动；迟到的
+   排除型 `ContentType` 取消活跃会话并丢弃文本；超时无新值时优先沿用该
+   上下文最近一次值；该上下文从未上报过时沿用该引擎对象最近一次收到的
+   `ContentType`（IBus engine proxy 按值去重，不能默认按 `FREE_FORM`
+   放行），两者都没有才按 `FREE_FORM`；上下文表超限时失败关闭。
+4. `FocusOut` / `FocusOutId` / `Disable` / `Reset` 发送 `Cancel`；随后注入
+   `FinalText` 不产生 `CommitText`；迟到的 `StateChanged(Listening)` 不得
+   重新授权提交；已排队但未发送的 `CommitText` 因 epoch 过期或目标对象
+   不匹配被丢弃。旧焦点上的迟到 `CommitText` 不会在新焦点上发出。
+5. `Focus` 模式 3 s 无语音静默回 `Idle`，无错误通知；`Toggle` 模式行为
+   不变。
+6. `Escape` 仍取消；`Ctrl+Alt+Space/R/S` 不再被引擎消费，交还应用。
+7. daemon 不再引用 portal / `SetGlobalEngine` / `.desktop`；无 session bus
+   时启动、听写、通知均正常；`--no-hotkeys` 作为 no-op 可解析。
+8. 单测覆盖上述状态机、双上下文隔离、迟到事件丢弃与目标路径；`cargo fmt`、
+   `clippy -D warnings`、`cargo test --workspace`、`bash scripts/verify-all.sh`
+   通过。
+
+**验证命令**
+
+```bash
+RUSTUP_TOOLCHAIN=stable cargo test -p wrone-ime
+RUSTUP_TOOLCHAIN=stable cargo test -p wrone-core
+RUSTUP_TOOLCHAIN=stable cargo test -p wrone-cli
+RUSTUP_TOOLCHAIN=stable cargo clippy --workspace --all-targets -- -D warnings
+bash scripts/verify-all.sh
+```
+
+**证据**
+
+- `framework/evidence/W-034/README.md`：状态机、事件顺序、ContentType 边界、
+  删除的 portal 路径。
+- `framework/evidence/W-034/logs/`：单元测试、内省、CreateEngine 唯一路径、
+  FocusId/FocusInId 序列、双上下文 ContentType 隔离、合成 id 原地升级、
+  迟到 FinalText 丢弃、目标路径丢弃、无声超时。
+- `framework/evidence/W-034/verify-*.log`：门禁输出与退出码。
 
 ---
 
@@ -1818,6 +2044,88 @@ bash framework/evidence/W-035/verify.sh
 
 ---
 
+## W-036 移除热键配置、托盘手动听写、设置 UI 与打包残留
+
+- owner：ARCH（UI 协助）
+- 状态：DRAFT（W-034 完成后转 READY）
+- 依赖：W-034、ADR-013
+- 分支：`chore/w-036-remove-hotkeys`
+
+**范围**
+
+- `wrone-foundation/src/config.rs`：删除 `HotkeyConfig`、`WroneConfig.hotkeys`
+  及所有引用；旧 `config.toml` 中的 `[hotkeys]` 按未知字段容忍，不导致
+  启动失败。
+- `wrone-cli`：`config list` 不再显示 `hotkeys.*`；`config set hotkeys.*`
+  返回未知键错误；`--no-hotkeys` 在帮助中隐藏并保持兼容 no-op。
+- `wrone-ui`：删除 `SettingsDraft` 的四个热键字段、GTK Hotkeys 组及相关
+  测试；设置页保持 6 组。
+- `wrone-ui/src/tray/menu.rs`：删除 `StartDictation` / `StopDictation`
+  菜单动作、布局与测试；托盘保留 `SpeakSelection`、`StopSpeaking`、
+  `Settings`、`Quit` 和状态显示。焦点触发是唯一听写入口。
+- 打包/安装：删除 `packaging/dev.wrone.Wrone.desktop`、
+  `scripts/package-deb.sh` 与 `scripts/install-user.sh` 中的安装项、
+  `crates/wrone-core/tests/portal_app_id.rs`（若 W-034 未删）。
+- 文档：更新 `README.md`、`CAPABILITY_MAP.md`、
+  `framework/docs/PROJECT-000/00-vision.md`、`01-requirements.md`、
+  `02-architecture.md`、`03-security.md`、`05-release-readiness.md`，
+  删除“全局热键/portal/快捷键/托盘手动听写”描述，改为“聚焦自动听写 +
+  无全局快捷键”；在 ADR-001 末尾注明触发方式由 ADR-013 更新，提交路径不变。
+- 配置示例 `packaging/config.toml.example` 删除 `[hotkeys]`。
+- 仅在 ADR-013 双签后，更新 `framework/freeze/FROZEN-baseline.yaml`：
+  删除 `contracts.config.keys_frozen` 中的 `hotkeys.toggle_dictation`；
+  F-11 文案由 ADR-013 替代。未签字时此文件保持不动。
+
+**非范围**
+
+- 删除托盘朗读/停止功能；它们保留，只是不再有引擎内热键。
+- 修改 ASR/LLM/TTS/音频配置字段。
+- 删除历史证据或 `framework/evidence/W-003/`、`W-015/`、`W-033/` 记录。
+
+**触达文件**
+
+- `crates/wrone-foundation/src/config.rs`
+- `crates/wrone-ui/src/settings/form.rs`、`gtk_ui.rs`
+- `crates/wrone-cli/src/main.rs`
+- `packaging/config.toml.example`、`packaging/dev.wrone.Wrone.desktop`
+- `scripts/package-deb.sh`、`scripts/install-user.sh`、`scripts/uninstall-user.sh`
+- `README.md`、`CAPABILITY_MAP.md`、`framework/docs/PROJECT-000/**`
+- `framework/freeze/FROZEN-baseline.yaml`（仅签字后）
+- `framework/evidence/W-036/**`
+
+**验收断言**
+
+1. `rg -n 'HotkeyConfig|hotkeys|GlobalShortcuts|dev\\.wrone\\.Wrone'` 在
+   源码/脚本/示例配置中无残留（历史证据、ADR、任务卡除外）。
+2. 含 `[hotkeys]` 的旧配置可正常加载；`wrone config list` 不显示该表；
+   `wrone config set hotkeys.toggle_dictation ...` 返回明确未知键错误。
+3. 设置窗口/设置模型为 6 组，无 Hotkeys 字段；相关单测更新并通过。
+4. 托盘不显示“开始/停止听写”；朗读/停止朗读/设置/退出可执行，状态显示
+   与 daemon 一致。`.deb` 不再安装 `.desktop`；`dpkg -L wrone` 无
+   `dev.wrone.Wrone.desktop`；用户级安装/卸载也不再创建该文件。
+5. `--no-hotkeys` 仍被接受但不产生任何 portal/热键行为，帮助文本默认不显示。
+6. ADR-013 双签后 F-11 与配置契约与 ADR 一致；未双签时冻结面未改。
+7. 全量门禁通过；文档不再宣称全局快捷键。
+
+**验证命令**
+
+```bash
+rg -n 'HotkeyConfig|hotkeys|GlobalShortcuts|dev\.wrone\.Wrone' \
+  crates scripts packaging README.md CAPABILITY_MAP.md framework/docs/PROJECT-000
+RUSTUP_TOOLCHAIN=stable cargo test --workspace
+bash scripts/verify-all.sh
+bash scripts/package-deb.sh && dpkg -c dist/wrone_*_amd64.deb | grep -i desktop && exit 1 || true
+```
+
+**证据**
+
+- `framework/evidence/W-036/README.md`：删除清单、旧配置兼容结果、打包清单。
+- `framework/evidence/W-036/logs/`：`rg` 输出、配置兼容、设置页测试、
+  `dpkg -L`、门禁日志。
+- ADR-013 双签记录与冻结面 diff（签字后）。
+
+---
+
 ## 附录：状态汇总
 
 | 卡 | owner | 状态 |
@@ -1854,4 +2162,7 @@ bash framework/evidence/W-035/verify.sh
 | W-030 | QA | READY |
 | W-031 | TTS | READY |
 | W-032 | QA | DRAFT |
+| W-033 | ARCH | CANCELLED（被 ADR-013 取代） |
+| W-034 | IME | DRAFT（待 ADR-013 双签） |
 | W-035 | QA | DONE |
+| W-036 | ARCH | DRAFT（依赖 W-034） |

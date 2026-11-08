@@ -326,8 +326,8 @@ fn handle_request(
             state: dictation.map_or_else(|| pipeline.state(), |ops| ops.state()),
             playback: playback_state(pipeline.state()),
         }),
-        Request::StartDictation { .. } => match dictation {
-            Some(operations) => operations.start_dictation().map(|()| Response::Ok),
+        Request::StartDictation { mode } => match dictation {
+            Some(operations) => operations.start_dictation(mode).map(|()| Response::Ok),
             None => pipeline.begin_dictation().map(|()| Response::Ok),
         },
         Request::StopDictation => match dictation {
@@ -385,7 +385,6 @@ fn error_code(err: &WroneError) -> &'static str {
         WroneError::Llm(_) => "llm",
         WroneError::Tts(_) => "tts",
         WroneError::Ipc(_) => "ipc",
-        WroneError::PortalUnavailable(_) => "portal_unavailable",
         WroneError::Protocol(_) => "protocol",
         WroneError::Timeout(_) => "timeout",
         WroneError::Busy(_) => "busy",
@@ -519,6 +518,59 @@ mod tests {
             Response::State { state, .. } => assert_eq!(state, PipelineState::Idle),
             other => panic!("unexpected response: {other:?}"),
         }
+    }
+
+    #[derive(Default)]
+    struct RecordingDictation {
+        started: std::sync::Mutex<Option<DictationMode>>,
+    }
+
+    impl DictationOperations for RecordingDictation {
+        fn start_dictation(&self, mode: DictationMode) -> wrone_foundation::Result<()> {
+            *self.started.lock().unwrap() = Some(mode);
+            Ok(())
+        }
+
+        fn stop_dictation(&self) -> wrone_foundation::Result<()> {
+            Ok(())
+        }
+
+        fn cancel(&self) -> wrone_foundation::Result<()> {
+            Ok(())
+        }
+
+        fn toggle_dictation(&self) -> wrone_foundation::Result<()> {
+            Ok(())
+        }
+
+        fn stop_speaking(&self) -> wrone_foundation::Result<()> {
+            Ok(())
+        }
+
+        fn report_error(&self, _message: &str) {}
+
+        fn state(&self) -> PipelineState {
+            PipelineState::Idle
+        }
+    }
+
+    #[test]
+    fn start_dictation_forwards_focus_mode_to_the_driver() {
+        let pipeline = pipeline();
+        let dictation = RecordingDictation::default();
+        let response = handle_request(
+            &pipeline,
+            Some(&dictation),
+            &[],
+            Request::StartDictation {
+                mode: DictationMode::Focus,
+            },
+        );
+        assert!(matches!(response, Response::Ok));
+        assert_eq!(
+            *dictation.started.lock().unwrap(),
+            Some(DictationMode::Focus)
+        );
     }
 
     #[tokio::test]

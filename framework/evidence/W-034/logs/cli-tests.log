@@ -1,0 +1,45 @@
+2026-11-09T14:27:47+08:00
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/main.rs (target/debug/deps/wrone-f92b12b6cb01205f)
+
+running 9 tests
+test bench::tests::not_run_metric_never_passes ... ok
+test bench::tests::vram_without_a_gpu_stage_is_not_run_even_if_samples_exist ... ok
+test bench::tests::overall_status_prefers_fail_then_incomplete ... ok
+test bench::tests::budget_boundary_is_inclusive ... ok
+test bench::tests::parses_llm_summary ... ok
+test bench::tests::missing_values_are_none_not_zero ... ok
+test bench::tests::parses_asr_rtf_and_rss ... ok
+test bench::tests::parses_second_pass_and_both_tts_tiers ... ok
+test cli_tests::no_hotkeys_flag_is_accepted_but_hidden_from_help ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/config_models.rs (target/debug/deps/config_models-4ea6e789a053b58e)
+
+running 13 tests
+test config_list_prints_dotted_effective_values ... ok
+test models_list_reports_missing_profiles_and_the_manifest_path ... ok
+test models_import_does_not_create_a_link_for_an_unknown_profile ... ok
+test models_import_rejects_a_bad_checksum_without_linking ... ok
+test models_import_refuses_to_replace_a_real_directory ... ok
+test models_manifest_can_come_from_the_environment ... ok
+test models_import_is_idempotent_for_the_same_source ... ok
+test models_import_links_a_verified_directory_and_verifies_it ... ok
+test models_verify_detects_content_corruption ... ok
+test config_output_redacts_the_llama_api_key ... ok
+test config_unset_clears_optional_keys_only ... ok
+test invalid_config_values_are_rejected_without_writing ... ok
+test config_set_persists_and_reads_back_with_private_permissions ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/selftest.rs (target/debug/deps/selftest-87503eb20f24f979)
+
+running 2 tests
+test selftest_still_rejects_invalid_user_config ... ok
+test selftest_ignores_disabled_llm_and_tts_in_user_config ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+exit=0

@@ -7,11 +7,18 @@ use crate::contracts::{PipelineState, PlaybackState};
 use crate::error::{Result, WroneError};
 use crate::models::ModelProfile;
 
+/// Silent no-speech cutoff for focus-triggered dictation (ADR-013). A focus
+/// session that hears nothing within this budget returns to `Idle` without an
+/// error notification.
+pub const FOCUS_NO_SPEECH_TIMEOUT_MS: u64 = 3_000;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum DictationMode {
     Toggle,
     PushToTalk,
+    /// Automatic dictation started by an IBus input-context focus event.
+    Focus,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -167,6 +174,19 @@ mod tests {
         let line = encode_line(&envelope).unwrap();
         let decoded = decode_line(&line).unwrap();
         assert_eq!(decoded, envelope);
+    }
+
+    #[test]
+    fn focus_mode_round_trips_as_an_additive_value() {
+        let envelope = Envelope::request(
+            Uuid::new_v4(),
+            Request::StartDictation {
+                mode: DictationMode::Focus,
+            },
+        );
+        let line = encode_line(&envelope).unwrap();
+        assert!(line.contains("\"focus\""));
+        assert_eq!(decode_line(&line).unwrap(), envelope);
     }
 
     #[test]

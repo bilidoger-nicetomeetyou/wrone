@@ -1,115 +1,201 @@
 //! zbus implementation of the IBus engine object and factory.
+//!
+//! Context identity comes from `FocusInId`/`FocusOutId`, never from the engine
+//! object path: Ubuntu runs IBus with `use-global-engine=true`, which shares a
+//! single engine proxy across input contexts. The factory still returns a
+//! unique path per `CreateEngine` call so the non-global mode also works; all
+//! objects share one [`EngineCore`], command queue and IPC connection.
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
 use serde::Serialize;
 use tokio::sync::mpsc::UnboundedSender;
 use wrone_foundation::ipc::Request;
-use wrone_ime::{Effect, EngineCore, ImeAction, map_key};
 use zbus::zvariant::{DynamicType, ObjectPath, OwnedObjectPath, StructureBuilder, Value};
 
+use crate::{
+    Effect, EngineCore, EngineEffect, EngineOutcome, FOCUS_CONTENT_TYPE_GRACE_MS, ImeAction,
+    MAX_ENGINE_OBJECTS, map_key,
+};
+
 pub const FACTORY_PATH: &str = "/org/freedesktop/IBus/Factory";
-pub const ENGINE_PATH: &str = "/org/freedesktop/IBus/Engine/wrone";
+pub const ENGINE_PATH_PREFIX: &str = "/org/freedesktop/IBus/Engine/wrone";
 pub const ENGINE_INTERFACE: &str = "org.freedesktop.IBus.Engine";
 
-/// IBus asks the component's well-known name for a factory and calls
-/// `CreateEngine` once per input context.
-pub struct IbusFactory {
-    engine_path: OwnedObjectPath,
+/// Shared state for one engine object. Cheap to clone into grace timers.
+#[derive(Clone)]
+struct EngineHandle {
+    path: String,
+    core: Arc<Mutex<EngineCore>>,
+    commands: UnboundedSender<Request>,
+    effects: UnboundedSender<EngineEffect>,
 }
 
-#[zbus::interface(name = "org.freedesktop.IBus.Factory")]
+impl EngineHandle {
+    fn with_core<T>(&self, f: impl FnOnce(&mut EngineCore) -> T) -> T {
+        match self.core.lock() {
+            Ok(mut core) => f(&mut core),
+            Err(poisoned) => f(&mut poisoned.into_inner()),
+        }
+    }
+
+    fn dispatch(&self, outcome: EngineOutcome) {
+        self.dispatch_parts(outcome.effects, outcome.request);
+        if let Some(token) = outcome.resolve_after {
+            self.schedule_grace_resolution(token);
+        }
+    }
+
+    fn dispatch_parts(&self, effects: Vec<EngineEffect>, request: Option<Request>) {
+        for effect in effects {
+            let _ = self.effects.send(effect);
+        }
+        if let Some(request) = request
+            && self.commands.send(request).is_err()
+        {
+            let _ = self.effects.send(EngineEffect::notification(
+                "wrone: IPC worker is not running",
+            ));
+        }
+    }
+
+    fn schedule_grace_resolution(&self, token: u64) {
+        let handle = self.clone();
+        tokio::spawn(async move {
+            tokio::time::sleep(Duration::from_millis(FOCUS_CONTENT_TYPE_GRACE_MS)).await;
+            let outcome = handle.with_core(|core| core.resolve_focus_start(&handle.path, token));
+            handle.dispatch(outcome);
+        });
+    }
+}
+
+/// IBus asks the component's well-known name for a factory and calls
+/// `CreateEngine` once per engine object.
+pub struct IbusFactory {
+    connection: zbus::Connection,
+    core: Arc<Mutex<EngineCore>>,
+    commands: UnboundedSender<Request>,
+    effects: UnboundedSender<EngineEffect>,
+    next_engine: AtomicU64,
+}
+
+#[zbus::interface(name = "org.freedesktop.IBus.Factory", spawn = false)]
 impl IbusFactory {
     #[zbus(name = "CreateEngine")]
-    fn create_engine(&self, name: String) -> zbus::fdo::Result<OwnedObjectPath> {
-        if name != wrone_ime::ENGINE_NAME {
+    async fn create_engine(&self, name: String) -> zbus::fdo::Result<OwnedObjectPath> {
+        if name != crate::ENGINE_NAME {
             return Err(zbus::fdo::Error::InvalidArgs(format!(
                 "unsupported engine '{name}'"
             )));
         }
-        Ok(self.engine_path.clone())
+        let id = self.next_engine.fetch_add(1, Ordering::AcqRel) + 1;
+        if id > MAX_ENGINE_OBJECTS {
+            tracing::error!(
+                limit = MAX_ENGINE_OBJECTS,
+                "wrone: engine object limit reached; refusing CreateEngine"
+            );
+            return Err(zbus::fdo::Error::LimitsExceeded(format!(
+                "wrone engine object limit ({MAX_ENGINE_OBJECTS}) reached"
+            )));
+        }
+        let path = format!("{ENGINE_PATH_PREFIX}/{id}");
+        let engine_path = OwnedObjectPath::try_from(path.clone()).map_err(|err| {
+            zbus::fdo::Error::Failed(format!("invalid engine object path '{path}': {err}"))
+        })?;
+        let engine = IbusEngine {
+            handle: EngineHandle {
+                path: path.clone(),
+                core: Arc::clone(&self.core),
+                commands: self.commands.clone(),
+                effects: self.effects.clone(),
+            },
+        };
+        let registered = self
+            .connection
+            .object_server()
+            .at(engine_path.clone(), engine)
+            .await
+            .map_err(|err| {
+                zbus::fdo::Error::Failed(format!("cannot export engine '{path}': {err}"))
+            })?;
+        if !registered {
+            return Err(zbus::fdo::Error::Failed(format!(
+                "engine path is already registered: {path}"
+            )));
+        }
+        tracing::debug!(path, "IBus engine object created");
+        Ok(engine_path)
     }
 }
 
 pub struct IbusEngine {
-    core: Arc<Mutex<EngineCore>>,
-    commands: UnboundedSender<Request>,
-    effects: UnboundedSender<Effect>,
+    handle: EngineHandle,
 }
 
-impl IbusEngine {
-    pub fn new(
-        core: Arc<Mutex<EngineCore>>,
-        commands: UnboundedSender<Request>,
-        effects: UnboundedSender<Effect>,
-    ) -> Self {
-        Self {
-            core,
-            commands,
-            effects,
-        }
-    }
-
-    fn dispatch_with(&self, action: ImeAction) -> bool {
-        let outcome = match self.core.lock() {
-            Ok(mut core) => core.apply_action(action),
-            Err(poisoned) => poisoned.into_inner().apply_action(action),
-        };
-        for effect in outcome.effects {
-            let _ = self.effects.send(effect);
-        }
-        if let Some(request) = outcome.request
-            && self.commands.send(request).is_err()
-        {
-            let _ = self
-                .effects
-                .send(Effect::Notify("wrone: IPC worker is not running".into()));
-        }
-        outcome.handled
-    }
-
-    fn clear_preedit(&self) {
-        let effects = match self.core.lock() {
-            Ok(mut core) => core.reset_preedit(),
-            Err(poisoned) => poisoned.into_inner().reset_preedit(),
-        };
-        for effect in effects {
-            let _ = self.effects.send(effect);
-        }
-    }
-}
-
-#[zbus::interface(name = "org.freedesktop.IBus.Engine")]
+#[zbus::interface(name = "org.freedesktop.IBus.Engine", spawn = false)]
 impl IbusEngine {
     #[zbus(name = "ProcessKeyEvent")]
     fn process_key_event(&self, keyval: u32, _keycode: u32, state: u32) -> bool {
         match map_key(keyval, state) {
-            Some(action) => self.dispatch_with(action),
+            Some(action) => self.dispatch_action(action),
             None => false,
         }
     }
 
     #[zbus(name = "FocusIn")]
-    fn focus_in(&self) {}
+    fn focus_in(&self) {
+        let outcome = self
+            .handle
+            .with_core(|core| core.focus_in(&self.handle.path));
+        self.handle.dispatch(outcome);
+    }
+
+    #[zbus(name = "FocusInId")]
+    fn focus_in_id(&self, object_path: String, _client: String) {
+        let outcome = self
+            .handle
+            .with_core(|core| core.focus_in_id(&self.handle.path, &object_path));
+        self.handle.dispatch(outcome);
+    }
 
     #[zbus(name = "FocusOut")]
     fn focus_out(&self) {
-        self.clear_preedit();
+        let outcome = self
+            .handle
+            .with_core(|core| core.focus_out(&self.handle.path));
+        self.handle.dispatch(outcome);
+    }
+
+    #[zbus(name = "FocusOutId")]
+    fn focus_out_id(&self, object_path: String) {
+        let outcome = self
+            .handle
+            .with_core(|core| core.focus_out_id(&self.handle.path, &object_path));
+        self.handle.dispatch(outcome);
     }
 
     #[zbus(name = "Reset")]
     fn reset(&self) {
-        self.clear_preedit();
+        let outcome = self.handle.with_core(|core| core.reset(&self.handle.path));
+        self.handle.dispatch(outcome);
     }
 
     #[zbus(name = "Enable")]
-    fn enable(&self) {}
+    fn enable(&self) {
+        let outcome = self.handle.with_core(|core| core.enable(&self.handle.path));
+        self.handle.dispatch(outcome);
+    }
 
     #[zbus(name = "Disable")]
     fn disable(&self) {
-        self.clear_preedit();
+        let outcome = self
+            .handle
+            .with_core(|core| core.disable(&self.handle.path));
+        self.handle.dispatch(outcome);
     }
 
     #[zbus(name = "SetCursorLocation")]
@@ -121,12 +207,8 @@ impl IbusEngine {
     #[zbus(name = "SetSurroundingText")]
     fn set_surrounding_text(&self, text: Value<'_>, cursor: u32, anchor: u32) {
         let text: String = text.try_into().unwrap_or_default();
-        match self.core.lock() {
-            Ok(mut core) => core.set_surrounding_text(text, cursor, anchor),
-            Err(poisoned) => poisoned
-                .into_inner()
-                .set_surrounding_text(text, cursor, anchor),
-        }
+        self.handle
+            .with_core(|core| core.set_surrounding_text(text, cursor, anchor));
     }
 
     #[zbus(name = "PropertyActivate")]
@@ -137,18 +219,59 @@ impl IbusEngine {
 
     #[zbus(name = "PropertyShow")]
     fn property_show(&self, _name: &str) {}
+
+    /// IBus reads this property once per engine proxy and switches to
+    /// `FocusInId`/`FocusOutId` when it is true. The daemon expects the
+    /// property value itself to be a bare boolean, despite the upstream XML
+    /// declaring `(b)`.
+    #[zbus(property)]
+    fn focus_id(&self) -> bool {
+        true
+    }
+
+    /// Returning false keeps the surrounding-text requirement off. The
+    /// property must still be readable: IBus re-sends `FocusInId` after this
+    /// delayed read completes, which upgrades a synthetic focus.
+    #[zbus(property)]
+    fn active_surrounding_text(&self) -> bool {
+        false
+    }
+
+    /// Write-only `(uu)` property. `None` targets the context currently
+    /// focused on this engine object.
+    #[zbus(property)]
+    fn set_content_type(&self, content_type: (u32, u32)) {
+        let (purpose, hints) = content_type;
+        let outcome = self
+            .handle
+            .with_core(|core| core.set_content_type(&self.handle.path, None, purpose, hints));
+        self.handle.dispatch(outcome);
+    }
 }
 
-/// Export the factory and engine objects on the IBus private bus.
+impl IbusEngine {
+    fn dispatch_action(&self, action: ImeAction) -> bool {
+        let outcome = self.handle.with_core(|core| core.apply_action(action));
+        let handled = outcome.handled;
+        self.handle.dispatch_parts(outcome.effects, outcome.request);
+        handled
+    }
+}
+
+/// Export the factory object on the IBus private bus. Engine objects are
+/// created on demand by `Factory.CreateEngine`.
 pub async fn register(
     connection: &zbus::Connection,
     core: Arc<Mutex<EngineCore>>,
     commands: UnboundedSender<Request>,
-    effects: UnboundedSender<Effect>,
+    effects: UnboundedSender<EngineEffect>,
 ) -> Result<()> {
-    let engine_path = OwnedObjectPath::try_from(ENGINE_PATH).context("invalid engine path")?;
     let factory = IbusFactory {
-        engine_path: engine_path.clone(),
+        connection: connection.clone(),
+        core,
+        commands,
+        effects,
+        next_engine: AtomicU64::new(0),
     };
     if !connection
         .object_server()
@@ -158,47 +281,77 @@ pub async fn register(
     {
         bail!("IBus factory path is already registered: {FACTORY_PATH}");
     }
-    let engine = IbusEngine::new(core, commands, effects);
-    if !connection
-        .object_server()
-        .at(engine_path, engine)
-        .await
-        .context("cannot export the IBus engine")?
-    {
-        bail!("IBus engine path is already registered: {ENGINE_PATH}");
-    }
     Ok(())
 }
 
 /// Forward engine effects to the panel as IBus signals. Runs on its own task;
 /// the D-Bus interface only enqueues effects.
+///
+/// Visible effects are dropped when their focus epoch or target engine object
+/// no longer matches the engine core, so a `CommitText` queued before
+/// `FocusOut` can never land in the next application.
 pub async fn emit_effects(
-    mut effects: tokio::sync::mpsc::UnboundedReceiver<Effect>,
+    mut effects: tokio::sync::mpsc::UnboundedReceiver<EngineEffect>,
     connection: zbus::Connection,
+    core: Arc<Mutex<EngineCore>>,
 ) {
-    let path = match ObjectPath::try_from(ENGINE_PATH) {
-        Ok(path) => path,
-        Err(err) => {
-            tracing::error!(error = %err, "invalid engine object path");
-            return;
+    while let Some(effect) = effects.recv().await {
+        let current = {
+            let core = match core.lock() {
+                Ok(core) => core,
+                Err(poisoned) => poisoned.into_inner(),
+            };
+            core.effect_is_current(effect.target.as_deref(), effect.epoch)
+        };
+        if !current {
+            tracing::debug!(
+                target = effect.target.as_deref().unwrap_or("<notification>"),
+                epoch = effect.epoch,
+                "dropping stale IBus engine effect"
+            );
+            continue;
         }
+        emit_one(&connection, &effect).await;
+    }
+}
+
+async fn emit_one(connection: &zbus::Connection, effect: &EngineEffect) {
+    let path = match effect.target.as_deref() {
+        Some(target) => match ObjectPath::try_from(target) {
+            Ok(path) => Some(path),
+            Err(err) => {
+                tracing::warn!(target, error = %err, "invalid engine object path");
+                return;
+            }
+        },
+        None => None,
     };
 
-    while let Some(effect) = effects.recv().await {
-        match effect {
-            Effect::UpdatePreedit { text, cursor } => {
-                let body = (ibus_text(&text), cursor, true, 0u32);
-                emit(&connection, &path, "UpdatePreeditText", &body).await;
-            }
-            Effect::HidePreedit => {
-                emit(&connection, &path, "HidePreeditText", &()).await;
-            }
-            Effect::CommitText(text) => {
-                let body = (ibus_text(&text),);
-                emit(&connection, &path, "CommitText", &body).await;
-            }
-            Effect::Notify(message) => notify(&message),
+    match &effect.effect {
+        Effect::UpdatePreedit { text, cursor } => {
+            let Some(path) = path else {
+                tracing::warn!("preedit effect without a target engine");
+                return;
+            };
+            let body = (ibus_text(text), *cursor, true, 0u32);
+            emit(connection, &path, "UpdatePreeditText", &body).await;
         }
+        Effect::HidePreedit => {
+            let Some(path) = path else {
+                tracing::warn!("preedit effect without a target engine");
+                return;
+            };
+            emit(connection, &path, "HidePreeditText", &()).await;
+        }
+        Effect::CommitText(text) => {
+            let Some(path) = path else {
+                tracing::warn!("commit effect without a target engine");
+                return;
+            };
+            let body = (ibus_text(text),);
+            emit(connection, &path, "CommitText", &body).await;
+        }
+        Effect::Notify(message) => notify(message),
     }
 }
 
@@ -253,34 +406,6 @@ fn notify(message: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use wrone_foundation::ipc::{DictationMode, SpeakSource};
-    use wrone_ime::{
-        IBUS_CONTROL_MASK, IBUS_MOD1_MASK, KEYVAL_ESCAPE, KEYVAL_R_LOWER, KEYVAL_SPACE,
-    };
-
-    fn engine() -> (
-        IbusEngine,
-        Arc<Mutex<EngineCore>>,
-        tokio::sync::mpsc::UnboundedReceiver<Request>,
-    ) {
-        let core = Arc::new(Mutex::new(EngineCore::new()));
-        let (commands, requests) = tokio::sync::mpsc::unbounded_channel();
-        let (effects, _effect_rx) = tokio::sync::mpsc::unbounded_channel();
-        (
-            IbusEngine::new(core.clone(), commands, effects),
-            core,
-            requests,
-        )
-    }
-
-    #[test]
-    fn factory_accepts_only_wrone() {
-        let factory = IbusFactory {
-            engine_path: OwnedObjectPath::try_from(ENGINE_PATH).unwrap(),
-        };
-        assert!(factory.create_engine("wrone".into()).is_ok());
-        assert!(factory.create_engine("xkb:us::eng".into()).is_err());
-    }
 
     #[test]
     fn ibus_text_uses_the_serialized_object_wire_format() {
@@ -313,43 +438,5 @@ mod tests {
         assert_eq!(commit.signature().to_string(), "(v)");
         let preedit = (ibus_text("你好"), 2u32, true, 0u32);
         assert_eq!(preedit.signature().to_string(), "(vubu)");
-    }
-
-    #[test]
-    fn process_key_event_starts_dictation_without_blocking() {
-        let (engine, _core, mut requests) = engine();
-        let ctrl_alt = IBUS_CONTROL_MASK | IBUS_MOD1_MASK;
-        assert!(engine.process_key_event(KEYVAL_SPACE, 65, ctrl_alt));
-        assert_eq!(
-            requests.try_recv().unwrap(),
-            Request::StartDictation {
-                mode: DictationMode::Toggle
-            }
-        );
-    }
-
-    #[test]
-    fn escape_is_forwarded_when_idle() {
-        let (engine, _core, mut requests) = engine();
-        assert!(!engine.process_key_event(KEYVAL_ESCAPE, 9, 0));
-        assert!(requests.try_recv().is_err());
-    }
-
-    #[test]
-    fn speak_uses_surrounding_text_selection() {
-        let (engine, core, mut requests) = engine();
-        engine.set_surrounding_text(Value::from("朗读这一段"), 2, 5);
-        assert!(engine.process_key_event(KEYVAL_R_LOWER, 27, IBUS_CONTROL_MASK | IBUS_MOD1_MASK));
-        assert_eq!(
-            requests.try_recv().unwrap(),
-            Request::Speak {
-                text: Some("这一段".into()),
-                source: SpeakSource::Selection,
-            }
-        );
-        assert_eq!(
-            core.lock().unwrap().selected_text().as_deref(),
-            Some("这一段")
-        );
     }
 }

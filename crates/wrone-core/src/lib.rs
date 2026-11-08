@@ -7,8 +7,8 @@
 
 pub mod daemon;
 pub mod ibus_control;
+pub mod notify;
 pub mod pipeline;
-pub mod portal;
 pub mod runtime;
 pub mod state;
 

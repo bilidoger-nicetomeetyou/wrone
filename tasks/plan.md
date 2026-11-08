@@ -2,7 +2,7 @@
 
 - 基线：`WRONE-000`
 - 当前制品：`0.2.0-preview.2`
-- 更新：2026-11-05
+- 更新：2026-11-06
 - 总指挥：ARCH
 - 任务追踪：`framework/docs/PROJECT-001/04-task-cards.md`
 - 状态：`framework/STATUS.yaml`
@@ -18,64 +18,102 @@ Wrone 的主链路已经打通，不再从零规划：
 | 流式 ASR + SenseVoice 二次识别 | W-007 / W-008 | DONE；固定 WAV 与真实 VM 均跑通 |
 | llama.cpp 本地润色 | W-010 / W-011 | DONE；`llama-server` 仅回环、随机端口 + API key、超时回退原文 |
 | Kokoro TTS / Qwen3-TTS HQ | W-012 / W-013 | 功能 DONE；HQ 首包 8.4–10.4 s 未达 2 s 预算 |
-| 全局热键与引擎切换 | W-003 / W-005 | 自动测试 DONE；真实 GNOME Wayland 物理按键仍 `NOT_RUN` |
+| 触发方式 | W-003（历史）/ W-034 | 全局热键已由用户否决；ADR-013 聚焦自动听写已实现并通过自动门禁，待双签关门 |
 | 设置窗口、托盘、打包 | W-016 / W-017 / W-018 / W-022 | DONE；真实 Wayland 视觉/交互仍 `NOT_RUN` |
 | 门禁、性能、安全 | W-019 / W-020 / W-021 | DONE；依赖 CVE/SBOM 仍缺 |
 | 自检 | W-035 | DONE；selftest 使用内存配置副本，`llm/tts.enabled=false` 与 VM 复测均 PASS，配置文件不变 |
 | 发布 | W-021 | `0.2.0-preview.2` 已切版：`.deb` SHA-256 `f9b6ccc3…62d9b`，发布门禁 14/14，真实 VM `OVERALL=PASS` |
 
-因此，本阶段的工作重点是**生产级闭环**，不是重写架构：
+本阶段的工作重点是**生产级闭环**，不是重写架构：
 
-1. 真实 GNOME Wayland + 物理热键 + 物理麦克风的实机验收。
-2. 真人中英混合 CER 与 HQ TTS 首包预算。
-3. 供应链 CVE/SBOM、制品签名、可复现构建。
-4. 运行时配置热更新、长稳/故障注入、模型获取与离线安装。
-5. 真实用户会话下的 systemd、崩溃恢复、升级/回滚。
+1. 去掉全局快捷键，完成输入框聚焦自动听写的 IME 状态机与焦点安全。
+2. 真实 GNOME Wayland + 物理麦克风的聚焦自动听写验收。
+3. 真人中英混合 CER 与 HQ TTS 首包预算。
+4. 供应链 CVE/SBOM、制品签名、可复现构建。
+5. 运行时配置热更新、长稳/故障注入、模型获取与离线安装。
+6. 真实用户会话下的 systemd、崩溃恢复、升级/回滚。
 
 `NOT_RUN` 不得写成 `PASS`；没有证据的能力不得进入 GA 声明。
+
+### 0.1 已确认的触发语义（2026-11-06）
+
+- 用户明确要求：**不注册任何全局快捷键**，避免与 GNOME/系统/应用快捷键冲突。
+- Wrone 作为当前 IBus 输入法时，焦点进入可编辑输入框即自动开麦；停顿后
+  自动转写并提交。
+- 密码、PIN、终端通过 IBus `ContentType` 排除；客户端不上报时按普通输入框
+  处理，此边界必须写入发布说明。
+- 焦点离开、切换应用、切换输入法时取消，不得跨应用提交迟到文本。
+- 托盘显示 `Listening`；无声聚焦约 3 s 后静默回 `Idle`。
+- 决策与 F-11 替代条款见 `framework/docs/adr/ADR-013-focus-triggered-dictation.md`。
 
 ## 1. GA 退出条件
 
 v1.0.0 必须同时满足：
 
-1. `W-023` 真实 GNOME Wayland 全链路、`W-024` 设置/托盘、`W-025` 会话生命周期全部 DONE。
-2. `W-009` 真人 CER 语料齐备且质量门禁 PASS；`W-031` HQ TTS 首包达标，或明确非默认档且降档可见。
-3. `W-026` 依赖 CVE/SBOM 门禁 0 个 high/critical；`W-030` 制品签名与可复现构建 PASS。
-4. `W-027` 配置热更新、`W-028` 长稳/故障注入、`W-029` 模型获取闭环全部 DONE。
-5. `W-032` GA 发布门禁 PASS：全量自动门禁、真实 Wayland、VM 安装/升级、性能、安全、签名校验全部有证据。
-6. `framework/STATUS.yaml`、发布说明、CHANGELOG、manifest 与制品一致；至少一名非作者复核。
-7. 冻结面 F-01..F-13 无违反；需要变更的，先有 ADR 和双签。
+1. `ADR-013` 获 QA/SEC 双签；`FROZEN-baseline.yaml` 的 F-11 与配置契约
+   完成正式替代；W-034/W-036 不得在签字前 `DONE`。
+2. `W-034` 聚焦自动听写与焦点安全、`W-036` 热键残留清理 DONE；
+   `W-023` 真实 GNOME Wayland 全链路、`W-024` 设置/托盘、`W-025` 会话
+   生命周期全部 DONE。
+3. `W-035` selftest 与用户配置隔离 DONE（2026-11-06）；VM 的
+   `llm.enabled=false` 配置复测 PASS。
+4. `W-009` 真人 CER 语料齐备且质量门禁 PASS；`W-031` HQ TTS 首包达标，
+   或明确非默认档且降档可见。
+5. `W-026` 依赖 CVE/SBOM 门禁 0 个 high/critical；`W-030` 制品签名与
+   可复现构建 PASS。
+6. `W-027` 配置热更新、`W-028` 长稳/故障注入、`W-029` 模型获取闭环全部
+   DONE。
+7. `W-032` GA 发布门禁 PASS：全量自动门禁、真实 Wayland、VM 安装/升级、
+   性能、安全、签名校验全部有证据。
+8. `framework/STATUS.yaml`、发布说明、CHANGELOG、manifest 与制品一致；
+   至少一名非作者复核。
+9. 冻结面 F-01..F-13 无违反；W-033 保持 `CANCELLED`，不得复活 portal
+   全局快捷键路径。
 
 ## 2. 架构决策（已冻结，不在本阶段重开）
 
 - **IBus 是唯一提交路径**：不做剪贴板/ydotool/uinput 注入（F-01）。
-- **全局触发**：XDG `GlobalShortcuts` portal → `SetGlobalEngine("wrone")` 确认激活 → 才开麦（F-11）。
-- **ASR 两遍**：流式 zipformer 负责 preedit/端点，停止后 SenseVoice 二次识别；失败/超时沿用流式 final（F-12）。
-- **LLM 边车**：`llama-server` 仅绑定 `127.0.0.1`，随机端口 + API key，参数用 `Command` 数组（F-07）。
-- **TTS 双后端**：Kokoro 默认低延迟，Qwen3-TTS HQ 可选；`auto` 降档必须可见，禁止系统 TTS 回落（F-13）。
-- **全离线**：运行时无云端；模型缺失显式失败（F-02）；模型不入 Git，SHA-256 + 许可证（F-05）。
-- **模块零直连**：适配器只依赖 `wrone-foundation` 契约；`core` 编排；`ime`/`ui` 只走 IPC。
+- **聚焦触发**：不注册全局快捷键；Wrone 为当前 IBus 引擎时，`FocusIn`
+  触发 `DictationMode::Focus`；`ContentType` 排除密码/PIN/终端；`FocusOut`
+  取消并丢弃迟到文本（ADR-013，待双签）。
+- **ASR 两遍**：流式 zipformer 负责 preedit/端点，停止后 SenseVoice 二次
+  识别；失败/超时沿用流式 final（F-12）。
+- **LLM 边车**：`llama-server` 仅绑定 `127.0.0.1`，随机端口 + API key，
+  参数用 `Command` 数组（F-07）。
+- **TTS 双后端**：Kokoro 默认低延迟，Qwen3-TTS HQ 可选；`auto` 降档必须
+  可见，禁止系统 TTS 回落（F-13）。
+- **全离线**：运行时无云端；模型缺失显式失败（F-02）；模型不入 Git，
+  SHA-256 + 许可证（F-05）。
+- **模块零直连**：适配器只依赖 `wrone-foundation` 契约；`core` 编排；
+  `ime`/`ui` 只走 IPC。
 
 本阶段只允许为以下新能力补 ADR：
 
 - 模型下载传输与离线 bundle（W-029）。
 - `SetConfig` IPC 的运行时语义（W-027；涉及 `wrone-foundation` 契约）。
 - 制品签名/可复现构建（W-030）。
+- ADR-013 已覆盖触发方式与 F-11 替代，不再另开触发 ADR。
 
 ## 3. 任务分解
 
-任务卡全文在 `framework/docs/PROJECT-001/04-task-cards.md`。本文件只做索引、顺序与检查点。
+任务卡全文在 `framework/docs/PROJECT-001/04-task-cards.md`。本文件只做索引、
+顺序与检查点。
 
-### 3.1 P0：真实桌面与质量证据
+### 3.1 P0：触发架构、真实桌面与质量证据
 
 | 卡 | owner | 目标 | 状态 |
 |---|---|---|---|
-| W-023 | QA / IME / ARCH | 真实 GNOME Wayland：物理热键 → 引擎切换 → 开麦 → preedit → commit；Escape/焦点切换安全 | READY |
-| W-024 | UI | 真实 Wayland 设置窗口、托盘、7 状态、键盘/Orca/缩放/主题验收 | READY |
+| W-034 | IME / ARCH | 输入框聚焦自动听写、`ContentType` 排除、焦点安全、移除 portal | DRAFT（实现与自动门禁 PASS，待 ADR-013 双签） |
+| W-035 | QA / CLI | `selftest` 与用户 `llm/tts` 配置隔离，VM 失败修复 | DONE |
+| W-036 | ARCH / UI | 删除热键配置、托盘手动听写、设置 UI、打包 `.desktop` 与文档残留 | DRAFT（依赖 W-034） |
+| W-023 | QA / IME / ARCH | 真实 GNOME Wayland：聚焦 → 自动开麦 → preedit → commit；无全局快捷键；焦点/密码/终端安全 | READY |
+| W-024 | UI | 真实 Wayland 设置窗口（6 组）、托盘状态、键盘/Orca/缩放/主题 | READY（依赖 W-036） |
 | W-025 | UI / ARCH | 真实 user systemd、kill -9 恢复、升级/降级/卸载、日志脱敏 | READY |
 | W-009 | VOICE | 20 条真人中英混合 CER 语料与质量门禁 | BLOCKED（缺语料） |
 | W-031 | TTS | HQ TTS 首包 ≤2 s、RSS/VRAM 预算与 `auto` 策略 | READY |
-| W-035 | QA / CLI | `selftest` 与用户 `llm/tts` 配置隔离，VM 失败修复 | DONE |
+
+W-003 为历史 DONE；W-033 已 `CANCELLED`，由 W-034/W-036 清理其代码与
+打包残留。不要合并 W-033 的未提交分支。
 
 ### 3.2 P1：生产加固
 
@@ -97,46 +135,78 @@ v1.0.0 必须同时满足：
 
 ```text
 preview.2 (W-021)
-   ├─ W-023 Wayland E2E ───────────────┐
-   ├─ W-024 UI/tray/accessibility ─────┤
-   ├─ W-025 systemd/upgrade ───────────┤
-   ├─ W-009 CER corpus ────────────────┤
-   ├─ W-031 HQ TTS budget ─────────────┤
-   ├─ W-026 CVE/SBOM ──────────────────┤
-   ├─ W-027 live config ───────────────┤
-   ├─ W-028 soak/fault ────────────────┤
-   ├─ W-029 model provisioning ────────┤
-   └─ W-030 signing/reproducible ──────┘
-                                      ▼
-                              W-032 v1.0.0 GA
+   ├─ ADR-013 双签 ──► W-034 focus/IME ──► W-036 cleanup ──► W-023 Wayland E2E
+   ├─ W-035 selftest 隔离（可独立先行）
+   ├─ W-024 UI/tray/accessibility ───────────────────────────┤
+   ├─ W-025 systemd/upgrade ─────────────────────────────────┤
+   ├─ W-009 CER corpus ──────────────────────────────────────┤
+   ├─ W-031 HQ TTS budget ───────────────────────────────────┤
+   ├─ W-026 CVE/SBOM ────────────────────────────────────────┤
+   ├─ W-027 live config ─────────────────────────────────────┤
+   ├─ W-028 soak/fault ──────────────────────────────────────┤
+   ├─ W-029 model provisioning ──────────────────────────────┤
+   └─ W-030 signing/reproducible ────────────────────────────┘
+                                                           ▼
+                                                   W-032 v1.0.0 GA
 ```
 
 依赖细节：
 
-- W-023 依赖 W-003/W-005/W-021；发现 IME/portal 缺陷时，另开模块修复卡，不在验收卡里静默改代码。
-- W-024 依赖 W-017/W-022；W-025 依赖 W-018/W-021。
+- W-034 依赖 ADR-013 双签与 W-005；发现 IME/core 缺陷时在 W-034 内修，
+  真实 Wayland 验收单独放 W-023。
+- W-036 依赖 W-034；不要在 W-034 之前删配置/UI，否则中间态不可构建。
+- W-035 不依赖 ADR-013，可先修；它是 VM 复测的阻断项。
+- W-023 依赖 W-034/W-036/W-005/W-021；真实 Wayland 不可用时只能
+  `NOT_RUN`。
+- W-024 依赖 W-017/W-022/W-036；W-025 依赖 W-018/W-021。
 - W-031 依赖 W-013/W-019；可以与 W-023/W-024 并行。
 - W-026 依赖 W-020/W-021；W-030 依赖 W-026/W-021。
 - W-027 涉及 `wrone-foundation` IPC 契约，先 ADR 后实现。
 - W-028 在 W-027 合并后跑，避免配置热更新引入的稳定性问题被旧基线掩盖。
-- W-032 依赖 W-009、W-023..W-031 全部 DONE。
+- W-032 依赖 W-009、W-023..W-031、W-034..W-036 全部 DONE。
 
 ## 5. 执行顺序与检查点
 
-### 检查点 CP1：真实桌面闭环
+### 检查点 CP0：触发架构签字（新增）
 
-执行 W-023、W-024、W-025，然后：
+在写 W-034 代码前完成：
 
 ```bash
+# 评审 ADR-013 与 F-11 替代条款
+git diff framework/docs/adr/ADR-013-focus-triggered-dictation.md
+# QA/SEC 在 ADR-013 签字表中记录结论与日期
+```
+
+- [ ] 用户确认“无全局快捷键 + 聚焦自动听写”语义（已完成 2026-11-06）
+- [ ] QA 签字：W-023 验收方式可执行，`NOT_RUN` 边界明确
+- [ ] SEC 签字：无声聚焦、ContentType 缺失、日志脱敏边界可接受
+- [ ] 双签后才允许改 `FROZEN-baseline.yaml` 的 F-11 与配置契约
+- [ ] W-033 保持 CANCELLED，不合并 portal app-id 分支
+
+### 检查点 CP1：触发实现与真实桌面闭环
+
+先执行 W-035（可独立），再执行 W-034、W-036，最后执行 W-023、W-024、
+W-025：
+
+```bash
+RUSTUP_TOOLCHAIN=stable cargo test -p wrone-cli
+RUSTUP_TOOLCHAIN=stable cargo test -p wrone-ime
+RUSTUP_TOOLCHAIN=stable cargo test -p wrone-core
+bash scripts/verify-all.sh
 bash framework/evidence/W-023/verify.sh
 bash framework/evidence/W-024/verify.sh
 bash framework/evidence/W-025/verify.sh
 ```
 
-- [ ] 真实 GNOME Wayland 物理热键 → IBus 提交 PASS
+- [ ] `wrone selftest` 在 `llm.enabled=false` / `tts.enabled=false` 配置上 PASS
+- [ ] 聚焦普通输入框自动开麦；无声 3 s 静默回 Idle
+- [ ] 密码/PIN/终端（报告 ContentType 的客户端）不自动开麦
+- [ ] FocusOut/切换应用/切换输入法取消；迟到文本不跨应用提交
+- [ ] 托盘 `Listening` 与实际状态一致；不提供手动开始/停止听写
+- [ ] 真实 GNOME Wayland 聚焦 → IBus 提交 PASS，或明确 `NOT_RUN` 并阻止 GA
 - [ ] 设置窗口/托盘/Orca/200% 缩放 PASS，或明确 `NOT_RUN` 并阻止 GA
 - [ ] systemd 真实会话、kill -9 恢复、升级/回滚 PASS
-- [ ] 三张卡的证据均落盘并由非作者复核
+- [ ] 证据落盘并由非作者复核
 
 ### 检查点 CP2：质量预算
 
@@ -186,6 +256,8 @@ bash framework/evidence/W-032/verify.sh
 
 | 工作流 | 可并行 | 备注 |
 |---|---|---|
+| W-035 | 是 | 独立修 selftest，可与 ADR-013 评审并行 |
+| W-034 → W-036 | 顺序 | 先改触发与删除 portal，再清配置/UI/打包 |
 | W-023 / W-024 / W-025 | 部分 | 都需要真实桌面会话，建议串行安排，避免互相抢焦点/音频设备 |
 | W-009 | 等待真人语料 | 先交付 harness 与清单格式；语料未到前保持 BLOCKED |
 | W-031 | 与桌面验收并行 | 独占 GPU 跑 HQ bench 时避开 W-023 的实时验收 |
@@ -197,7 +269,12 @@ bash framework/evidence/W-032/verify.sh
 
 | 风险 | 影响 | 缓解 |
 |---|---|---|
-| 真实 Wayland 物理按键无法自动化 | W-023 可能长期 `NOT_RUN` | 人在环验收：录屏 + 日志 + 断言脚本；不接受 Xvfb 结果冒充 |
+| 聚焦即开麦 | 隐私/误触；用户只是点输入框打字 | 3 s 无声超时、托盘 `Listening`、默认不落盘音频；用户可切换输入法停用；W-023 验证 |
+| 客户端不上报 `ContentType` | 密码框可能短暂触发录音 | 迟到 `ContentType` 立即取消并丢弃；README/发布说明明示；SEC 签字确认边界 |
+| `FocusOut` 乱序/重复 | 可能误取消刚开始的听写 | 任何 FocusOut 失败关闭；epoch 丢弃迟到文本；W-028 故障注入 |
+| 真实 Wayland 验收环境 | VM 为 headless，W-023 长期 `NOT_RUN` | 用有头 VM 或用户本机人工验收；录屏 + 日志 + 断言；不接受 Xvfb 冒充 |
+| 历史脚本仍传 `--no-hotkeys` | 删除参数导致证据脚本失败 | v1.0.0 保留隐藏 no-op；W-036 文档标废弃 |
+| 本机快捷键未完全恢复 | 用户信任受损 | 已清 dconf 注册并卸载本机 Wrone；用户重新登录后复核系统快捷键；证据 `host-cleanup-20261106.log` |
 | 测试机无物理麦克风/扬声器 | 无法做真实语音验收 | 准备 USB 麦克风/耳机；或明确 `NOT_RUN` 并阻止 GA |
 | 真人 CER 语料缺失/授权不清 | W-009 持续 `BLOCKED` | 先定 20 条语料协议与授权；音频不入 Git，只提交 manifest + SHA-256 |
 | HQ TTS 显存/首包不达标 | “高质量语音”声明不成立 | W-031 先测 GPU；不达标则 `high` 非默认、`auto` 可见降档，GA 文案不得夸大 |
@@ -213,16 +290,21 @@ bash framework/evidence/W-032/verify.sh
 3. **分发**：v1.0.0 只发签名 `.deb` + 校验和，还是要 PPA/apt 仓库？签名密钥由谁保管？
 4. **验收硬件**：真实 Wayland 验收用哪台机器？是否有物理麦克风/扬声器？是否接受视频 + 日志作为人工证据？
 5. **版本**：GA 直接 `1.0.0`，还是先出 `0.3.0` RC 再升 `1.0.0`？
+6. **焦点边界**：是否接受“不上报 `ContentType` 的客户端按普通输入框处理”这一限制？若要求更强保证，需要额外的应用/桌面集成，另开 ADR。
 
-未确认前，W-023..W-031 保持 `READY` 但不派单；W-032 保持 `DRAFT`。
+未确认前，W-023..W-031、W-034、W-036 保持 `READY`/`DRAFT` 但不派单；
+W-035 可先行；W-032 保持 `DRAFT`。
 
 ## 9. 完成定义（每张卡）
 
 1. 验收断言全部 PASS，或有明确 `NOT_RUN` 理由；不得把 `NOT_RUN` 写成 PASS。
 2. 验证命令可复制执行，证据落在 `framework/evidence/W-xxx/`。
-3. `cargo fmt --check`、`clippy -D warnings`、`cargo test --workspace`、`bash scripts/verify-all.sh` 通过。
+3. `cargo fmt --check`、`clippy -D warnings`、`cargo test --workspace`、
+   `bash scripts/verify-all.sh` 通过。
 4. 至少一名非作者复核 diff。
 5. `framework/STATUS.yaml` 更新；卡片状态才能进 `DONE`。
 6. 行为/性能/安全变化更新 README、发布说明或 ADR。
 
-历史说明：W-001..W-022 的详细范围与证据保留在任务卡和 `framework/evidence/`；本文件从 preview.2 之后重新聚焦 GA，不删除历史记录。
+历史说明：W-001..W-022 的详细范围与证据保留在任务卡和
+`framework/evidence/`；W-003/W-015 的 portal 触发实现为历史记录。本文件从
+preview.2 之后重新聚焦 GA，不删除历史记录。

@@ -1,19 +1,16 @@
 //! `wrone-ibus`: the IBus engine process.
 //!
 //! It owns the `org.freedesktop.IBus.wrone` name on the IBus private bus,
-//! exports a factory plus one engine object, and mirrors daemon events as
-//! preedit/commit signals. All IPC lives on a separate task (F-04).
-
-mod bus;
-mod ipc;
-mod service;
+//! exports a factory that creates one engine object per `CreateEngine` call,
+//! and mirrors daemon events as preedit/commit signals. All IPC lives on a
+//! separate task (F-04).
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use anyhow::{Context, Result, bail};
 use wrone_foundation::paths::WronePaths;
-use wrone_ime::EngineCore;
+use wrone_ime::{EngineCore, bus, ipc, service};
 
 struct Args {
     socket: Option<PathBuf>,
@@ -74,7 +71,7 @@ async fn main() -> Result<()> {
     let (commands, command_rx) = tokio::sync::mpsc::unbounded_channel();
     let (effects, effect_rx) = tokio::sync::mpsc::unbounded_channel();
 
-    // Export the objects before owning the well-known name so no early
+    // Export the factory before owning the well-known name so no early
     // `CreateEngine` call can race the interface setup.
     service::register(&connection, Arc::clone(&core), commands, effects.clone()).await?;
 
@@ -95,7 +92,11 @@ async fn main() -> Result<()> {
         );
     }
 
-    tokio::spawn(service::emit_effects(effect_rx, connection.clone()));
+    tokio::spawn(service::emit_effects(
+        effect_rx,
+        connection.clone(),
+        Arc::clone(&core),
+    ));
     if args.no_ipc {
         drop(command_rx);
         tracing::warn!("running without IPC; dictation commands will not reach the daemon");

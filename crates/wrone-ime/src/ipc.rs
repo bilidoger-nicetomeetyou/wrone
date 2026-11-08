@@ -8,6 +8,7 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 use std::time::Duration;
 
+use crate::{EngineCore, EngineEffect};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::net::UnixStream;
 use tokio::net::unix::OwnedWriteHalf;
@@ -15,7 +16,6 @@ use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
 use tokio::time::{Instant, sleep};
 use uuid::Uuid;
 use wrone_foundation::ipc::{Envelope, Event, Packet, Request, Response, decode_line, encode_line};
-use wrone_ime::{Effect, EngineCore};
 
 /// Reconnect delay after a failed or dropped daemon connection.
 const RECONNECT_DELAY: Duration = Duration::from_millis(500);
@@ -26,7 +26,7 @@ pub async fn run(
     socket: PathBuf,
     core: std::sync::Arc<Mutex<EngineCore>>,
     mut commands: UnboundedReceiver<Request>,
-    effects: UnboundedSender<Effect>,
+    effects: UnboundedSender<EngineEffect>,
 ) {
     let mut connected_once = false;
     let mut last_notice: Option<Instant> = None;
@@ -50,15 +50,16 @@ pub async fn run(
             }
             Err(err) => {
                 // Silent while waiting for a daemon that never started; only
-                // complain once the user actually presses a key.
-                let mut pressed = false;
+                // complain once the user actually focuses a field or presses
+                // a key.
+                let mut requested = false;
                 while commands.try_recv().is_ok() {
-                    pressed = true;
+                    requested = true;
                 }
                 let now = Instant::now();
                 let due =
                     last_notice.is_none_or(|last| now.duration_since(last) >= NOTICE_INTERVAL);
-                if pressed && due {
+                if requested && due {
                     let message = if connected_once {
                         format!("wrone 守护进程连接中断（{}）", socket.display())
                     } else {
@@ -85,7 +86,7 @@ async fn serve(
     stream: UnixStream,
     core: &std::sync::Arc<Mutex<EngineCore>>,
     commands: &mut UnboundedReceiver<Request>,
-    effects: &UnboundedSender<Effect>,
+    effects: &UnboundedSender<EngineEffect>,
 ) -> std::io::Result<()> {
     let (reader, mut writer) = stream.into_split();
     let mut lines = BufReader::new(reader).lines();
@@ -106,7 +107,13 @@ async fn serve(
                 None => return Ok(()),
             },
             line = lines.next_line() => match line? {
-                Some(line) => handle_line(&line, core, effects),
+                Some(line) => {
+                    // A `StateChanged(Idle)` can complete a pending focus
+                    // start from inside the engine state machine.
+                    if let Some(request) = handle_line(&line, core, effects) {
+                        send_request(&mut writer, request).await?;
+                    }
+                }
                 None => return Ok(()),
             },
         }
@@ -121,22 +128,29 @@ async fn send_request(writer: &mut OwnedWriteHalf, request: Request) -> std::io:
     writer.flush().await
 }
 
-fn handle_line(line: &str, core: &Mutex<EngineCore>, effects: &UnboundedSender<Effect>) {
+/// Apply one daemon packet. Returns a request that must be sent back to the
+/// daemon (focus start completed by a state change), if any.
+fn handle_line(
+    line: &str,
+    core: &Mutex<EngineCore>,
+    effects: &UnboundedSender<EngineEffect>,
+) -> Option<Request> {
     let envelope = match decode_line(line) {
         Ok(envelope) => envelope,
         Err(err) => {
             tracing::warn!(error = %err, "ignoring malformed daemon packet");
-            return;
+            return None;
         }
     };
 
     match envelope.packet {
         Packet::Event { event } => {
-            let updates = core
+            let outcome = core
                 .lock()
                 .map(|mut core| core.apply_event(&event))
                 .unwrap_or_default();
-            send_effects(effects, updates);
+            send_effects(effects, outcome.effects);
+            outcome.request
         }
         Packet::Response { response, .. } => match response {
             Response::Error { code, message } => {
@@ -146,23 +160,26 @@ fn handle_line(line: &str, core: &Mutex<EngineCore>, effects: &UnboundedSender<E
                     .map(|mut core| core.daemon_error(format!("wrone: {message}")))
                     .unwrap_or_default();
                 send_effects(effects, updates);
+                None
             }
             Response::State { state, .. } => {
-                let updates = core
+                let outcome = core
                     .lock()
                     .map(|mut core| core.apply_event(&Event::StateChanged { state }))
                     .unwrap_or_default();
-                send_effects(effects, updates);
+                send_effects(effects, outcome.effects);
+                outcome.request
             }
-            _ => {}
+            _ => None,
         },
         Packet::Request { .. } => {
             tracing::warn!("ignoring request packet sent to the engine");
+            None
         }
     }
 }
 
-fn send_effects(effects: &UnboundedSender<Effect>, updates: Vec<Effect>) {
+fn send_effects(effects: &UnboundedSender<EngineEffect>, updates: Vec<EngineEffect>) {
     for effect in updates {
         let _ = effects.send(effect);
     }
@@ -185,7 +202,7 @@ mod tests {
                 "response": { "type": "state", "state": "listening", "playback": "idle" }
             }
         });
-        handle_line(&json.to_string(), &core, &tx);
+        assert!(handle_line(&json.to_string(), &core, &tx).is_none());
         assert_eq!(core.lock().unwrap().state(), PipelineState::Listening);
         assert!(rx.try_recv().is_err());
     }
@@ -205,11 +222,38 @@ mod tests {
         handle_line(&json.to_string(), &core, &tx);
         let mut notified = false;
         while let Ok(effect) = rx.try_recv() {
-            if let Effect::Notify(message) = effect {
+            if let crate::Effect::Notify(message) = effect.effect {
                 assert!(message.contains("already listening"));
                 notified = true;
             }
         }
         assert!(notified, "expected a notification effect");
+    }
+
+    #[test]
+    fn idle_after_a_pending_focus_start_returns_a_request() {
+        let mut engine = EngineCore::new();
+        let path = "/org/freedesktop/IBus/Engine/wrone/1";
+        engine.enable(path);
+        assert!(
+            engine
+                .focus_in_id(path, "/org/freedesktop/IBus/InputContext_1")
+                .request
+                .is_none()
+        );
+        assert!(engine.set_content_type(path, None, 0, 0).request.is_some());
+        // The start is waiting for Listening; a stale Idle must not disarm
+        // it, and a later Idle after Listening may trigger a new focus start.
+        let core = Mutex::new(engine);
+        let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+        let json = serde_json::json!({
+            "version": wrone_foundation::PROTOCOL_VERSION,
+            "packet": {
+                "kind": "event",
+                "event": { "type": "state_changed", "state": "idle" }
+            }
+        });
+        assert!(handle_line(&json.to_string(), &core, &tx).is_none());
+        assert!(core.lock().unwrap().is_active());
     }
 }

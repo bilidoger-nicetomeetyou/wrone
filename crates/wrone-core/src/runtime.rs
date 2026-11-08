@@ -3,7 +3,7 @@
 //! The core never constructs adapters on its own: [`assemble`] validates the
 //! configured models, builds the pipeline dependencies and returns an
 //! application bundle. [`run_daemon`] then owns the process lifecycle:
-//! signals, the IPC socket, the portal hotkeys and the background warmup.
+//! signals, the IPC socket and the background warmup.
 //!
 //! Audio capture runs on its own OS thread (F-04). `StopDictation` kills the
 //! `pw-record` child through [`CaptureHandle`] so a blocked reader returns
@@ -21,6 +21,7 @@ use tracing::{info, warn};
 use wrone_audio::{CaptureControl, EndReason, PwRecordSource, SpeechDetector, VadOptions};
 use wrone_foundation::config::WroneConfig;
 use wrone_foundation::contracts::{AudioChunk, PipelineState};
+use wrone_foundation::ipc::{DictationMode, FOCUS_NO_SPEECH_TIMEOUT_MS};
 use wrone_foundation::paths::WronePaths;
 use wrone_foundation::{Result, WroneError};
 
@@ -33,10 +34,11 @@ use wrone_tts::sherpa::{KokoroModelPaths, SherpaKokoroTts};
 #[cfg(all(feature = "sherpa", feature = "llama"))]
 use wrone_tts::{CachedTts, HqConfig, LlamaTtsEngine, TtsEngine};
 
-/// Operations the IPC server and the portal share. Implemented by [`Pipeline`]
-/// (state only) and by [`DictationDriver`] (state + capture worker).
+/// Operations the IPC server and the focus-triggered dictation path share.
+/// Implemented by [`Pipeline`] (state only) and by [`DictationDriver`]
+/// (state + capture worker).
 pub trait DictationOperations: Send + Sync {
-    fn start_dictation(&self) -> Result<()>;
+    fn start_dictation(&self, mode: DictationMode) -> Result<()>;
     fn stop_dictation(&self) -> Result<()>;
     fn cancel(&self) -> Result<()>;
     fn toggle_dictation(&self) -> Result<()>;
@@ -46,7 +48,7 @@ pub trait DictationOperations: Send + Sync {
 }
 
 impl DictationOperations for Pipeline {
-    fn start_dictation(&self) -> Result<()> {
+    fn start_dictation(&self, _mode: DictationMode) -> Result<()> {
         self.begin_dictation()
     }
 
@@ -274,6 +276,7 @@ pub struct DictationDriver {
     runtime: tokio::runtime::Handle,
     vad: Option<VadOptions>,
     max_seconds: f32,
+    focus_no_speech: Duration,
     next_id: AtomicU64,
     active: Arc<Mutex<Option<ActiveSession>>>,
 }
@@ -296,6 +299,7 @@ impl DictationDriver {
             runtime,
             vad,
             max_seconds: config.audio.max_recording_seconds.max(1) as f32,
+            focus_no_speech: Duration::from_millis(FOCUS_NO_SPEECH_TIMEOUT_MS),
             next_id: AtomicU64::new(0),
             active: Arc::new(Mutex::new(None)),
         }
@@ -305,7 +309,14 @@ impl DictationDriver {
         &self.pipeline
     }
 
-    fn start_impl(&self) -> Result<()> {
+    /// Override the silent no-speech cutoff for focus-triggered sessions.
+    /// Tests use a shorter value; production keeps the ADR-013 3 s budget.
+    pub fn with_focus_no_speech_timeout(mut self, timeout: Duration) -> Self {
+        self.focus_no_speech = timeout;
+        self
+    }
+
+    fn start_impl(&self, mode: DictationMode) -> Result<()> {
         let id = self.next_id.fetch_add(1, Ordering::AcqRel) + 1;
         let stop = Arc::new(AtomicBool::new(false));
         let (ready_tx, ready_rx) = mpsc::sync_channel::<Result<CaptureHandle>>(1);
@@ -316,6 +327,8 @@ impl DictationDriver {
             runtime: self.runtime.clone(),
             vad: self.vad.clone(),
             max_seconds: self.max_seconds,
+            mode,
+            focus_no_speech: self.focus_no_speech,
             id,
             stop: Arc::clone(&stop),
             active: Arc::clone(&self.active),
@@ -429,8 +442,8 @@ impl DictationDriver {
 }
 
 impl DictationOperations for DictationDriver {
-    fn start_dictation(&self) -> Result<()> {
-        self.start_impl()
+    fn start_dictation(&self, mode: DictationMode) -> Result<()> {
+        self.start_impl(mode)
     }
 
     fn stop_dictation(&self) -> Result<()> {
@@ -480,7 +493,7 @@ impl DictationOperations for DictationDriver {
     fn toggle_dictation(&self) -> Result<()> {
         match self.pipeline.state() {
             PipelineState::Listening | PipelineState::Finalizing => self.stop_dictation(),
-            _ => self.start_dictation(),
+            _ => self.start_dictation(DictationMode::Toggle),
         }
     }
 
@@ -503,6 +516,8 @@ struct AudioWorker {
     runtime: tokio::runtime::Handle,
     vad: Option<VadOptions>,
     max_seconds: f32,
+    mode: DictationMode,
+    focus_no_speech: Duration,
     id: u64,
     stop: Arc<AtomicBool>,
     active: Arc<Mutex<Option<ActiveSession>>>,
@@ -550,6 +565,7 @@ impl AudioWorker {
             }
         };
         let max_ms = (self.max_seconds * 1_000.0) as u64;
+        let focus_no_speech_ms = self.focus_no_speech.as_millis() as u64;
         let mut no_speech = false;
 
         loop {
@@ -574,6 +590,23 @@ impl AudioWorker {
                     return;
                 }
                 self.pipeline.fail_dictation(err);
+                return;
+            }
+            // A focus-triggered session that hears nothing must not hold the
+            // microphone for the full configured recording budget. Without
+            // VAD there is no speech detector to justify cutting the session,
+            // so the existing max-duration behaviour applies.
+            if self.mode == DictationMode::Focus
+                && detector
+                    .as_ref()
+                    .is_some_and(|detector| !detector.has_speech())
+                && stream.recorded_ms() >= focus_no_speech_ms
+            {
+                info!(
+                    timeout_ms = focus_no_speech_ms,
+                    "focus dictation heard no speech; returning to idle"
+                );
+                self.pipeline.cancel().ok();
                 return;
             }
             if let Some(detector) = detector.as_mut() {
@@ -1069,17 +1102,11 @@ fn resolve_model_dir(
 pub struct DaemonOptions {
     /// Use the deterministic mock pipeline (explicit opt-in only, F-02).
     pub mock: bool,
-    /// Register XDG global shortcuts. IPC still works when the portal is down.
-    pub hotkeys: bool,
 }
 
 /// Run the daemon until SIGTERM/SIGINT. Writes and removes its pid file.
 pub fn run_daemon(paths: WronePaths, config: WroneConfig, options: DaemonOptions) -> Result<()> {
-    tracing::debug!(
-        mock = options.mock,
-        hotkeys = options.hotkeys,
-        "daemon starting"
-    );
+    tracing::debug!(mock = options.mock, "daemon starting");
     paths.ensure()?;
     let app = assemble(&paths, config, options.mock)?;
     let pid = PidFile::create(paths.runtime_dir.join("daemon.pid"))?;
@@ -1087,12 +1114,12 @@ pub fn run_daemon(paths: WronePaths, config: WroneConfig, options: DaemonOptions
         .worker_threads(2)
         .enable_all()
         .build()?;
-    let result = runtime.block_on(run_async(app, paths.clone(), options.hotkeys));
+    let result = runtime.block_on(run_async(app, paths.clone()));
     drop(pid);
     result
 }
 
-async fn run_async(app: DaemonApp, paths: WronePaths, hotkeys: bool) -> Result<()> {
+async fn run_async(app: DaemonApp, paths: WronePaths) -> Result<()> {
     let DaemonApp {
         pipeline,
         backend,
@@ -1106,7 +1133,7 @@ async fn run_async(app: DaemonApp, paths: WronePaths, hotkeys: bool) -> Result<(
 
     for notice in &notices {
         warn!(%notice, "TTS configuration notice");
-        crate::portal::Notifier::notify(&crate::portal::CommandNotifier, "Wrone", notice);
+        crate::notify::Notifier::notify(&crate::notify::CommandNotifier, "Wrone", notice);
     }
 
     let driver = Arc::new(DictationDriver::new(
@@ -1140,41 +1167,6 @@ async fn run_async(app: DaemonApp, paths: WronePaths, hotkeys: bool) -> Result<(
             .with_dictation(Arc::clone(&driver) as Arc<dyn DictationOperations>),
     );
 
-    let (hotkey_shutdown, hotkey_rx) = tokio::sync::watch::channel(false);
-    let hotkey_task = if hotkeys {
-        let dictation: Arc<dyn DictationOperations> = driver.clone();
-        let hotkeys_config = config.hotkeys.clone();
-        Some(tokio::spawn(async move {
-            use crate::ibus_control::ZbusIbusControl;
-            use crate::portal::{
-                CommandNotifier, HotkeyService, ZbusPortal, shortcuts_from_config,
-            };
-            let engine = match ZbusIbusControl::connect().await {
-                Ok(engine) => engine,
-                Err(err) => {
-                    warn!(error = %err, "global shortcuts disabled: cannot reach IBus");
-                    return;
-                }
-            };
-            let portal = ZbusPortal::new();
-            let notifier = CommandNotifier;
-            let service = HotkeyService {
-                portal: &portal,
-                engine: &engine,
-                dictation: dictation.as_ref(),
-                notifier: &notifier,
-            };
-            if let Err(err) = service
-                .run(&shortcuts_from_config(&hotkeys_config), hotkey_rx)
-                .await
-            {
-                warn!(error = %err, "global shortcut service stopped");
-            }
-        }))
-    } else {
-        None
-    };
-
     let runner = {
         let daemon = Arc::clone(&daemon);
         tokio::spawn(async move { daemon.run().await })
@@ -1200,10 +1192,6 @@ async fn run_async(app: DaemonApp, paths: WronePaths, hotkeys: bool) -> Result<(
         }
     }
 
-    let _ = hotkey_shutdown.send(true);
-    if let Some(task) = hotkey_task {
-        let _ = tokio::time::timeout(Duration::from_secs(1), task).await;
-    }
     driver.shutdown();
     let _ = pipeline.stop_speaking();
     if socket.exists() {
@@ -1379,7 +1367,7 @@ mod tests {
         let (_runtime, pipeline, driver) = context(config(false), backend);
         let mut events = pipeline.subscribe();
 
-        driver.start_dictation().unwrap();
+        driver.start_dictation(DictationMode::Toggle).unwrap();
         let (text, used_llm) = next_final(&_runtime, &mut events, Duration::from_secs(5));
         assert_eq!(text, "你好，世界。");
         assert!(used_llm);
@@ -1399,7 +1387,7 @@ mod tests {
         let (_runtime, pipeline, driver) = context(config(false), backend);
         let mut events = pipeline.subscribe();
 
-        driver.start_dictation().unwrap();
+        driver.start_dictation(DictationMode::Toggle).unwrap();
         std::thread::sleep(Duration::from_millis(80));
         assert_eq!(pipeline.state(), PipelineState::Listening);
         driver.stop_dictation().unwrap();
@@ -1418,7 +1406,7 @@ mod tests {
         let (_runtime, pipeline, driver) = context(config(false), backend);
         let mut events = pipeline.subscribe();
 
-        driver.start_dictation().unwrap();
+        driver.start_dictation(DictationMode::Toggle).unwrap();
         driver.cancel().unwrap();
         assert_eq!(pipeline.state(), PipelineState::Idle);
         std::thread::sleep(Duration::from_millis(150));
@@ -1433,6 +1421,61 @@ mod tests {
     }
 
     #[test]
+    fn focus_mode_returns_to_idle_silently_after_no_speech() {
+        let backend = Arc::new(MockCaptureBackend::endless(
+            chunk(16_000, 0.0),
+            Duration::from_millis(20),
+        ));
+        let (runtime, pipeline, driver) = context(config(true), backend);
+        let driver = driver.with_focus_no_speech_timeout(Duration::from_millis(200));
+        let mut events = pipeline.subscribe();
+
+        driver.start_dictation(DictationMode::Focus).unwrap();
+        runtime.block_on(async {
+            let deadline = tokio::time::Instant::now() + Duration::from_secs(2);
+            while pipeline.state() != PipelineState::Listening {
+                assert!(
+                    tokio::time::Instant::now() < deadline,
+                    "capture never reached Listening"
+                );
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        });
+
+        wait_idle(&runtime, &pipeline);
+        let mut errors = Vec::new();
+        while let Ok(event) = events.try_recv() {
+            if let CoreEvent::Error { message } = event {
+                errors.push(message);
+            }
+        }
+        assert!(
+            errors.is_empty(),
+            "focus no-speech timeout must be silent, got {errors:?}"
+        );
+        assert!(pipeline.latest_transcript().is_none());
+    }
+
+    #[test]
+    fn toggle_mode_keeps_listening_past_the_focus_no_speech_budget() {
+        let backend = Arc::new(MockCaptureBackend::endless(
+            chunk(16_000, 0.0),
+            Duration::from_millis(20),
+        ));
+        let (_runtime, pipeline, driver) = context(config(true), backend);
+        let driver = driver.with_focus_no_speech_timeout(Duration::from_millis(60));
+
+        driver.start_dictation(DictationMode::Toggle).unwrap();
+        std::thread::sleep(Duration::from_millis(160));
+        assert_eq!(
+            pipeline.state(),
+            PipelineState::Listening,
+            "toggle sessions keep the maximum recording budget"
+        );
+        driver.cancel().unwrap();
+    }
+
+    #[test]
     fn double_start_is_rejected_until_the_worker_exits() {
         let backend = Arc::new(MockCaptureBackend::endless(
             chunk(16_000, 0.0),
@@ -1440,8 +1483,8 @@ mod tests {
         ));
         let (_runtime, pipeline, driver) = context(config(false), backend);
 
-        driver.start_dictation().unwrap();
-        let err = driver.start_dictation().unwrap_err();
+        driver.start_dictation(DictationMode::Toggle).unwrap();
+        let err = driver.start_dictation(DictationMode::Toggle).unwrap_err();
         assert!(matches!(err, WroneError::Busy(_)), "{err}");
         driver.cancel().unwrap();
         assert_eq!(pipeline.state(), PipelineState::Idle);
@@ -1460,7 +1503,7 @@ mod tests {
         let (_runtime, pipeline, driver) = context(config(true), backend);
         let mut events = pipeline.subscribe();
 
-        driver.start_dictation().unwrap();
+        driver.start_dictation(DictationMode::Toggle).unwrap();
         let (text, _) = next_final(&_runtime, &mut events, Duration::from_secs(5));
         assert_eq!(text, "你好，世界。");
         wait_idle(&_runtime, &pipeline);

@@ -12,7 +12,6 @@ use clap::{Parser, Subcommand};
 use wrone_asr::mock::MockAsr;
 use wrone_audio::{NullSink, PwRecordSource};
 use wrone_core::daemon::request_once;
-use wrone_core::ibus_control::IbusEngineControl;
 use wrone_core::{Pipeline, PipelineDeps};
 use wrone_foundation::config::WroneConfig;
 use wrone_foundation::contracts::Transcript;
@@ -86,8 +85,8 @@ enum Command {
         /// Use the deterministic mock pipeline instead of real engines.
         #[arg(long)]
         mock: bool,
-        /// Skip portal global shortcut registration (used by automated gates).
-        #[arg(long)]
+        /// Deprecated compatibility no-op; global shortcuts were removed.
+        #[arg(long, hide = true)]
         no_hotkeys: bool,
     },
     /// Query the running daemon over its Unix socket.
@@ -493,15 +492,15 @@ fn selftest(explicit: Option<PathBuf>) -> Result<()> {
 }
 
 fn daemon(explicit: Option<PathBuf>, foreground: bool, mock: bool, no_hotkeys: bool) -> Result<()> {
+    if no_hotkeys {
+        tracing::debug!("--no-hotkeys is a deprecated no-op (ADR-013)");
+    }
     let (paths, config) = load_config(explicit.clone())?;
     paths.ensure()?;
     if !foreground {
-        return spawn_background_daemon(explicit, mock, no_hotkeys, &paths);
+        return spawn_background_daemon(explicit, mock, &paths);
     }
-    let options = wrone_core::runtime::DaemonOptions {
-        mock,
-        hotkeys: !no_hotkeys,
-    };
+    let options = wrone_core::runtime::DaemonOptions { mock };
     wrone_core::runtime::run_daemon(paths, config, options).map_err(Into::into)
 }
 
@@ -510,7 +509,6 @@ fn daemon(explicit: Option<PathBuf>, foreground: bool, mock: bool, no_hotkeys: b
 fn spawn_background_daemon(
     explicit: Option<PathBuf>,
     mock: bool,
-    no_hotkeys: bool,
     paths: &WronePaths,
 ) -> Result<()> {
     use std::os::unix::fs::OpenOptionsExt;
@@ -537,9 +535,6 @@ fn spawn_background_daemon(
     command.arg("daemon").arg("--foreground");
     if mock {
         command.arg("--mock");
-    }
-    if no_hotkeys {
-        command.arg("--no-hotkeys");
     }
     if let Some(config) = explicit {
         command.arg("--config").arg(config);
@@ -1210,4 +1205,26 @@ fn llama_smoke(
     );
     println!("shutdown:   pid {pid} reaped");
     Ok(())
+}
+
+#[cfg(test)]
+mod cli_tests {
+    use super::*;
+    use clap::error::ErrorKind;
+
+    #[test]
+    fn no_hotkeys_flag_is_accepted_but_hidden_from_help() {
+        let parsed = Cli::try_parse_from(["wrone", "daemon", "--no-hotkeys"]).unwrap();
+        match parsed.command {
+            Command::Daemon { no_hotkeys, .. } => assert!(no_hotkeys),
+            other => panic!("unexpected command: {other:?}"),
+        }
+
+        let help = Cli::try_parse_from(["wrone", "daemon", "--help"]).unwrap_err();
+        assert_eq!(help.kind(), ErrorKind::DisplayHelp);
+        assert!(
+            !help.to_string().contains("--no-hotkeys"),
+            "deprecated no-op must stay hidden"
+        );
+    }
 }

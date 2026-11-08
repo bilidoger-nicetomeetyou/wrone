@@ -1,0 +1,251 @@
+# ADR-013：输入框聚焦触发听写，取消全局快捷键
+
+- 状态：Proposed（ARCH/IME 已起草；待 QA、SEC 双签后生效）
+- 日期：2026-11-06
+- 决策者：ARCH、IME
+- 产品确认：用户，2026-11-06
+- 取代：ADR-002（XDG GlobalShortcuts portal 全局热键）
+- 关联冻结面：F-01、F-03、F-04、F-09、F-10、F-11（替代条款见下）
+- 关联任务卡：W-003（历史）、W-023、W-033（取消）、W-034、W-036
+
+## 背景
+
+Wrone 原设计用 XDG `GlobalShortcuts` portal 注册 `Ctrl+Alt+Space` /
+`Ctrl+Alt+R` / `Ctrl+Alt+S`，再通过 `SetGlobalEngine("wrone")` 切换到 Wrone
+引擎后开麦（ADR-002、F-11）。preview.2 在本机验收时，portal 注册的全局
+快捷键与宿主 GNOME 的现有快捷键发生冲突，导致用户系统快捷键失效。用户明确
+要求：
+
+1. **不注册任何全局快捷键**；
+2. Wrone 作为当前 IBus 输入法时，**焦点进入可编辑输入框就自动开始语音输入**；
+3. 停顿后自动转写并提交，不需要记忆或按下快捷键；
+4. 密码框、PIN、终端默认不自动录音；托盘显示“正在听”；
+5. 焦点离开后不得把文本提交到其他应用。
+
+因此 ADR-002 的“portal 热键 → 切换引擎 → 确认 → 开麦”路径不再成立。
+W-033 为 portal app-id 注册所做的修复也随之取消；该工作不得合并。
+
+### 技术事实（IBus 1.5.34，已在本机核对）
+
+- `org.freedesktop.IBus.Engine` 暴露只写属性 `ContentType`，类型 `(uu)`：
+  `purpose`（`IBusInputPurpose`）与 `hints`（`IBusInputHints`）。
+- 引擎在输入上下文获得焦点时收到 `FocusIn`，失去焦点时收到 `FocusOut`；
+  切换输入法时收到 `Enable` / `Disable`，上下文重置时收到 `Reset`。
+- 本机枚举值：`PASSWORD = 8`、`PIN = 9`、`TERMINAL = 10`；
+  `IBUS_INPUT_HINT_PRIVATE = 2048`、`IBUS_INPUT_HINT_HIDDEN_TEXT = 4096`。
+- Ubuntu 默认 `org.freedesktop.ibus.general use-global-engine=true`。此模式下
+  IBus daemon **只创建一个引擎代理**，在焦点切换时把这个代理挂到不同输入
+  上下文；`Factory.CreateEngine` 可能只被调用一次，`FocusIn` / `FocusOut`
+  **不带上下文 id**。因此“每个输入上下文一个引擎对象”在全局引擎模式下
+  不成立，不能作为隔离手段。非全局模式下 daemon 才会按上下文创建代理，
+  但实现必须同时覆盖两种模式。
+- 引擎把只读属性 `FocusId` 声明为 `true` 后，IBus daemon 改发
+  `FocusInId(input_context_path, client)` / `FocusOutId(input_context_path)`。
+  这是全局引擎模式下唯一可靠的上下文身份：`ContentType`、焦点和听写缓存
+  必须按 `input_context_path` 隔离，不能按引擎对象路径隔离。
+- `FocusId` 属性在 IBus 的 XML 中写作 `(b)`，但 daemon 的代理代码按
+  `Properties.Get` 返回的 variant 内的 `b` 读取；实现必须返回裸布尔值，
+  并用真实 bus 内省/读取测试锁定。
+- IBus 可能在读取 `FocusId` 之前先发出一次无 id 的 `FocusIn`，属性读取完成
+  后再对同一焦点补发 `FocusInId`。引擎必须把这次补发视为**同一焦点的
+  id 升级**：沿用当前会话与 epoch，只把上下文 id 从合成值替换为真实路径，
+  不得取消或重启听写。
+- IBus 1.5.34 的 daemon 把 `ContentType` 缓存挂在 **engine proxy** 上，并按
+  值去重：下一个输入上下文的 `(purpose, hints)` 与缓存相同，就不再调用
+  `Properties.Set`。因此引擎不能假设每个上下文都会收到一次
+  `ContentType`。引擎必须按 `input_context_path` 保存显式上报值，并把
+  **该引擎对象最近一次收到的 `ContentType`** 作为从未上报上下文的回退；
+  否则从一个密码框切到另一个同值密码框时，新上下文会因未收到 Set 而被
+  误判为 `FREE_FORM`。`FocusOut` 不得清空任一缓存。
+- 客户端可以不上报 `ContentType`。不上报时无法可靠识别密码框；只能按
+  `FREE_FORM` 普通输入框处理。这是本决策的已知边界，不能宣称“所有密码框
+  都能识别”。
+
+## 决策
+
+### 1. 触发源只保留 IBus 焦点
+
+- 删除 XDG `GlobalShortcuts` 会话、`Activated` 信号处理、portal app-id
+  注册和 `dev.wrone.Wrone.desktop`。
+- 删除引擎内 `Ctrl+Alt+Space` / `Ctrl+Alt+R` / `Ctrl+Alt+S` 绑定；不再拦截
+  这些组合键。保留 `Escape` 作为听写中的取消键（只在 Wrone 引擎有焦点且
+  听写/预编辑活跃时消费）。
+- 唯一自动触发是：Wrone 是当前 IBus 引擎，且收到某个输入上下文的
+  `FocusInId`（或无 id 的 `FocusIn` 回退）。
+- 引擎声明只读属性 `FocusId = true`，并使用 `FocusInId` / `FocusOutId`
+  的 `input_context_path` 作为缓存键。`Factory.CreateEngine` 每次调用仍须
+  返回唯一路径（覆盖非全局模式），但上下文隔离**不依赖**对象路径；所有
+  引擎对象共享一个听写核心、命令队列和 IPC 连接。可见 effect 发到发起
+  会话的那个引擎对象路径，并携带生成时的 `focus_epoch`；迟到的
+  `CommitText` 在焦点变化后因 epoch 过期被丢弃。
+- `Enable` 本身不启动听写；它只表示引擎被选中。IBus 在首次聚焦时可能先发
+  `FocusIn` 再发 `Enable`，因此 `Enable` 只允许完成已经挂起的 `FocusIn`，
+  不能单独触发。
+- IBus 对同一输入上下文重复 `FocusIn` / `FocusInId` 会去重；自动听写按
+  输入上下文焦点变化触发，不是每次光标移动都触发。这是预期行为。
+- 无 id 的 `FocusIn` 使用合成上下文 id；同一引擎随后收到 `FocusInId` 时
+  原地升级，不得把同一次聚焦拆成两次会话。
+- 托盘不再提供“开始/停止听写”。托盘点击会让焦点离开目标输入上下文，
+  Wayland 下无法证明文本会提交回原应用；v1.0.0 只保留托盘状态显示、
+  朗读最近文本、停止朗读、设置和退出。若未来要恢复手动听写，必须另开
+  ADR，引入 `FocusInId`/`FocusOutId` 上下文绑定并证明跨应用安全。
+
+### 2. `ContentType` 准入
+
+引擎按 `input_context_path` 保存每个上下文最近 `ContentType` 的 `purpose` /
+`hints`，并在该上下文收到 `FocusInId` / `FocusIn` 时标记为“本次焦点尚未
+刷新”。每个焦点后最多等待 `FOCUS_CONTENT_TYPE_GRACE = 50 ms`：
+
+- 收到新的 `ContentType`：按新值判定，并标记为已刷新；
+- `FocusOut` / `Disable` / `Reset`：取消待启动，不开麦；
+- 超时未收到新值：优先沿用**该上下文**最近一次显式 `ContentType`；该上下文
+  从未上报过时，沿用**该引擎对象**最近一次收到的 `ContentType`；两者都没
+  有才按 `FREE_FORM` 处理。
+
+`FocusOut` **不清空**该上下文的最近 `ContentType`，只清除焦点标记并推进
+epoch。这与 IBus 的 engine-proxy 缓存语义一致：同一内容类型不会重复发送，
+清空会导致密码框在第二次聚焦时漏判。不同输入上下文的显式缓存必须隔离；
+在全局引擎模式下它们共用同一个引擎对象，因此缓存键必须是 `FocusInId` 的
+上下文路径，而不是对象路径。“从未收到过”不等于“普通输入框”：新密码
+上下文可能继承上一个密码上下文的 `PASSWORD`，实现必须用该引擎对象的最近
+值回退，不能用 `FREE_FORM` 默认放行。上下文表必须有上限；超出上限时拒绝
+启动新听写并记录告警，不得无界增长或跳过排除判定。
+
+以下情况**不得启动**听写：
+
+- `purpose ∈ {PASSWORD(8), PIN(9), TERMINAL(10)}`；
+- `hints & (PRIVATE(2048) | HIDDEN_TEXT(4096)) != 0`。
+
+若 `ContentType` 在听写启动后才到达并标记为排除，引擎必须立即发送
+`Cancel`，清空 preedit，丢弃该会话的 partial/final；不得提交。
+
+### 3. 焦点安全与迟到结果
+
+- `EngineCore` 维护单调递增的 `focus_epoch`。`FocusIn`、`FocusOut`、
+  `Disable`、`Reset` 都推进 epoch。
+- 所有可见 effect（`UpdatePreedit`、`HidePreedit`、`CommitText`）携带生成
+  时的 epoch 与目标引擎对象路径；`emit_effects` 在真正发 D-Bus 信号前比对
+  当前 epoch 与当前焦点对象，过期或不匹配的 effect 直接丢弃。
+- `FocusOut`：立即 `Cancel` 活跃听写、清空 preedit、清除焦点标记、推进
+  epoch；保留最近一次 `ContentType` 供下次聚焦判定。即使 daemon 随后送来
+  `FinalText`，也不得提交。
+- `Disable` / `Reset`：与 `FocusOut` 相同；切换输入法或上下文重置不得留下
+  可提交文本。
+- 任何 `FocusOut` 都按“当前会话已失效”处理。宁可多取消一次，也不允许把
+  文本提交到未知应用。
+
+### 4. 聚焦会话的无声超时
+
+自动聚焦听写使用新的 `DictationMode::Focus`（IPC 枚举的加法扩展）：
+
+- VAD 端点静音仍为配置值（默认 600 ms），说完即转写/提交；
+- 若 `FOCUS_NO_SPEECH_TIMEOUT = 3000 ms` 内没有检测到语音，静默结束并回到
+  `Idle`，不弹错误通知；避免每次点击输入框都把麦克风占用到 60 s；
+- 托盘不提供手动入口；CLI/测试通过 IPC 启动的会话仍使用
+  `DictationMode::Toggle`，保留既有“最长录音时间”行为，不作为用户可见
+  触发路径；
+- `Mode` 是 IPC JSON 的加法枚举值，engine/daemon 同包发布，协议版本仍为 1。
+
+### 5. 删除与保留
+
+**删除：**
+
+- `crates/wrone-core/src/portal.rs` 中所有 GlobalShortcuts 代理、会话、
+  `HotkeyService`、`Shortcut`、`HOST_APP_ID`、触发字符串归一化；
+- `runtime.rs` 的 `hotkeys` 选项、hotkey task、watch channel；
+- `ibus_control.rs` 的 `SetGlobalEngine` 确认门（`activate_engine`、
+  `IbusEngineControl` 的写侧）；保留 `doctor` 需要的
+  `GetGlobalEngine` 只读查询与地址解析；
+- `WroneError::PortalUnavailable`（无剩余调用方）；
+- `HotkeyConfig`、`WroneConfig.hotkeys`、设置页 Hotkeys 组、示例配置中的
+  `[hotkeys]`、打包/安装脚本里的 `.desktop` 安装、`portal_app_id` 契约测试。
+
+**保留：**
+
+- `Notifier` / `CommandNotifier` 桌面通知，迁移到独立模块（如
+  `wrone-core/src/notify.rs`），不再依赖 portal；
+- 托盘 7 状态显示与 `Listening` 状态；
+- 托盘的“朗读最近文本”“停止朗读”“设置”“退出”动作；
+- `Escape` 取消；
+- `--no-hotkeys` 在 v1.0.0 期间保留为隐藏的兼容 no-op，避免历史证据脚本
+  立即失效；文档不再宣传该参数，v1.1 再移除。
+
+## F-11 替代条款
+
+冻结面 `F-11` 由：
+
+> 全局热键先确认引擎：portal 热键必须先 SetGlobalEngine("wrone") 并确认
+> 激活，再开麦；切换失败不得录音。
+
+替换为：
+
+> **聚焦触发与焦点安全**：自动听写只能由 Wrone 作为当前 IBus 引擎时的
+> `FocusInId` / `FocusIn` 触发；不得注册任何全局快捷键，托盘不得提供手动
+> 开始/停止听写。引擎必须声明 `FocusId=true` 并把 `ContentType` 缓存按
+> 输入上下文 id 隔离；全局引擎模式下多个上下文共用一个引擎对象，不得用
+> 对象路径代替上下文 id，也不得跨上下文复用判定结果。`ContentType` 为
+> PASSWORD/PIN/TERMINAL 或含 PRIVATE/HIDDEN_TEXT hint 时不得启动；若启动后
+> 才收到排除型 `ContentType`，必须立即取消并丢弃未提交文本。
+> `FocusOut`/`Disable`/`Reset` 必须取消并丢弃未提交文本，迟到结果不得跨
+> 应用提交。客户端从未上报 `ContentType` 且该引擎对象也没有最近值时，按
+> 普通输入框处理；此限制必须在发布说明中明示。
+
+F-11 的标题同步改为“聚焦触发与焦点安全”。
+
+## 配置契约变更
+
+- 从 `FROZEN-baseline.yaml` 的 `contracts.config.keys_frozen` 删除
+  `hotkeys.toggle_dictation`；`hotkeys` 表整体不再属于配置契约。
+- 旧 `config.toml` 中的 `[hotkeys]` 表按未知字段忽略，不导致启动失败；
+  `wrone config list` 不再显示该表。
+- v1.0.0 不新增自动听写开关。停用自动听写的办法是切换到其他 IBus 输入法。
+  若后续需要托盘级暂停或 `ime.auto_dictation` 配置，另开 ADR。
+
+## 后果
+
+- 不再与 GNOME/系统/应用快捷键争夺组合键；portal 权限对话框和 app-id
+  依赖消失。
+- Wrone 必须被选为当前 IBus 输入法才会自动听写；这是产品语义，不是缺陷。
+- 每次聚焦普通输入框会短暂开麦。3 s 无声超时、托盘 `Listening` 状态和
+  不落盘音频（F-03）共同限制影响；用户可切换输入法停用。
+- 不上报 `ContentType` 的密码框仍可能触发短暂录音；引擎会在迟到
+  `ContentType` 到达时取消并丢弃，但无法保证零采集。此边界必须写入
+  README 与发布说明。
+- 上下文缓存随应用/窗口增长；实现必须有上限并在超出时失败关闭，不能无界
+  增长。
+- 多个输入上下文的 `FocusOut` 可能乱序到达；引擎选择“任何 `FocusOut` 都
+  取消活跃会话”的失败关闭策略，可能偶尔取消一次刚开始的听写，但不会跨
+  应用提交。迟到信号靠 epoch 与当前焦点对象丢弃；已进入 D-Bus 传输的
+  `CommitText` 仍存在极小的在途窗口，W-023 必须在快速焦点切换下验证不会
+  落入新应用。
+- `FocusId` 读取是异步的；首次聚焦可能先按无 id 回退开始。实现必须支持
+  合成 id 到真实上下文路径的原地升级，否则会在升级时误取消一次听写。
+- 托盘仍是状态显示和朗读入口；v1.0.0 不提供托盘手动开始/停止听写。
+- 手动开始若在 Wayland 顶栏点击时丢失焦点，无法证明提交目标；恢复该能力
+  需要上下文 id 绑定，另开 ADR。
+- W-033 的 portal app-id 修复作废；其未提交代码由 W-034 删除，不得合并。
+
+## 备选方案（未采用）
+
+| 方案 | 未采用原因 |
+|---|---|
+| 保留 portal 全局热键 | 用户明确拒绝；已导致宿主快捷键失效 |
+| 托盘开启“语音模式”后再自动听写 | 多一步操作；用户要求聚焦即用 |
+| 应用白名单自动听写 | 维护成本高，且无法覆盖所有输入框 |
+| AT-SPI / GNOME Shell 扩展监听焦点 | 需要额外权限/桌面耦合；IBus 已提供 FocusIn |
+| 监听全局键盘事件触发 | 与全局快捷键同类冲突，且 Wayland 不允许 |
+| 始终监听麦克风、语音活动检测触发 | 隐私不可接受，违背 F-03 最小化原则 |
+
+## 签字
+
+| 角色 | 结论 | 日期 | 备注 |
+|---|---|---|---|
+| 用户/产品 | 已确认 | 2026-11-06 | 无全局快捷键；聚焦自动听写；密码/PIN/终端排除 |
+| ARCH | 已起草 | 2026-11-06 | 负责冻结面与集成 |
+| IME | 已实现并自测 | 2026-11-09 | 40 单元 + 5 私总线集成测试；engine-proxy 最近值回退与 epoch 复聚焦已覆盖 |
+| QA | 待签 | — | 负责 W-023 真实 Wayland 验收 |
+| SEC | 待签 | — | 负责 F-03 隐私与“不上报 ContentType”边界 |
+
+**生效条件**：QA 与 SEC 签字后，才可修改
+`framework/freeze/FROZEN-baseline.yaml` 的 F-11 与配置契约；在此之前
+W-034/W-036 不得进入 `DONE`。W-035 与本 ADR 无依赖，可独立修复。
