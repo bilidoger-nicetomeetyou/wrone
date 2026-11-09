@@ -248,12 +248,7 @@ mod tests {
 
     #[test]
     fn every_remote_action_has_a_request() {
-        for action in [
-            MenuAction::StartDictation,
-            MenuAction::StopDictation,
-            MenuAction::SpeakSelection,
-            MenuAction::StopSpeaking,
-        ] {
+        for action in [MenuAction::SpeakSelection, MenuAction::StopSpeaking] {
             assert!(action.request().is_some(), "{action:?}");
         }
     }

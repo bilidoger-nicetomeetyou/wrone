@@ -105,7 +105,7 @@ v1.0.0 必须同时满足：
 |---|---|---|---|
 | W-034 | IME / ARCH | 输入框聚焦自动听写、`ContentType` 排除、焦点安全、移除 portal | DRAFT（实现与自动门禁 PASS，待 ADR-013 双签） |
 | W-035 | QA / CLI | `selftest` 与用户 `llm/tts` 配置隔离，VM 失败修复 | DONE |
-| W-036 | ARCH / UI | 删除热键配置、托盘手动听写、设置 UI、打包 `.desktop` 与文档残留 | DRAFT（依赖 W-034） |
+| W-036 | ARCH / UI | 删除热键配置、托盘手动听写、设置 UI、打包 `.desktop` 与文档残留 | DRAFT（实现与自动门禁 PASS；待 ADR-013 双签） |
 | W-023 | QA / IME / ARCH | 真实 GNOME Wayland：聚焦 → 自动开麦 → preedit → commit；无全局快捷键；焦点/密码/终端安全 | READY |
 | W-024 | UI | 真实 Wayland 设置窗口（6 组）、托盘状态、键盘/Orca/缩放/主题 | READY（依赖 W-036） |
 | W-025 | UI / ARCH | 真实 user systemd、kill -9 恢复、升级/降级/卸载、日志脱敏 | READY |

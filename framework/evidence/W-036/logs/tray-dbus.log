@@ -1,0 +1,11 @@
+2026-11-09T14:43:43+08:00
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running tests/tray_dbus.rs (target/debug/deps/tray_dbus-cfa2ee0b937a0c5b)
+
+running 2 tests
+test tray_degrades_without_a_watcher ... ok
+test tray_registers_menu_clicks_and_status_updates ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+exit=0

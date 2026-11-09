@@ -1,0 +1,89 @@
+2026-11-09T14:44:09+08:00
+
+=== environment ===
+root: /home/user/AndroidStudioProjects/wrone-project/wrone
+date: 2026-11-09T14:44:09+08:00
+rustup toolchain: stable
+rustc 1.99.0 (b940084d7 2026-09-28)
+cargo 1.99.0 (5f94df478 2026-08-27)
+Linux <HOSTNAME> 7.0.0-43-generic #43-Ubuntu SMP PREEMPT_DYNAMIC Fri Oct 23 13:25:25 UTC 2026 x86_64 GNU/Linux
+
+=== governance files ===
+PASS    file AGENTS.md
+PASS    file framework/freeze/FROZEN-baseline.yaml
+PASS    file framework/STATUS.yaml
+PASS    file tasks/plan.md
+PASS    file framework/docs/PROJECT-001/04-task-cards.md
+PASS    file framework/models.toml
+freeze clauses: 13 (expect >=13)
+adrs:           13 (expect >=8)
+task cards:     36 (expect >=20)
+PASS    governance counts
+
+=== G0 fmt ===
++ cargo fmt --all -- --check
+PASS    G0 fmt (180 ms)
+
+=== G0 clippy ===
++ cargo clippy --workspace --all-targets -- -D warnings
+PASS    G0 clippy (120 ms)
+
+=== G1 tests ===
++ cargo test --workspace
+PASS    G1 tests (1920 ms)
+
+=== G2 selftest ===
++ cargo run -p wrone-cli -- selftest
+PASS    G2 selftest (80 ms)
+
+=== W-020 security audit ===
++ bash scripts/audit-security.sh
+PASS    W-020 security audit (1140 ms)
+
+=== evidence completeness (DONE cards) ===
+PASS    evidence W-001
+PASS    evidence W-002
+PASS    evidence W-003
+PASS    evidence W-004
+PASS    evidence W-005
+PASS    evidence W-006
+PASS    evidence W-007
+PASS    evidence W-008
+PASS    evidence W-010
+PASS    evidence W-011
+PASS    evidence W-012
+PASS    evidence W-013
+PASS    evidence W-014
+PASS    evidence W-015
+PASS    evidence W-016
+PASS    evidence W-017
+PASS    evidence W-018
+PASS    evidence W-019
+PASS    evidence W-020
+PASS    evidence W-021
+PASS    evidence W-022
+PASS    evidence W-035
+PASS    evidence completeness
+
+=== F-05 model assets not tracked ===
+PASS    no tracked model assets
+
+=== summary ===
+PASS=14 FAIL=0 NOT_RUN=0
+total_elapsed_ms=3600 (3.600 s)
+log: /home/user/AndroidStudioProjects/wrone-project/wrone/framework/evidence/_gates/verify-all-20261109-144409.log
+PASS     file:AGENTS.md                                       
+PASS     file:framework/freeze/FROZEN-baseline.yaml           
+PASS     file:framework/STATUS.yaml                           
+PASS     file:tasks/plan.md                                   
+PASS     file:framework/docs/PROJECT-001/04-task-cards.md     
+PASS     file:framework/models.toml                           
+PASS     governance-counts                                    
+PASS     G0 fmt                                               180 ms
+PASS     G0 clippy                                            120 ms
+PASS     G1 tests                                             1920 ms
+PASS     G2 selftest                                          80 ms
+PASS     W-020 security audit                                 1140 ms
+PASS     evidence-completeness                                
+PASS     F-05-model-assets                                    
+exit=0

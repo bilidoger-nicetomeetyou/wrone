@@ -50,12 +50,6 @@ cache_enabled = true
 # model_dir = "/path/to/kokoro-multi-lang-v1_1"
 # voice = "zh"
 
-[hotkeys]
-toggle_dictation = "Ctrl+Alt+Space"
-speak_selection = "Ctrl+Alt+R"
-stop_speaking = "Ctrl+Alt+S"
-cancel = "Escape"
-
 [privacy]
 log_transcripts = false
 retain_history = true

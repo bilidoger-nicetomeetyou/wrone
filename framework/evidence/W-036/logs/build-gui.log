@@ -1,0 +1,7 @@
+2026-11-09T14:43:22+08:00
+== building wrone-settings (debug) on the host ==
+warning: wrone-ui@0.2.0-preview.2: GTK4/libadwaita headers detected; building the W-022 GTK settings window
+   Compiling wrone-ui v0.2.0-preview.2 (/home/user/AndroidStudioProjects/wrone-project/wrone/crates/wrone-ui)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.08s
+built: /home/user/AndroidStudioProjects/wrone-project/wrone/target/debug/wrone-settings
+exit=0

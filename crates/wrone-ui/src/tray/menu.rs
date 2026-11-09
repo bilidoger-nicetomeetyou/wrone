@@ -8,7 +8,7 @@ use std::collections::HashMap;
 
 use serde::Serialize;
 use tokio::sync::mpsc::UnboundedSender;
-use wrone_foundation::ipc::{DictationMode, Request, SpeakSource};
+use wrone_foundation::ipc::{Request, SpeakSource};
 use zbus::zvariant::{StructureBuilder, Type, Value};
 
 pub const MENU_PATH: &str = "/MenuBar";
@@ -18,8 +18,6 @@ pub const SEPARATOR_ID: i32 = 5;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MenuAction {
-    StartDictation,
-    StopDictation,
     SpeakSelection,
     StopSpeaking,
     Settings,
@@ -27,9 +25,7 @@ pub enum MenuAction {
 }
 
 impl MenuAction {
-    pub const ALL: [Self; 6] = [
-        Self::StartDictation,
-        Self::StopDictation,
+    pub const ALL: [Self; 4] = [
         Self::SpeakSelection,
         Self::StopSpeaking,
         Self::Settings,
@@ -38,31 +34,25 @@ impl MenuAction {
 
     pub fn id(self) -> i32 {
         match self {
-            Self::StartDictation => 1,
-            Self::StopDictation => 2,
-            Self::SpeakSelection => 3,
-            Self::StopSpeaking => 4,
-            Self::Settings => 6,
-            Self::Quit => 7,
+            Self::SpeakSelection => 1,
+            Self::StopSpeaking => 2,
+            Self::Settings => 3,
+            Self::Quit => 4,
         }
     }
 
     pub fn from_id(id: i32) -> Option<Self> {
         match id {
-            1 => Some(Self::StartDictation),
-            2 => Some(Self::StopDictation),
-            3 => Some(Self::SpeakSelection),
-            4 => Some(Self::StopSpeaking),
-            6 => Some(Self::Settings),
-            7 => Some(Self::Quit),
+            1 => Some(Self::SpeakSelection),
+            2 => Some(Self::StopSpeaking),
+            3 => Some(Self::Settings),
+            4 => Some(Self::Quit),
             _ => None,
         }
     }
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::StartDictation => "Start dictation",
-            Self::StopDictation => "Stop dictation",
             Self::SpeakSelection => "Read selection aloud",
             Self::StopSpeaking => "Stop speaking",
             Self::Settings => "Settings",
@@ -73,10 +63,6 @@ impl MenuAction {
     /// The daemon request for this menu item. Local actions return `None`.
     pub fn request(self) -> Option<Request> {
         match self {
-            Self::StartDictation => Some(Request::StartDictation {
-                mode: DictationMode::Toggle,
-            }),
-            Self::StopDictation => Some(Request::StopDictation),
             Self::SpeakSelection => Some(Request::Speak {
                 text: None,
                 source: SpeakSource::Selection,
@@ -154,8 +140,6 @@ impl LayoutNode {
 /// clients never see a menu item disappear while the pointer is over it.
 pub fn layout() -> LayoutNode {
     let children = vec![
-        LayoutNode::action(MenuAction::StartDictation).into_value(),
-        LayoutNode::action(MenuAction::StopDictation).into_value(),
         LayoutNode::action(MenuAction::SpeakSelection).into_value(),
         LayoutNode::action(MenuAction::StopSpeaking).into_value(),
         LayoutNode::separator().into_value(),
@@ -322,16 +306,6 @@ mod tests {
     #[test]
     fn menu_items_trigger_the_expected_ipc_requests() {
         assert_eq!(
-            MenuAction::StartDictation.request(),
-            Some(Request::StartDictation {
-                mode: DictationMode::Toggle
-            })
-        );
-        assert_eq!(
-            MenuAction::StopDictation.request(),
-            Some(Request::StopDictation)
-        );
-        assert_eq!(
             MenuAction::SpeakSelection.request(),
             Some(Request::Speak {
                 text: None,
@@ -349,11 +323,11 @@ mod tests {
     #[test]
     fn only_click_events_dispatch_actions() {
         assert_eq!(
-            action_for_event(MenuAction::StartDictation.id(), "clicked"),
-            Some(MenuAction::StartDictation)
+            action_for_event(MenuAction::SpeakSelection.id(), "clicked"),
+            Some(MenuAction::SpeakSelection)
         );
         assert_eq!(
-            action_for_event(MenuAction::StartDictation.id(), "hovered"),
+            action_for_event(MenuAction::SpeakSelection.id(), "hovered"),
             None
         );
         assert_eq!(action_for_event(999, "clicked"), None);
@@ -368,7 +342,7 @@ mod tests {
         );
         assert_eq!(revision, 1);
         assert_eq!(root.id, ROOT_ID);
-        assert_eq!(root.children.len(), 7);
+        assert_eq!(root.children.len(), 5);
         assert_eq!(
             root.properties.get("children-display"),
             Some(&Value::from("submenu"))
@@ -393,7 +367,7 @@ mod tests {
         assert_eq!(props[2].0, SEPARATOR_ID);
 
         menu.event(1, "clicked".into(), Value::from(0i32), 0);
-        assert_eq!(received.try_recv().unwrap(), MenuAction::StartDictation);
+        assert_eq!(received.try_recv().unwrap(), MenuAction::SpeakSelection);
         menu.event(1, "hovered".into(), Value::from(0i32), 0);
         assert!(received.try_recv().is_err());
         assert!(menu.get_property(1, "label".into()).is_ok());

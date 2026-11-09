@@ -1,0 +1,35 @@
+== dpkg-deb --contents (desktop/applications) ==
+(none)
+
+== dpkg-deb -c full package ==
+drwxr-xr-x root/root         0 2026-11-09 14:45 ./
+drwxr-xr-x root/root         0 2026-11-09 14:45 ./usr/
+drwxr-xr-x root/root         0 2026-11-09 14:46 ./usr/bin/
+-rwxr-xr-x root/root   8458784 2026-11-09 14:46 ./usr/bin/wrone
+-rwxr-xr-x root/root       605 2026-11-09 14:46 ./usr/bin/wrone-daemon
+-rwxr-xr-x root/root   4914632 2026-11-09 14:46 ./usr/bin/wrone-ibus
+-rwxr-xr-x root/root   2051008 2026-11-09 14:46 ./usr/bin/wrone-settings
+-rwxr-xr-x root/root   5195048 2026-11-09 14:46 ./usr/bin/wrone-tray
+drwxr-xr-x root/root         0 2026-11-09 14:45 ./usr/lib/
+drwxr-xr-x root/root         0 2026-11-09 14:45 ./usr/lib/systemd/
+drwxr-xr-x root/root         0 2026-11-09 14:46 ./usr/lib/systemd/user/
+-rw-r--r-- root/root       555 2026-11-09 14:46 ./usr/lib/systemd/user/wrone-daemon.service
+-rw-r--r-- root/root       327 2026-11-09 14:46 ./usr/lib/systemd/user/wrone-tray.service
+drwxr-xr-x root/root         0 2026-11-09 14:45 ./usr/lib/wrone/
+-rw-r--r-- root/root  27026609 2026-11-09 14:45 ./usr/lib/wrone/libonnxruntime.so
+-rw-r--r-- root/root   5120672 2026-11-09 14:45 ./usr/lib/wrone/libsherpa-onnx-c-api.so
+drwxr-xr-x root/root         0 2026-11-09 14:45 ./usr/share/
+drwxr-xr-x root/root         0 2026-11-09 14:45 ./usr/share/doc/
+drwxr-xr-x root/root         0 2026-11-09 14:46 ./usr/share/doc/wrone/
+-rw-r--r-- root/root     11358 2026-11-09 14:46 ./usr/share/doc/wrone/LICENSE-APACHE
+-rw-r--r-- root/root      1075 2026-11-09 14:46 ./usr/share/doc/wrone/LICENSE-MIT
+-rw-r--r-- root/root      9736 2026-11-09 14:46 ./usr/share/doc/wrone/README.md
+-rw-r--r-- root/root       529 2026-11-09 14:46 ./usr/share/doc/wrone/copyright
+drwxr-xr-x root/root         0 2026-11-09 14:45 ./usr/share/ibus/
+drwxr-xr-x root/root         0 2026-11-09 14:46 ./usr/share/ibus/component/
+-rw-r--r-- root/root      1203 2026-11-09 14:46 ./usr/share/ibus/component/wrone-ibus.component.xml
+drwxr-xr-x root/root         0 2026-11-09 14:46 ./usr/share/wrone/
+-rw-r--r-- root/root      1522 2026-11-09 14:46 ./usr/share/wrone/config.toml.example
+-rw-r--r-- root/root       550 2026-11-09 14:46 ./usr/share/wrone/daemon.env.example
+-rw-r--r-- root/root      3873 2026-11-09 14:46 ./usr/share/wrone/models.toml
+-rw-r--r-- root/root      1197 2026-11-09 14:46 ./usr/share/wrone/wrone-ibus.component.xml.in

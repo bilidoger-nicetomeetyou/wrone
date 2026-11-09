@@ -22,6 +22,17 @@ pub const TTS_QUALITIES: [TtsQuality; 4] = [
 ];
 pub const TTS_QUALITY_LABELS: [&str; 4] = ["Fast", "Balanced", "High", "Auto (visible fallback)"];
 
+/// Settings groups in display order. Kept here so the headless test can assert
+/// the page never regains a Hotkeys group.
+pub const SETTINGS_GROUPS: [&str; 6] = [
+    "Audio",
+    "Recognition",
+    "Text to speech",
+    "Local polish",
+    "Privacy",
+    "Configuration",
+];
+
 /// Editable values from the settings window, with untouched fields kept in
 /// `original` so saving never drops model paths, API keys or extra arguments
 /// that the page does not expose.
@@ -42,10 +53,6 @@ pub struct SettingsDraft {
     pub tts_voice: String,
     pub tts_speed: String,
     pub tts_cache_enabled: bool,
-    pub toggle_dictation: String,
-    pub speak_selection: String,
-    pub stop_speaking: String,
-    pub cancel: String,
     pub log_transcripts: bool,
     pub retain_history: bool,
     pub history_limit: String,
@@ -69,10 +76,6 @@ impl SettingsDraft {
             tts_voice: config.tts.voice.clone().unwrap_or_default(),
             tts_speed: format!("{:.2}", config.tts.speed),
             tts_cache_enabled: config.tts.cache_enabled,
-            toggle_dictation: config.hotkeys.toggle_dictation.clone(),
-            speak_selection: config.hotkeys.speak_selection.clone(),
-            stop_speaking: config.hotkeys.stop_speaking.clone(),
-            cancel: config.hotkeys.cancel.clone(),
             log_transcripts: config.privacy.log_transcripts,
             retain_history: config.privacy.retain_history,
             history_limit: config.privacy.history_limit.to_string(),
@@ -105,10 +108,6 @@ impl SettingsDraft {
         config.tts.voice = non_empty(&self.tts_voice);
         config.tts.speed = parse_f32("tts.speed", &self.tts_speed)?;
         config.tts.cache_enabled = self.tts_cache_enabled;
-        config.hotkeys.toggle_dictation = self.toggle_dictation.trim().to_string();
-        config.hotkeys.speak_selection = self.speak_selection.trim().to_string();
-        config.hotkeys.stop_speaking = self.stop_speaking.trim().to_string();
-        config.hotkeys.cancel = self.cancel.trim().to_string();
         config.privacy.log_transcripts = self.log_transcripts;
         config.privacy.retain_history = self.retain_history;
         config.privacy.history_limit = parse_usize("privacy.history_limit", &self.history_limit)?;
@@ -216,7 +215,6 @@ mod tests {
         draft.tts_voice = "zh".into();
         draft.tts_speed = "1.25".into();
         draft.tts_cache_enabled = false;
-        draft.toggle_dictation = "Super+Space".into();
         draft.log_transcripts = true;
         draft.retain_history = false;
         draft.history_limit = "25".into();
@@ -236,7 +234,6 @@ mod tests {
         assert_eq!(updated.tts.voice.as_deref(), Some("zh"));
         assert!((updated.tts.speed - 1.25).abs() < f32::EPSILON);
         assert!(!updated.tts.cache_enabled);
-        assert_eq!(updated.hotkeys.toggle_dictation, "Super+Space");
         assert!(updated.privacy.log_transcripts);
         assert!(!updated.privacy.retain_history);
         assert_eq!(updated.privacy.history_limit, 25);
@@ -318,12 +315,27 @@ mod tests {
         let loaded = WroneConfig::load(&path).unwrap();
         assert_eq!(loaded, saved);
 
+        let text = std::fs::read_to_string(&path).unwrap();
+        assert!(!text.contains("[hotkeys]"), "hotkeys must not be written");
+        assert!(!text.contains("toggle_dictation"), "{text}");
+
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
             let mode = std::fs::metadata(&path).unwrap().permissions().mode();
             assert_eq!(mode & 0o777, 0o600);
         }
+    }
+
+    #[test]
+    fn settings_groups_are_six_and_have_no_hotkeys_group() {
+        assert_eq!(SETTINGS_GROUPS.len(), 6);
+        assert!(
+            !SETTINGS_GROUPS
+                .iter()
+                .any(|group| group.eq_ignore_ascii_case("hotkeys")),
+            "{SETTINGS_GROUPS:?}"
+        );
     }
 
     #[test]

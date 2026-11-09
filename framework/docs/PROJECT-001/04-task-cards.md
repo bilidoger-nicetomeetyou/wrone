@@ -2056,9 +2056,10 @@ bash framework/evidence/W-035/verify.sh
 ## W-036 移除热键配置、托盘手动听写、设置 UI 与打包残留
 
 - owner：ARCH（UI 协助）
-- 状态：DRAFT（W-034 完成后转 READY）
+- 状态：DRAFT —— 实现与自动门禁 PASS；ADR-013 待 QA/SEC 双签后才能 DONE
 - 依赖：W-034、ADR-013
-- 分支：`chore/w-036-remove-hotkeys`
+- 分支：`chore/w-036-remove-hotkeys`（基于 W-034 `3a4bbf7`；W-036 提交见分支头）
+- 日期：2026-11-09
 
 **范围**
 
@@ -2119,19 +2120,39 @@ bash framework/evidence/W-035/verify.sh
 **验证命令**
 
 ```bash
-rg -n 'HotkeyConfig|hotkeys|GlobalShortcuts|dev\.wrone\.Wrone' \
+# 本机没有 rg，用 grep -rnE 等价替代。
+grep -rnE 'HotkeyConfig|hotkeys|GlobalShortcuts|dev\.wrone\.Wrone' \
   crates scripts packaging README.md CAPABILITY_MAP.md framework/docs/PROJECT-000
 RUSTUP_TOOLCHAIN=stable cargo test --workspace
 bash scripts/verify-all.sh
-bash scripts/package-deb.sh && dpkg -c dist/wrone_*_amd64.deb | grep -i desktop && exit 1 || true
+bash scripts/package-deb.sh
+dpkg-deb --contents dist/wrone_*_amd64.deb | grep -E 'desktop|applications' && exit 1 || true
+# VM 干净安装并验证 dpkg -L / doctor / config list
+multipass exec wrone-vm -- bash -c 'sudo dpkg -i /tmp/wrone.deb && dpkg -L wrone'
 ```
 
 **证据**
 
 - `framework/evidence/W-036/README.md`：删除清单、旧配置兼容结果、打包清单。
-- `framework/evidence/W-036/logs/`：`rg` 输出、配置兼容、设置页测试、
-  `dpkg -L`、门禁日志。
+- `framework/evidence/W-036/logs/`：残留扫描、配置兼容、设置页/托盘测试、
+  `dpkg-deb --contents`、VM 安装与 `dpkg -L`、门禁日志。
 - ADR-013 双签记录与冻结面 diff（签字后）。
+
+**实现结果（2026-11-09）**
+
+- 自动门禁：`cargo test --workspace` 248 passed；`verify-all.sh`
+  `PASS=14 FAIL=0 NOT_RUN=0`；fmt/clippy 退出码 0。
+- 旧配置兼容：`[hotkeys]` 可加载，`config list` 不显示，
+  `config set hotkeys.*` 返回 `unknown config key`，保存时丢弃该表。
+- 设置窗口：`SETTINGS_GROUPS` 固定 6 组且无 Hotkeys；真实 GTK4/libadwaita
+  `wrone-settings` 构建成功。真实桌面交互仍属 W-024 的 `NOT_RUN`。
+- 托盘：5 个布局项（4 个动作 + 分隔符），无开始/停止听写；D-Bus 测试点击
+  首项断言 `Request::Speak`。
+- 打包：`.deb` 构建成功，`dpkg-deb --contents` 与 VM `dpkg -L wrone` 均无
+  `.desktop`/`applications` 条目；VM 重装后 `doctor` 退出码 0（仅 IBus bus
+  告警），`config list` 无 hotkey 键。
+- 冻结面：`git diff -- framework/freeze` 为空；F-11 与
+  `hotkeys.toggle_dictation` 保持原样，待 QA/SEC 双签后另开变更。
 
 ---
 
@@ -2174,4 +2195,4 @@ bash scripts/package-deb.sh && dpkg -c dist/wrone_*_amd64.deb | grep -i desktop 
 | W-033 | ARCH | CANCELLED（被 ADR-013 取代） |
 | W-034 | IME | DRAFT（待 ADR-013 双签） |
 | W-035 | QA | DONE |
-| W-036 | ARCH | DRAFT（依赖 W-034） |
+| W-036 | ARCH | DRAFT（实现与自动门禁 PASS；待 ADR-013 双签） |

@@ -11,7 +11,7 @@ wrone-daemon (core)
    ├── asr worker    → sherpa-onnx streaming + SenseVoice final
    ├── llm worker    → llama-server (127.0.0.1, random port, API key)
    ├── tts worker    → Kokoro / llama-tts
-   └── portal client → GlobalShortcuts + SetGlobalEngine
+   └── notify-send    → 状态/错误通知
 ```
 
 - `wrone-ibus` 与 `wrone-tray` 只通过 IPC 访问 core。
@@ -21,9 +21,8 @@ wrone-daemon (core)
 ## 数据流
 
 ```text
-hotkey/portal
-  → ensure engine active
-  → StartDictation
+IBus FocusIn (Wrone is the active engine)
+  → StartDictation { mode: Focus }
   → pw-record 16k mono f32
   → streaming zipformer → PartialText → IBus preedit
   → StopDictation
@@ -53,7 +52,7 @@ hotkey/portal
 | `wrone-asr` | 流式 + 离线 ASR | foundation |
 | `wrone-llm` | llama-server、prompt、校验 | foundation |
 | `wrone-tts` | Kokoro、HQ、缓存、播放队列 | foundation |
-| `wrone-core` | 状态机、编排、portal、daemon | foundation + 适配器 |
+| `wrone-core` | 状态机、编排、daemon | foundation + 适配器 |
 | `wrone-ime` | IBus 引擎 | foundation（IPC） |
 | `wrone-ui` | 设置、托盘、模型管理 | foundation（IPC） |
 | `wrone-cli` | 无头命令与门禁 | 全部 |

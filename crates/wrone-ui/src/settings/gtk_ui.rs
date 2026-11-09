@@ -15,8 +15,8 @@ use libadwaita as adw;
 
 use super::SettingsOptions;
 use super::form::{
-    ASR_QUALITIES, ASR_QUALITY_LABELS, SettingsDraft, TTS_QUALITIES, TTS_QUALITY_LABELS,
-    asr_quality_at, asr_quality_index, tts_quality_at, tts_quality_index,
+    ASR_QUALITIES, ASR_QUALITY_LABELS, SETTINGS_GROUPS, SettingsDraft, TTS_QUALITIES,
+    TTS_QUALITY_LABELS, asr_quality_at, asr_quality_index, tts_quality_at, tts_quality_index,
 };
 use wrone_foundation::{Result, WroneError};
 
@@ -80,7 +80,9 @@ fn build_form_window(app: &adw::Application, options: &SettingsOptions, draft: S
     let widgets = Rc::new(FormWidgets::new(&draft));
     let page = adw::PreferencesPage::new();
 
-    let audio = adw::PreferencesGroup::builder().title("Audio").build();
+    let audio = adw::PreferencesGroup::builder()
+        .title(SETTINGS_GROUPS[0])
+        .build();
     audio.add(&widgets.device);
     audio.add(&widgets.sample_rate);
     audio.add(&widgets.max_recording_seconds);
@@ -88,7 +90,7 @@ fn build_form_window(app: &adw::Application, options: &SettingsOptions, draft: S
     page.add(&audio);
 
     let recognition = adw::PreferencesGroup::builder()
-        .title("Recognition")
+        .title(SETTINGS_GROUPS[1])
         .build();
     recognition.add(&widgets.asr_quality);
     recognition.add(&widgets.asr_language);
@@ -97,7 +99,7 @@ fn build_form_window(app: &adw::Application, options: &SettingsOptions, draft: S
     page.add(&recognition);
 
     let reading = adw::PreferencesGroup::builder()
-        .title("Text to speech")
+        .title(SETTINGS_GROUPS[2])
         .build();
     reading.add(&widgets.tts_enabled);
     reading.add(&widgets.tts_quality);
@@ -107,26 +109,21 @@ fn build_form_window(app: &adw::Application, options: &SettingsOptions, draft: S
     page.add(&reading);
 
     let polish = adw::PreferencesGroup::builder()
-        .title("Local polish")
+        .title(SETTINGS_GROUPS[3])
         .build();
     polish.add(&widgets.llm_enabled);
     page.add(&polish);
 
-    let hotkeys = adw::PreferencesGroup::builder().title("Hotkeys").build();
-    hotkeys.add(&widgets.toggle_dictation);
-    hotkeys.add(&widgets.speak_selection);
-    hotkeys.add(&widgets.stop_speaking);
-    hotkeys.add(&widgets.cancel);
-    page.add(&hotkeys);
-
-    let privacy = adw::PreferencesGroup::builder().title("Privacy").build();
+    let privacy = adw::PreferencesGroup::builder()
+        .title(SETTINGS_GROUPS[4])
+        .build();
     privacy.add(&widgets.log_transcripts);
     privacy.add(&widgets.retain_history);
     privacy.add(&widgets.history_limit);
     page.add(&privacy);
 
     let location = adw::PreferencesGroup::builder()
-        .title("Configuration")
+        .title(SETTINGS_GROUPS[5])
         .build();
     let config_row = adw::ActionRow::builder()
         .title("Configuration file")
@@ -239,10 +236,6 @@ struct FormWidgets {
     tts_voice: adw::EntryRow,
     tts_speed: adw::SpinRow,
     tts_cache_enabled: adw::SwitchRow,
-    toggle_dictation: adw::EntryRow,
-    speak_selection: adw::EntryRow,
-    stop_speaking: adw::EntryRow,
-    cancel: adw::EntryRow,
     log_transcripts: adw::SwitchRow,
     retain_history: adw::SwitchRow,
     history_limit: adw::SpinRow,
@@ -312,10 +305,6 @@ impl FormWidgets {
                 draft.tts_speed.parse::<f64>().unwrap_or(1.0),
             ),
             tts_cache_enabled: switch_row("Cache generated speech", draft.tts_cache_enabled),
-            toggle_dictation: entry_row("Start or stop dictation", &draft.toggle_dictation),
-            speak_selection: entry_row("Read the selection", &draft.speak_selection),
-            stop_speaking: entry_row("Stop reading", &draft.stop_speaking),
-            cancel: entry_row("Cancel dictation", &draft.cancel),
             log_transcripts: switch_row("Log transcripts (not recommended)", draft.log_transcripts),
             retain_history: switch_row("Retain dictation history", draft.retain_history),
             history_limit: spin_row(
@@ -344,10 +333,6 @@ impl FormWidgets {
         draft.tts_voice = self.tts_voice.text().to_string();
         draft.tts_speed = format!("{:.2}", self.tts_speed.value());
         draft.tts_cache_enabled = self.tts_cache_enabled.is_active();
-        draft.toggle_dictation = self.toggle_dictation.text().to_string();
-        draft.speak_selection = self.speak_selection.text().to_string();
-        draft.stop_speaking = self.stop_speaking.text().to_string();
-        draft.cancel = self.cancel.text().to_string();
         draft.log_transcripts = self.log_transcripts.is_active();
         draft.retain_history = self.retain_history.is_active();
         draft.history_limit = format!("{:.0}", self.history_limit.value());

@@ -27,7 +27,7 @@
 理由：
 
 - 自动化门禁覆盖代码质量、打包、默认档性能、安全审计和安装/卸载。
-- 物理全局热键、真实 GNOME Wayland 应用内 IBus 提交、GTK 设置窗口真实
+- 真实 GNOME Wayland 聚焦自动听写、应用内 IBus 提交、GTK 设置窗口真实
   桌面视觉复核、托盘截图等人工桌面项目仍为 `NOT_RUN`（VM 的 X11 路径
   已通过）。
 - W-009 的真人中英混合 CER 证据仍缺失（`BLOCKED`）。
@@ -61,7 +61,7 @@
 | 可访问性 | GTK 设置窗口键盘/屏幕阅读器 | `NOT_RUN` | W-022：仅 Xvfb 映射冒烟，真实 GNOME Wayland 交互未验收 |
 | 可观测性 | daemon 日志、IPC `status`、托盘状态 | 已实现 | 无遥测、无云端上报，符合离线约束 |
 | 回滚 | 卸载/降级不破坏配置和模型 | 自动化门禁 | W-018；安装器 manifest 驱动 |
-| 人工桌面 | 物理热键 → 引擎切换 → 录音 | `NOT_RUN` | W-003 |
+| 人工桌面 | Wrone 输入法下焦点输入框自动开麦 | `NOT_RUN` | W-023 |
 | 人工桌面 | 真实应用光标处提交 | `PASS`（VM X11）/ `NOT_RUN`（Wayland） | W-005；`framework/evidence/W-022/vm-usage/` |
 | 人工桌面 | 托盘顶栏可见、截图 | `NOT_RUN` | W-017；GNOME 拒绝自动截图 |
 
@@ -124,5 +124,5 @@ bash scripts/uninstall-user.sh --no-systemd
 | QA | 自动门禁、证据完整性、残余风险 | 2026-11-05 PASS（0.2.0-preview.2 preview，非 GA） |
 | ARCH | 版本/范围/是否允许 preview 发布 | 待确认 |
 | UI | 打包、安装/卸载、设置窗口与托盘说明 | W-018/W-021/W-022 自动部分已覆盖；真实桌面视觉复核 `NOT_RUN` |
-| IME/VOICE | 物理热键与真实应用提交 | 物理热键 `NOT_RUN`；真实应用提交 VM X11 `PASS`，Wayland 待补 |
+| IME/VOICE | 聚焦自动听写与真实应用提交 | 聚焦自动听写 `NOT_RUN`；真实应用提交 VM X11 `PASS`，Wayland 待补 |
 | LLM/TTS | 默认档预算与 HQ 限制 | 默认档 PASS；HQ 限制已记录 |

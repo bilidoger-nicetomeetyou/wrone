@@ -1,0 +1,50 @@
+2026-11-09T14:45:59+08:00
+== version: 0.2.0-preview.2 (amd64) ==
+== native libraries: /home/user/.local/lib/python3.14/site-packages/sherpa_onnx/lib ==
+== build real engine (sherpa,llama) ==
+    Finished `release` profile [optimized] target(s) in 0.17s
+== build IME and tray ==
+    Finished `release` profile [optimized] target(s) in 0.08s
+   Compiling wrone-ui v0.2.0-preview.2 (/home/user/AndroidStudioProjects/wrone-project/wrone/crates/wrone-ui)
+    Finished `release` profile [optimized] target(s) in 18.03s
+== build GTK settings window ==
+== building wrone-settings (release) on the host ==
+warning: wrone-ui@0.2.0-preview.2: GTK4/libadwaita headers detected; building the W-022 GTK settings window
+   Compiling wrone-ui v0.2.0-preview.2 (/home/user/AndroidStudioProjects/wrone-project/wrone/crates/wrone-ui)
+    Finished `release` profile [optimized] target(s) in 9.47s
+built: /home/user/AndroidStudioProjects/wrone-project/wrone/target/release/wrone-settings
+== build package ==
+== self-check: metadata ==
+ok: Package=wrone Version=0.2.0-preview.2 Architecture=amd64
+ok: Depends=pipewire-bin, ibus, libc6, libgcc-s1, libstdc++6, libgtk-4-1, libadwaita-1-0 (>= 1.4.0)
+== self-check: contents ==
+ok: all required files present; no model/audio assets
+== self-check: bundled native libraries ==
+ok: rpath=$ORIGIN/../lib/wrone
+ok: settings rpath=<none>
+== package ==
+-rw-r--r-- 1 <USER> <USER> 12M Nov  9 14:46 /home/user/AndroidStudioProjects/wrone-project/wrone/dist/wrone_0.2.0-preview.2_amd64.deb
+ new Debian package, version 2.0.
+ size 11909962 bytes: control archive=652 bytes.
+     836 bytes,    19 lines      control
+ Package: wrone
+ Version: 0.2.0-preview.2
+ Section: utils
+ Priority: optional
+ Architecture: amd64
+ Maintainer: Wrone Contributors <wrone@example.invalid>
+ Installed-Size: 51656
+ Depends: pipewire-bin, ibus, libc6, libgcc-s1, libstdc++6, libgtk-4-1, libadwaita-1-0 (>= 1.4.0)
+ Recommends: gnome-shell-extension-appindicator
+ Homepage: https://github.com/wrone-input/wrone
+ Description: Offline Chinese/English voice input for Ubuntu
+  Wrone is a fully offline voice input method for GNOME Wayland. It commits
+  text directly through IBus, uses sherpa-onnx for streaming Chinese/English
+  speech recognition, and can polish and speak the result with local
+  llama.cpp models.
+  .
+  The package contains the daemon, IBus engine, tray, GTK settings window and
+  user services, but no model files. Import models with "wrone models import"
+  after installing.
+built: /home/user/AndroidStudioProjects/wrone-project/wrone/dist/wrone_0.2.0-preview.2_amd64.deb
+exit=0

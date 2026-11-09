@@ -202,7 +202,8 @@ impl StatusNotifierItem {
 
     #[zbus(name = "Activate")]
     fn activate(&self, _x: i32, _y: i32) {
-        let _ = self.actions.send(MenuAction::StartDictation);
+        // Focus-triggered dictation is the only dictation entry point. A plain
+        // icon click is intentionally inert; the menu carries every action.
     }
 
     #[zbus(name = "SecondaryActivate")]

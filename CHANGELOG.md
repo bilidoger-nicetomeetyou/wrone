@@ -5,6 +5,18 @@ All notable user-facing changes to Wrone are recorded here. The project uses
 GA declaration. See [RELEASE-NOTES.md](RELEASE-NOTES.md) for the verification
 scope and known limitations.
 
+## [Unreleased]
+
+### Changed
+
+- Dictation now starts when an editable field gains focus while Wrone is the
+  active IBus engine (ADR-013). The XDG GlobalShortcuts portal, global engine
+  switching, engine key chords, and tray start/stop-dictation actions are gone.
+- The `[hotkeys]` config table and the settings-window Hotkeys group were
+  removed. Existing files with `[hotkeys]` still load; the table is ignored.
+- Packaging no longer installs `dev.wrone.Wrone.desktop`; the IBus component is
+  the only desktop integration.
+
 ## [0.2.0-preview.2] - 2026-11-05
 
 ### Fixed

@@ -1,0 +1,41 @@
+remove_exit=0
+install_exit=0
+Selecting previously unselected package wrone.
+(Reading database ... 153987 files and directories currently installed.)
+Preparing to unpack /tmp/wrone.deb ...
+Unpacking wrone (0.2.0-preview.2) ...
+Setting up wrone (0.2.0-preview.2) ...
+---
+ii  wrone          0.2.0-preview.2 amd64        Offline Chinese/English voice input for Ubuntu
+---
+/.
+/usr
+/usr/bin
+/usr/bin/wrone
+/usr/bin/wrone-daemon
+/usr/bin/wrone-ibus
+/usr/bin/wrone-settings
+/usr/bin/wrone-tray
+/usr/lib
+/usr/lib/systemd
+/usr/lib/systemd/user
+/usr/lib/systemd/user/wrone-daemon.service
+/usr/lib/systemd/user/wrone-tray.service
+/usr/lib/wrone
+/usr/lib/wrone/libonnxruntime.so
+/usr/lib/wrone/libsherpa-onnx-c-api.so
+/usr/share
+/usr/share/doc
+/usr/share/doc/wrone
+/usr/share/doc/wrone/LICENSE-APACHE
+/usr/share/doc/wrone/LICENSE-MIT
+/usr/share/doc/wrone/README.md
+/usr/share/doc/wrone/copyright
+/usr/share/ibus
+/usr/share/ibus/component
+/usr/share/ibus/component/wrone-ibus.component.xml
+/usr/share/wrone
+/usr/share/wrone/config.toml.example
+/usr/share/wrone/daemon.env.example
+/usr/share/wrone/models.toml
+/usr/share/wrone/wrone-ibus.component.xml.in

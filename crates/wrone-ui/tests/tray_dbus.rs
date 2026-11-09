@@ -327,7 +327,7 @@ async fn tray_registers_menu_clicks_and_status_updates() {
         .unwrap();
     assert_eq!(revision, 1);
     assert_eq!(root_id, 0);
-    assert_eq!(children.len(), 7);
+    assert_eq!(children.len(), 5);
     assert!(root_props.contains_key("children-display"));
 
     menu.call_method("Event", &(1i32, "clicked", Value::from(0i32), 0u32))
@@ -339,7 +339,7 @@ async fn tray_registers_menu_clicks_and_status_updates() {
                 daemon
                     .requests()
                     .iter()
-                    .any(|request| matches!(request, Request::StartDictation { .. }))
+                    .any(|request| matches!(request, Request::Speak { .. }))
             },
             WAIT
         )

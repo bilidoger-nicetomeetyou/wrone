@@ -1,0 +1,15 @@
+== forbidden production symbols ==
+(none)
+
+== dev.wrone.Wrone ==
+(none)
+
+== GlobalShortcuts ==
+CAPABILITY_MAP.md:205:- 不注册 XDG `GlobalShortcuts`，不切换全局引擎，不依赖 uinput/ydotool。
+
+== hotkeys (production files; tests and --no-hotkeys compat excluded) ==
+crates/wrone-foundation/src/config.rs:638:                .any(|(key, _)| key.starts_with("hotkeys.")),
+crates/wrone-ui/src/settings/form.rs:336:                .any(|group| group.eq_ignore_ascii_case("hotkeys")),
+
+== hotkeys in packaging/config.toml.example ==
+(none)

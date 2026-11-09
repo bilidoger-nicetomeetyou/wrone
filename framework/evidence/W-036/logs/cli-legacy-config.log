@@ -1,0 +1,11 @@
+2026-11-09T14:43:43+08:00
+   Compiling wrone-cli v0.2.0-preview.2 (/home/user/AndroidStudioProjects/wrone-project/wrone/crates/wrone-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.25s
+     Running tests/config_models.rs (target/debug/deps/config_models-4ea6e789a053b58e)
+
+running 1 test
+test legacy_hotkeys_table_is_tolerated_but_not_part_of_the_config_contract ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.01s
+
+exit=0

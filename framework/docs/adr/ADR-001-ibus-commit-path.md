@@ -21,6 +21,6 @@ Wayland 下无法可靠地全局注入按键或剪贴板。焦点应用、输入
 ## 后果
 
 - 必须提供 `packaging/wrone-ibus.component.xml` 并注册引擎。
-- 引擎未激活时无法提交；由 ADR-002 的 portal 热键负责先切换引擎。
+- 引擎未激活时无法提交；Wrone 必须是当前 IBus 输入法，焦点触发由 ADR-013 取代 ADR-002 的 portal 热键。
 - 不依赖 `wl-clipboard`、`ydotool`、`uinput`。
 - IBus 引擎使用纯 Rust `zbus`，避免 `libdbus-1-dev`（本机无 sudo）。

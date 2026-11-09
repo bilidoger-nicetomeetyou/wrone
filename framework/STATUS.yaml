@@ -65,7 +65,7 @@ cards:
   W-033: { title: XDG GlobalShortcuts 宿主 app id 注册, owner: ARCH, status: CANCELLED, reason: ADR-013 取消全局快捷键；不得合并 portal app-id 分支 }
   W-034: { title: 输入框聚焦自动听写与焦点安全（移除 portal 触发）, owner: IME, status: DRAFT, blocked_by: ADR-013 QA/SEC 双签 }
   W-035: { title: selftest 与用户配置隔离, owner: QA, status: DONE, evidence: framework/evidence/W-035/ }
-  W-036: { title: 移除热键配置、托盘手动听写、设置 UI 与打包残留, owner: ARCH, status: DRAFT, depends: W-034 }
+  W-036: { title: 移除热键配置、托盘手动听写、设置 UI 与打包残留, owner: ARCH, status: DRAFT, depends: W-034, evidence: framework/evidence/W-036/, blocked_by: ADR-013 QA/SEC 双签 }
 
 releases:
   current: 0.2.0-preview.2

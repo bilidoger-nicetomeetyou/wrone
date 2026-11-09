@@ -258,6 +258,42 @@ fn config_list_prints_dotted_effective_values() {
 }
 
 #[test]
+fn legacy_hotkeys_table_is_tolerated_but_not_part_of_the_config_contract() {
+    let sandbox = Sandbox::new();
+    let path = sandbox.config_path();
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(
+        &path,
+        r#"
+[hotkeys]
+toggle_dictation = "Super+Space"
+speak_selection = "Super+R"
+stop_speaking = "Super+S"
+cancel = "Escape"
+
+[llm]
+timeout_ms = 900
+"#,
+    )
+    .unwrap();
+
+    // The old table is ignored, not a startup failure.
+    let get = sandbox.run(&["config", "get", "llm.timeout_ms"]);
+    assert_success(&get);
+    assert_eq!(stdout(&get), "900\n");
+
+    let list = sandbox.run(&["config", "list"]);
+    assert_success(&list);
+    let text = stdout(&list);
+    assert!(!text.contains("hotkeys"), "{text}");
+
+    assert_failure(
+        &sandbox.run(&["config", "set", "hotkeys.toggle_dictation", "Super+Space"]),
+        "unknown config key",
+    );
+}
+
+#[test]
 fn models_import_links_a_verified_directory_and_verifies_it() {
     let sandbox = Sandbox::new();
     let manifest = write_manifest(sandbox.root.path(), HELLO_SHA256);

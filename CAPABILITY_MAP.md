@@ -1,8 +1,8 @@
 # Wrone 能力地图与架构基线（Capability Map）
 
-- 状态：**DRAFT — 待人类评审**
+- 状态：**DRAFT — 基线；触发方式已由 ADR-013 更新**
 - 基线：`WRONE-000`
-- 日期：2026-10-30
+- 日期：2026-11-09
 - 目标平台：Ubuntu 26.04 LTS / GNOME 50 Wayland / IBus 1.5.34
 - 一句话：**完全离线的 Ubuntu 语音输入法**——IBus 直接提交，流式 ASR 实时预编辑，llama.cpp 本地润色，Kokoro 本地朗读。
 
@@ -16,7 +16,7 @@
 | 决策点 | 取值 | 理由 |
 |---|---|---|
 | 文本提交 | **IBus 引擎** | GNOME 原生；`commit_text` 直接写入焦点应用；Wayland 下最稳定 |
-| 全局热键 | **XDG GlobalShortcuts portal + 自动切换 IBus 引擎** | 引擎未激活时也能跨应用触发；不依赖 uinput/ydotool |
+| 触发方式 | **IBus 焦点触发** | Wrone 为当前输入法时，可编辑输入框聚焦即自动听写；不注册全局快捷键，不依赖 uinput/ydotool |
 | ASR | **流式 zipformer + 停止后 SenseVoice 二次识别** | 边说边出字；停止后用更高质量模型重解码，兼顾延迟与准确率 |
 | TTS | **Kokoro 低延迟档 / Qwen3-TTS HQ 档（auto 优先 HQ）** | 默认高质量；模型缺失/显存不足时显式降档并提示，不回落系统 TTS |
 | llama.cpp | **llama-server 边车** | 复用现有 CUDA 二进制；崩溃隔离；模型热切换；HTTP 回环 |
@@ -24,9 +24,10 @@
 
 ### 0.1 “全局高质量语音”补充要求（用户直授 2026-10-30）
 
-1. **全局**：在任意应用、Wrone 引擎未激活时，按 `Ctrl+Alt+Space` 也能开始听写。
-   - 实现：daemon 注册 XDG `GlobalShortcuts` portal；触发后通过 IBus bus `SetGlobalEngine("wrone")` 切换引擎，确认激活后再开麦。
-   - 若切换失败：托盘/通知明确报错，**不得**录音后把文本丢到未知焦点。
+1. **任意应用聚焦即用**：Wrone 作为当前 IBus 输入法时，焦点进入可编辑输入框
+   即自动开始听写；不注册全局快捷键，也不需要先切换引擎。
+   - 密码、PIN、终端等敏感上下文由 `ContentType` 排除，不自动开麦。
+   - 焦点离开立即取消，未提交文本不得落到其他应用。
 2. **高质量 ASR**：两遍识别。
    - 第一遍：流式 zipformer，仅用于 preedit 中间结果与端点判断。
    - 第二遍：停止后把整段音频交给 SenseVoice（默认高质量档）重解码；第二遍失败/超时则使用第一遍 final，不阻断提交。
@@ -51,7 +52,7 @@
 | 工具链 | Rust 1.99.0、CMake 4.4.5、GCC 15.2、Python 3.14.7 |
 | llama.cpp | `/home/user/llama.cpp/App/llama-server`，v0.6.0-dev build 11467，含 CUDA 与 `llama-tts` |
 | 现有模型 | sherpa zipformer 中英 73MB；SenseVoice 231MB；Kokoro v1.1 409MB；Melo VITS 183MB；Qwen3-0.6B 397MB；Gemma4 E2B 3.0GB；Qwen3-TTS 0.6B（`~/qttts-spike`） |
-| 系统能力 | XDG `GlobalShortcuts` portal 存在；Ubuntu AppIndicator 扩展存在 |
+| 系统能力 | IBus 1.5.34 `FocusInId`/`FocusOutId` 与 `ContentType`；Ubuntu AppIndicator 扩展存在 |
 | 缺失依赖 | GTK4/libadwaita dev headers、`pkg-config`、`wl-clipboard` 未安装（apt 候选可用） |
 | 供应链 | 既有环境 HuggingFace 不可达；ModelScope 可用，作为默认模型源 |
 | 版本控制 | 当前目录为空，尚未初始化 Git |
@@ -62,10 +63,10 @@
 
 ### 1.1 v1 目标
 
-1. **任意应用全局触发**：Wrone 引擎激活时由 IBus 引擎收键；未激活时由 portal 全局热键触发并自动切到 Wrone；`Ctrl+Alt+Space` 开始/停止听写。
+1. **任意应用聚焦触发**：Wrone 是当前 IBus 输入法时，焦点进入可编辑输入框即自动开始听写；不注册全局快捷键，不提供托盘手动开始/停止听写。
 2. 说话时在焦点输入框内用 IBus preedit 实时显示中间结果；停止后**两遍识别**，高质量 final 在 1 秒内提交；中英混合可用。
 3. 本地 LLM 做标点、断句、去口水词；LLM 超时/失败时**回退原始转写**，不阻断输入。
-4. 选中文本或最近一次听写可按 `Ctrl+Alt+R` 朗读；`auto` 档优先 Qwen3-TTS HQ，失败则显式降档 Kokoro；可随时停止。
+4. 托盘“朗读选中文本/最近一次听写”与“停止朗读”可用；`auto` 档优先 Qwen3-TTS HQ，失败则显式降档 Kokoro；可随时停止。
 5. 全离线；模型可替换、可导入、可校验；不依赖系统 ASR/TTS，不依赖云端。
 6. 生产级交付：`.deb`、systemd 用户服务、IBus 组件注册、崩溃恢复、脱敏日志、自动化门禁、性能基线。
 
@@ -91,9 +92,9 @@
 | `asr` | 流式 zipformer 中间结果 + 停止后 SenseVoice 高质量二次识别；端点、语言 Profile | `foundation`, `audio` | 固定 WAV → 两遍文本，CER 门禁 |
 | `llm` | llama-server 生命周期、健康检查、prompt、润色、超时/回退、输出校验 | `foundation` | 固定文本 → 润色文本；超时回退 |
 | `tts` | Kokoro 低延迟合成 + Qwen3-TTS HQ 档；句级流式、播放队列、停止、缓存 | `foundation` | 固定文本 → WAV/扬声器；可停止 |
-| `core` | 听写状态机、会话编排、取消、历史、全局热键/portal、引擎切换、TTS 与听写互斥 | `foundation`, `audio`, `asr`, `llm`, `tts` | `wrone-cli selftest` 全链路（fake 模型） |
-| `ime` | IBus 引擎、组件 XML、键处理、preedit、commit、焦点/取消 | `core`（IPC） | 在 GNOME 文本框中提交固定文本 |
-| `ui` | GTK4/libadwaita 设置、托盘、状态、模型/设备/热键/历史、诊断 | `core`（IPC） | 设置页可改设备并持久化 |
+| `core` | 听写状态机、会话编排、取消、历史、TTS 与听写互斥 | `foundation`, `audio`, `asr`, `llm`, `tts` | `wrone-cli selftest` 全链路（fake 模型） |
+| `ime` | IBus 引擎、组件 XML、焦点触发、preedit、commit、取消 | `core`（IPC） | 在 GNOME 文本框中聚焦即提交语音文本 |
+| `ui` | GTK4/libadwaita 设置、托盘、状态、模型/设备/历史、诊断 | `core`（IPC） | 设置页可改设备并持久化 |
 | `cli` | 无头命令：transcribe / rewrite / speak / bench / doctor / selftest | `core` | CI 可跑的全链路门禁 |
 | `packaging` | 构建、`.deb`、systemd user service、IBus 注册、自启动、卸载、文档 | 全部 | 新机器安装后 3 条命令可用 |
 
@@ -133,7 +134,7 @@ graph TD
 | S1 语音→文本 | `audio` + `asr` + preedit + commit | 固定 WAV CER 达标；真人 5 秒听写 <1s 提交 |
 | S2 文本润色 | `llm` 边车 + prompt + 校验 + 回退 | 润色 p95 <900ms（质量档实测 806ms）；断网/超时仍可提交原文 |
 | S3 文本→语音 | `tts` + 播放/停止 + 选中文本/最近听写 | 中英各出音频；停止 <200ms；无爆音 |
-| S4 产品化 UX | `ui` + 托盘 + 热键 + 模型管理 + 历史 | 设置持久化；模型缺失有可操作提示 |
+| S4 产品化 UX | `ui` + 托盘 + 模型管理 + 历史 | 设置持久化；模型缺失有可操作提示 |
 | S5 生产交付 | `packaging` + 性能/安全/恢复/文档 | `.deb` 新机安装可用；门禁全绿 |
 
 并行建议：S1 的 `audio`/`asr` 与 S2/S3 的 `llm`/`tts` 可在 `foundation` 契约冻结后并行；`ime` 在 IPC 契约冻结后即可开工。
@@ -180,11 +181,9 @@ graph TD
 ### 3.3 IBus 行为
 
 - 组件 XML：engine name `wrone`，language `zh`，rank 50，symbol/icon 走主题图标。
-- 默认键位（可在设置中改）：
-  - `Ctrl+Alt+Space`：开始/停止听写（toggle）。
+- 默认键位：
   - `Esc`：取消当前听写（仅 Listening/Rewriting 阶段）。
-  - `Ctrl+Alt+R`：朗读选中文本；无选中则朗读最近一次提交。
-  - `Ctrl+Alt+S`：停止朗读。
+- 触发：Wrone 为当前 IBus 输入法时，`FocusInId`（或无 id 的 `FocusIn`）自动开始听写；密码/PIN/终端与 `PRIVATE`/`HIDDEN_TEXT` 上下文不启动。
 - 听写中：partial 文本进 preedit（带下划线）；final 文本 `commit_text` 后清空 preedit。
 - 焦点丢失：若已有 final 文本则提交，否则取消；不把半成品提交到错误窗口。
 - daemon 不可用：preedit 显示错误提示 + 托盘通知；引擎自动重连，不崩溃。
@@ -200,11 +199,11 @@ GNOME/Mutter 不实现 `wlr-layer-shell`，Wayland 下无法可靠地做全局�
 
 后续若确实需要波形悬浮层，单独立项做 GNOME Shell 扩展，不污染核心。
 
-### 3.5 全局热键
+### 3.5 触发方式
 
-- v1 主路径：IBus 引擎激活时由引擎接收热键，Wayland 下零额外权限。
-- 可选增强：XDG `GlobalShortcuts` portal（已实测存在）注册“朗读选中文本”；后续可注册“全局听写”，由 daemon 请求 IBus 切换到 `wrone` 引擎后再开始。
-- 不使用 kernel/uinput 级注入。
+- 唯一自动触发：Wrone 作为当前 IBus 输入法时的输入框焦点。
+- 不注册 XDG `GlobalShortcuts`，不切换全局引擎，不依赖 uinput/ydotool。
+- 托盘只保留状态显示、朗读选中文本、停止朗读、设置与退出。
 
 ---
 
@@ -280,7 +279,7 @@ LLM 润色 → commit
 - `high` 档缺模型/显存不足必须显式失败并给出安装/降档指引；`auto` 降档必须在托盘/日志说明原因。
 - 句级切分后流式合成；停止 <200ms；听写开始自动停止/压低播放，避免麦克风回采。
 - 缓存：`~/.cache/wrone/tts/<sha256>.wav`，可配置上限与清理；HQ 与 fast 缓存分开。
-- 默认不自动朗读每次听写；只在显式热键/托盘命令时播放。
+- 默认不自动朗读每次听写；只在托盘命令时播放。
 
 ---
 
@@ -368,7 +367,7 @@ DRAFT → READY → IN_PROGRESS → VERIFIED → DONE
 | F-08 | 性能预算按发布实测；不达标不得进默认档 | 体验 |
 | F-09 | GNOME Wayland 优先；不依赖 wlr-layer-shell | 平台现实 |
 | F-10 | 任务卡未过门禁不得 `DONE`；证据可复现 | 交付纪律 |
-| F-11 | 全局热键必须先切换并确认 IBus 引擎激活，再开麦；切换失败不得录音 | 防止文本丢到未知焦点 |
+| F-11 | 自动听写由 Wrone 为当前 IBus 引擎时的焦点触发；排除 PASSWORD/PIN/TERMINAL/PRIVATE/HIDDEN_TEXT；`FocusOut` 必须取消且不得跨应用提交 | 防止文本丢到未知焦点，避免敏感输入被录音 |
 | F-12 | 高质量二次 ASR 不得阻塞 partial；失败/超时沿用流式 final，并记录原因 | 质量与可用性平衡 |
 | F-13 | HQ TTS 不静默降档；`auto` 降档必须可见；禁止回落系统 TTS | 质量契约与 F-02 |
 
@@ -383,7 +382,7 @@ DRAFT → READY → IN_PROGRESS → VERIFIED → DONE
 | M2 听写 | audio + 流式 asr + SenseVoice 二次识别 + preedit + commit | 中英混合各 10 条；5s 语音 <1s 提交；两遍 p95 记录 |
 | M3 润色 | llama-server 管理 + prompt + 校验 + 回退 | 润色 p95 <900ms；断网/超时原文可用 |
 | M4 朗读 | Kokoro + Qwen3-TTS HQ + 播放/停止 + 选中/最近 | Kokoro 首包 <800ms；HQ 首包 <2s；停止 <200ms |
-| M5 全局产品 | portal 全局热键 + 引擎切换 + settings/tray/model manager/history | 任意应用按热键可用；切换失败有明确提示 |
+| M5 全局产品 | 焦点自动听写 + settings/tray/model manager/history | 任意可编辑输入框聚焦即用；密码框排除；焦点切换不跨应用提交 |
 | M6 交付 | `.deb`、systemd、IBus 注册、性能/安全/恢复 | 新机安装 3 条命令可用；门禁全绿 |
 | M6 交付 | `.deb`、systemd、IBus 注册、性能/安全/恢复 | 新机安装 3 条命令可用；门禁全绿 |
 
@@ -393,12 +392,12 @@ DRAFT → READY → IN_PROGRESS → VERIFIED → DONE
 
 | 风险 | 影响 | 缓解 |
 |---|---|---|
-| IBus 引擎只在激活时收键 | 用户以为“全局热键失效” | portal 全局热键 + `SetGlobalEngine` + 激活确认；失败明确报错；托盘菜单兜底 |
-| portal 权限/桌面差异 | 全局热键注册失败 | 启动时探测；失败时降级为引擎内热键并显示一次性提示；提供手动绑定说明 |
+| Wrone 不是当前 IBus 输入法 | 用户以为自动听写失效 | 这是产品语义；README 与托盘说明当前输入法要求，切换到其他输入法即停用自动听写 |
+| 客户端不上报 `ContentType` | 密码框可能被短暂录音 | 文档明示限制；迟到排除值到达时立即取消并丢弃；引擎继承最近 `ContentType` 以降低同值切换误判 |
 | GNOME Wayland 无 layer-shell | 无法做悬浮波形 | v1 用 preedit + 托盘；悬浮层单独立项 Shell 扩展 |
 | 6GB VRAM 共存 | LLM/TTS OOM | 流式 ASR/SenseVoice 走 CPU；质量档 LLM Gemma 4 E2B（3GB）/低延迟档 0.6B；HQ TTS 仅 `auto/high` 且预检；必要时错峰加载 |
 | 两遍 ASR 增加延迟 | 停止后提交超过 1s | SenseVoice 独立线程 + 800ms 预算；超时沿用流式 final；实测 p95 |
-| 引擎切换竞态 | 热键触发后文本提交到旧引擎 | 切换后轮询 IBus 当前引擎；超时则取消并通知 |
+| 焦点切换竞态 | 文本提交到新应用或旧上下文 | `FocusOut` 立即取消；可见 effect 按 `focus_epoch` + 目标引擎对象过滤；W-023 在快速切换下验收 |
 | 流式 ASR 中文标点弱 | 提交文本可读性差 | LLM 润色 + 可选标点模型；LLM 失败保留原文 |
 | LLM 延迟/幻觉 | 输入卡顿/文本被改写 | Gemma 4 E2B + 短 prompt + 1500ms 超时 + 子序列校验 + 原文回退 |
 | 模型供应链 | 下载失败/被替换 | SHA-256、断点续传、ModelScope 主源、本地导入、许可证清单 |
@@ -419,7 +418,7 @@ DRAFT → READY → IN_PROGRESS → VERIFIED → DONE
 4. **代码许可**：建议 `MIT OR Apache-2.0`；模型按各自许可证登记。是否认可。
 5. **项目命名/命名空间**：仓库名 `wrone`；D-Bus/服务前缀建议 `io.github.<USER>.wrone` 或 `dev.wrone`，请指定偏好。
 6. **开发期模型复用**：允许通过 `wrone-cli models import` 引用现有 `naoacrtoc/models` 资产（不复制、不提交），是否认可。
-7. **TTS 触发策略**：默认仅热键/托盘触发朗读，不自动朗读每次听写，是否认可。
-8. **默认热键**：`Ctrl+Alt+Space` 听写、`Ctrl+Alt+R` 朗读、`Ctrl+Alt+S` 停止、`Esc` 取消，是否认可。
+7. **TTS 触发策略**：默认仅托盘命令触发朗读，不自动朗读每次听写，是否认可。
+8. **触发方式**：不注册全局快捷键；Wrone 为当前 IBus 输入法时聚焦自动听写，`Esc` 取消，是否认可。
 
 > 批准后下一步：建立 `PROJECT-000` 基线（ADR-001 进程拓扑、ADR-002 IBus 提交、ADR-003 模型与运行时、ADR-004 隐私与日志、ADR-005 任务卡门禁），然后按 S0 拆出 W-001..W-00x 任务卡。

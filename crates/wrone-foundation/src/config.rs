@@ -17,7 +17,6 @@ pub struct WroneConfig {
     pub asr: AsrConfig,
     pub llm: LlmConfig,
     pub tts: TtsConfig,
-    pub hotkeys: HotkeyConfig,
     pub privacy: PrivacyConfig,
 }
 
@@ -132,26 +131,6 @@ impl Default for TtsConfig {
             voice: None,
             speed: 1.0,
             cache_enabled: true,
-        }
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct HotkeyConfig {
-    pub toggle_dictation: String,
-    pub speak_selection: String,
-    pub stop_speaking: String,
-    pub cancel: String,
-}
-
-impl Default for HotkeyConfig {
-    fn default() -> Self {
-        Self {
-            toggle_dictation: "Ctrl+Alt+Space".to_string(),
-            speak_selection: "Ctrl+Alt+R".to_string(),
-            stop_speaking: "Ctrl+Alt+S".to_string(),
-            cancel: "Escape".to_string(),
         }
     }
 }
@@ -628,6 +607,49 @@ mod tests {
         assert!(config.unset_value("llm.timeout_ms").is_err());
         assert_eq!(config.llm.timeout_ms, 1500);
         assert!(config.unset_value("asr.backend").is_err());
+    }
+
+    #[test]
+    fn legacy_hotkeys_table_is_ignored_and_unknown_to_dotted_paths() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.toml");
+        fs::write(
+            &path,
+            r#"
+[hotkeys]
+toggle_dictation = "Super+Space"
+speak_selection = "Super+R"
+stop_speaking = "Super+S"
+cancel = "Escape"
+
+[llm]
+timeout_ms = 900
+"#,
+        )
+        .unwrap();
+
+        let mut config = WroneConfig::load(&path).unwrap();
+        assert_eq!(config.llm.timeout_ms, 900);
+        assert!(
+            !config
+                .entries()
+                .unwrap()
+                .iter()
+                .any(|(key, _)| key.starts_with("hotkeys.")),
+            "the legacy table must not appear in config list"
+        );
+        assert!(config.get_value("hotkeys.toggle_dictation").is_err());
+        assert!(
+            config
+                .set_value("hotkeys.toggle_dictation", "Super+Space")
+                .is_err()
+        );
+
+        // Saving drops the unknown table instead of failing on it.
+        config.save(&path).unwrap();
+        let saved = fs::read_to_string(&path).unwrap();
+        assert!(!saved.contains("[hotkeys]"), "{saved}");
+        assert_eq!(WroneConfig::load(&path).unwrap().llm.timeout_ms, 900);
     }
 
     #[test]

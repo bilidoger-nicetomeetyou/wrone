@@ -1,0 +1,9 @@
+== git diff -- framework/freeze ==
+exit=0
+
+== freeze F-11 line ==
+51:  - id: F-11
+52-    title: 全局热键先确认引擎
+53-    rule: portal 热键必须先 SetGlobalEngine("wrone") 并确认激活，再开麦；切换失败不得录音。
+54-  - id: F-12
+55-    title: 二次 ASR 不阻塞

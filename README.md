@@ -8,7 +8,7 @@
   GTK4/Adwaita 设置窗口（W-022）与 `.deb`/无 sudo 安装（W-018）已完成；
   W-019 默认档性能 7/7、W-020 隐私/安全审计 `PASS=20`、W-021 发布候选门禁
   已覆盖自动部分。真实 VM 中 ASR → IBus 提交已验证（W-005 修复）；
-  物理热键回放、真实 GNOME Wayland 应用内提交等人工项仍为 `NOT_RUN`，见
+  真实 GNOME Wayland 聚焦自动听写与密码框排除等人工项仍为 `NOT_RUN`，见
   [`RELEASE-NOTES.md`](RELEASE-NOTES.md)。
 - 变更记录：[`CHANGELOG.md`](CHANGELOG.md)
 - 发布检查表：[`framework/docs/PROJECT-000/05-release-readiness.md`](framework/docs/PROJECT-000/05-release-readiness.md)
@@ -39,10 +39,10 @@ bash scripts/release-check.sh
 cat dist/wrone-0.2.0-preview.2-release-manifest.txt
 ```
 
-自动化门禁通过**不代表** GA 条件满足：物理全局热键、真实应用内提交、托盘截图、
-W-009 CER、W-013 HQ 首包等仍是已知限制。GTK 设置窗口已通过 Xvfb 映射冒烟，
-但真实 GNOME 桌面视觉复核仍为 `NOT_RUN`。安装步骤、验证范围和回滚方式见
-[`RELEASE-NOTES.md`](RELEASE-NOTES.md)。
+自动化门禁通过**不代表** GA 条件满足：真实 Wayland 聚焦自动听写、真实应用内
+提交、托盘截图、W-009 CER、W-013 HQ 首包等仍是已知限制。GTK 设置窗口已通过
+Xvfb 映射冒烟，但真实 GNOME 桌面视觉复核仍为 `NOT_RUN`。安装步骤、验证范围
+和回滚方式见 [`RELEASE-NOTES.md`](RELEASE-NOTES.md)。
 
 ## 运行 daemon（W-015）
 
@@ -79,8 +79,8 @@ systemctl --user enable --now wrone-daemon
 systemctl --user status wrone-daemon
 ```
 
-`wrone daemon` 默认后台启动并等待 socket 就绪；`--no-hotkeys` 仅用于自动化门禁，
-它会跳过 portal 注册但保留 IPC。
+`wrone daemon` 默认后台启动并等待 socket 就绪；`--no-hotkeys` 是已废弃的
+兼容 no-op，仅用于旧自动化脚本，不影响聚焦自动听写。
 
 ## 安装与卸载（W-018）
 
@@ -181,8 +181,8 @@ wrone models verify
 ### 图形设置窗口（W-022）
 
 `wrone-settings` 是真实 GTK4/libadwaita 窗口，编辑音频、ASR、TTS、LLM、
-热键和隐私字段；保存走 `WroneConfig::validate` 与 0600 原子写，未在界面
-暴露的模型路径/API key 会原样保留。保存后需重启 daemon 生效：
+隐私字段；保存走 `WroneConfig::validate` 与 0600 原子写，未在界面暴露的模型
+路径/API key 会原样保留。保存后需重启 daemon 生效：
 
 ```bash
 # 安装包已包含该二进制时

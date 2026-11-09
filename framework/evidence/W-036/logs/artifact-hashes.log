@@ -1,0 +1,8 @@
+== release artifact restored ==
+f9b6ccc38c968b5626582694086d29c8d9ddf23cc3b2fbadb057c4ef42162d9b  dist/wrone_0.2.0-preview.2_amd64.deb
+
+== W-036 local verification build ==
+3df3c368b3f15652bb5b76708e7d7050523fc5186ea17e4738594e40d313c095  dist/wrone_0.2.0-preview.2-w036-local_amd64.deb
+
+== expected release manifest ==
+f9b6ccc38c968b5626582694086d29c8d9ddf23cc3b2fbadb057c4ef42162d9b  wrone_0.2.0-preview.2_amd64.deb

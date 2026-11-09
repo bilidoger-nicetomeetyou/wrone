@@ -111,7 +111,8 @@ cache_enabled = true
 
 ## 7. 运行时权限（W-020 实测）
 
-隔离 `XDG_*`/`HOME` 后运行 `wrone daemon --mock --no-hotkeys --foreground`：
+隔离 `XDG_*`/`HOME` 后运行 `wrone daemon --mock --no-hotkeys --foreground`
+（`--no-hotkeys` 仅为兼容旧脚本的 no-op，已无热键/portal 行为）：
 
 ```text
 $XDG_RUNTIME_DIR/wrone/                0700
