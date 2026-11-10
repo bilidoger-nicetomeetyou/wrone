@@ -1348,9 +1348,9 @@ bash framework/evidence/W-024/verify.sh
 ## W-025 真实 user systemd、崩溃恢复与升级/回滚
 
 - owner：UI（ARCH 协助）
-- 状态：READY
+- 状态：READY（自动证据完成；物理登录/真实 IBus 提交/截图仍 `NOT_RUN`）
 - 依赖：W-018、W-021
-- 分支：`test/w-025-session-lifecycle`
+- 分支：`test/w-025-session-lifecycle`（基于 W-024 `32405bf`）
 
 **范围**
 
@@ -1382,7 +1382,7 @@ bash framework/evidence/W-024/verify.sh
    `enabled`，`is-active` 输出 `active`。
 2. 注销/登录与重启后服务自动恢复；daemon/tray 各只有一个实例。
 3. `kill -9` daemon 后 5 s 内恢复；恢复后 `wrone status` 正常、下一次
-   `Ctrl+Alt+Space` 听写可提交。
+   焦点触发听写可提交（真实 IBus 提交由 W-023 验收）。
 4. 升级/降级/卸载矩阵全部通过；配置与模型保留；socket 目录 0700、
    socket 0600。
 5. journald 无转写全文/API key；F-03 脱敏保持。
@@ -1400,6 +1400,32 @@ bash framework/evidence/W-025/verify.sh
 - `framework/evidence/W-025/README.md`：会话、崩溃、升级/回滚矩阵。
 - `framework/evidence/W-025/logs/`：systemctl、journal、版本、权限、哈希。
 - `framework/evidence/W-025/media/`：登录后托盘/设置、崩溃恢复录屏。
+- `framework/evidence/W-025/harness/`：systemd、journal、升级矩阵复现脚本。
+
+**实现结果（2026-11-10）**
+
+- 制品：`dist/wrone_0.2.0-preview.2-w025-local_amd64.deb`，
+  SHA-256 `64e18eee...`；发布制品 `dist/wrone_0.2.0-preview.2_amd64.deb`
+  保持 `f9b6ccc3...` 未被替换。
+- 服务：真实 user systemd 259 上 `enable --now` 成功，两个 unit 均
+  `enabled`/`active`；uid 1000，运行目录 0700，socket/pid 0600；重复 start
+  不产生第二实例；停止后 0.21 s 内退出。
+- 崩溃恢复：`kill -9` daemon 后 2.08 s 拉起，`wrone status` 9.11 s 可用
+  （模型加载，单独记录）；tray 3.10 s 恢复。
+- 升级/回滚：preview.2 载荷重写为合成 `1.0.0~rc1`，升级/降级/卸载/重装
+  全通过；配置字节、API key 哨兵、388 个模型文件保持；真实 v1.0.0 RC
+  制品尚不存在，记 `NOT_RUN`。
+- journald：mock 听写后无 partial/final/rewritten 文本、无测试 API key；
+  缺模型错误原先无恢复命令，已改为追加
+  `wrone models list` / `wrone models import <profile> <source>`，先写失败
+  测试后修复。
+- 观察：`dpkg -r` 不删除用户创建的 enable 符号链接；`systemctl --user
+  is-enabled` 在 unit 缺失时返回 `not-found`，重装后链接继续有效。
+- 门禁：`verify-card.sh W-025` 结果见 `framework/evidence/W-025/verify-*.log`；
+  `cargo test --workspace` 与 `verify-all.sh` 结果记入主机门禁日志。
+- 仍为 `NOT_RUN`：物理注销/登录自动启动、真实 IBus 焦点听写提交、真实
+  v1.0.0 RC 跨版本升级、托盘/设置截图或录屏、系统 journal。本卡保持
+  READY，不进入 DONE。
 
 ---
 

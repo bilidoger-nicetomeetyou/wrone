@@ -54,7 +54,7 @@ cards:
   W-022: { title: GTK4/Adwaita 设置窗口, owner: UI, status: DONE, note: 真实 GNOME Wayland 视觉复核 NOT_RUN }
   W-023: { title: 真实 Wayland 输入框聚焦自动听写与 IBus 提交验收, owner: QA, status: READY, depends: W-034/W-036 }
   W-024: { title: 真实 Wayland 设置/托盘/可访问性验收, owner: UI, status: READY, note: "可访问性/保存/托盘 D-Bus 已通过；键盘/视觉/物理 Wayland 仍 NOT_RUN；托盘朗读缺陷见 W-037" }
-  W-025: { title: 真实 user systemd 与升级回滚, owner: UI, status: READY }
+  W-025: { title: 真实 user systemd 与升级回滚, owner: UI, status: READY, note: "systemd/崩溃/升级矩阵与 journal 脱敏 PASS；物理登录、真实 v1.0.0 RC 升级与截图仍 NOT_RUN" }
   W-026: { title: 依赖 CVE、SBOM 与供应链门禁, owner: QA, status: READY }
   W-027: { title: 运行时配置热更新, owner: ARCH, status: READY }
   W-028: { title: 长稳与故障注入, owner: QA, status: READY }
@@ -92,7 +92,7 @@ releases:
     - W-009 真人中英混合 CER（BLOCKED，缺语料）
     - W-023 真实 GNOME Wayland 输入框聚焦自动听写与 IBus 提交（VM 无图形会话）
     - W-024 真实 Wayland 设置窗口/托盘/可访问性
-    - W-025 真实 user systemd、崩溃恢复与升级/回滚
+    - W-025 物理注销/登录自动启动、真实 v1.0.0 RC 跨版本升级、托盘/设置截图（user systemd 与合成 RC 矩阵已 PASS）
     - W-026 依赖 CVE、SBOM 与渗透测试
     - W-027 运行时配置热更新
     - W-028 长稳、故障注入与资源回归

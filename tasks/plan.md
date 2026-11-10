@@ -109,7 +109,7 @@ v1.0.0 必须同时满足：
 | W-023 | QA / IME / ARCH | 真实 GNOME Wayland：聚焦 → 自动开麦 → preedit → commit；无全局快捷键；焦点/密码/终端安全 | READY |
 | W-024 | UI | 真实 Wayland 设置窗口（6 组）、托盘状态、键盘/Orca/缩放/主题 | READY（可访问性/保存/托盘 PASS；键盘/视觉/物理会话 `NOT_RUN`） |
 | W-037 | UI / TTS | 托盘朗读选中文本/最近转写闭环（W-024 缺陷） | READY |
-| W-025 | UI / ARCH | 真实 user systemd、kill -9 恢复、升级/降级/卸载、日志脱敏 | READY |
+| W-025 | UI / ARCH | 真实 user systemd、kill -9 恢复、升级/降级/卸载、日志脱敏 | READY（systemd/崩溃/合成 RC 矩阵/脱敏 PASS；物理登录、真实 RC 升级、截图 `NOT_RUN`） |
 | W-009 | VOICE | 20 条真人中英混合 CER 语料与质量门禁 | BLOCKED（缺语料） |
 | W-031 | TTS | HQ TTS 首包 ≤2 s、RSS/VRAM 预算与 `auto` 策略 | READY |
 
@@ -206,7 +206,7 @@ bash framework/evidence/W-025/verify.sh
 - [ ] 托盘 `Listening` 与实际状态一致；不提供手动开始/停止听写
 - [ ] 真实 GNOME Wayland 聚焦 → IBus 提交 PASS，或明确 `NOT_RUN` 并阻止 GA
 - [ ] 设置窗口/托盘/Orca/200% 缩放 PASS，或明确 `NOT_RUN` 并阻止 GA
-- [ ] systemd 真实会话、kill -9 恢复、升级/回滚 PASS
+- [ ] systemd user manager、kill -9 恢复、合成 RC 升级/回滚 PASS；物理登录自动启动与真实 RC 升级仍 `NOT_RUN`
 - [ ] 证据落盘并由非作者复核
 
 ### 检查点 CP2：质量预算
