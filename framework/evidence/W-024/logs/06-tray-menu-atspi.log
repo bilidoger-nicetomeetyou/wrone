@@ -1,0 +1,11 @@
+== before ==
+menu: 'Wrone' actions=[] states=['VISIBLE', 'SHOWING']
+  panel: '' actions=[] states=['VISIBLE', 'SHOWING']
+    panel: '' actions=[] states=['VISIBLE', 'SHOWING']
+      panel: '' actions=[] states=['VISIBLE', 'SHOWING']
+action error: NotImplementedError()
+== after ==
+menu: 'Wrone' actions=[] states=['VISIBLE', 'SHOWING']
+  panel: '' actions=[] states=['VISIBLE', 'SHOWING']
+    panel: '' actions=[] states=['VISIBLE', 'SHOWING']
+      panel: '' actions=[] states=['VISIBLE', 'SHOWING']

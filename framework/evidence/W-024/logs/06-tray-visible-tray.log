@@ -1,0 +1,11 @@
+2026-11-10T08:00:48.121765Z  INFO registered with org.kde.StatusNotifierWatcher service=org.kde.StatusNotifierItem-53625-1
+2026-11-10T08:00:48.121818Z  WARN tray lost the daemon event stream socket=/tmp/w024/runtime/wrone/daemon.sock error=cannot connect to /tmp/w024/runtime/wrone/daemon.sock
+2026-11-10T08:00:48.121837Z  WARN wrone daemon is unreachable reason=cannot connect to /tmp/w024/runtime/wrone/daemon.sock
+2026-11-10T08:00:48.323159Z  WARN tray lost the daemon event stream socket=/tmp/w024/runtime/wrone/daemon.sock error=cannot connect to /tmp/w024/runtime/wrone/daemon.sock
+2026-11-10T08:00:48.323268Z  WARN wrone daemon is unreachable reason=cannot connect to /tmp/w024/runtime/wrone/daemon.sock
+2026-11-10T08:00:48.723831Z  WARN tray lost the daemon event stream socket=/tmp/w024/runtime/wrone/daemon.sock error=cannot connect to /tmp/w024/runtime/wrone/daemon.sock
+2026-11-10T08:00:48.723881Z  WARN wrone daemon is unreachable reason=cannot connect to /tmp/w024/runtime/wrone/daemon.sock
+2026-11-10T08:00:49.524837Z  WARN tray lost the daemon event stream socket=/tmp/w024/runtime/wrone/daemon.sock error=cannot connect to /tmp/w024/runtime/wrone/daemon.sock
+2026-11-10T08:00:49.524964Z  WARN wrone daemon is unreachable reason=cannot connect to /tmp/w024/runtime/wrone/daemon.sock
+2026-11-10T08:00:51.125772Z  WARN tray lost the daemon event stream socket=/tmp/w024/runtime/wrone/daemon.sock error=cannot connect to /tmp/w024/runtime/wrone/daemon.sock
+2026-11-10T08:00:51.125872Z  WARN wrone daemon is unreachable reason=cannot connect to /tmp/w024/runtime/wrone/daemon.sock

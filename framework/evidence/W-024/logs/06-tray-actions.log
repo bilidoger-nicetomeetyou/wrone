@@ -1,0 +1,4 @@
+2026-11-10T07:57:40.128121Z  WARN org.kde.StatusNotifierWatcher is not available; the tray icon stays hidden (install the Ubuntu AppIndicator extension to show it)
+2026-11-10T07:57:43.193496Z  INFO tray action accepted action="Stop speaking"
+2026-11-10T07:57:44.694425Z  WARN tray action rejected action="Read selection aloud" code="ipc"
+2026-11-10T07:57:51.297490Z  INFO tray quit requested

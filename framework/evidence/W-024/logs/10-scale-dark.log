@@ -1,0 +1,2 @@
+dark: frame=(0, 0, 560, 760) groups=['Audio', 'Recognition', 'Text to speech', 'Local polish', 'Privacy', 'Configuration'] missing=[]
+dark: PASS all groups and key controls present

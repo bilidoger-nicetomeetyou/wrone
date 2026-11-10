@@ -1,0 +1,10 @@
+device before: 'wrone_virtual_mic_w024'
+device after: 'wrone_virtual_mic_hidden'
+click save: True
+status: 'Saved. Restart the daemon or sign in again to apply the changes.'
+llm.api_key: before='<redacted-test-key>' after='<redacted-test-key>' ok=True
+llm.port: before=47821 after=47821 ok=True
+llm.extra_args: before=['--threads', '2'] after=['--threads', '2'] ok=True
+asr.model_dir: before='/home/ubuntu/.local/share/wrone/models/asr-streaming-zipformer-bilingual-zh-en' after='/home/ubuntu/.local/share/wrone/models/asr-streaming-zipformer-bilingual-zh-en' ok=True
+tts.model_dir: before='/home/ubuntu/.local/share/wrone/models/tts-kokoro-multi-lang-v1-1-fp32' after='/home/ubuntu/.local/share/wrone/models/tts-kokoro-multi-lang-v1-1-fp32' ok=True
+audio.capture_command: before='pw-record' after='pw-record' ok=True

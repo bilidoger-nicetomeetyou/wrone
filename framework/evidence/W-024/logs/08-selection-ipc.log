@@ -1,0 +1,5 @@
+response {'type': 'hello', 'server': 'wrone-daemon', 'protocol_version': 1}
+response {'type': 'error', 'code': 'ipc', 'message': 'IPC error: speak requires explicit text until selection capture lands (W-017)'}
+response {'type': 'error', 'code': 'ipc', 'message': 'IPC error: no committed transcript is available yet'}
+response {'type': 'ok'}
+event {'type': 'playback_state_changed', 'state': 'idle'}

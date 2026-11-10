@@ -1,0 +1,11 @@
+sni: org.kde.StatusNotifierItem-52709-1
+1794297485.15s status='Active' icon='audio-input-microphone-symbolic' label='Idle'
+1794297485.49s status='Active' icon='media-record-symbolic' label='Listening'
+1794297486.21s status='Active' icon='content-loading-symbolic' label='Finalizing'
+1794297486.90s status='Active' icon='view-refresh-symbolic' label='Rewriting'
+1794297487.60s status='Active' icon='document-send-symbolic' label='Committing'
+1794297488.30s status='Active' icon='audio-volume-high-symbolic' label='Speaking'
+1794297489.01s status='NeedsAttention' icon='dialog-error-symbolic' label='Error'
+1794297489.70s status='Active' icon='audio-input-microphone-symbolic' label='Idle'
+labels: ['Idle', 'Listening', 'Finalizing', 'Rewriting', 'Committing', 'Speaking', 'Error', 'Idle']
+PASS all seven tray states plus recovery to Idle

@@ -1,0 +1,41 @@
+[audio]
+capture_command = "pw-record"
+device = "wrone_virtual_mic_a11y"
+sample_rate = 48000
+max_recording_seconds = 30
+vad_enabled = true
+
+[asr]
+backend = "sherpa"
+profile = "asr-zh-en-streaming"
+model_dir = "/home/ubuntu/.local/share/wrone/models/asr-streaming-zipformer-bilingual-zh-en"
+language = "en"
+num_threads = 6
+endpoint_silence_ms = 2500
+quality = "high"
+
+[llm]
+enabled = false
+server_binary = "llama-server"
+host = "127.0.0.1"
+port = 0
+timeout_ms = 1500
+max_tokens = 256
+gpu_layers = 99
+ctx_size = 4096
+extra_args = []
+
+[tts]
+enabled = true
+backend = "sherpa-kokoro"
+profile = "tts-kokoro-zh-en"
+quality = "auto"
+model_dir = "/home/ubuntu/.local/share/wrone/models/tts-kokoro-multi-lang-v1-1-fp32"
+voice = "bf_emma"
+speed = 1.25
+cache_enabled = false
+
+[privacy]
+log_transcripts = false
+retain_history = false
+history_limit = 250

@@ -1,0 +1,5 @@
+
+(wrone-settings:47977): Gdk-WARNING **: 15:55:28.002: Cannot get portal org.freedesktop.portal.Settings version: GDBus.Error:org.freedesktop.DBus.Error.InvalidArgs: No such interface “org.freedesktop.portal.Settings”
+
+(wrone-settings:47977): Gdk-WARNING **: 15:55:28.105: Cannot get portal org.freedesktop.portal.Inhibit version: GDBus.Error:org.freedesktop.DBus.Error.InvalidArgs: No such interface “org.freedesktop.portal.Inhibit”
+wrone-settings: settings window presented

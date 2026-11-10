@@ -1,0 +1,26 @@
+groups: ['Audio', 'Recognition', 'Text to speech', 'Local polish', 'Privacy', 'Configuration']
+MISSING Audio/spin button/Sample rate (Hz)
+MISSING Audio/spin button/Maximum recording time (s)
+COMBO ERROR 'Quality': NotImplementedError()
+MISSING Recognition/spin button/Recognition threads
+MISSING Recognition/spin button/End-of-speech silence (ms)
+COMBO ERROR 'Quality': NotImplementedError()
+MISSING Text to speech/spin button/Speed
+MISSING Privacy/spin button/History limit
+click save: True
+status: 'Saved. Restart the daemon or sign in again to apply the changes.'
+FAIL missing/unusable controls: 8
+probe rc=1
+audio.device: 'wrone_virtual_mic' -> 'wrone_virtual_mic_a11y'
+audio.sample_rate: 16000 -> 16000
+audio.max_recording_seconds: 60 -> 60
+asr.quality: 'balanced' -> 'balanced'
+asr.language: 'auto' -> 'en'
+asr.num_threads: 4 -> 4
+asr.endpoint_silence_ms: 3000 -> 3000
+tts.quality: 'balanced' -> 'balanced'
+tts.voice: None -> 'bf_emma'
+tts.speed: 1.0 -> 1.0
+privacy.history_limit: None -> 100
+== after permission ==
+600 ubuntu:ubuntu /tmp/w024/a11y/config.toml

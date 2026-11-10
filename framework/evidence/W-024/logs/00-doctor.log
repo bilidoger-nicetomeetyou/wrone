@@ -1,0 +1,70 @@
+== environment ==
+Ubuntu 26.04.1 LTS
+7.0.0-42-generic
+GNOME Shell 50.1
+ibus 1.5.34~rc2-1
+XDG_SESSION_TYPE=tty
+XDG_CURRENT_DESKTOP=<unset>
+
+== package ==
+664a2a26603a3f58fd47f6f1a92d43a258001c232994cb9bc247394f07523e9b  /tmp/wrone-w024.deb
+wrone 0.2.0-preview.2 install ok installed
+
+== desktop entry scan ==
+desktop_entry=none
+
+== doctor ==
+wrone doctor
+  config:   /home/ubuntu/.config/wrone/config.toml
+  models:   /home/ubuntu/.local/share/wrone/models
+  runtime:  /run/user/1000/wrone
+  audio:    pw-record @ 16000 Hz
+  asr:      sherpa / asr-zh-en-streaming
+  llm:      llama-server (enabled=false)
+  tts:      sherpa-kokoro / tts-kokoro-zh-en
+  [ok] pw-record: /usr/bin/pw-record
+  [ok] pw-play: /usr/bin/pw-play
+  [warn] IBus: IPC error: cannot connect to the IBus bus at unix:path=/home/ubuntu/.cache/ibus/dbus-NBNg2gNe,guid=36b3976d86132881bb4ae4036af2ce71: Failed to connect to address `unix:path=/home/ubuntu/.cache/ibus/dbus-NBNg2gNe,guid=36b3976d86132881bb4ae4036af2ce71`: No such file or directory (os error 2)
+doctor completed (warnings do not fail the S0 gate)
+doctor_exit=0
+
+== config list ==
+asr.backend                 = sherpa
+asr.endpoint_silence_ms     = 3000
+asr.language                = auto
+asr.model_dir               = /home/ubuntu/.local/share/wrone/models/asr-streaming-zipformer-bilingual-zh-en
+asr.num_threads             = 4
+asr.profile                 = asr-zh-en-streaming
+asr.quality                 = balanced
+audio.capture_command       = pw-record
+audio.device                = wrone_virtual_mic
+audio.max_recording_seconds = 60
+audio.sample_rate           = 16000
+audio.vad_enabled           = true
+llm.api_key                 = null
+llm.ctx_size                = 4096
+llm.enabled                 = false
+llm.extra_args              = []
+llm.gpu_layers              = 99
+llm.host                    = 127.0.0.1
+llm.max_tokens              = 256
+llm.mmproj                  = null
+llm.model                   = null
+llm.port                    = 0
+llm.server_binary           = llama-server
+llm.timeout_ms              = 1500
+privacy.history_limit       = 100
+privacy.log_transcripts     = false
+privacy.retain_history      = false
+tts.backend                 = sherpa-kokoro
+tts.cache_enabled           = false
+tts.enabled                 = true
+tts.model_dir               = /home/ubuntu/.local/share/wrone/models/tts-kokoro-multi-lang-v1-1-fp32
+tts.profile                 = tts-kokoro-zh-en
+tts.quality                 = balanced
+tts.speed                   = 1.0
+tts.voice                   = null
+config_exit=0
+
+== config file mode ==
+664 ubuntu:ubuntu /home/ubuntu/.config/wrone/config.toml

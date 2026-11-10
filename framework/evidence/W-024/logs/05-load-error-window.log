@@ -1,0 +1,5 @@
+texts: ['Cannot load configuration', 'configuration error: audio.sample_rate must be between 8000 and 48000', 'Close', 'Wrone Settings']
+buttons: ['Close', 'Close']
+close: True
+PASS load error page readable and closable
+settings_alive_after_close=no

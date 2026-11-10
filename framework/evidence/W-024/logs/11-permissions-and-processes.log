@@ -1,0 +1,12 @@
+== config file modes ==
+600 ubuntu:ubuntu /tmp/w024/a11y/config.toml
+600 ubuntu:ubuntu /tmp/w024/hidden/config.toml
+600 ubuntu:ubuntu /tmp/w024/ro/config.toml
+600 ubuntu:ubuntu /tmp/w024/error-window/config.toml
+
+== residual wrone processes ==
+wrone: none
+wrone-tray: none
+wrone-settings: none
+nested gnome-shell: none
+gdm greeter gnome-shell: pid 1591 (expected greeter, not a Wrone test process)

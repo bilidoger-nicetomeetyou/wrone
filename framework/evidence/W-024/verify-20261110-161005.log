@@ -1,0 +1,68 @@
+card: W-024
+date: 2026-11-10T16:10:05+08:00
+toolchain: stable
+root: /home/user/AndroidStudioProjects/wrone-project/wrone
+using card-specific framework/evidence/W-024/verify.sh
+== artifact identity ==
+dist/wrone_0.2.0-preview.2-w024-local_amd64.deb sha256=664a2a26603a3f58fd47f6f1a92d43a258001c232994cb9bc247394f07523e9b
+package version=0.2.0-preview.2
+== distributable preview.2 unchanged ==
+dist/wrone_0.2.0-preview.2_amd64.deb sha256=f9b6ccc38c968b5626582694086d29c8d9ddf23cc3b2fbadb057c4ef42162d9b
+== evidence files ==
+== acceptance markers ==
+== fast UI test subset ==
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/deps/wrone_ui-c366d48d68202976)
+
+running 29 tests
+test settings::form::tests::quality_helpers_cover_every_variant ... ok
+test settings::form::tests::empty_optional_text_becomes_none ... ok
+test settings::tests::headless_settings_run_explains_the_missing_gui ... ok
+test settings::form::tests::round_trips_editable_fields_and_preserves_hidden_ones ... ok
+test settings::form::tests::settings_groups_are_six_and_have_no_hotkeys_group ... ok
+test settings::form::tests::rejects_non_numeric_and_out_of_range_values ... ok
+test tests::gui_feature_flag_matches_the_build_configuration ... ok
+test tests::headless_frontend_explains_the_gtk_gap ... ok
+test tray::menu::tests::all_actions_have_unique_ids_and_labels ... ok
+test tray::menu::tests::menu_items_trigger_the_expected_ipc_requests ... ok
+test tray::menu::tests::only_click_events_dispatch_actions ... ok
+test tray::service::tests::every_remote_action_has_a_request ... ok
+test tray::service::tests::settings_and_quit_are_local_actions ... ok
+test settings::form::tests::loads_defaults_when_the_file_is_absent_and_refuses_broken_toml ... ok
+test tray::menu::tests::layout_contains_all_actions_and_a_separator ... ok
+test tray::menu::tests::properties_and_events_are_exposed_for_known_items ... ok
+test tray::service::tests::missing_settings_sibling_falls_back_to_path ... ok
+test tray::ipc::tests::request_once_reports_a_missing_daemon ... ok
+test tray::service::tests::settings_binary_prefers_the_tray_sibling ... ok
+test tray::sni::tests::bus_name_matches_the_status_notifier_convention ... ok
+test tray::sni::tests::state_is_shared_and_updated ... ok
+test tray::sni::tests::tooltip_follows_the_status ... ok
+test tray::status::tests::busy_states_exclude_idle_and_error ... ok
+test tray::status::tests::only_error_needs_attention ... ok
+test tray::status::tests::every_pipeline_state_has_a_distinct_visual_status ... ok
+test tray::ipc::tests::request_once_returns_the_matching_response ... ok
+test tray::ipc::tests::transcript_events_do_not_cross_the_tray_channel ... ok
+test settings::form::tests::save_writes_a_loadable_private_config ... ok
+test tray::ipc::tests::event_loop_reports_state_and_reconnects ... ok
+
+test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+== GUI rebuild ==
+warning: wrone-ui@0.2.0-preview.2: GTK4/libadwaita headers detected; building the W-022 GTK settings window
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.06s
+NOT_RUN: keyboard-only save in a physical session (nested RemoteDesktop key/pointer injection did not reach the unfocused window)
+NOT_RUN: visual clipping / light-dark screenshots (GNOME Screenshot denied; Broadway and WebKitWebDriver timed out)
+NOT_RUN: 200% scaling clip check (nested Wayland ignored GDK_SCALE; frame stayed 560x760)
+NOT_RUN: physical Wayland login, Orca and real IBus focus acceptance (wrone-vm has no graphical login)
+NOT_RUN: W-024 assertion 4 is partial because tray 'Read selection aloud' always fails (defect W-037)
+W-024 automated evidence verification PASSED (bounded assertions only)
+PASS(400ms): card-specific verify.sh
+
+total_elapsed_ms=430
+summary: PASS=1 FAIL=0 NOT_RUN=5
+PASS     card-specific verify.sh 400 ms
+NOT_RUN  NOT_RUN: keyboard-only save in a physical session (nested RemoteDesktop key/pointer injection did not reach the unfocused window) 
+NOT_RUN  NOT_RUN: visual clipping / light-dark screenshots (GNOME Screenshot denied; Broadway and WebKitWebDriver timed out) 
+NOT_RUN  NOT_RUN: 200% scaling clip check (nested Wayland ignored GDK_SCALE; frame stayed 560x760) 
+NOT_RUN  NOT_RUN: physical Wayland login, Orca and real IBus focus acceptance (wrone-vm has no graphical login) 
+NOT_RUN  NOT_RUN: W-024 assertion 4 is partial because tray 'Read selection aloud' always fails (defect W-037) 

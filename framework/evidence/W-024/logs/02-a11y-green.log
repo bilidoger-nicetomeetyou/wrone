@@ -1,0 +1,15 @@
+groups: ['Audio', 'Recognition', 'Text to speech', 'Local polish', 'Privacy', 'Configuration']
+text 'Microphone device' -> 'wrone_virtual_mic_a11y'
+spin 'Sample rate (Hz)' -> 48000.0
+spin 'Maximum recording time (s)' -> 30.0
+combo 'Quality' select 2 -> True
+text 'Language (auto, zh, en)' -> 'en'
+spin 'Recognition threads' -> 6.0
+spin 'End-of-speech silence (ms)' -> 2500.0
+combo 'Quality' select 3 -> True
+text 'Voice (empty uses the backend default)' -> 'bf_emma'
+spin 'Speed' -> 1.25
+spin 'History limit' -> 250.0
+click save: True
+status: 'Saved. Restart the daemon or sign in again to apply the changes.'
+PASS accessible controls editable and save clicked

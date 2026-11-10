@@ -1,0 +1,3 @@
+apps: [('gnome-shell', 'application'), ('xdg-desktop-portal-gtk', 'application'), ('ibus-extension-gtk3', 'application')]
+hit: ('gnome-shell', 'menu', 'Wrone', '')
+hit_count: 1

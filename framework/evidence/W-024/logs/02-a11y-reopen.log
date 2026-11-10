@@ -1,0 +1,11 @@
+groups: ['Audio', 'Recognition', 'Text to speech', 'Local polish', 'Privacy', 'Configuration']
+device: 'wrone_virtual_mic_a11y'
+sample_rate: 48000.0
+max_recording_seconds: 30.0
+language: 'en'
+num_threads: 6.0
+endpoint_silence_ms: 2500.0
+voice: 'bf_emma'
+speed: 1.25
+history_limit: 250.0
+PASS reopened values match saved draft
