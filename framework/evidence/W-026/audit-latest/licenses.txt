@@ -1,0 +1,152 @@
+status	package	version	license	reason
+PASS	aho-corasick	1.1.5	Unlicense OR MIT	allowed
+PASS	anstream	1.0.0	MIT OR Apache-2.0	allowed
+PASS	anstyle	1.0.14	MIT OR Apache-2.0	allowed
+PASS	anstyle-parse	1.0.0	MIT OR Apache-2.0	allowed
+PASS	anstyle-query	1.1.5	MIT OR Apache-2.0	allowed
+PASS	anstyle-wincon	3.0.11	MIT OR Apache-2.0	allowed
+PASS	anyhow	1.0.104	MIT OR Apache-2.0	allowed
+PASS	async-broadcast	0.7.2	MIT OR Apache-2.0	allowed
+PASS	async-recursion	1.2.0	MIT OR Apache-2.0	allowed
+PASS	async-trait	0.1.92	MIT OR Apache-2.0	allowed
+PASS	autocfg	1.5.1	Apache-2.0 OR MIT	allowed
+PASS	bitflags	2.13.2	MIT OR Apache-2.0	allowed
+PASS	block-buffer	0.10.4	MIT OR Apache-2.0	allowed
+PASS	bumpalo	3.20.3	MIT OR Apache-2.0	allowed
+PASS	bytes	1.12.1	MIT	allowed
+PASS	cfg-if	1.0.5	MIT OR Apache-2.0	allowed
+PASS	clap	4.6.7	MIT OR Apache-2.0	allowed
+PASS	clap_builder	4.6.7	MIT OR Apache-2.0	allowed
+PASS	clap_derive	4.6.7	MIT OR Apache-2.0	allowed
+PASS	clap_lex	1.1.1	MIT OR Apache-2.0	allowed
+PASS	colorchoice	1.0.5	MIT OR Apache-2.0	allowed
+PASS	cpufeatures	0.2.17	MIT OR Apache-2.0	allowed
+PASS	crypto-common	0.1.7	MIT OR Apache-2.0	allowed
+PASS	digest	0.10.7	MIT OR Apache-2.0	allowed
+PASS	directories	6.0.0	MIT OR Apache-2.0	allowed
+PASS	dirs-sys	0.5.0	MIT OR Apache-2.0	allowed
+PASS	endi	1.1.1	MIT	allowed
+PASS	enumflags2	0.7.12	MIT OR Apache-2.0	allowed
+PASS	enumflags2_derive	0.7.12	MIT OR Apache-2.0	allowed
+PASS	equivalent	1.0.3	Apache-2.0 OR MIT	allowed
+PASS	errno	0.3.14	MIT OR Apache-2.0	allowed
+PASS	event-listener	5.4.2	Apache-2.0 OR MIT	allowed
+PASS	event-listener-strategy	0.5.4	Apache-2.0 OR MIT	allowed
+PASS	fastrand	2.5.0	Apache-2.0 OR MIT	allowed
+PASS	futures	0.3.34	MIT OR Apache-2.0	allowed
+PASS	futures-channel	0.3.34	MIT OR Apache-2.0	allowed
+PASS	futures-core	0.3.34	MIT OR Apache-2.0	allowed
+PASS	futures-executor	0.3.34	MIT OR Apache-2.0	allowed
+PASS	futures-io	0.3.34	MIT OR Apache-2.0	allowed
+PASS	futures-lite	2.6.1	Apache-2.0 OR MIT	allowed
+PASS	futures-macro	0.3.34	MIT OR Apache-2.0	allowed
+PASS	futures-sink	0.3.34	MIT OR Apache-2.0	allowed
+PASS	futures-task	0.3.34	MIT OR Apache-2.0	allowed
+PASS	futures-util	0.3.34	MIT OR Apache-2.0	allowed
+PASS	generic-array	0.14.7	MIT	allowed
+PASS	getrandom	0.4.3	MIT OR Apache-2.0	allowed
+PASS	hashbrown	0.17.1	MIT OR Apache-2.0	allowed
+PASS	heck	0.5.0	MIT OR Apache-2.0	allowed
+PASS	hex	0.4.3	MIT OR Apache-2.0	allowed
+PASS	hound	3.5.1	Apache-2.0	allowed
+PASS	indexmap	2.14.2	Apache-2.0 OR MIT	allowed
+PASS	is_terminal_polyfill	1.70.2	MIT OR Apache-2.0	allowed
+PASS	itoa	1.0.18	MIT OR Apache-2.0	allowed
+PASS	js-sys	0.3.107	MIT OR Apache-2.0	allowed
+PASS	lazy_static	1.5.1	MIT OR Apache-2.0	allowed
+PASS	libc	0.2.191	MIT OR Apache-2.0	allowed
+PASS	libredox	0.1.25	MIT	allowed
+PASS	linux-raw-sys	0.12.1	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	allowed
+PASS	lock_api	0.4.14	MIT OR Apache-2.0	allowed
+PASS	log	0.4.34	MIT OR Apache-2.0	allowed
+PASS	matchers	0.2.0	MIT	allowed
+PASS	memchr	2.8.3	Unlicense OR MIT	allowed
+PASS	memoffset	0.9.1	MIT	allowed
+PASS	mio	1.2.4	MIT	allowed
+PASS	nu-ansi-term	0.50.3	MIT	allowed
+PASS	once_cell	1.21.4	MIT OR Apache-2.0	allowed
+PASS	once_cell_polyfill	1.70.2	MIT OR Apache-2.0	allowed
+PASS	option-ext	0.2.0	MPL-2.0	allowed
+PASS	ordered-stream	0.2.0	MIT OR Apache-2.0	allowed
+PASS	parking	2.2.1	Apache-2.0 OR MIT	allowed
+PASS	parking_lot	0.12.5	MIT OR Apache-2.0	allowed
+PASS	parking_lot_core	0.9.12	MIT OR Apache-2.0	allowed
+PASS	pin-project-lite	0.2.17	Apache-2.0 OR MIT	allowed
+PASS	proc-macro-crate	3.5.0	MIT OR Apache-2.0	allowed
+PASS	proc-macro2	1.0.107	MIT OR Apache-2.0	allowed
+PASS	quote	1.0.47	MIT OR Apache-2.0	allowed
+PASS	r-efi	6.0.0	MIT OR Apache-2.0 OR LGPL-2.1-or-later	allowed
+PASS	redox_syscall	0.5.18	MIT	allowed
+PASS	redox_users	0.5.3	MIT	allowed
+PASS	regex-automata	0.4.18	MIT OR Apache-2.0	allowed
+PASS	regex-syntax	0.8.11	MIT OR Apache-2.0	allowed
+PASS	rustix	1.1.6	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	allowed
+PASS	rustversion	1.0.23	MIT OR Apache-2.0	allowed
+PASS	scopeguard	1.2.0	MIT OR Apache-2.0	allowed
+PASS	serde	1.0.229	MIT OR Apache-2.0	allowed
+PASS	serde_core	1.0.229	MIT OR Apache-2.0	allowed
+PASS	serde_derive	1.0.229	MIT OR Apache-2.0	allowed
+PASS	serde_json	1.0.154	MIT OR Apache-2.0	allowed
+PASS	serde_repr	0.1.21	MIT OR Apache-2.0	allowed
+PASS	serde_spanned	0.6.9	MIT OR Apache-2.0	allowed
+PASS	sha2	0.10.9	MIT OR Apache-2.0	allowed
+PASS	sharded-slab	0.1.7	MIT	allowed
+PASS	signal-hook-registry	1.4.8	MIT OR Apache-2.0	allowed
+PASS	slab	0.4.12	MIT	allowed
+PASS	smallvec	1.16.4	MIT OR Apache-2.0	allowed
+PASS	socket2	0.6.5	MIT OR Apache-2.0	allowed
+PASS	strsim	0.11.1	MIT	allowed
+PASS	syn	2.0.119	MIT OR Apache-2.0	allowed
+PASS	syn	3.0.9	MIT OR Apache-2.0	allowed
+PASS	tempfile	3.27.0	MIT OR Apache-2.0	allowed
+PASS	thiserror	2.0.21	MIT OR Apache-2.0	allowed
+PASS	thiserror-impl	2.0.21	MIT OR Apache-2.0	allowed
+PASS	thread_local	1.1.10	MIT OR Apache-2.0	allowed
+PASS	tokio	1.54.1	MIT	allowed
+PASS	tokio-macros	2.7.2	MIT	allowed
+PASS	toml	0.8.23	MIT OR Apache-2.0	allowed
+PASS	toml_datetime	0.6.11	MIT OR Apache-2.0	allowed
+PASS	toml_datetime	1.1.2+spec-1.1.0	MIT OR Apache-2.0	allowed
+PASS	toml_edit	0.22.27	MIT OR Apache-2.0	allowed
+PASS	toml_edit	0.25.17+spec-1.1.0	MIT OR Apache-2.0	allowed
+PASS	toml_parser	1.1.5+spec-1.1.0	MIT OR Apache-2.0	allowed
+PASS	toml_write	0.1.2	MIT OR Apache-2.0	allowed
+PASS	tracing	0.1.44	MIT	allowed
+PASS	tracing-attributes	0.1.31	MIT	allowed
+PASS	tracing-core	0.1.36	MIT	allowed
+PASS	tracing-log	0.2.0	MIT	allowed
+PASS	tracing-serde	0.2.0	MIT	allowed
+PASS	tracing-subscriber	0.3.23	MIT	allowed
+PASS	typenum	1.20.1	MIT OR Apache-2.0	allowed
+PASS	uds_windows	1.2.1	MIT	allowed
+PASS	unicode-ident	1.0.27	(MIT OR Apache-2.0) AND Unicode-3.0	allowed
+PASS	utf8parse	0.2.2	Apache-2.0 OR MIT	allowed
+PASS	uuid	1.29.0	Apache-2.0 OR MIT	allowed
+PASS	valuable	0.1.1	MIT	allowed
+PASS	version_check	0.9.5	MIT/Apache-2.0	allowed
+PASS	wasi	0.11.1+wasi-snapshot-preview1	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	allowed
+PASS	wasm-bindgen	0.2.130	MIT OR Apache-2.0	allowed
+PASS	wasm-bindgen-macro	0.2.130	MIT OR Apache-2.0	allowed
+PASS	wasm-bindgen-macro-support	0.2.130	MIT OR Apache-2.0	allowed
+PASS	wasm-bindgen-shared	0.2.130	MIT OR Apache-2.0	allowed
+PASS	windows-link	0.2.1	MIT OR Apache-2.0	allowed
+PASS	windows-sys	0.61.2	MIT OR Apache-2.0	allowed
+PASS	winnow	0.7.15	MIT	allowed
+PASS	winnow	1.0.4	MIT	allowed
+PASS	wrone-asr	0.2.0-preview.2	MIT OR Apache-2.0	allowed
+PASS	wrone-audio	0.2.0-preview.2	MIT OR Apache-2.0	allowed
+PASS	wrone-cli	0.2.0-preview.2	MIT OR Apache-2.0	allowed
+PASS	wrone-core	0.2.0-preview.2	MIT OR Apache-2.0	allowed
+PASS	wrone-foundation	0.2.0-preview.2	MIT OR Apache-2.0	allowed
+PASS	wrone-ime	0.2.0-preview.2	MIT OR Apache-2.0	allowed
+PASS	wrone-llm	0.2.0-preview.2	MIT OR Apache-2.0	allowed
+PASS	wrone-tts	0.2.0-preview.2	MIT OR Apache-2.0	allowed
+PASS	wrone-ui	0.2.0-preview.2	MIT OR Apache-2.0	allowed
+PASS	zbus	5.19.0	MIT	allowed
+PASS	zbus_macros	5.19.0	MIT	allowed
+PASS	zbus_names	4.3.5	MIT	allowed
+PASS	zcheapstr	1.2.0	MIT	allowed
+PASS	zmij	1.0.23	MIT	allowed
+PASS	zvariant	5.15.1	MIT	allowed
+PASS	zvariant_derive	5.15.1	MIT	allowed
+PASS	zvariant_utils	4.2.0	MIT	allowed

@@ -1,0 +1,91 @@
+date: 2026-11-10T17:22:50+08:00
+commit: 04973242fd7e0e2cd97f8a1473fa3656a233ecb8
+== foundation models ==
+   Compiling wrone-foundation v0.2.0-preview.2 (/home/user/AndroidStudioProjects/wrone-project/wrone/crates/wrone-foundation)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.93s
+     Running unittests src/lib.rs (target/debug/deps/wrone_foundation-250934c1174b19fe)
+
+running 4 tests
+test models::tests::rejects_profile_ids_that_escape_the_models_directory ... ok
+test models::tests::rejects_duplicate_ids ... ok
+test models::tests::parses_valid_manifest ... ok
+test models::tests::rejects_unsafe_paths_and_bad_hashes ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 0.00s
+
+== core daemon ==
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/deps/wrone_core-188758386e044581)
+
+running 9 tests
+test daemon::tests::security_socket_permissions_are_private ... ok
+test daemon::tests::bad_protocol_version_is_rejected ... ok
+test daemon::tests::concurrent_clients_are_served ... ok
+test daemon::tests::hello_and_state_round_trip ... ok
+test daemon::tests::state_events_are_broadcast_to_all_clients ... ok
+test daemon::tests::oversized_line_is_rejected_without_killing_the_daemon ... ok
+test daemon::tests::limited_lines_keeps_partial_bytes_when_cancelled ... ok
+test daemon::tests::shutdown_removes_socket ... ok
+test daemon::tests::limited_lines_caps_oversized_packets ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 43 filtered out; finished in 0.07s
+
+== ime ipc ==
+   Compiling wrone-ime v0.2.0-preview.2 (/home/user/AndroidStudioProjects/wrone-project/wrone/crates/wrone-ime)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.87s
+     Running unittests src/lib.rs (target/debug/deps/wrone_ime-821d9cd285cb22bf)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/wrone_ibus-a2459012c9874a76)
+
+running 4 tests
+test ipc::tests::state_response_syncs_engine_core ... ok
+test ipc::tests::error_response_is_surfaced_to_the_user ... ok
+test ipc::tests::limited_lines_keeps_partial_bytes_when_cancelled ... ok
+test ipc::tests::limited_lines_caps_oversized_packets ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.07s
+
+== audio wav ==
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running unittests src/lib.rs (target/debug/deps/wrone_audio-cb370d3404e01941)
+
+running 4 tests
+test wav::tests::rejects_missing_file ... ok
+test wav::tests::rejects_stereo_input ... ok
+test wav::tests::rejects_truncated_wav_payload ... ok
+test wav::tests::wav_source_round_trips_samples ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.00s
+
+     Running tests/vad_pipeline.rs (target/debug/deps/vad_pipeline-9c91e5089dbe3026)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+== llm server (llama feature) ==
+   Compiling wrone-foundation v0.2.0-preview.2 (/home/user/AndroidStudioProjects/wrone-project/wrone/crates/wrone-foundation)
+   Compiling wrone-llm v0.2.0-preview.2 (/home/user/AndroidStudioProjects/wrone-project/wrone/crates/wrone-llm)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.75s
+     Running unittests src/lib.rs (target/debug/deps/wrone_llm-be554047868863c5)
+
+running 12 tests
+test server::tests::generated_keys_are_32_hex_chars ... ok
+test server::tests::parses_listening_lines ... ok
+test server::tests::rejects_unsafe_extra_args ... ok
+test server::tests::build_args_pins_loopback_and_security_flags ... ok
+test server::tests::reports_a_missing_model ... ok
+test server::tests::reports_a_missing_binary ... ok
+test server::tests::security_debug_output_redacts_the_api_key ... ok
+test server::tests::security_rejects_non_loopback_host ... ok
+test server::tests::starts_on_a_random_port_and_stops_cleanly ... ok
+test server::tests::crash_during_startup_reports_log_tail ... ok
+test server::tests::polls_health_until_ready ... ok
+test server::tests::startup_timeout_is_enforced_and_child_is_reaped ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.73s
+
