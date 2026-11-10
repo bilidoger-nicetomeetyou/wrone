@@ -84,27 +84,27 @@ fn build_form_window(app: &adw::Application, options: &SettingsOptions, draft: S
         .title(SETTINGS_GROUPS[0])
         .build();
     audio.add(&widgets.device);
-    audio.add(&widgets.sample_rate);
-    audio.add(&widgets.max_recording_seconds);
+    audio.add(widgets.sample_rate.row());
+    audio.add(widgets.max_recording_seconds.row());
     audio.add(&widgets.vad_enabled);
     page.add(&audio);
 
     let recognition = adw::PreferencesGroup::builder()
         .title(SETTINGS_GROUPS[1])
         .build();
-    recognition.add(&widgets.asr_quality);
+    recognition.add(widgets.asr_quality.row());
     recognition.add(&widgets.asr_language);
-    recognition.add(&widgets.asr_num_threads);
-    recognition.add(&widgets.endpoint_silence_ms);
+    recognition.add(widgets.asr_num_threads.row());
+    recognition.add(widgets.endpoint_silence_ms.row());
     page.add(&recognition);
 
     let reading = adw::PreferencesGroup::builder()
         .title(SETTINGS_GROUPS[2])
         .build();
     reading.add(&widgets.tts_enabled);
-    reading.add(&widgets.tts_quality);
+    reading.add(widgets.tts_quality.row());
     reading.add(&widgets.tts_voice);
-    reading.add(&widgets.tts_speed);
+    reading.add(widgets.tts_speed.row());
     reading.add(&widgets.tts_cache_enabled);
     page.add(&reading);
 
@@ -119,7 +119,7 @@ fn build_form_window(app: &adw::Application, options: &SettingsOptions, draft: S
         .build();
     privacy.add(&widgets.log_transcripts);
     privacy.add(&widgets.retain_history);
-    privacy.add(&widgets.history_limit);
+    privacy.add(widgets.history_limit.row());
     page.add(&privacy);
 
     let location = adw::PreferencesGroup::builder()
@@ -223,41 +223,43 @@ fn build_error_window(app: &adw::Application, message: &str) {
 
 struct FormWidgets {
     device: adw::EntryRow,
-    sample_rate: adw::SpinRow,
-    max_recording_seconds: adw::SpinRow,
+    sample_rate: NumericRow,
+    max_recording_seconds: NumericRow,
     vad_enabled: adw::SwitchRow,
-    asr_quality: adw::ComboRow,
+    asr_quality: ChoiceRow,
     asr_language: adw::EntryRow,
-    asr_num_threads: adw::SpinRow,
-    endpoint_silence_ms: adw::SpinRow,
+    asr_num_threads: NumericRow,
+    endpoint_silence_ms: NumericRow,
     llm_enabled: adw::SwitchRow,
     tts_enabled: adw::SwitchRow,
-    tts_quality: adw::ComboRow,
+    tts_quality: ChoiceRow,
     tts_voice: adw::EntryRow,
-    tts_speed: adw::SpinRow,
+    tts_speed: NumericRow,
     tts_cache_enabled: adw::SwitchRow,
     log_transcripts: adw::SwitchRow,
     retain_history: adw::SwitchRow,
-    history_limit: adw::SpinRow,
+    history_limit: NumericRow,
 }
 
 impl FormWidgets {
     fn new(draft: &SettingsDraft) -> Self {
-        let asr_model = gtk::StringList::new(&ASR_QUALITY_LABELS);
-        let asr_quality = adw::ComboRow::builder().title("Quality").build();
-        asr_quality.set_model(Some(&asr_model));
-        asr_quality.set_selected(asr_quality_index(draft.asr_quality));
+        let asr_quality = ChoiceRow::new(
+            "Quality",
+            &ASR_QUALITY_LABELS,
+            asr_quality_index(draft.asr_quality),
+        );
         debug_assert_eq!(ASR_QUALITIES.len(), ASR_QUALITY_LABELS.len());
 
-        let tts_model = gtk::StringList::new(&TTS_QUALITY_LABELS);
-        let tts_quality = adw::ComboRow::builder().title("Quality").build();
-        tts_quality.set_model(Some(&tts_model));
-        tts_quality.set_selected(tts_quality_index(draft.tts_quality));
+        let tts_quality = ChoiceRow::new(
+            "Quality",
+            &TTS_QUALITY_LABELS,
+            tts_quality_index(draft.tts_quality),
+        );
         debug_assert_eq!(TTS_QUALITIES.len(), TTS_QUALITY_LABELS.len());
 
         Self {
             device: entry_row("Microphone device", &draft.audio_device),
-            sample_rate: spin_row(
+            sample_rate: NumericRow::new(
                 "Sample rate (Hz)",
                 8_000.0,
                 48_000.0,
@@ -265,7 +267,7 @@ impl FormWidgets {
                 0,
                 f64::from(default_u32(&draft.sample_rate, 16_000)),
             ),
-            max_recording_seconds: spin_row(
+            max_recording_seconds: NumericRow::new(
                 "Maximum recording time (s)",
                 1.0,
                 600.0,
@@ -276,7 +278,7 @@ impl FormWidgets {
             vad_enabled: switch_row("Voice activity detection", draft.vad_enabled),
             asr_quality,
             asr_language: entry_row("Language (auto, zh, en)", &draft.asr_language),
-            asr_num_threads: spin_row(
+            asr_num_threads: NumericRow::new(
                 "Recognition threads",
                 1.0,
                 65_535.0,
@@ -284,7 +286,7 @@ impl FormWidgets {
                 0,
                 f64::from(default_u32(&draft.asr_num_threads, 2)),
             ),
-            endpoint_silence_ms: spin_row(
+            endpoint_silence_ms: NumericRow::new(
                 "End-of-speech silence (ms)",
                 1.0,
                 60_000.0,
@@ -296,7 +298,7 @@ impl FormWidgets {
             tts_enabled: switch_row("Read text aloud", draft.tts_enabled),
             tts_quality,
             tts_voice: entry_row("Voice (empty uses the backend default)", &draft.tts_voice),
-            tts_speed: spin_row(
+            tts_speed: NumericRow::new(
                 "Speed",
                 0.5,
                 2.0,
@@ -307,7 +309,7 @@ impl FormWidgets {
             tts_cache_enabled: switch_row("Cache generated speech", draft.tts_cache_enabled),
             log_transcripts: switch_row("Log transcripts (not recommended)", draft.log_transcripts),
             retain_history: switch_row("Retain dictation history", draft.retain_history),
-            history_limit: spin_row(
+            history_limit: NumericRow::new(
                 "History limit",
                 0.0,
                 10_000.0,
@@ -351,21 +353,75 @@ fn switch_row(title: &str, active: bool) -> adw::SwitchRow {
     row
 }
 
-fn spin_row(
-    title: &str,
-    lower: f64,
-    upper: f64,
-    step: f64,
-    digits: u32,
-    value: f64,
-) -> adw::SpinRow {
-    let adjustment = gtk::Adjustment::new(value.clamp(lower, upper), lower, upper, step, step, 0.0);
-    adw::SpinRow::builder()
-        .title(title)
-        .adjustment(&adjustment)
-        .climb_rate(step)
-        .digits(digits)
-        .build()
+/// An action row with a `GtkSpinButton` suffix.
+///
+/// `Adw.SpinRow` is absent from the AT-SPI tree on GTK 4.22 / libadwaita 1.9,
+/// which makes the numeric settings unreachable for screen readers and
+/// keyboard automation. The action row keeps the same visual structure while
+/// exposing a labelled, editable `spin button`.
+struct NumericRow {
+    row: adw::ActionRow,
+    button: gtk::SpinButton,
+}
+
+impl NumericRow {
+    fn new(title: &str, lower: f64, upper: f64, step: f64, digits: u32, value: f64) -> Self {
+        let adjustment =
+            gtk::Adjustment::new(value.clamp(lower, upper), lower, upper, step, step, 0.0);
+        let button = gtk::SpinButton::builder()
+            .adjustment(&adjustment)
+            .climb_rate(step)
+            .digits(digits)
+            .halign(gtk::Align::End)
+            .valign(gtk::Align::Center)
+            .build();
+        let row = adw::ActionRow::builder().title(title).build();
+        row.add_suffix(&button);
+        row.set_activatable_widget(Some(&button));
+        Self { row, button }
+    }
+
+    fn row(&self) -> &adw::ActionRow {
+        &self.row
+    }
+
+    fn value(&self) -> f64 {
+        self.button.value()
+    }
+}
+
+/// An action row with a `GtkComboBoxText` suffix.
+///
+/// `Adw.ComboRow` exposes a `combo box` role but no selection interface, so
+/// assistive tooling cannot choose a value. `GtkComboBoxText` exposes the
+/// selection interface and keeps the dropdown keyboard-operable.
+struct ChoiceRow {
+    row: adw::ActionRow,
+    combo: gtk::ComboBoxText,
+}
+
+impl ChoiceRow {
+    fn new(title: &str, labels: &[&str], active: u32) -> Self {
+        let combo = gtk::ComboBoxText::new();
+        for label in labels {
+            combo.append_text(label);
+        }
+        combo.set_active(Some(active));
+        combo.set_halign(gtk::Align::End);
+        combo.set_valign(gtk::Align::Center);
+        let row = adw::ActionRow::builder().title(title).build();
+        row.add_suffix(&combo);
+        row.set_activatable_widget(Some(&combo));
+        Self { row, combo }
+    }
+
+    fn row(&self) -> &adw::ActionRow {
+        &self.row
+    }
+
+    fn selected(&self) -> u32 {
+        self.combo.active().unwrap_or(0)
+    }
 }
 
 fn default_u32(raw: &str, fallback: u32) -> u32 {
