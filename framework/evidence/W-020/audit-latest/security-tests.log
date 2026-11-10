@@ -1,20 +1,20 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
-     Running unittests src/lib.rs (target/debug/deps/wrone_core-188758386e044581)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/deps/wrone_core-4e67d2abd5039f27)
 
 running 1 test
 test daemon::tests::security_socket_permissions_are_private ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 48 filtered out; finished in 0.01s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 42 filtered out; finished in 0.01s
 
-     Running unittests src/lib.rs (target/debug/deps/wrone_foundation-e7b0ee881c6a2d50)
+     Running unittests src/lib.rs (target/debug/deps/wrone_foundation-bec36f72b4e0a3b5)
 
 running 2 tests
-test config::tests::security_rejects_non_loopback_llama_server ... ok
 test logging::tests::security_log_redaction_does_not_leak_content ... ok
+test config::tests::security_rejects_non_loopback_llama_server ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 27 filtered out; finished in 0.00s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 0.00s
 
-     Running unittests src/lib.rs (target/debug/deps/wrone_tts-ff532346f7dc8a67)
+     Running unittests src/lib.rs (target/debug/deps/wrone_tts-e1724339eb3605a8)
 
 running 2 tests
 test cache::tests::security_cache_files_are_private ... ok

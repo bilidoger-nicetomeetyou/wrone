@@ -1,10 +1,11 @@
 # W-034 输入框聚焦自动听写与焦点安全（移除 portal 触发）
 
 - owner：IME（ARCH 协助）
-- 状态：DRAFT —— 实现与自动门禁 PASS；ADR-013 仍为 Proposed，
-  等待 QA/SEC 双签后才能关闭本卡并修改 F-11
-- 日期：2026-11-09
-- 分支：`feat/w-034-focus-dictation`（提交 `fcb4ed3`）
+- 状态：DRAFT —— 实现与自动门禁 PASS；首次 QA/SEC 复核的 4 个阻塞项已修复
+  并有回归测试；ADR-013 仍为 Proposed，等待第二次 QA/SEC 双签后才能关闭
+  本卡并修改 F-11
+- 日期：2026-11-10
+- 分支：`feat/w-034-focus-dictation`（修复提交 `4f3f990`）
 - 设计依据：`framework/docs/adr/ADR-013-focus-triggered-dictation.md`
 - 全量门禁：`bash scripts/verify-all.sh` → `PASS=14 FAIL=0 NOT_RUN=0`
 
@@ -54,6 +55,10 @@ effect 路由都以 `FocusInId` 的 `input_context_path` 为准，**不以引擎
   最近值，两者都没有才按 `FREE_FORM(0)` 处理。
 - `focus_epoch`：每次焦点变化递增；可见 effect 携带生成时的 epoch 与
   目标引擎对象路径，`emit_effects` 在发送前比对，过期或目标不匹配即丢弃。
+  `HidePreedit` 是唯一例外：焦点失效时按新 epoch 生成的隐藏 effect 必须
+  发出，否则客户端会冻结最后一帧预编辑；文本类 effect 仍严格受限。
+- 不同输入上下文即使共用全局引擎对象，`FocusInId(C)` 也开启新焦点，
+  不得被去重成 `FocusInId(B)`；否则 C 的 `ContentType` 会写进 B 的缓存。
 - `awaiting_start`：只有引擎自己发出 `StartDictation` 才授权提交；
   `set_state(StateChanged(Listening))` 不会重新武装 `dictation_active`，
   FocusOut 后迟到的 `Listening` 不能复活提交。
@@ -63,8 +68,10 @@ effect 路由都以 `FocusInId` 的 `input_context_path` 为准，**不以引擎
   等回到 `Idle` 且仍聚焦时再试。
 
 `FocusOut` / `FocusOutId` / `Disable` / `Reset` 都会取消活跃听写、清空
-本地 preedit、清除焦点与待启动项，并推进 epoch。IBus 已在上下文失焦时
-清除预编辑，因此不向新焦点发送 `HidePreedit`。
+本地 preedit、清除焦点与待启动项、推进 epoch，并发出 `HidePreedit`。
+带 id 的 `FocusOutId(A)` 只失效 A：若当前焦点/待启动/活跃会话属于 B，
+迟到的 A 信号被忽略，不推进 epoch、不取消 B。无 id 的 `FocusOut` 以及
+尚未升级的合成焦点仍按同引擎 fail-closed 处理。
 
 ### ContentType 排除边界
 
@@ -83,9 +90,11 @@ purpose ∈ { PASSWORD(8), PIN(9), TERMINAL(10) }
 - `crates/wrone-foundation/src/ipc.rs` 加法扩展 `DictationMode::Focus`，
   协议版本仍为 1；`FOCUS_NO_SPEECH_TIMEOUT_MS = 3_000`。
 - `crates/wrone-core/src/runtime.rs` 的 `DictationDriver` 接收模式：
-  `Focus` 模式在 3 s 内没有 VAD 检出的语音时静默回到 `Idle`，不发错误
-  通知；有 VAD 时沿用既有端点语义。`Toggle` 模式保持原有最长录音与
-  错误语义。
+  `Focus` 模式在 3 s 内没有检测到语音时静默回到 `Idle`，不发错误通知。
+  VAD 开启时用检测器的 speech 标志；VAD 关闭时用与默认 VAD 相同的能量
+  门限判断，既不会把 3 s 当硬截断，也不会在无语音时占用麦克风到 60 s。
+  检测到语音后若 VAD 关闭，仍沿用既有最长录音语义。`Toggle` 模式保持
+  原有最长录音与错误语义。
 - `crates/wrone-core/src/daemon.rs` 把 IPC `StartDictation { mode }` 原样
   传给 driver。
 
@@ -116,19 +125,19 @@ purpose ∈ { PASSWORD(8), PIN(9), TERMINAL(10) }
 | 1 | `ContentType` 为 `(uu)` 只写，`FocusId` 为只读裸 `b` 且为 true，含 `FocusInId`/`FocusOutId`；`CreateEngine` 返回唯一路径 | PASS | `logs/ime-dbus-integration.log` → `introspection_and_focus_id_match_the_ibus_contract` |
 | 2 | 双上下文 `ContentType` 隔离、密码不继承普通判定、再次聚焦不重发仍启动；`PRIVATE`/`HIDDEN_TEXT`/`PIN`/`TERMINAL` 同样排除；无 id 焦点原地升级 | PASS | `logs/ime-unit-tests.log` → `per_context_content_type_cache_is_isolated`、`password_pin_terminal_and_private_contexts_never_start`、`content_type_filter_matches_adr_013`、`id_less_focus_in_is_upgraded_in_place`；`logs/ime-dbus-integration.log` → `password_context_never_starts_and_its_cache_survives_focus_out`、`id_less_focus_is_upgraded_without_cancel_or_restart` |
 | 3 | 50 ms 内排除型 `ContentType` 取消待启动；迟到排除型取消活跃会话；超时优先沿用上下文最近值，否则沿用引擎对象最近值，两者皆无才用 `FREE_FORM`；上下文/引擎回退表超限失败关闭 | PASS | `logs/ime-unit-tests.log` → `late_exclusion_cancels_the_active_session`、`grace_timeout_uses_cached_value_or_free_form`、`unseen_context_inherits_the_engine_last_content_type`、`unseen_context_inherits_an_allowed_engine_content_type`、`context_capacity_fails_closed`、`stale_grace_token_is_ignored`；`logs/ime-dbus-integration.log` → `password_context_never_starts_and_its_cache_survives_focus_out`（含同值密码上下文无 `Properties.Set` 的继承场景）、`context_capacity_is_enforced_across_engine_objects` |
-| 4 | `FocusOut`/`FocusOutId`/`Disable`/`Reset` 发送 `Cancel`；迟到 `FinalText` 不提交；迟到 `Listening` 不重新授权；过期/目标不符的 `CommitText` 丢弃，包括同一引擎对象重新聚焦 | PASS | `logs/ime-unit-tests.log` → `focus_out_drops_late_final_text_and_rejects_late_listening`、`final_text_after_cancel_is_not_committed`、`disable_and_reset_cancel_and_clear_focus`、`stale_effects_are_not_current`、`stale_effect_is_dropped_when_the_same_engine_refocuses`、`partial_after_cancel_is_ignored`；`logs/ime-dbus-integration.log` → `preedit_signals_follow_the_focus_epoch_and_stale_commits_are_dropped`（含同一引擎对象 `FocusOut → FocusIn` 后旧 epoch 提交被丢弃） |
-| 5 | `Focus` 模式 3 s 无语音静默回 `Idle` 且无错误通知；`Toggle` 行为不变 | PASS | `logs/core-tests.log` → `runtime::tests::focus_mode_returns_to_idle_silently_after_no_speech`、`runtime::tests::toggle_mode_keeps_listening_past_the_focus_no_speech_budget`；`logs/ime-unit-tests.log` → `ipc::tests::idle_after_a_pending_focus_start_returns_a_request` |
+| 4 | `FocusOut`/`FocusOutId`/`Disable`/`Reset` 发送 `Cancel`；迟到 `FinalText` 不提交；迟到 `Listening` 不重新授权；过期/目标不符的 `CommitText` 丢弃，包括同一引擎对象重新聚焦；不同上下文的迟到 `FocusOutId` 不取消新焦点；焦点失效发出 `HidePreedit` | PASS | `logs/ime-unit-tests.log` → `focus_out_drops_late_final_text_and_rejects_late_listening`、`final_text_after_cancel_is_not_committed`、`disable_and_reset_cancel_and_clear_focus`、`stale_effects_are_not_current`、`stale_effect_is_dropped_when_the_same_engine_refocuses`、`partial_after_cancel_is_ignored`、`focus_in_id_for_a_new_context_is_not_deduped_against_a_password_field`、`late_focus_out_for_another_context_keeps_a_pending_start`、`late_focus_out_for_another_context_keeps_an_active_session`、`focus_out_hides_the_client_preedit`、`cross_context_focus_hides_the_old_preedit`、`focus_out_id_closes_an_unupgraded_synthetic_focus`、`hide_preedit_survives_focus_loss_but_text_effects_do_not`；`logs/ime-dbus-integration.log` → `preedit_signals_follow_the_focus_epoch_and_stale_commits_are_dropped`（含同一引擎对象 `FocusOut → FocusIn` 后旧 epoch 提交被丢弃） |
+| 5 | `Focus` 模式 3 s 无语音静默回 `Idle` 且无错误通知；VAD 关闭时同样生效且不截断有声语音；`Toggle` 行为不变 | PASS | `logs/core-tests.log` → `runtime::tests::focus_mode_returns_to_idle_silently_after_no_speech`、`runtime::tests::focus_mode_without_vad_still_returns_to_idle_after_no_speech`、`runtime::tests::focus_mode_without_vad_does_not_cut_a_voiced_utterance`、`runtime::tests::toggle_mode_keeps_listening_past_the_focus_no_speech_budget`；`logs/ime-unit-tests.log` → `ipc::tests::idle_after_a_pending_focus_start_returns_a_request` |
 | 6 | `Escape` 仍取消；`Ctrl+Alt+Space/R/S` 不再被消费 | PASS | `logs/ime-unit-tests.log` → `default_bindings_keep_only_escape`、`escape_is_only_consumed_while_active`、`maps_only_escape_and_ignores_releases` |
 | 7 | daemon 不再引用 portal / `SetGlobalEngine` / `.desktop`；无 session bus 时启动、听写、通知正常；`--no-hotkeys` no-op 可解析 | PASS | `logs/core-tests.log` → `notify::tests::null_notifier_is_a_no_op`、`ibus_control::tests::ibus_address_file_is_parsed`、`daemon::tests::*`；`logs/cli-tests.log` → `cli_tests::no_hotkeys_flag_is_accepted_but_hidden_from_help`；本文件“移除的 portal 路径” |
 | 8 | 单测覆盖状态机、双上下文隔离、迟到事件与目标路径；fmt / clippy / workspace / verify-all 通过 | PASS | `verify-fmt.log`、`verify-clippy.log`、`logs/workspace-tests.log`、`verify-all.log` |
 
 ### 测试计数
 
-- `cargo test -p wrone-ime`：40 个单元测试 + 5 个私有 D-Bus 集成测试，
+- `cargo test -p wrone-ime`：47 个单元测试 + 5 个私有 D-Bus 集成测试，
   0 failed，退出码 0。
-- `cargo test -p wrone-core`：41 passed，0 failed，退出码 0。
+- `cargo test -p wrone-core`：43 passed，0 failed，退出码 0。
 - `cargo test -p wrone-cli`：9 + 13 + 2 passed，0 failed，退出码 0。
-- `cargo test --workspace`：245 passed，0 failed，退出码 0。
+- `cargo test --workspace`：254 passed，0 failed，退出码 0。
 - `cargo fmt --all -- --check`：退出码 0。
 - `cargo clippy --workspace --all-targets -- -D warnings`：退出码 0。
 - `bash scripts/verify-all.sh`：`PASS=14 FAIL=0 NOT_RUN=0`，退出码 0。
@@ -156,6 +165,21 @@ epoch 检查成为被测试保护的约束。
 
 引擎回退的变异同样确认了 engine-proxy 缓存语义被测试锁定，而不是只存在于
 注释里。
+
+## 首次 QA/SEC 复核与修复
+
+2026-11-10 的独立复核给出 `BLOCK`。以下 4 个阻塞项先写回归测试确认失败，
+再修复并转为通过：
+
+| # | 问题 | 修复 | 回归测试 |
+|---|---|---|---|
+| B1 | 全局引擎对象上 `FocusInId(C)` 被按 engine 去重，仍停在密码上下文 B；C 的 `ContentType` 写入 B 的缓存并触发开麦 | `focus_in_id` 仅在 engine 与 context 都相同时去重；不同 context 调用 `begin_focus` | `focus_in_id_for_a_new_context_is_not_deduped_against_a_password_field` |
+| B2 | `invalidate_focus` 在判断 engine/context 前无条件清空 pending、推进 epoch；迟到的 `FocusOutId(A)` 永久杀死 B 的待启动 | 按 focus/pending/active 目标做 scoped invalidation；无匹配信号直接忽略。无 id `FocusOut` 与合成焦点仍 fail-closed | `late_focus_out_for_another_context_keeps_a_pending_start`、`late_focus_out_for_another_context_keeps_an_active_session`、`focus_out_id_closes_an_unupgraded_synthetic_focus` |
+| B3 | 焦点失效取消听写并清空本地 preedit，但不发 `HidePreedit`，客户端预编辑冻结 | 失效时按新 epoch 向旧引擎对象发 `HidePreedit`；`effect_is_current` 仅对 `HidePreedit` 放宽焦点存活检查，文本 effect 仍严格受限 | `focus_out_hides_the_client_preedit`、`cross_context_focus_hides_the_old_preedit`、`hide_preedit_survives_focus_loss_but_text_effects_do_not` |
+| B4 | `DictationMode::Focus` 的 3 s 超时写在 VAD 分支内，`vad_enabled=false` 时录音到 60 s | 超时检查独立于 VAD 分支；VAD 关闭时用默认能量门限判断是否听到语音 | `focus_mode_without_vad_still_returns_to_idle_after_no_speech`、`focus_mode_without_vad_does_not_cut_a_voiced_utterance` |
+
+修复前 5 个 IME 回归测试与 1 个 core 回归测试全部失败；修复后全部通过，
+完整 workspace 254 tests、fmt/clippy/verify-all 均通过。
 
 ## 已知边界与未完成项
 
