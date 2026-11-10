@@ -1356,7 +1356,7 @@ bash framework/evidence/W-025/verify.sh
 ## W-026 依赖 CVE、SBOM 与供应链门禁
 
 - owner：QA
-- 状态：READY
+- 状态：READY（自动断言全部 PASS；待非作者复核与合并）
 - 依赖：W-020、W-021
 - 分支：`feat/w-026-supply-chain`
 
@@ -1409,6 +1409,31 @@ bash scripts/release-check.sh
 - `framework/evidence/W-026/README.md`：工具选择、数据库快照、例外。
 - `framework/evidence/W-026/cve-report.json`、`sbom.cdx.json`、`licenses.txt`。
 - `framework/evidence/W-026/pentest-checklist.md`：逐项命令与结果。
+
+**结果（2026-11-10）**
+
+- 工具：`cargo-audit 0.22.2`；RustSec 快照 1410 条，tarball SHA-256
+  `7075116dc3d5ffe7d91c1cb3e999d9680c6a613253cf9c3d0c11f143df8f6a2b`。
+- CVE：0 个漏洞；3 条 unmaintained 警告（`zbus_names`、`zvariant`、
+  `zvariant_derive`），记录在 `03-security.md` R-09，不冒充 0 警告。
+- 许可证：151 个包，0 拒绝；`option-ext 0.2.0` 的 `MPL-2.0` 为记录例外。
+- SBOM：CycloneDX 1.5，154 个组件（151 Rust + sherpa-onnx + onnxruntime +
+  外部 llama.cpp）。
+- 门禁：fixture 注入 advisory 后 FAIL（1 finding）；移除后 PASS；
+  数据库缺失时 `NOT_RUN`，`--require` 退出 2。
+- F-07 真实 `llama-server`：127.0.0.1 随机端口；无 key 401、有 key 200；
+  退出后端口关闭（9/9 PASS）。
+- VM 渗透：23/23 PASS（IPC 0700/0600、1 MiB+ 超长行、`../escape`、
+  哈希不符、symlink `--force`、日志注入、转写不落 journal）。
+- 修复两个缺陷：IPC 无界行读取；manifest profile id 路径穿越。
+- 打包：新增 `LICENSE-SHERPA-ONNX`、`LICENSE-ONNXRUNTIME` 与 Debian
+  `copyright` 段落；Gemma 模型许可证修正为 `Gemma Terms of Use`。
+- 本地包 `dist/wrone_0.2.0-preview.2-w026-local_amd64.deb` SHA-256
+  `f7e5df328a6eaf1a4fc855dbf7f764d91cbf106467a0457ffbbbf324221b63d1`。
+- 原 `preview.2` 保持 `f9b6ccc3…` 不变；它早于本卡，缺 native 许可证文本，
+  不能作为 GA 制品（`03-security.md` R-10）。
+- `framework/evidence/W-026/verify.sh` 49 项检查 PASS；外部红队、签名与
+  v1.0.0 出包属于范围外，单独标注 `OUT_OF_SCOPE`。
 
 ---
 

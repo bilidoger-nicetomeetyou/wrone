@@ -1,7 +1,8 @@
 # 安全与隐私基线（PROJECT-000）
 
 > 审计卡：W-020；审计日期：2026-11-05。
-> 证据：`framework/evidence/W-020/`（静态扫描、测试输出、运行时 `stat`、脱敏日志）。
+> 供应链与渗透检查：W-026；审计日期：2026-11-10。
+> 证据：`framework/evidence/W-020/`、`framework/evidence/W-026/`。
 > 本文件描述**当前实现**的信任边界、控制与残余风险；未执行的检查必须显式标注
 > `NOT_RUN`，不得写成 `PASS`。
 
@@ -14,11 +15,18 @@
 - F-06：LLM 无工具/文件/网络副作用；输出校验失败回退原文。
 - F-07：`llama-server` 仅回环、随机端口、API key；子进程参数数组化，无 shell。
 
+**范围（W-026）**
+
+- 依赖 CVE、许可证 allowlist、CycloneDX SBOM 与固定 RustSec 快照。
+- 渗透检查清单：F-07、IPC 权限、模型导入路径穿越/符号链接、日志注入、
+  超大输入 DoS、恶意 WAV/模型文件。
+- 发布门禁与 CI 集成；例外必须落盘。
+
 **非范围**
 
-- 渗透测试、红队、物理侧信道。
-- 第三方依赖 CVE 全量扫描（`cargo audit` 另开卡）。
+- 外部渗透测试公司/红队、物理侧信道、制品签名（W-030）。
 - 恶意同 UID 进程的完整沙箱隔离；本机安全模型仍以“同一登录用户可信”为边界。
+- 模型训练供应链；模型权重不是本仓库的构建产物。
 
 ## 2. 资产与数据流
 
@@ -57,7 +65,8 @@ pw-record ──音频──> wrone-core/audio worker ──> sherpa ASR
 2. **IBus 边界**：输入法进程通过 IBus 提交文本；不读取剪贴板作为提交路径
    （F-01）。朗读选择使用 IBus surrounding-text，不用于文本注入。
 3. **IPC 边界**：`wrone daemon` 的 Unix socket 是本地进程接口；协议版本固定，
-   目录 0700、socket 0600。
+   目录 0700、socket 0600。单行报文上限 `MAX_IPC_LINE_BYTES` = 1 MiB，
+   读取器在分配整行前拒绝超限输入；该上限同时适用于 daemon 与 IBus 客户端。
 4. **本地模型服务边界**：`llama-server`、`llama-tts` 是子进程；只允许回环，
    参数由 `Command` 数组传入，模型文件来自本地。
 5. **模型文件边界**：模型是用户显式导入的本地资产；清单记录 SHA-256 与许可证，
@@ -73,12 +82,12 @@ pw-record ──音频──> wrone-core/audio worker ──> sherpa ASR
 | Tampering | 模型/配置被替换 | 配置 0600；模型 SHA-256 清单；不匹配显式失败 | 清单无签名；见 R-05 |
 | Repudiation | 无法追溯谁触发听写 | 默认不记录内容；只记录状态/错误码 | 无本地审计日志；隐私优先的取舍 |
 | Information disclosure | 日志/缓存/进程参数泄露文本或 key | 日志脱敏；缓存 0700/0600；Debug 红化；配置 0600 | key 在子进程 argv；见 R-02、R-03 |
-| Denial of service | 超长录音、无限历史、恶意 IPC 调用 | `max_recording_seconds`；历史上限；第二次识别音频上限 300s | 同 UID 可反复 start/cancel；见 R-01 |
-| Elevation of privilege | 子进程参数拼接 shell、路径穿越 | 无 `sh -c`；`Command` 数组；`extra_args` 拒绝保留参数/`..`/控制字符 | 模型运行时本身解析不可信文件；见 R-05 |
+| Denial of service | 超长录音、无限历史、恶意 IPC 调用 | `max_recording_seconds`；历史上限；第二次识别音频上限 300s；IPC 单行 1 MiB 上限 | 同 UID 可反复 start/cancel；见 R-01 |
+| Elevation of privilege | 子进程参数拼接 shell、路径穿越 | 无 `sh -c`；`Command` 数组；`extra_args` 拒绝保留参数/`..`/控制字符；模型 profile id 只允许字母数字、`-`、`_`、`.` 且不得以 `.` 开头 | 模型运行时本身解析不可信文件；见 R-05 |
 | Information disclosure | LLM 输出被写入日志或终端 | 只记录字符数/耗时/错误码；prompt 不落日志 | 第三方依赖 trace 级别未逐一审计 |
 | Tampering | LLM 改写改变原意或注入指令 | 无工具/文件/网络；`sanitize_output` 校验；失败回退原文 | 校验是启发式；见 R-06 |
 | Network exposure | `llama-server` 绑定 `0.0.0.0` | 配置校验 + 启动参数固定 `--host 127.0.0.1`；`--no-webui`；端口 0 | 同机回环可访问；需要 API key |
-| Supply chain | 依赖或模型许可证 | `Cargo.lock`；模型清单记录许可证；默认 TTS 为 Apache-2.0 Kokoro | 无自动 CVE 扫描（非范围） |
+| Supply chain | 依赖或模型许可证 | `Cargo.lock`；固定 RustSec 快照 + `cargo audit`；许可证 allowlist；CycloneDX SBOM；模型清单记录许可证；默认 TTS 为 Apache-2.0 Kokoro | 3 条 unmaintained 警告；见 R-09、R-10 |
 
 ## 5. 冻结面映射
 
@@ -181,9 +190,62 @@ RUSTUP_TOOLCHAIN=stable cargo test -p wrone-llm --features llama security
 | R-06 | LLM 输出校验是启发式，可能放过细微语义变化 | 转写被轻微改写 | 无工具/文件/网络；多类校验；失败回退原文；IBus preedit 可见 | 持续补充对抗样例与回归测试 |
 | R-07 | 同 UID 可读 `config.toml`（owner 0600） | 可拿到用户配置的 API key | OS 用户边界；不把密钥发给非本用户进程 | 若需要多用户隔离，使用独立系统用户/沙箱 |
 | R-08 | 第三方依赖在 `trace` 级别的内部日志未逐项审计 | 诊断模式下可能输出内部细节 | 默认/`--debug` 只开 `wrone`；W-020 审计 `WRONE_LOG=debug` | 生产禁用 `trace`；后续可加过滤器白名单 |
-| R-09 | 无自动依赖 CVE 扫描 | 已知漏洞可能滞后发现 | 锁定 `Cargo.lock`；离线构建 | 另开卡接入 `cargo audit`/SBOM |
+| R-09 | 第三方依赖 CVE 依赖固定快照，快照之外的零日无法发现 | 新披露漏洞可能滞后 | 固定 RustSec 快照 SHA-256；发布门禁 `--require`；CI 每次运行 | 定期更新快照并重跑 `scripts/verify-supply-chain.sh`；W-026 已关闭自动扫描缺口 |
+| R-10 | 已发布的 `preview.2` 制品早于 W-026，未包含 native 许可证文本 | 该预览制品不能作为 GA 制品；许可证再分发信息不完整 | 保留预览字节不变；GA 必须重新构建并通过门禁；W-026 本地包已包含两份文本 | `release-check.sh` 在 v1.0.0 构建上强制该检查 |
 
-## 12. W-020 结论
+## 12. W-026 供应链与渗透检查（2026-11-10）
+
+### 12.1 工具与固定输入
+
+- 选用 `cargo-audit 0.22.2`（未引入运行时依赖）。
+- RustSec advisory DB 以 tarball 固定在
+  `framework/evidence/W-026/advisory-db-rustsec-2026-11-10.tar.gz`，
+  1410 个 `RUSTSEC-*.md`，SHA-256
+  `7075116dc3d5ffe7d91c1cb3e999d9680c6a613253cf9c3d0c11f143df8f6a2b`。
+- `cargo audit --db <snapshot> --no-fetch` 离线运行；数据库缺失或校验和不符时
+  门禁输出 `NOT_RUN`，`--require` 下以退出码 2 阻止发布。
+- Fixture 自检向快照副本注入 `RUSTSEC-2026-9999`（serde），门禁必须报告
+  1 个漏洞并失败；真实快照不被修改。
+
+### 12.2 结果
+
+| 检查 | 结果 | 证据 |
+|---|---|---|
+| CVE | 0 个漏洞；3 条 unmaintained 警告（`zbus_names`、`zvariant`、`zvariant_derive`） | `audit-latest/cve-report.json` |
+| 许可证 | 151 个包，0 个拒绝 | `audit-latest/licenses.txt` |
+| SBOM | 154 个组件（151 Rust + 3 native） | `audit-latest/sbom.cdx.json` |
+| Fixture advisory | 检测到 1 个漏洞，门禁失败 | `logs/supply-chain-gate.log` |
+| 缺失数据库 | `NOT_RUN`，`--require` 退出 2 | `logs/missing-db.log` |
+| F-07 真实 sidecar | 127.0.0.1 随机端口；无 key 401、有 key 200；退出后端口关闭 | `logs/f07-loopback.log` |
+| IPC 权限/超长行 | 目录 0700、socket 0600；1 MiB+ 行后 daemon 仍可用 | `logs/pentest-vm.log` |
+| 模型路径/篡改 | `../escape` 被拒绝；哈希不符不创建链接；合法导入指向已验证源 | `logs/pentest-vm.log` |
+| 日志注入 | IPC client 字符串与 mock 转写均未进入用户 journal | `logs/pentest-vm.log` |
+| 恶意 WAV | 截断 RIFF 载荷被拒绝 | `logs/host-security-tests.log` |
+
+### 12.3 许可证例外
+
+- 允许 permissive 许可证：MIT、Apache-2.0、BSD、ISC、0BSD、BSL-1.0、
+  CC0-1.0、Unicode-3.0、Unlicense、Zlib、MPL-2.0。
+- `MPL-2.0` 是**记录在案的例外**：`option-ext 0.2.0`（经 `dirs-sys` →
+  `directories`）为文件级 copyleft；依赖未修改，源码可从 crates.io 获取。
+  这不改变 Wrone 自身的 MIT/Apache-2.0 双许可。
+- `Apache-2.0 WITH LLVM-exception` 允许；其他 exception 拒绝。
+- 打包的 `sherpa-onnx 1.13.8`（Apache-2.0）与 `onnxruntime 1.28.2`（MIT）
+  的完整文本随包安装为 `LICENSE-SHERPA-ONNX`、`LICENSE-ONNXRUNTIME`，
+  并写入 Debian `copyright`。`llama.cpp` 是用户提供的外部 sidecar，不随包
+  分发，SBOM 中标记为 external runtime。
+- `framework/models.toml` 中的 Gemma 模型许可证已从错误的 `Apache-2.0` 修正为
+  `Gemma Terms of Use`；模型权重不入包、不入 Git，因此不进入依赖 allowlist。
+
+### 12.4 残余边界
+
+- 3 条 unmaintained 警告不是漏洞；`zbus` 5.x 的维护状态需在升级到 6.x 时复核。
+- 同 UID 仍可连接 IPC 并发起听写/朗读（R-01）；1 MiB 行上限只消除无界内存
+  DoS，不构成同 UID 沙箱。
+- `preview.2` 保持原字节（R-10）；GA 必须重新构建，门禁会拒绝缺少 native
+  许可证文本的制品。
+
+## 13. W-020 结论
 
 - 静态扫描：生产 Rust 58 个文件，0 个 shell 执行/云端点/非回环 URL 命中。
 - 安全测试：8/8 命名断言通过；`validate` 9 项通过；原文回退测试通过。

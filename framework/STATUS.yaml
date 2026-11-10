@@ -55,7 +55,7 @@ cards:
   W-023: { title: 真实 Wayland 全局热键与 IBus 提交验收, owner: QA, status: READY }
   W-024: { title: 真实 Wayland 设置/托盘/可访问性验收, owner: UI, status: READY }
   W-025: { title: 真实 user systemd 与升级回滚, owner: UI, status: READY }
-  W-026: { title: 依赖 CVE、SBOM 与供应链门禁, owner: QA, status: READY }
+  W-026: { title: 依赖 CVE、SBOM 与供应链门禁, owner: QA, status: READY, note: "0 CVE、151 包许可证 PASS、154 组件 SBOM、F-07 与 VM 渗透 23/23 PASS；待非作者复核/合并" }
   W-027: { title: 运行时配置热更新, owner: ARCH, status: READY }
   W-028: { title: 长稳与故障注入, owner: QA, status: READY }
   W-029: { title: 模型获取与离线 bundle, owner: UI, status: READY }
