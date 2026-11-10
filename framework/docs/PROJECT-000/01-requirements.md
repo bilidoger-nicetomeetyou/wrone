@@ -31,7 +31,8 @@
 ## 约束
 
 - Ubuntu 26.04 / GNOME 50 Wayland / IBus 1.5.34。
-- 无 sudo；无 GTK4/Adw/dbus/asound 开发头文件。
+- 无 sudo；有 `pkg-config`、GTK4 4.22.4、libadwaita 1.9.1 开发头文件；
+  无 dbus/asound 开发头文件（2026-11-10 实测）。
 - 音频只用 `pw-record`/`pw-play`；IBus 用纯 Rust `zbus`。
 - 模型不入 Git；默认 ModelScope 源。
 

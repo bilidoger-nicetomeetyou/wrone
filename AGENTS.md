@@ -29,7 +29,8 @@ IBus 直接提交，sherpa-onnx 流式中英识别，llama.cpp 本地润色，Ko
 - RTX 3060 Laptop 6GB VRAM；14GB RAM；237GB 可用磁盘。
 - `llama-server` / `llama-tts`：`/home/user/llama.cpp/App/`，v0.6.0-dev build 11467，CUDA。
 - `pw-record`、`pw-play` 可用；`pactl`/`parec`/`wl-paste` 未安装。
-- **没有 sudo**；没有 `pkg-config`，没有 GTK4/Adw/dbus 开发头文件。
+- **没有 sudo**；有 `pkg-config`、GTK4 4.22.4、libadwaita 1.9.1 开发头文件；
+  没有 dbus/asound 开发头文件（2026-11-10 实测）。
 - XDG `GlobalShortcuts` portal 存在；Ubuntu AppIndicator 扩展存在。
 - HuggingFace 既有环境不可达；ModelScope 可用。
 - 现有模型资产在 `/home/user/AndroidStudioProjects/naoacrtoc/models/` 与 `/home/user/qttts-spike/`，通过导入引用，不复制进 Git。

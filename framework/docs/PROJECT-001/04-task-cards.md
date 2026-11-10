@@ -1313,8 +1313,35 @@ bash framework/evidence/W-024/verify.sh
 **证据**
 
 - `framework/evidence/W-024/README.md`：交互矩阵、可访问性结果、`NOT_RUN` 边界。
-- `framework/evidence/W-024/media/`：设置页、错误页、托盘、明暗主题、200% 缩放。
+- `framework/evidence/W-024/media/`：截图/录屏 `NOT_RUN` 的原因与替代客观证据说明。
 - `framework/evidence/W-024/logs/`：`--smoke-test`、配置哈希、权限、托盘/daemon 日志。
+- `framework/evidence/W-024/harness/`：AT-SPI、托盘、错误路径、缩放与安装复现脚本。
+
+**实现结果（2026-11-10）**
+
+- 制品：`dist/wrone_0.2.0-preview.2-w024-local_amd64.deb`，
+  SHA-256 `664a2a26...`；VM 干净重装后 `wrone-settings` 来自该包，
+  `doctor` 退出码 0（仅 IBus bus 告警），`config list` 无 hotkey 键。
+  发布制品 `dist/wrone_0.2.0-preview.2_amd64.deb` 保持
+  `f9b6ccc3...`，未被替换。
+- 可访问性：确认 `Adw.SpinRow` 在 AT-SPI 缺失、`Adw.ComboRow` 选择接口
+  不可用（RED，8 个控件缺失/不可用）；改为 `Adw.ActionRow` +
+  `GtkSpinButton` / `GtkComboBoxText` 后 GREEN，6 个数字控件与两个质量
+  下拉均可读写，保存后重开值一致，临时配置 0600。
+- 保存/错误：10 个字段保存并重开一致；`llm.api_key`、`llm.port`、
+  `llm.extra_args`、模型路径、`capture_command` 保持；只读目录保存显示
+  `Cannot save: I/O error: Permission denied (os error 13)` 且 SHA-256 不变；
+  非法 `sample_rate=100` 加载显示可读错误并可关闭。
+- 托盘：SNI 在 GNOME Shell AT-SPI 中可见为 `menu: 'Wrone'`；
+  Stop/Settings/Quit 可执行，无手动听写；7 个状态与图标/状态一致。
+- 已知缺陷：`Read selection aloud` 固定返回
+  `speak requires explicit text until selection capture lands (W-017)`，
+  已开 **W-037**；W-024 断言 4 只记 PARTIAL，不记 PASS。
+- 门禁：`cargo test --workspace` 248 passed；`verify-all.sh`
+  `PASS=14 FAIL=0 NOT_RUN=0`；`verify-card.sh W-024`
+  `PASS=1 FAIL=0 NOT_RUN=5`（5 条为键盘、截图、200%、物理会话与 W-037）。
+- 仍为 `NOT_RUN`：真实 Wayland 登录、Orca、仅键盘保存、明/暗/200% 截图与
+  视觉截断、录屏。本卡保持 READY，不进入 DONE。
 
 ---
 
@@ -2162,6 +2189,82 @@ multipass exec wrone-vm -- bash -c 'sudo dpkg -i /tmp/wrone.deb && dpkg -L wrone
 
 ---
 
+## W-037 托盘朗读选中文本/最近转写闭环（缺陷卡）
+
+- owner：UI（TTS 协助）
+- 状态：READY
+- 依赖：W-017、W-024
+- 分支：待定（建议 `fix/w-037-tray-speech-selection`）
+- 发现于：W-024 托盘动作验收（2026-11-10）
+
+**缺陷**
+
+托盘菜单 `Read selection aloud` 对 daemon 发送
+`Request::Speak { text: None, source: Selection }`，daemon 固定返回：
+
+```text
+IPC error: speak requires explicit text until selection capture lands (W-017)
+```
+
+菜单项可见、可点击，但永远不会朗读。`source=last_transcript` 在首次提交前
+返回 `IPC error: no committed transcript is available yet`；托盘只把失败写入
+日志，不向用户显示通知。W-024 断言 4 因此只能部分通过，不得记 PASS。
+
+**范围**
+
+- 实现只读的当前选中文本捕获，并在 `source=Selection` 时交给 TTS；捕获路径
+  必须离线、经允许，且不得把剪贴板/ydotool/uinput 作为文本提交路径
+  （F-01 仍只允许 IBus 提交）。
+- 若 GNOME Wayland 下无法可靠捕获选中文本，产品决定可改为删除该菜单项或
+  置灰并显示原因；不得保留“可点击但必然失败”的入口。该决定需写入 ADR 或
+  任务卡记录，不得静默改菜单。
+- `source=last_transcript` 在存在已提交转写时朗读最近一条；不存在时返回明确
+  可读错误，托盘用通知或可见状态反馈，而不是只写日志。
+- 隐私：选中文本与转写全文不进入日志、不落盘；仅在进程内存中传递（F-03）。
+- 测试：菜单动作 → IPC 请求的单测；daemon 对 Selection/LastTranscript 的
+  成功与无数据失败路径；托盘错误通知路径。
+
+**非范围**
+
+- 重新设计托盘菜单、状态图标或焦点自动听写（W-017/W-034/W-036）。
+- 引入云 TTS、系统 TTS 回落或新的 GPL 运行时 TTS。
+
+**触达文件**
+
+- `crates/wrone-ui/src/tray/menu.rs`、`service.rs`
+- `crates/wrone-core/src/daemon.rs`
+- 如新增捕获适配器：`crates/wrone-tts/**` 或 `crates/wrone-foundation/**`
+  （需 ARCH 评审模块边界）
+- `framework/evidence/W-037/**`
+- `framework/docs/PROJECT-001/04-task-cards.md`、`framework/STATUS.yaml`
+
+**验收断言**
+
+1. 有选中文本时，托盘 `Read selection aloud` 使本地 TTS 播放该文本；
+   daemon/托盘日志不含文本全文。
+2. 无选中文本或捕获不可用时，托盘显示可读通知；不得静默失败。
+3. 最近转写存在时 `Read latest transcript`（或等价入口）可朗读；不存在时
+   显示明确提示。
+4. `Stop speaking` 可中断正在进行的朗读。
+5. 无云/系统 TTS 回落；无剪贴板/ydotool/uinput 文本提交。
+6. 单测、集成测试与全量门禁通过；证据可复现。
+
+**验证命令**
+
+```bash
+RUSTUP_TOOLCHAIN=stable cargo test -p wrone-ui -p wrone-core
+bash scripts/verify-all.sh
+bash scripts/verify-card.sh W-037
+```
+
+**证据**
+
+- `framework/evidence/W-037/README.md`：缺陷复现、选定方案、隐私边界。
+- `framework/evidence/W-037/logs/`：托盘动作、daemon 响应、TTS 播放与无数据
+  通知日志。
+
+---
+
 ## 附录：状态汇总
 
 | 卡 | owner | 状态 |
@@ -2202,3 +2305,4 @@ multipass exec wrone-vm -- bash -c 'sudo dpkg -i /tmp/wrone.deb && dpkg -L wrone
 | W-034 | IME | DRAFT（待 ADR-013 双签） |
 | W-035 | QA | DONE |
 | W-036 | ARCH | DRAFT（实现与自动门禁 PASS；待 ADR-013 双签） |
+| W-037 | UI | READY（W-024 发现的托盘朗读缺陷） |

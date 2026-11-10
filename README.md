@@ -232,13 +232,14 @@ bash scripts/build-gui.sh
 
 ## 当前环境约束
 
-本机 **没有 sudo**，且未安装 GTK4/libadwaita/dbus 的开发头文件。因此：
+本机 **没有 sudo**；有 GTK4/libadwaita 开发头文件（2026-11-10 实测），
+但没有 dbus/asound 开发头文件。因此：
 
 - `wrone-core`、`wrone-audio`、`wrone-asr`、`wrone-llm`、`wrone-tts`、`wrone-ime`、`wrone-cli` 必须能在**无系统开发头文件**的环境构建。
 - 音频采集/播放优先使用已安装的 `pw-record` / `pw-play`。
 - IBus 引擎使用纯 Rust D-Bus（zbus）实现，避免依赖 `libdbus-1-dev`。
 - `wrone-ui` 的默认构建仍只含托盘（纯 Rust）；GTK 设置窗口在 `gui` feature 后，
-  由 `scripts/build-gui.sh` 通过 Docker 构建，不要求主机安装开发包。
+  由 `scripts/build-gui.sh` 优先用主机工具链构建，缺头文件时回退 Docker。
 
 ## 许可
 

@@ -3,7 +3,7 @@
 
 project: WRONE
 baseline: WRONE-000
-updated: 2026-11-06
+updated: 2026-11-10
 phase: M7 GA 验收（0.2.0-preview.2 已发布；触发方式改为输入框聚焦自动听写，ADR-013 待 QA/SEC 双签）
 overall: IN_PROGRESS
 
@@ -15,8 +15,8 @@ environment:
   cuda: RTX 3060 Laptop 6GB
   constraints:
     - 无 sudo
-    - 无 pkg-config
-    - 无 GTK4/Adw/dbus/asound 开发头文件
+    - 有 pkg-config、GTK4 4.22.4、libadwaita 1.9.1 开发头文件
+    - 无 dbus/asound 开发头文件
     - HuggingFace 不可达；ModelScope 可用
 
 milestones:
@@ -53,7 +53,7 @@ cards:
   W-021: { title: 发布候选打包与验收, owner: QA, status: DONE }
   W-022: { title: GTK4/Adwaita 设置窗口, owner: UI, status: DONE, note: 真实 GNOME Wayland 视觉复核 NOT_RUN }
   W-023: { title: 真实 Wayland 输入框聚焦自动听写与 IBus 提交验收, owner: QA, status: READY, depends: W-034/W-036 }
-  W-024: { title: 真实 Wayland 设置/托盘/可访问性验收, owner: UI, status: READY }
+  W-024: { title: 真实 Wayland 设置/托盘/可访问性验收, owner: UI, status: READY, note: "可访问性/保存/托盘 D-Bus 已通过；键盘/视觉/物理 Wayland 仍 NOT_RUN；托盘朗读缺陷见 W-037" }
   W-025: { title: 真实 user systemd 与升级回滚, owner: UI, status: READY }
   W-026: { title: 依赖 CVE、SBOM 与供应链门禁, owner: QA, status: READY }
   W-027: { title: 运行时配置热更新, owner: ARCH, status: READY }
@@ -66,6 +66,7 @@ cards:
   W-034: { title: 输入框聚焦自动听写与焦点安全（移除 portal 触发）, owner: IME, status: DRAFT, blocked_by: ADR-013 QA/SEC 双签 }
   W-035: { title: selftest 与用户配置隔离, owner: QA, status: DONE, evidence: framework/evidence/W-035/ }
   W-036: { title: 移除热键配置、托盘手动听写、设置 UI 与打包残留, owner: ARCH, status: DRAFT, depends: W-034, evidence: framework/evidence/W-036/, blocked_by: ADR-013 QA/SEC 双签 }
+  W-037: { title: 托盘朗读选中文本/最近转写闭环（缺陷卡）, owner: UI, status: READY, depends: W-017/W-024 }
 
 releases:
   current: 0.2.0-preview.2
@@ -107,9 +108,9 @@ blockers:
     impact: 首次 clippy/test 可能超时
     mitigation: CARGO_HTTP_TIMEOUT=600 CARGO_NET_RETRY=10；预取后离线构建
   - id: B-002
-    what: 无 GTK4/Adw 开发头文件
-    impact: GUI 设置页不能默认构建
-    mitigation: 设置模型与 CLI 先行；GUI 放 feature `gui`，另立 ADR
+    what: GTK4/Adw 开发头文件在部分构建机缺失（本机已具备）
+    impact: 默认 workspace 仍不构建 GUI；无头文件机器需 Docker 回退
+    mitigation: GUI 放 feature `gui`；`scripts/build-gui.sh` 优先主机工具链，缺头文件时用 Docker
   - id: B-003
     what: 无真人 ASR 语料
     impact: W-009 CER 证据无法完成
