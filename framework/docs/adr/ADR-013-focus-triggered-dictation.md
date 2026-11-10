@@ -126,13 +126,24 @@ epoch。这与 IBus 的 engine-proxy 缓存语义一致：同一内容类型不�
 - 所有可见 effect（`UpdatePreedit`、`HidePreedit`、`CommitText`）携带生成
   时的 epoch 与目标引擎对象路径；`emit_effects` 在真正发 D-Bus 信号前比对
   当前 epoch 与当前焦点对象，过期或不匹配的 effect 直接丢弃。
+  `HidePreedit` 是唯一例外：焦点失效时按新 epoch 生成的隐藏 effect 必须
+  发出，否则客户端会冻结最后一帧预编辑；`CommitText` / `UpdatePreedit`
+  仍严格禁止越过焦点。
 - `FocusOut`：立即 `Cancel` 活跃听写、清空 preedit、清除焦点标记、推进
   epoch；保留最近一次 `ContentType` 供下次聚焦判定。即使 daemon 随后送来
   `FinalText`，也不得提交。
 - `Disable` / `Reset`：与 `FocusOut` 相同；切换输入法或上下文重置不得留下
   可提交文本。
-- 任何 `FocusOut` 都按“当前会话已失效”处理。宁可多取消一次，也不允许把
-  文本提交到未知应用。
+- 无 id 的 `FocusOut` 无法区分上下文，按“当前会话已失效”处理。宁可多取消
+  一次，也不允许把文本提交到未知应用。
+- 带 id 的 `FocusOutId(context)` 只失效该上下文：若当前焦点、待启动项和
+  活跃会话都属于另一个上下文，迟到信号必须被忽略，不推进 epoch。否则
+  `FocusOut(A)` 会永久清掉 `FocusInId(B)` 的待启动项，而重复的
+  `FocusInId(B)` 又被去重，B 将永远无法开始。合成上下文尚未升级时仍按
+  同引擎 fail-closed 处理。
+- 不同上下文即使共用同一个全局引擎对象，也按新的焦点处理（推进 epoch、
+  取消旧会话、重建待启动项），不得把 `FocusInId(C)` 当作 `FocusInId(B)`
+  的重复事件；否则 C 的 `ContentType` 会写进 B 的缓存。
 
 ### 4. 聚焦会话的无声超时
 
@@ -141,6 +152,10 @@ epoch。这与 IBus 的 engine-proxy 缓存语义一致：同一内容类型不�
 - VAD 端点静音仍为配置值（默认 600 ms），说完即转写/提交；
 - 若 `FOCUS_NO_SPEECH_TIMEOUT = 3000 ms` 内没有检测到语音，静默结束并回到
   `Idle`，不弹错误通知；避免每次点击输入框都把麦克风占用到 60 s；
+- VAD 关闭时，Focus 模式仍使用同一 3 s 预算，并以轻量能量门限
+  （默认 VAD `energy_threshold = 0.012`）判断是否听到语音。没有能量门限
+  就会把 3 s 当作硬截断，截断正常语音；没有 VAD 端点检测时，检测到语音后
+  仍录音到最长录音上限，这是既有 `vad_enabled=false` 语义；
 - 托盘不提供手动入口；CLI/测试通过 IPC 启动的会话仍使用
   `DictationMode::Toggle`，保留既有“最长录音时间”行为，不作为用户可见
   触发路径；
@@ -235,6 +250,22 @@ F-11 的标题同步改为“聚焦触发与焦点安全”。
 | AT-SPI / GNOME Shell 扩展监听焦点 | 需要额外权限/桌面耦合；IBus 已提供 FocusIn |
 | 监听全局键盘事件触发 | 与全局快捷键同类冲突，且 Wayland 不允许 |
 | 始终监听麦克风、语音活动检测触发 | 隐私不可接受，违背 F-03 最小化原则 |
+
+## 复核修订（2026-11-10）
+
+首次独立 QA/SEC 复核给出 `BLOCK`，指出四个实现缺陷；本 ADR 的文字与实现
+已同步修正：
+
+1. `FocusInId(C)` 在全局引擎对象上不再被当作 `FocusInId(B)` 的重复事件；
+   不同上下文一律开启新焦点，避免 C 的 `ContentType` 污染 B 的密码判定。
+2. 带 id 的 `FocusOutId(A)` 只失效 A；迟到信号不推进 epoch、不清除 B 的
+   待启动项或活跃会话。无 id `FocusOut` 与未升级的合成焦点仍 fail-closed。
+3. 焦点失效或跨上下文取消时按新 epoch 发出 `HidePreedit`；`HidePreedit`
+   允许在焦点已清除后发出，文本类 effect 仍严格受 epoch/目标约束。
+4. `DictationMode::Focus` 的 3 s 无语音超时不再依赖 VAD 开启；VAD 关闭时
+   用能量门限判断，避免 60 s 占用或 3 s 硬截断正常语音。
+
+回归测试覆盖上述四条，详见 `framework/evidence/W-034/README.md`。
 
 ## 签字
 

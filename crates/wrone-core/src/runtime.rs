@@ -268,6 +268,11 @@ impl Drop for SessionCleanup {
     }
 }
 
+/// Energy gate used for focus-triggered sessions when VAD endpointing is
+/// disabled. It mirrors the default VAD threshold so the 3 s no-speech cutoff
+/// does not truncate a voiced utterance.
+const FOCUS_NO_SPEECH_ENERGY_THRESHOLD: f32 = 0.012;
+
 /// Drives one dictation at a time: capture thread, VAD endpointing, streaming
 /// ASR, second pass and the LLM commit.
 pub struct DictationDriver {
@@ -566,6 +571,7 @@ impl AudioWorker {
         };
         let max_ms = (self.max_seconds * 1_000.0) as u64;
         let focus_no_speech_ms = self.focus_no_speech.as_millis() as u64;
+        let mut focus_heard_speech = false;
         let mut no_speech = false;
 
         loop {
@@ -593,28 +599,29 @@ impl AudioWorker {
                 return;
             }
             // A focus-triggered session that hears nothing must not hold the
-            // microphone for the full configured recording budget. Without
-            // VAD there is no speech detector to justify cutting the session,
-            // so the existing max-duration behaviour applies.
-            if self.mode == DictationMode::Focus
-                && detector
-                    .as_ref()
-                    .is_some_and(|detector| !detector.has_speech())
-                && stream.recorded_ms() >= focus_no_speech_ms
-            {
-                info!(
-                    timeout_ms = focus_no_speech_ms,
-                    "focus dictation heard no speech; returning to idle"
-                );
-                self.pipeline.cancel().ok();
-                return;
-            }
+            // microphone for the full configured recording budget. With VAD
+            // the detector's speech flag decides; without VAD a simple energy
+            // gate prevents the 3 s cutoff from truncating a voiced utterance.
             if let Some(detector) = detector.as_mut() {
                 let detection = detector.push(&chunk);
                 if detection.ended {
                     no_speech = detector.end_reason() == Some(EndReason::MaxDuration)
                         && !detector.has_speech();
                     break;
+                }
+            }
+            if self.mode == DictationMode::Focus && !focus_heard_speech {
+                focus_heard_speech = match detector.as_ref() {
+                    Some(detector) => detector.has_speech(),
+                    None => chunk.rms() >= FOCUS_NO_SPEECH_ENERGY_THRESHOLD,
+                };
+                if !focus_heard_speech && stream.recorded_ms() >= focus_no_speech_ms {
+                    info!(
+                        timeout_ms = focus_no_speech_ms,
+                        "focus dictation heard no speech; returning to idle"
+                    );
+                    self.pipeline.cancel().ok();
+                    return;
                 }
             }
             if stream.recorded_ms() >= max_ms {
@@ -1454,6 +1461,68 @@ mod tests {
             "focus no-speech timeout must be silent, got {errors:?}"
         );
         assert!(pipeline.latest_transcript().is_none());
+    }
+
+    #[test]
+    fn focus_mode_without_vad_still_returns_to_idle_after_no_speech() {
+        let backend = Arc::new(MockCaptureBackend::endless(
+            chunk(16_000, 0.0),
+            Duration::from_millis(20),
+        ));
+        let mut config = config(false);
+        // Keep the pre-fix failure fast: without the focus timeout the driver
+        // records until this cap and commits the mock transcript.
+        config.audio.max_recording_seconds = 1;
+        let (runtime, pipeline, driver) = context(config, backend);
+        let driver = driver.with_focus_no_speech_timeout(Duration::from_millis(200));
+        let mut events = pipeline.subscribe();
+
+        driver.start_dictation(DictationMode::Focus).unwrap();
+        runtime.block_on(async {
+            let deadline = tokio::time::Instant::now() + Duration::from_secs(2);
+            while pipeline.state() != PipelineState::Listening {
+                assert!(
+                    tokio::time::Instant::now() < deadline,
+                    "capture never reached Listening"
+                );
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        });
+
+        wait_idle(&runtime, &pipeline);
+        let mut errors = Vec::new();
+        while let Ok(event) = events.try_recv() {
+            if let CoreEvent::Error { message } = event {
+                errors.push(message);
+            }
+        }
+        assert!(
+            errors.is_empty(),
+            "focus no-speech timeout must be silent, got {errors:?}"
+        );
+        assert!(
+            pipeline.latest_transcript().is_none(),
+            "focus no-speech timeout must not commit a transcript"
+        );
+    }
+
+    #[test]
+    fn focus_mode_without_vad_does_not_cut_a_voiced_utterance() {
+        let backend = Arc::new(MockCaptureBackend::endless(
+            chunk(16_000, 0.3),
+            Duration::from_millis(20),
+        ));
+        let mut config = config(false);
+        config.audio.max_recording_seconds = 1;
+        let (runtime, pipeline, driver) = context(config, backend);
+        let driver = driver.with_focus_no_speech_timeout(Duration::from_millis(100));
+
+        driver.start_dictation(DictationMode::Focus).unwrap();
+        wait_idle(&runtime, &pipeline);
+        assert!(
+            pipeline.latest_transcript().is_some(),
+            "the energy gate must keep a voiced utterance past the no-speech budget"
+        );
     }
 
     #[test]

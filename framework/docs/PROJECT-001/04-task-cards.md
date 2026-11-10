@@ -1889,22 +1889,31 @@ NOT_RUN: W-033 已取消，由 ADR-013/W-034/W-036 取代
 - 排除规则：`purpose ∈ {PASSWORD(8), PIN(9), TERMINAL(10)}`，或
   `hints & (PRIVATE(2048) | HIDDEN_TEXT(4096)) != 0`。
 - `FocusOut` / `FocusOutId` / `Disable` / `Reset`：
-  - 取消活跃听写（`Request::Cancel`）、清空本地 preedit、清除焦点/待启动；
-    IBus 已在上下文失焦时清除预编辑，不向新焦点发送 `HidePreedit`；
+  - 取消活跃听写（`Request::Cancel`）、清空本地 preedit、清除焦点/待启动，
+    并按新 epoch 发出 `HidePreedit` 清除客户端上冻结的预编辑；
+  - 带 id 的 `FocusOutId(A)` 只失效 A；当前焦点/待启动/活跃会话属于 B 时
+    忽略迟到的 A 信号，不推进 epoch。无 id 的 `FocusOut` 与尚未升级的
+    合成焦点仍按同引擎 fail-closed 处理；
   - 推进 `focus_epoch`；即使随后收到 `FinalText` 也不得提交；
   - **不清空**该上下文的最近 `ContentType`：IBus 客户端/daemon 按值缓存，
     同一密码框再次聚焦时不会重发，清空会导致漏判；不同上下文不共享缓存。
 - 焦点安全：
   - 可见 effect（`UpdatePreedit` / `HidePreedit` / `CommitText`）携带生成
     时的 `focus_epoch` 与目标引擎对象路径；`emit_effects` 在发送前比对
-    当前 epoch 与当前焦点对象，过期或目标不匹配则丢弃。
+    当前 epoch 与当前焦点对象，过期或目标不匹配则丢弃。唯一例外是焦点
+    失效时按新 epoch 生成的 `HidePreedit`：它必须发出以清除客户端预编辑；
+    `CommitText` / `UpdatePreedit` 不得越过焦点。
+  - 不同上下文共用全局引擎对象时，`FocusInId(C)` 仍开启新焦点，不得被
+    当成 `FocusInId(B)` 的重复事件；否则 C 的 `ContentType` 会写进 B 的
+    缓存并可能误启动密码框。
   - `EngineCore::set_state` 不得仅凭 `StateChanged(Listening)` 重新把
     `dictation_active` 置为 true；只有引擎自己发出 `StartDictation` 才能
     授权提交。FocusOut 之后迟到的 `StateChanged(Listening)` 不得复活提交。
   - `FinalText` 仅在 `dictation_active` 为 true、目标上下文仍聚焦且 epoch
     匹配时提交。
 - IPC 加法扩展 `DictationMode::Focus`（协议版本仍为 1）：
-  - 该模式 3 s 内无语音时静默回 `Idle`，不弹错误通知；
+  - 该模式 3 s 内无语音时静默回 `Idle`，不弹错误通知；VAD 关闭时同样
+    使用 3 s 预算与能量门限判断，不得退化为最长录音/硬截断语音；
   - CLI/测试 `Toggle` 模式保持既有最长录音/错误语义；托盘不提供手动入口；
   - daemon 的 `StartDictation` 处理必须把 mode 传给 `DictationDriver`。
 - 引擎键位收敛：删除 `Ctrl+Alt+Space` / `Ctrl+Alt+R` / `Ctrl+Alt+S`

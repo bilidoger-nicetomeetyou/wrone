@@ -434,7 +434,11 @@ async fn preedit_signals_follow_the_focus_epoch_and_stale_commits_are_dropped() 
             .core
             .lock()
             .map_err(|_| anyhow::anyhow!("engine core poisoned"))?
-            .effect_is_current(Some(path.as_str()), old_epoch),
+            .effect_is_current(
+                Some(path.as_str()),
+                old_epoch,
+                &Effect::CommitText("stale".into()),
+            ),
         "the old epoch must be stale after refocusing the same engine"
     );
 

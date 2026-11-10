@@ -58,6 +58,13 @@ pub const IBUS_RELEASE_MASK: u32 = 1 << 30;
 
 const SYNTHETIC_CONTEXT_PREFIX: &str = "@engine:";
 
+/// Match a stored focus target against a `FocusOut*` signal. A synthetic
+/// context has no path yet, so any `FocusOut` for the same engine object must
+/// close it fail-closed.
+fn signal_matches_context(stored: Option<&str>, synthetic: bool, context: Option<&str>) -> bool {
+    context.is_none_or(|context| synthetic || stored == Some(context))
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ImeAction {
     ToggleDictation,
@@ -404,12 +411,14 @@ impl EngineCore {
             if focused.synthetic && !context.starts_with(SYNTHETIC_CONTEXT_PREFIX) {
                 return self.upgrade_focus(engine, context);
             }
-            if !focused.synthetic {
-                // Duplicate FocusInId, or a stale id-less FocusIn that raced
-                // the property reply. Both are the same focus.
+            if !focused.synthetic && focused.context == context {
+                // Duplicate FocusInId for the same input context.
                 return EngineOutcome::default();
             }
         }
+        // A different context is a new focus even when the global engine
+        // object is shared. Treating it as a duplicate would attribute the
+        // next `ContentType` to the previous (possibly password) context.
         self.begin_focus(engine, context.to_string(), false)
     }
 
@@ -433,6 +442,11 @@ impl EngineCore {
         }
 
         let mut outcome = EngineOutcome::default();
+        let cancelled_target = self
+            .dictation_active
+            .then(|| self.active_engine.clone())
+            .flatten();
+        let had_preedit = !self.preedit.is_empty();
         if self.dictation_active {
             outcome.request = Some(Request::Cancel);
             self.dictation_active = false;
@@ -443,6 +457,13 @@ impl EngineCore {
         self.pending = None;
         self.focus_epoch = self.focus_epoch.wrapping_add(1);
         self.start_token = self.start_token.wrapping_add(1);
+        if had_preedit && let Some(target) = cancelled_target {
+            outcome.effects.push(EngineEffect::targeted(
+                Some(target),
+                self.focus_epoch,
+                Effect::HidePreedit,
+            ));
+        }
         self.focused = Some(FocusTarget {
             engine: engine.to_string(),
             context: context.clone(),
@@ -516,29 +537,68 @@ impl EngineCore {
     }
 
     fn invalidate_focus(&mut self, engine: Option<&str>, context: Option<&str>) -> EngineOutcome {
+        // Scope the invalidation to the focus/session it names. A late
+        // `FocusOutId(A)` must not kill a newer focus or session in B, and a
+        // repeated `FocusInId(B)` is deduped, so clearing B here would leave
+        // B permanently unable to start.
+        let focus_matches = self.focused.as_ref().is_some_and(|focused| {
+            engine.is_none_or(|engine| focused.engine == engine)
+                && signal_matches_context(Some(&focused.context), focused.synthetic, context)
+        });
+        let pending_matches = self.pending.as_ref().is_some_and(|pending| {
+            engine.is_none_or(|engine| pending.engine == engine)
+                && signal_matches_context(
+                    Some(&pending.context),
+                    pending.context.starts_with(SYNTHETIC_CONTEXT_PREFIX),
+                    context,
+                )
+        });
+        let active_matches = self.active_engine.as_deref().is_some_and(|active_engine| {
+            engine.is_none_or(|engine| active_engine == engine)
+                && signal_matches_context(
+                    self.active_context.as_deref(),
+                    self.active_context
+                        .as_deref()
+                        .is_some_and(|active| active.starts_with(SYNTHETIC_CONTEXT_PREFIX)),
+                    context,
+                )
+        });
+        if !(focus_matches || pending_matches || active_matches) {
+            return EngineOutcome::default();
+        }
+
+        let target = if active_matches {
+            self.active_engine.clone()
+        } else {
+            None
+        };
+        let had_preedit = !self.preedit.is_empty();
         self.focus_epoch = self.focus_epoch.wrapping_add(1);
         self.start_token = self.start_token.wrapping_add(1);
-        self.pending = None;
-
-        if let Some(focused) = self.focused.as_ref() {
-            let engine_matches = engine.is_none_or(|engine| focused.engine == engine);
-            // A synthetic context cannot be matched by path. Any `FocusOut*`
-            // for the same engine therefore closes it; the alternative would
-            // leave a stale focus alive across applications.
-            let context_matches =
-                context.is_none_or(|context| focused.context == context || focused.synthetic);
-            if engine_matches && context_matches {
-                self.focused = None;
-            }
+        if focus_matches {
+            self.focused = None;
+        }
+        if focus_matches || pending_matches {
+            self.pending = None;
         }
 
         let mut outcome = EngineOutcome::default();
-        if self.dictation_active {
+        if active_matches {
             self.dictation_active = false;
             self.preedit.clear();
             self.active_engine = None;
             self.active_context = None;
             outcome.request = Some(Request::Cancel);
+            if had_preedit {
+                // The daemon still needs a `HidePreeditText` even though the
+                // focus is gone; otherwise the client keeps the last preedit
+                // frozen on screen.
+                outcome.effects.push(EngineEffect::targeted(
+                    target,
+                    self.focus_epoch,
+                    Effect::HidePreedit,
+                ));
+            }
         }
         self.awaiting_start = false;
         outcome
@@ -855,14 +915,23 @@ impl EngineCore {
         outcome
     }
 
-    pub fn effect_is_current(&self, target: Option<&str>, epoch: u64) -> bool {
-        target.is_none_or(|target| {
-            self.focus_epoch == epoch
-                && self
-                    .focused
-                    .as_ref()
-                    .is_some_and(|focused| focused.engine == target)
-        })
+    pub fn effect_is_current(&self, target: Option<&str>, epoch: u64, effect: &Effect) -> bool {
+        let Some(target) = target else {
+            return true;
+        };
+        if self.focus_epoch != epoch {
+            return false;
+        }
+        // Hiding a preedit is safe even after the focus is gone: the
+        // invalidation generated this effect at the current epoch so the
+        // client does not keep a frozen preedit. Text effects may never
+        // outlive their focus.
+        if matches!(effect, Effect::HidePreedit) {
+            return true;
+        }
+        self.focused
+            .as_ref()
+            .is_some_and(|focused| focused.engine == target)
     }
 
     fn active_matches(&self) -> bool {
@@ -1373,6 +1442,163 @@ mod tests {
     }
 
     #[test]
+    fn focus_in_id_for_a_new_context_is_not_deduped_against_a_password_field() {
+        let mut core = EngineCore::new();
+        core.enable(ENGINE);
+
+        // B is a password field.
+        core.focus_in_id(ENGINE, CONTEXT_B);
+        core.set_content_type(ENGINE, None, IBUS_INPUT_PURPOSE_PASSWORD, 0);
+        assert!(!core.is_active());
+        let epoch_b = core.focus_epoch();
+
+        // C gains focus before B's FocusOut arrives. A different context is a
+        // new focus, even though both contexts share the global engine object.
+        core.focus_in_id(ENGINE, CONTEXT_C);
+        assert_ne!(core.focus_epoch(), epoch_b);
+        assert!(!core.is_active());
+        assert_eq!(
+            core.set_content_type(ENGINE, None, 0, 0).request,
+            Some(Request::StartDictation {
+                mode: DictationMode::Focus
+            }),
+            "C's FREE_FORM ContentType must be cached on C, not on B"
+        );
+
+        // B's late FocusOut must not cancel C.
+        let late = core.focus_out_id(ENGINE, CONTEXT_B);
+        assert!(late.request.is_none());
+        assert!(late.effects.is_empty());
+        assert!(core.is_active());
+
+        // B kept its password decision; C's FREE_FORM did not overwrite it.
+        core.focus_out_id(ENGINE, CONTEXT_C);
+        core.set_state(PipelineState::Idle);
+        let focus_b = core.focus_in_id(ENGINE, CONTEXT_B);
+        assert!(
+            core.resolve_focus_start(ENGINE, token(&focus_b))
+                .request
+                .is_none(),
+            "password context B must stay excluded"
+        );
+    }
+
+    #[test]
+    fn late_focus_out_for_another_context_keeps_a_pending_start() {
+        let mut core = EngineCore::new();
+        core.enable(ENGINE);
+        core.focus_in_id(ENGINE, CONTEXT_A);
+        core.set_content_type(ENGINE, None, 0, 0);
+        core.set_state(PipelineState::Listening);
+        core.focus_out_id(ENGINE, CONTEXT_A);
+        core.set_state(PipelineState::Idle);
+
+        let focus_b = core.focus_in_id(ENGINE, CONTEXT_B);
+        let token_b = token(&focus_b);
+        let epoch_b = core.focus_epoch();
+
+        let late = core.focus_out_id(ENGINE, CONTEXT_A);
+        assert!(
+            late.request.is_none(),
+            "a late FocusOut for A must not cancel B"
+        );
+        assert!(late.effects.is_empty());
+        assert_eq!(core.focus_epoch(), epoch_b);
+
+        // B may have sent a duplicate FocusInId while A's FocusOut raced it.
+        // That duplicate is still deduped and must not consume B's pending
+        // start.
+        assert!(core.focus_in_id(ENGINE, CONTEXT_B).resolve_after.is_none());
+        assert_eq!(
+            core.resolve_focus_start(ENGINE, token_b).request,
+            Some(Request::StartDictation {
+                mode: DictationMode::Focus
+            })
+        );
+    }
+
+    #[test]
+    fn late_focus_out_for_another_context_keeps_an_active_session() {
+        let mut core = started_core();
+        core.apply_event(&Event::PartialText {
+            text: "你好".into(),
+        });
+        let epoch = core.focus_epoch();
+
+        let outcome = core.focus_out_id(ENGINE, CONTEXT_B);
+        assert!(outcome.request.is_none());
+        assert!(outcome.effects.is_empty());
+        assert_eq!(core.focus_epoch(), epoch);
+        assert!(core.is_active());
+        assert_eq!(core.preedit(), "你好");
+    }
+
+    #[test]
+    fn focus_out_hides_the_client_preedit() {
+        let mut core = started_core();
+        core.apply_event(&Event::PartialText {
+            text: "你好".into(),
+        });
+
+        let outcome = core.focus_out_id(ENGINE, CONTEXT_A);
+        assert_eq!(outcome.request, Some(Request::Cancel));
+        assert_eq!(core.preedit(), "");
+        let hide = outcome
+            .effects
+            .iter()
+            .find(|effect| matches!(effect.effect, Effect::HidePreedit))
+            .expect("focus loss must hide the client-visible preedit");
+        assert_eq!(hide.target.as_deref(), Some(ENGINE));
+        assert_eq!(hide.epoch, core.focus_epoch());
+    }
+
+    #[test]
+    fn focus_out_id_closes_an_unupgraded_synthetic_focus() {
+        let mut core = EngineCore::new();
+        core.enable(ENGINE);
+        core.focus_in(ENGINE);
+        assert_eq!(
+            core.set_content_type(ENGINE, None, 0, 0).request,
+            Some(Request::StartDictation {
+                mode: DictationMode::Focus
+            })
+        );
+        core.apply_event(&Event::PartialText {
+            text: "你好".into(),
+        });
+
+        let outcome = core.focus_out_id(ENGINE, CONTEXT_A);
+        assert_eq!(outcome.request, Some(Request::Cancel));
+        assert!(!core.is_active());
+        assert_eq!(core.preedit(), "");
+        assert!(
+            outcome
+                .effects
+                .iter()
+                .any(|effect| matches!(effect.effect, Effect::HidePreedit))
+        );
+    }
+
+    #[test]
+    fn cross_context_focus_hides_the_old_preedit() {
+        let mut core = started_core();
+        core.apply_event(&Event::PartialText {
+            text: "旧上下文".into(),
+        });
+
+        let outcome = core.focus_in_id(ENGINE, CONTEXT_C);
+        assert_eq!(outcome.request, Some(Request::Cancel));
+        assert_eq!(core.preedit(), "");
+        let hide = outcome
+            .effects
+            .iter()
+            .find(|effect| matches!(effect.effect, Effect::HidePreedit))
+            .expect("moving to another context must hide the old preedit");
+        assert_eq!(hide.target.as_deref(), Some(ENGINE));
+        assert_eq!(hide.epoch, core.focus_epoch());
+    }
+
+    #[test]
     fn focus_during_finalization_waits_for_idle() {
         let mut core = started_core();
         core.focus_out_id(ENGINE, CONTEXT_A);
@@ -1398,13 +1624,36 @@ mod tests {
     fn stale_effects_are_not_current() {
         let core = started_core();
         let epoch = core.focus_epoch();
-        assert!(core.effect_is_current(Some(ENGINE), epoch));
-        assert!(!core.effect_is_current(Some(ENGINE_B), epoch));
+        let text = Effect::CommitText("你好".into());
+        assert!(core.effect_is_current(Some(ENGINE), epoch, &text));
+        assert!(!core.effect_is_current(Some(ENGINE_B), epoch, &text));
 
         let mut core = core;
         core.focus_out_id(ENGINE, CONTEXT_A);
-        assert!(!core.effect_is_current(Some(ENGINE), epoch));
-        assert!(core.effect_is_current(None, 0));
+        assert!(!core.effect_is_current(Some(ENGINE), epoch, &text));
+        assert!(core.effect_is_current(None, 0, &text));
+    }
+
+    #[test]
+    fn hide_preedit_survives_focus_loss_but_text_effects_do_not() {
+        let mut core = started_core();
+        core.apply_event(&Event::PartialText {
+            text: "你好".into(),
+        });
+        let outcome = core.focus_out_id(ENGINE, CONTEXT_A);
+        let hide = outcome
+            .effects
+            .iter()
+            .find(|effect| matches!(effect.effect, Effect::HidePreedit))
+            .expect("focus loss must hide preedit");
+        assert!(
+            core.effect_is_current(hide.target.as_deref(), hide.epoch, &hide.effect),
+            "the hide generated by focus loss must be emitted"
+        );
+        assert!(
+            !core.effect_is_current(Some(ENGINE), hide.epoch, &Effect::CommitText("迟到".into())),
+            "commit text may never outlive its focus"
+        );
     }
 
     #[test]
@@ -1429,10 +1678,18 @@ mod tests {
 
         assert_ne!(core.focus_epoch(), old_epoch);
         assert!(
-            !core.effect_is_current(Some(ENGINE), old_epoch),
+            !core.effect_is_current(
+                Some(ENGINE),
+                old_epoch,
+                &Effect::CommitText("旧上下文".into())
+            ),
             "an effect from the previous context must not pass on the same engine"
         );
-        assert!(core.effect_is_current(Some(ENGINE), core.focus_epoch()));
+        assert!(core.effect_is_current(
+            Some(ENGINE),
+            core.focus_epoch(),
+            &Effect::CommitText("新上下文".into())
+        ));
     }
 
     #[test]

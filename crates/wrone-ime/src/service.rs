@@ -301,7 +301,7 @@ pub async fn emit_effects(
                 Ok(core) => core,
                 Err(poisoned) => poisoned.into_inner(),
             };
-            core.effect_is_current(effect.target.as_deref(), effect.epoch)
+            core.effect_is_current(effect.target.as_deref(), effect.epoch, &effect.effect)
         };
         if !current {
             tracing::debug!(
