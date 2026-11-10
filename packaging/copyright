@@ -14,3 +14,22 @@ License: MIT or Apache-2.0
  .
  On Debian systems the Apache License 2.0 text is also available as
  /usr/share/common-licenses/Apache-2.0.
+
+Files: usr/lib/wrone/libsherpa-onnx-c-api.so
+Copyright: 2023-2026 k2-fsa contributors
+License: Apache-2.0
+ The sherpa-onnx shared library is redistributed unmodified from the
+ sherpa-onnx project (https://github.com/k2-fsa/sherpa-onnx).
+ .
+ On Debian systems the Apache License 2.0 text is available as
+ /usr/share/common-licenses/Apache-2.0 and is installed as
+ /usr/share/doc/wrone/LICENSE-SHERPA-ONNX.
+
+Files: usr/lib/wrone/libonnxruntime.so
+Copyright: Microsoft Corporation
+License: MIT
+ The ONNX Runtime shared library is redistributed unmodified from the
+ onnxruntime project (https://github.com/microsoft/onnxruntime).
+ .
+ The complete MIT text is installed as
+ /usr/share/doc/wrone/LICENSE-ONNXRUNTIME.

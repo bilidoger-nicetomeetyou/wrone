@@ -136,6 +136,8 @@ install -m 0644 framework/models.toml "$STAGE/usr/share/wrone/models.toml"
 install -m 0644 packaging/copyright "$DOC/copyright"
 install -m 0644 LICENSE-MIT "$DOC/LICENSE-MIT"
 install -m 0644 LICENSE-APACHE "$DOC/LICENSE-APACHE"
+install -m 0644 packaging/licenses/LICENSE-sherpa-onnx "$DOC/LICENSE-SHERPA-ONNX"
+install -m 0644 packaging/licenses/LICENSE-onnxruntime "$DOC/LICENSE-ONNXRUNTIME"
 install -m 0644 README.md "$DOC/README.md"
 
 INSTALLED_SIZE="$(du -sk "$STAGE/usr" | cut -f1)"
@@ -195,7 +197,9 @@ for path in \
   ./usr/share/wrone/models.toml \
   ./usr/share/doc/wrone/copyright \
   ./usr/share/doc/wrone/LICENSE-MIT \
-  ./usr/share/doc/wrone/LICENSE-APACHE; do
+  ./usr/share/doc/wrone/LICENSE-APACHE \
+  ./usr/share/doc/wrone/LICENSE-SHERPA-ONNX \
+  ./usr/share/doc/wrone/LICENSE-ONNXRUNTIME; do
   grep -qxF "$path" <<<"$CONTENTS" || die "package is missing $path"
 done
 if [[ "$MOCK" -eq 0 ]]; then
