@@ -1,5 +1,5 @@
-date: 2026-11-10T17:33:30+08:00
-commit: 5a223536f6a20d66b4c7cb016667e6a3379fed62
+date: 2026-11-10T17:34:17+08:00
+commit: 91f769efd455eafdeb0381c49b2053f46bfca638
 version: 0.2.0-preview.2
 arch: amd64
 rustc: rustc 1.99.0 (b940084d7 2026-09-28)

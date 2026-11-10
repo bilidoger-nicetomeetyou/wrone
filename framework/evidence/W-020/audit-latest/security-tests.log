@@ -4,7 +4,7 @@
 running 1 test
 test daemon::tests::security_socket_permissions_are_private ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 48 filtered out; finished in 0.01s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 51 filtered out; finished in 0.01s
 
      Running unittests src/lib.rs (target/debug/deps/wrone_foundation-e7b0ee881c6a2d50)
 
@@ -12,7 +12,7 @@ running 2 tests
 test config::tests::security_rejects_non_loopback_llama_server ... ok
 test logging::tests::security_log_redaction_does_not_leak_content ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 27 filtered out; finished in 0.00s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 0.00s
 
      Running unittests src/lib.rs (target/debug/deps/wrone_tts-ff532346f7dc8a67)
 
@@ -22,14 +22,14 @@ test llama::tests::security_failure_diagnostics_are_redacted ... ok
 
 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 33 filtered out; finished in 0.01s
 
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
      Running unittests src/lib.rs (target/debug/deps/wrone_llm-be554047868863c5)
 
 running 5 tests
 test rewriter::tests::security_debug_output_redacts_the_api_key ... ok
 test server::tests::security_debug_output_redacts_the_api_key ... ok
-test server::tests::security_rejects_non_loopback_host ... ok
 test server::tests::build_args_pins_loopback_and_security_flags ... ok
+test server::tests::security_rejects_non_loopback_host ... ok
 test rewriter::tests::security_rejects_non_loopback_urls ... ok
 
 test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 27 filtered out; finished in 0.00s

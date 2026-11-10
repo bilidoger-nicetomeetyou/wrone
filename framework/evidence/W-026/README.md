@@ -121,6 +121,18 @@ multipass exec wrone-vm -- bash /home/ubuntu/vm-pentest.sh
 - `pentest-checklist.md`
 - `verify.sh`
 
+## 最终门禁（2026-11-10）
+
+- `cargo fmt --all -- --check`、`cargo clippy --workspace --all-targets -- -D warnings`：PASS。
+- `cargo test --workspace`：234 passed，0 failed。
+- `bash scripts/verify-all.sh`：PASS=14 FAIL=0 NOT_RUN=0
+  （`framework/evidence/_gates/verify-all-20261110-173405.log`）。
+- `bash scripts/verify-card.sh W-026`：PASS=1 FAIL=0 NOT_RUN=0
+  （`verify-20261110-173418.log`）。
+- 供应链门禁：PASS=12 FAIL=0 NOT_RUN=0（commit `91f769e`）。
+- 制品：W-026 本地包 `f7e5df32…b63d1`；受保护的 preview.2
+  `f9b6ccc3…62d9b` 未变。
+
 ## 边界
 
 - 3 条 unmaintained 警告已记录，不冒充 0 警告；升级 `zbus` 6.x 时复核。
