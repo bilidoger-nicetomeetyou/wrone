@@ -53,6 +53,16 @@ pub struct ModelManifest {
     pub profiles: Vec<ModelProfile>,
 }
 
+/// Profile IDs become directory names under the models root. Reject anything
+/// that could escape that root or name a hidden/special directory.
+fn is_safe_profile_id(id: &str) -> bool {
+    !id.is_empty()
+        && !id.starts_with('.')
+        && id
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
+}
+
 impl ModelManifest {
     pub fn load(path: &Path) -> Result<Self> {
         let text = fs::read_to_string(path).map_err(|err| {
@@ -76,6 +86,12 @@ impl ModelManifest {
         for profile in &self.profiles {
             if profile.id.trim().is_empty() {
                 return Err(WroneError::Config("model profile id is empty".into()));
+            }
+            if !is_safe_profile_id(&profile.id) {
+                return Err(WroneError::Config(format!(
+                    "model profile has unsafe id: {:?}",
+                    profile.id
+                )));
             }
             if !ids.insert(&profile.id) {
                 return Err(WroneError::Config(format!(
@@ -167,6 +183,18 @@ size = 123
         let mut manifest: ModelManifest = toml::from_str(VALID).unwrap();
         manifest.profiles[0].files[0].sha256 = "short".into();
         assert!(manifest.validate().is_err());
+    }
+
+    #[test]
+    fn rejects_profile_ids_that_escape_the_models_directory() {
+        let mut manifest: ModelManifest = toml::from_str(VALID).unwrap();
+        for id in ["../escape", "a/b", ".", "..", ".hidden", ""] {
+            manifest.profiles[0].id = id.into();
+            assert!(
+                manifest.validate().is_err(),
+                "profile id {id:?} must be rejected"
+            );
+        }
     }
 
     #[test]
