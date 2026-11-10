@@ -18,12 +18,34 @@
 > `IBusAttrList`（`(sa{sv}av)`）。真实 VM 中 `Ctrl+Alt+Space` → 真实
 > ASR → GTK4 输入框提交通过，`IBUS_SERIALIZATION_CRITICALS=0`；preview.1
 > 的 A/B 失败证据仍在 `framework/evidence/W-022/vm-usage/`。
+>
+> **制品范围**：本文件描述的是已发布的 `0.2.0-preview.2` 制品。仓库后续
+> 提交已按 ADR-013 改为“输入框聚焦自动听写、不注册全局快捷键”；该行为
+> **不在** preview.2 制品中，将在 v1.0.0 发布时另行给出发布说明。
+> preview.2 仍是唯一可分发的预览制品，已发布哈希不变。
 
-Wrone 是一个完全离线的中英语音输入法：按热键说话，文本通过 IBus 直接进入
-焦点应用；可选本地 llama.cpp 润色，Kokoro/Qwen3-TTS 朗读。语音、润色和朗读
-都在本机完成，不调用云端服务。
+Wrone 是一个完全离线的中英语音输入法。已发布的 preview.2 制品通过全局
+热键触发；当前源码改为输入框聚焦自动听写（见下节）。两种方式都由 IBus
+直接把文本提交到焦点应用；可选本地 llama.cpp 润色，Kokoro/Qwen3-TTS
+朗读。语音、润色和朗读都在本机完成，不调用云端服务。
 
-## 安装（无 sudo）
+## 当前源码（未发布）的触发方式
+
+仓库后续源码已按 ADR-013（Proposed，待 QA/SEC 双签）改为：
+
+- 不注册任何全局快捷键，不调用 `SetGlobalEngine`，不再安装 desktop entry。
+- 把 Wrone 选为当前 IBus 输入法后，焦点进入可编辑输入框即自动开麦；停顿后
+  自动转写并经 IBus 提交到同一输入框；`Esc` 取消。
+- `PASSWORD` / `PIN` / `TERMINAL` 与 `PRIVATE` / `HIDDEN_TEXT` 上下文不自动
+  开麦；判定依赖客户端上报 `ContentType`，不上报的客户端无法区分。
+- 3 秒无语音静默回 `Idle`；VAD 关闭时用能量门限判断，不硬截断有声语音。
+- 焦点离开立即取消并清空预编辑；迟到的 `FinalText` 不会跨应用提交。
+- 托盘不提供手动开始/停止听写；朗读选区因选区采集未实现仍会显式失败。
+
+这些行为已由 W-034 的私有 D-Bus 集成测试和 W-036 的清理门禁覆盖；真实
+GNOME Wayland 下的焦点、密码框与跨应用验收（W-023）仍为 `NOT_RUN`。
+
+## 安装 preview.2 制品（无 sudo）
 
 先构建真实引擎包并校验校验和。推荐直接跑发布门禁，它会构建包并生成
 `dist/SHA256SUMS`：
@@ -64,13 +86,14 @@ systemctl --user status wrone-daemon.service
 `llama-server`、模型目录和 GPU 层数在 `config.toml` / `daemon.env` 中配置；
 模型缺失时 daemon 显式失败，不会回落到 mock 或云端。
 
-## 已验证内容
+## preview.2 已验证内容（历史制品）
 
 - 全离线 daemon、IPC 协议 v1、mock 与真实引擎装配。
 - IBus 引擎的 zbus 合同测试；真实 IBus 提交已在 `0.2.0-preview.2`
   发布包上通过：真实 Ubuntu 26.04 VM 中 `Ctrl+Alt+Space` → 真实 ASR →
-  GTK4 输入框提交，`IBUS_SERIALIZATION_CRITICALS=0`。preview.1 的
-  `DICTATION_COMMIT=FAIL` 对照见 `framework/evidence/W-022/vm-usage/`。
+  GTK4 输入框提交，`IBUS_SERIALIZATION_CRITICALS=0`。该热键路径属于
+  preview.2 历史制品，当前源码已删除。preview.1 的 `DICTATION_COMMIT=FAIL`
+  对照见 `framework/evidence/W-022/vm-usage/`。
 - 固定 WAV 的真实引擎端到端流水线（daemon 内部 ASR/TTS）；IBus 焦点
   应用落盘由上述 VM 测试覆盖。
 - 默认性能档 7/7 预算通过（2026-11-05 0.2.0-preview.2 发布门禁复跑，
@@ -93,14 +116,17 @@ systemctl --user status wrone-daemon.service
 
 | 项 | 状态 | 影响 |
 |---|---|---|
-| W-003 物理全局热键 | `NOT_RUN` | 自动化覆盖 portal 注册与 `SetGlobalEngine("wrone")`，但未在真实桌面按键上回放 |
+| W-023 真实 Wayland 聚焦自动听写（当前源码） | `NOT_RUN` | 需要真实 GNOME Wayland 会话逐项验证焦点、密码框排除与跨应用提交；当前 `wrone-vm` 无图形登录。preview.2 制品不含聚焦触发 |
+| W-003 物理全局热键（仅 preview.2 历史制品） | `NOT_RUN` | preview.2 仍通过 portal 热键触发，未在真实桌面按键上回放；当前源码已删除热键，该项不再适用于 v1.0.0 |
 | W-005 真实应用提交 | `PASS`（VM X11）/ `NOT_RUN`（Wayland） | `0.2.0-preview.2` 在真实 VM 中把 ASR 结果提交进 GTK4 输入框，0 个 IBus critical；真实 GNOME Wayland 尚未复验。preview.1 的 FAIL 对照见 `framework/evidence/W-022/vm-usage/` |
 | W-009 ASR 质量证据 | `BLOCKED` | 缺 20 条真人中英混合录音，CER 未测 |
 | W-013 HQ TTS 首包 | `FAIL`（非默认档） | Qwen3-TTS one-shot CPU-only 实测 8.4–10.4 s，超过 2 s 预算；`high` 不是默认档 |
 | W-016 / W-022 GTK 设置窗口 | 自动化 PASS；视觉复核 `NOT_RUN` | W-016 的 CLI 配置/模型管理已完成；W-022 的真实窗口已构建、打包并通过 Xvfb 映射冒烟，但真实 GNOME Wayland 下的布局、HiDPI、主题和输入焦点未人工验收 |
 | W-017 托盘截图 | `NOT_RUN` | GNOME 拒绝自动截图；托盘功能有自动化 IPC 测试 |
-| W-018 真实 user systemd 启用 | 部分 | 隔离 `HOME` 中用 stub 验证 `systemctl --user enable` 参数；未在真实会话执行 |
+| W-018 / W-025 真实 user systemd 与升级回滚 | 部分 | W-025 在真实 user manager（非图形登录）上验证 enable/start、单实例与崩溃恢复；注销/重启自动启动、真实 v1.0.0 RC 升级、截图/录屏仍为 `NOT_RUN` |
 | W-020 依赖 CVE / 渗透测试 | `NOT_RUN` | 非 W-020 范围；另有残余风险 R-01..R-09 |
+| W-034 / W-036 ADR-013 双签 | `PENDING` | 焦点触发实现通过自动门禁，但 ADR-013 仍为 Proposed；F-11 与配置冻结面未改，第二份 QA/SEC 签字前不能关闭卡片 |
+| 托盘朗读选区 | `FAIL` | 选区采集尚未实现，菜单动作会显式返回错误；不得记作可用的朗读入口 |
 
 安全残余风险（同 UID IPC、API key 出现在 `llama-server` argv、TTS 缓存、
 模型清单无签名等）见
@@ -130,6 +156,7 @@ cat dist/wrone-0.2.0-preview.2-release-manifest.txt
 发布门禁会重跑全量门禁、W-018 打包/安装/卸载、W-019 真实性能基线和 W-020
 安全审计，并把校验和与 manifest 写入 `framework/evidence/W-021/`。
 重新构建 `.deb` 可能因构建时间产生不同校验和；分发时必须使用同一次门禁产出的
-包与 manifest。自动化门禁通过**不代表**上表中的手工桌面项已完成；本版已修复
-preview.1 的 IBus 提交缺陷并在真实 VM 中复验，但真实 GNOME Wayland、
-物理热键、托盘等人工项仍是 GA 阻塞项，preview.2 仍不是 GA。
+包与 manifest。自动化门禁通过**不代表**上表中的手工桌面项已完成。preview.2
+已修复 preview.1 的 IBus 提交缺陷并在真实 VM 中复验；当前源码已改为聚焦自动
+听写，但真实 GNOME Wayland 焦点/密码框验收、W-009 CER、W-013 HQ 首包等仍是
+GA 阻塞项，v1.0.0 尚未发布。

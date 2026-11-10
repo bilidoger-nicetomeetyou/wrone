@@ -1,0 +1,23 @@
+2026-11-10T18:28:33+08:00
+== README focus dictation contract ==
+PASS README has focus-dictation usage section
+PASS README states no global shortcuts
+PASS README lists PASSWORD exclusion
+PASS README discloses ContentType dependency
+PASS README discloses VAD-off behaviour
+PASS README states tray has no manual dictation
+PASS README no stale tray start/stop claim
+PASS README no hotkey-to-talk claim
+
+== RELEASE-NOTES artifact scope and unreleased behaviour ==
+PASS RELEASE-NOTES scopes the preview.2 artifact
+PASS RELEASE-NOTES documents unreleased focus trigger
+PASS RELEASE-NOTES lists W-023 Wayland acceptance as blocking
+PASS RELEASE-NOTES no hotkey-to-talk claim
+
+== remaining Ctrl+Alt+Space mentions (must be historical preview.2 sections) ==
+18:> `IBusAttrList`（`(sa{sv}av)`）。真实 VM 中 `Ctrl+Alt+Space` → 真实
+93:  发布包上通过：真实 Ubuntu 26.04 VM 中 `Ctrl+Alt+Space` → 真实 ASR →
+
+== remaining hotkey mentions in README (compat no-op only) ==
+112:`wrone daemon` 默认后台启动并等待 socket 就绪；`--no-hotkeys` 是已废弃的

@@ -1,9 +1,9 @@
 # W-034 输入框聚焦自动听写与焦点安全（移除 portal 触发）
 
 - owner：IME（ARCH 协助）
-- 状态：DRAFT —— 实现与自动门禁 PASS；首次 QA/SEC 复核的 4 个阻塞项已修复
-  并有回归测试；ADR-013 仍为 Proposed，等待第二次 QA/SEC 双签后才能关闭
-  本卡并修改 F-11
+- 状态：DRAFT —— 实现与自动门禁 PASS；首次 QA/SEC 复核的 B1–B4 代码阻塞项
+  已修复并有回归测试，B5 文档残留由 W-036 修复；ADR-013 仍为 Proposed，
+  等待第二次 QA/SEC 双签后才能关闭本卡并修改 F-11
 - 日期：2026-11-10
 - 分支：`feat/w-034-focus-dictation`（修复提交 `4f3f990`）
 - 设计依据：`framework/docs/adr/ADR-013-focus-triggered-dictation.md`
@@ -180,6 +180,10 @@ epoch 检查成为被测试保护的约束。
 
 修复前 5 个 IME 回归测试与 1 个 core 回归测试全部失败；修复后全部通过，
 完整 workspace 254 tests、fmt/clippy/verify-all 均通过。
+
+同一轮复核的 B5 属于文档阻塞项（README/RELEASE-NOTES 仍宣称热键触发、托盘
+手动听写，且未披露 `ContentType` 与 VAD 关闭边界），由 W-036 修复并记录在
+`framework/evidence/W-036/`；本卡不再重复记录。
 
 ## 已知边界与未完成项
 

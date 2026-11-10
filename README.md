@@ -44,6 +44,36 @@ cat dist/wrone-0.2.0-preview.2-release-manifest.txt
 Xvfb 映射冒烟，但真实 GNOME 桌面视觉复核仍为 `NOT_RUN`。安装步骤、验证范围
 和回滚方式见 [`RELEASE-NOTES.md`](RELEASE-NOTES.md)。
 
+## 使用：聚焦自动听写（ADR-013）
+
+Wrone 不注册任何全局快捷键。把 Wrone 选为当前 IBus 输入法后，焦点进入
+可编辑输入框即自动开麦；停顿后自动转写并经 IBus 提交到同一输入框。`Esc`
+只取消当前听写，空闲时交还应用。
+
+1. 安装并启动 `wrone-daemon.service` 与 `wrone-tray.service`（见下文）。
+2. 在 GNOME“键盘 → 输入源”中添加 Wrone，并切换到它（IBus engine 名
+   `wrone`）。
+3. 聚焦任意可编辑输入框；托盘状态变为 `Listening` 后直接说话。
+4. 焦点离开输入框会立即取消本次听写并清空预编辑；迟到的结果不会提交到
+   其他应用。
+
+以下上下文默认不自动录音：
+
+- IBus `ContentType` 的 purpose 为 `PASSWORD`、`PIN`、`TERMINAL`；
+- hints 含 `PRIVATE` 或 `HIDDEN_TEXT`。
+
+该判定依赖客户端上报 `ContentType`。如果某个应用从不报告输入用途，引擎
+无法把它与普通输入框区分，可能仍会按普通输入框启动；这类应用请先切回其他
+输入法。真实 GNOME Wayland 下逐项验收仍见 W-023（当前 `NOT_RUN`）。
+
+无声与 VAD：
+
+- 聚焦后 3 秒内没有检测到语音时静默回到 `Idle`，不弹错误通知，也不提交
+  空转写。
+- 关闭 VAD（`audio.vad_enabled = false`）时，Focus 模式仍使用同一 3 秒
+  预算，并以能量门限判断是否听到语音；检测到语音后按既有语义录到最长录音
+  上限，不会把 3 秒当作硬截断。
+
 ## 运行 daemon（W-015）
 
 默认构建只包含 mock 引擎，便于门禁与无模型环境：
@@ -138,8 +168,10 @@ cargo run -p wrone-ui --bin wrone-tray
 需要 daemon 已在运行，并需要 `org.kde.StatusNotifierWatcher`（Ubuntu 默认的
 AppIndicator 扩展提供）。没有 watcher 时托盘记录一条 warning 后继续运行，不会崩溃。
 图标随 daemon 状态变化：Idle/Listening/Finalizing/Rewriting/Committing/Speaking/Error。
-菜单提供开始/停止听写、朗读选区、停止朗读、设置和退出；点击走版本化 IPC。
-daemon 重启后托盘自动重连并恢复状态。
+菜单提供朗读选区、停止朗读、设置和退出；**不提供手动开始/停止听写**，
+听写只由输入框焦点触发。点击走版本化 IPC。选区采集尚未实现，朗读选区
+当前会显式返回错误，不会静默朗读其他文本。daemon 重启后托盘自动重连并
+恢复状态。
 
 `Settings` 启动与托盘同目录的 `wrone-settings`（安装后为
 `~/.local/bin/wrone-settings`），第二个实例会激活已有窗口；只有启动失败时才

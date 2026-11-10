@@ -1,4 +1,7 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+   Compiling wrone-foundation v0.2.0-preview.2 (/home/user/AndroidStudioProjects/wrone-project/wrone/crates/wrone-foundation)
+   Compiling wrone-tts v0.2.0-preview.2 (/home/user/AndroidStudioProjects/wrone-project/wrone/crates/wrone-tts)
+   Compiling wrone-core v0.2.0-preview.2 (/home/user/AndroidStudioProjects/wrone-project/wrone/crates/wrone-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.53s
      Running unittests src/lib.rs (target/debug/deps/wrone_core-4e67d2abd5039f27)
 
 running 1 test
@@ -9,10 +12,10 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 42 filtered out; fin
      Running unittests src/lib.rs (target/debug/deps/wrone_foundation-bec36f72b4e0a3b5)
 
 running 2 tests
-test logging::tests::security_log_redaction_does_not_leak_content ... ok
 test config::tests::security_rejects_non_loopback_llama_server ... ok
+test logging::tests::security_log_redaction_does_not_leak_content ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 0.00s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 0.00s
 
      Running unittests src/lib.rs (target/debug/deps/wrone_tts-e1724339eb3605a8)
 
@@ -20,9 +23,11 @@ running 2 tests
 test cache::tests::security_cache_files_are_private ... ok
 test llama::tests::security_failure_diagnostics_are_redacted ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 33 filtered out; finished in 0.01s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 33 filtered out; finished in 0.05s
 
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+   Compiling wrone-foundation v0.2.0-preview.2 (/home/user/AndroidStudioProjects/wrone-project/wrone/crates/wrone-foundation)
+   Compiling wrone-llm v0.2.0-preview.2 (/home/user/AndroidStudioProjects/wrone-project/wrone/crates/wrone-llm)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.08s
      Running unittests src/lib.rs (target/debug/deps/wrone_llm-be554047868863c5)
 
 running 5 tests

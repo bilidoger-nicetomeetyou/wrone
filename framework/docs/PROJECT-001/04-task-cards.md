@@ -832,6 +832,8 @@ RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- models list
 - 纯 Rust `zbus` 实现 StatusNotifierItem + DBusMenu，注册到 `org.kde.StatusNotifierWatcher`。
 - 状态映射：Idle/Listening/Finalizing/Rewriting/Committing/Speaking/Error → 图标/提示文本。
 - 菜单：开始/停止听写、朗读选区、停止朗读、设置、退出。
+  （W-036 已删除开始/停止听写；保留朗读选区、停止朗读、设置、退出，
+  焦点触发是唯一听写入口。）
 - 订阅 daemon 事件更新状态；断线重连。
 - 无 GTK 依赖。
 
@@ -2058,8 +2060,8 @@ bash framework/evidence/W-035/verify.sh
 - owner：ARCH（UI 协助）
 - 状态：DRAFT —— 实现与自动门禁 PASS；ADR-013 待 QA/SEC 双签后才能 DONE
 - 依赖：W-034、ADR-013
-- 分支：`chore/w-036-remove-hotkeys`（基于 W-034 `3a4bbf7`；W-036 提交见分支头）
-- 日期：2026-11-09
+- 分支：`chore/w-036-remove-hotkeys`（基于 W-034 `34b70ec`；W-036 提交见分支头）
+- 日期：2026-11-10
 
 **范围**
 
@@ -2138,10 +2140,14 @@ multipass exec wrone-vm -- bash -c 'sudo dpkg -i /tmp/wrone.deb && dpkg -L wrone
   `dpkg-deb --contents`、VM 安装与 `dpkg -L`、门禁日志。
 - ADR-013 双签记录与冻结面 diff（签字后）。
 
-**实现结果（2026-11-09）**
+**实现结果（2026-11-10）**
 
-- 自动门禁：`cargo test --workspace` 248 passed；`verify-all.sh`
+- 自动门禁：`cargo test --workspace` 257 passed；`verify-all.sh`
   `PASS=14 FAIL=0 NOT_RUN=0`；fmt/clippy 退出码 0。
+- 首次 QA/SEC 复核 B5 已修复：README 增加聚焦自动听写使用方式、
+  `ContentType` 排除边界与 VAD 关闭行为，托盘菜单不再宣称手动开始/停止
+  听写；RELEASE-NOTES 把 preview.2 热键路径标为历史制品，并增加当前源码的
+  聚焦触发说明与 W-023 验收阻塞项。
 - 旧配置兼容：`[hotkeys]` 可加载，`config list` 不显示，
   `config set hotkeys.*` 返回 `unknown config key`，保存时丢弃该表。
 - 设置窗口：`SETTINGS_GROUPS` 固定 6 组且无 Hotkeys；真实 GTK4/libadwaita

@@ -1,11 +1,12 @@
 # W-036 移除热键配置、托盘手动听写、设置 UI 与打包残留
 
 - owner：ARCH（UI 协助）
-- 状态：DRAFT —— 实现与自动门禁 PASS；ADR-013 仍为 Proposed，
-  等待 QA/SEC 双签后才能关闭本卡并修改 F-11/配置冻结面
-- 日期：2026-11-09
-- 分支：`chore/w-036-remove-hotkeys`（基于 W-034 `3a4bbf7`；W-036 提交见分支头）
-- 依赖：`feat/w-034-focus-dictation`（提交 `3a4bbf7`）
+- 状态：DRAFT —— 实现与自动门禁 PASS；首次 QA/SEC 复核的 B1–B4 已在 W-034
+  修复，B5 文档残留已在本卡修复；ADR-013 仍为 Proposed，等待第二次 QA/SEC
+  双签后才能关闭本卡并修改 F-11/配置冻结面
+- 日期：2026-11-10
+- 分支：`chore/w-036-remove-hotkeys`（基于 W-034 `34b70ec`；本文档修订见分支头）
+- 依赖：`feat/w-034-focus-dictation`（提交 `34b70ec`）
 - 设计依据：`framework/docs/adr/ADR-013-focus-triggered-dictation.md`
 
 ## 交付内容
@@ -41,11 +42,13 @@ Wrone 的唯一自动听写入口是“Wrone 为当前 IBus 输入法时的输�
 | 4 | 托盘无“开始/停止听写”；朗读/停止朗读/设置/退出可执行；`.deb` 不再安装 `.desktop`；VM 干净重装后 `dpkg -L` 无 desktop 条目 | PASS | `logs/tray-menu.log`、`logs/tray-dbus.log`；`logs/dpkg-contents.log`：`dpkg-deb --contents` 中 `desktop|applications` 为 `(none)`；`logs/vm-install.log`：VM `dpkg -L wrone` 无 `.desktop`/`applications`；`logs/vm-doctor.log`：`doctor` 退出码 0、`config list` 无 hotkey 键、`/usr/share/applications` 无 wrone 条目 |
 | 5 | `--no-hotkeys` 仍被接受但不产生 portal/热键行为，帮助文本默认不显示 | PASS | `logs/workspace-tests.log` → `no_hotkeys_flag_is_accepted_but_hidden_from_help`；`verify-all.log` 中安全审计使用该参数启动 daemon |
 | 6 | ADR-013 双签后 F-11/配置契约与 ADR 一致；未双签时冻结面未改 | PASS（未双签分支） | `logs/freeze-untouched.log`：`git diff -- framework/freeze` 为空；F-11 仍是旧 portal 条款。QA/SEC 签字仍未记录，因此冻结面变更继续阻塞 |
-| 7 | 全量门禁通过；文档不再宣称全局快捷键 | PASS | `verify-fmt.log`、`verify-clippy.log`、`logs/workspace-tests.log`、`verify-all.log`（`PASS=14 FAIL=0 NOT_RUN=0`）；README/CAPABILITY_MAP/PROJECT-000 已改为“聚焦自动听写 + 无全局快捷键” |
+| 7 | 全量门禁通过；文档不再宣称全局快捷键 | PASS | `verify-fmt.log`、`verify-clippy.log`、`logs/workspace-tests.log`、`verify-all.log`（`PASS=14 FAIL=0 NOT_RUN=0`）；`logs/docs-hotkey-scan.log`：README 已含聚焦使用/`ContentType`/VAD 关闭/无手动听写说明，RELEASE-NOTES 把 preview.2 热键路径标为历史制品并增加当前源码触发方式，残留的 `Ctrl+Alt+Space` 只出现在明确的历史段落 |
 
 ### 测试计数
 
-- `cargo test --workspace`：248 passed，0 failed，退出码 0。
+- `cargo test --workspace`：257 passed，0 failed，退出码 0。
+- `cargo test -p wrone-ui`：tray 5 + 2 个 D-Bus 测试、settings 目标测试全部
+  通过，退出码 0。
 - `cargo fmt --all -- --check`：退出码 0。
 - `cargo clippy --workspace --all-targets -- -D warnings`：退出码 0。
 - `bash scripts/verify-all.sh`：`PASS=14 FAIL=0 NOT_RUN=0`，退出码 0。
@@ -53,7 +56,9 @@ Wrone 的唯一自动听写入口是“Wrone 为当前 IBus 输入法时的输�
 - `bash scripts/package-deb.sh`：真实 `.deb` 构建成功，退出码 0；W-036 本地
   验证构建 SHA-256 为
   `3df3c368b3f15652bb5b76708e7d7050523fc5186ea17e4738594e40d313c095`，
-  保存在 `dist/wrone_0.2.0-preview.2-w036-local_amd64.deb`。
+  保存在 `dist/wrone_0.2.0-preview.2-w036-local_amd64.deb`。该构建早于
+  W-034 焦点竞态修复；W-036 的打包断言（无 desktop entry、无热键配置）
+  只依赖打包脚本与文件清单，不受该修复影响。
 - 发布制品未替换：`dist/wrone_0.2.0-preview.2_amd64.deb` 已从 VM 恢复为
   preview.2 原始 SHA-256
   `f9b6ccc38c968b5626582694086d29c8d9ddf23cc3b2fbadb057c4ef42162d9b`，
@@ -61,6 +66,27 @@ Wrone 的唯一自动听写入口是“Wrone 为当前 IBus 输入法时的输�
 - `multipass` VM `wrone-vm`：`sudo dpkg -r wrone` 后干净重装新 `.deb` 成功；
   `dpkg -L wrone` 无 desktop/applications 条目；`wrone doctor` 退出码 0
   （仅 IBus bus 连接告警），`wrone config list` 无 hotkey 键。
+
+## 首次复核 B5：文档残留修复
+
+首次独立 QA/SEC 复核在 B1–B4 的代码缺陷之外指出 B5：README 与
+RELEASE-NOTES 仍宣称全局热键和托盘手动听写，且没有说明聚焦触发的使用方式、
+`ContentType` 排除边界与 VAD 关闭时的行为。本卡补充：
+
+- README 新增“使用：聚焦自动听写（ADR-013）”：选为当前 IBus 输入法后，
+  可编辑输入框聚焦即开麦；不注册快捷键；`Esc` 只取消当前听写。
+- README 明示 `PASSWORD` / `PIN` / `TERMINAL` 与 `PRIVATE` / `HIDDEN_TEXT`
+  排除，以及客户端从未上报 `ContentType` 时无法区分、需要切回其他输入法的
+  已知边界。
+- README 明示 VAD 关闭时 Focus 模式仍使用 3 秒能量门限；检测到语音后按既有
+  语义录到最长录音上限，不把 3 秒当硬截断。
+- README 托盘菜单改为“朗读选区 / 停止朗读 / 设置 / 退出”，明确不提供手动
+  开始/停止听写；选区采集未实现时菜单动作显式失败。
+- RELEASE-NOTES 把 preview.2 的 `Ctrl+Alt+Space` 验证与热键触发明确标为
+  **历史制品**行为，并新增“当前源码（未发布）的触发方式”；已知限制表移除
+  对当前源码不适用的物理热键项，加入 W-023 真实 Wayland 聚焦验收与
+  ADR-013 双签阻塞项。preview.2 的已发布哈希与“唯一可分发预览制品”地位
+  不变。
 
 ## 已知边界与未完成项
 
