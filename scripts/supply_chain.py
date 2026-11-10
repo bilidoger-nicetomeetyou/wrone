@@ -113,6 +113,11 @@ def _parse_or(tokens: list[str], pos: int):
 
 def license_allowed(expression: str) -> tuple[bool, str]:
     """Return (allowed, reason). OR means the user may choose any branch."""
+    # Custom SPDX references (including license_file-only fallbacks) are never
+    # allowlisted. Reject them before the deprecated-slash rewrite can turn a
+    # file path such as LICENSE-MIT/Apache-2.0 into an acceptable OR.
+    if "LicenseRef-" in expression or "DocumentRef-" in expression:
+        return False, "custom SPDX license references are not allowlisted"
     try:
         node, pos = _parse_or(_tokenize(expression), 0)
     except ValueError as error:
@@ -176,6 +181,13 @@ def cmd_licenses(args: argparse.Namespace) -> int:
         if not expression:
             failures += 1
             rows.append(f"FAIL\t{package['name']}\t{package['version']}\t{note}")
+            continue
+        if note == "license_file only":
+            failures += 1
+            rows.append(
+                f"FAIL\t{package['name']}\t{package['version']}\t"
+                f"{expression}\tlicense_file only; no SPDX license expression"
+            )
             continue
         allowed, reason = license_allowed(expression)
         if not allowed:

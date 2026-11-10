@@ -73,8 +73,9 @@
 - 数据库 tarball 与校验和入库；`cargo audit` 永远 `--no-fetch`。
 - `scripts/supply_chain.py` 只用 Python 标准库：SPDX 表达式求值、
   CycloneDX SBOM、cargo-audit JSON 摘要。
-- `scripts/test_supply_chain.py` 的 7 个策略测试覆盖 OR/AND/WITH、
-  已弃用 `MIT/Apache-2.0` 写法、GPL/AGPL/未知许可证拒绝与畸形表达式。
+- `scripts/test_supply_chain.py` 的 9 个策略测试覆盖 OR/AND/WITH、
+  已弃用 `MIT/Apache-2.0` 写法、GPL/AGPL/未知许可证拒绝、畸形表达式，
+  以及 `LicenseRef-*`/`DocumentRef-*` 与 license_file-only 的拒绝。
 - `--require` 只把 `NOT_RUN` 升级为退出 2；`FAIL` 始终退出 1。
   `release-check.sh` 使用 `--require`；CI 不使用，因为 CI 可能没有
   Web 上不可复现的 native 库哈希。
@@ -128,8 +129,8 @@ multipass exec wrone-vm -- bash /home/ubuntu/vm-pentest.sh
 - `bash scripts/verify-all.sh`：PASS=14 FAIL=0 NOT_RUN=0
   （`framework/evidence/_gates/verify-all-20261110-173405.log`）。
 - `bash scripts/verify-card.sh W-026`：PASS=1 FAIL=0 NOT_RUN=0
-  （`verify-20261110-173418.log`）。
-- 供应链门禁：PASS=12 FAIL=0 NOT_RUN=0（commit `91f769e`）。
+  （`verify-20261110-173735.log`）。
+- 供应链门禁：PASS=12 FAIL=0 NOT_RUN=0（commit `9302dbf`）。
 - 制品：W-026 本地包 `f7e5df32…b63d1`；受保护的 preview.2
   `f9b6ccc3…62d9b` 未变。
 

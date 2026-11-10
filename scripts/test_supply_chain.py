@@ -46,6 +46,42 @@ class LicensePolicyTest(unittest.TestCase):
         self.assert_rejected("MIT OR")
         self.assert_rejected("(MIT")
 
+    def test_license_file_only_is_not_an_spdx_expression(self) -> None:
+        # A path such as LICENSE-MIT/Apache-2.0 must never be rewritten into
+        # an OR expression and accepted by the deprecated-slash rule.
+        self.assert_rejected("LicenseRef-file:LICENSE-MIT/Apache-2.0")
+        self.assert_rejected("LicenseRef-file:/usr/share/doc/copyright")
+        self.assert_rejected("DocumentRef-x:LicenseRef-y")
+
+    def test_license_file_only_packages_fail_the_report(self) -> None:
+        import json
+        import tempfile
+        from types import SimpleNamespace
+
+        from supply_chain import cmd_licenses
+
+        with tempfile.TemporaryDirectory() as tmp:
+            metadata = Path(tmp) / "metadata.json"
+            out = Path(tmp) / "licenses.txt"
+            metadata.write_text(
+                json.dumps(
+                    {
+                        "packages": [
+                            {
+                                "name": "mystery",
+                                "version": "1.0.0",
+                                "license_file": "LICENSE-MIT/Apache-2.0",
+                            }
+                        ]
+                    }
+                )
+            )
+            rc = cmd_licenses(SimpleNamespace(metadata=str(metadata), out=str(out)))
+            self.assertEqual(rc, 1)
+            report = out.read_text()
+            self.assertIn("FAIL\tmystery", report)
+            self.assertIn("license_file only", report)
+
 
 if __name__ == "__main__":
     unittest.main()
