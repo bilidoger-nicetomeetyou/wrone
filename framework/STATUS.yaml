@@ -3,7 +3,7 @@
 
 project: WRONE
 baseline: WRONE-000
-updated: 2026-11-05
+updated: 2026-11-10
 phase: M7 GA 验收（0.2.0-preview.2 已发布，目标 v1.0.0）
 overall: IN_PROGRESS
 
@@ -55,7 +55,7 @@ cards:
   W-023: { title: 真实 Wayland 全局热键与 IBus 提交验收, owner: QA, status: READY }
   W-024: { title: 真实 Wayland 设置/托盘/可访问性验收, owner: UI, status: READY }
   W-025: { title: 真实 user systemd 与升级回滚, owner: UI, status: READY }
-  W-026: { title: 依赖 CVE、SBOM 与供应链门禁, owner: QA, status: READY, note: "0 CVE、151 包许可证 PASS、154 组件 SBOM、F-07 与 VM 渗透 23/23 PASS；待非作者复核/合并" }
+  W-026: { title: 依赖 CVE、SBOM 与供应链门禁, owner: QA, status: DONE, note: "0 CVE、151 包许可证 PASS、154 组件 SBOM、F-07 与 VM 渗透 23/23 PASS；总指挥复核合并" }
   W-027: { title: 运行时配置热更新, owner: ARCH, status: READY }
   W-028: { title: 长稳与故障注入, owner: QA, status: READY }
   W-029: { title: 模型获取与离线 bundle, owner: UI, status: READY }

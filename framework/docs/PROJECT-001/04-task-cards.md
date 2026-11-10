@@ -1356,7 +1356,7 @@ bash framework/evidence/W-025/verify.sh
 ## W-026 依赖 CVE、SBOM 与供应链门禁
 
 - owner：QA
-- 状态：READY（自动断言全部 PASS；待非作者复核与合并）
+- 状态：DONE（总指挥复核通过；0 CVE、许可证/SBOM、F-07 与 VM 渗透全 PASS）
 - 依赖：W-020、W-021
 - 分支：`feat/w-026-supply-chain`
 

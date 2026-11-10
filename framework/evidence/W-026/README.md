@@ -134,6 +134,17 @@ multipass exec wrone-vm -- bash /home/ubuntu/vm-pentest.sh
 - 制品：W-026 本地包 `f7e5df32…b63d1`；受保护的 preview.2
   `f9b6ccc3…62d9b` 未变。
 
+## 复核
+
+- 2026-11-10，ARCH（总指挥）复核 diff：IPC 读取器取消安全、1 MiB 上限、
+  模型 profile id 白名单、许可证 allowlist、发布门禁顺序、native 许可证
+  打包与 Gemma 许可证修正。
+- 复核发现 `license_file`-only 包可被已弃用 `MIT/Apache-2.0` 斜杠规则
+  误判为可接受；新增 2 个策略测试（`LicenseRef-*` 拒绝、license_file-only
+  报告 FAIL），先失败后通过，并重新跑门禁。
+- 独立非作者 Agent 评审因免费额度限制未执行；按 `AGENTS.md` 由总指挥
+  复核。合并后 W-026 状态置 `DONE`。
+
 ## 边界
 
 - 3 条 unmaintained 警告已记录，不冒充 0 警告；升级 `zbus` 6.x 时复核。

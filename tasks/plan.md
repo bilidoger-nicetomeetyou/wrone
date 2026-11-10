@@ -79,7 +79,7 @@ v1.0.0 必须同时满足：
 
 | 卡 | owner | 目标 | 状态 |
 |---|---|---|---|
-| W-026 | QA | `cargo audit`/license/SBOM + 渗透测试清单，接入发布门禁 | READY（0 CVE、151 包许可证、154 组件 SBOM、F-07 + VM 渗透 PASS；待复核） |
+| W-026 | QA | `cargo audit`/license/SBOM + 渗透测试清单，接入发布门禁 | DONE（0 CVE、151 包许可证、154 组件 SBOM、F-07 + VM 渗透 PASS；总指挥复核合并） |
 | W-027 | ARCH / UI | `SetConfig` 事务化热更新；设置窗口区分“已生效/需重启” | READY |
 | W-028 | QA | 2 h/8 h soak、故障注入、suspend/resume、资源泄漏阈值 | READY |
 | W-029 | UI / ARCH | ModelScope 下载、断点续传、SHA-256、许可证、离线 bundle | READY |
