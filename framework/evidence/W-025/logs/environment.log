@@ -1,0 +1,118 @@
+date: 2026-11-10T16:28:28+08:00
+host: wrone-vm
+os: Ubuntu 26.04.1 LTS
+kernel: 7.0.0-42-generic
+uid: 1000 (ubuntu)
+session: XDG_SESSION_TYPE=tty XDG_CURRENT_DESKTOP=<unset>
+systemd user manager: systemd 259 (259.5-0ubuntu3.4)
+systemd user state: degraded
+
+== package ==
+wrone 0.2.0-preview.2 install ok installed
+/usr/bin/wrone
+/usr/bin/wrone-daemon
+/usr/bin/wrone-ibus
+/usr/bin/wrone-settings
+/usr/bin/wrone-tray
+/usr/lib/systemd/user
+/usr/lib/systemd/user/wrone-daemon.service
+/usr/lib/systemd/user/wrone-tray.service
+
+== units ==
+[Unit]
+Description=Wrone offline voice input daemon
+Documentation=https://github.com/wrone/wrone
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+# `--foreground` keeps the process attached so systemd can supervise it.
+# Put model paths and SHERPA_ONNX_LIB_DIR in %h/.config/wrone/daemon.env.
+EnvironmentFile=-%h/.config/wrone/daemon.env
+Environment=RUST_LOG=info
+ExecStart=/usr/bin/wrone daemon --foreground
+Restart=on-failure
+RestartSec=2
+TimeoutStopSec=5
+KillMode=mixed
+
+[Install]
+WantedBy=graphical-session.target
+---
+[Unit]
+Description=Wrone status notifier tray
+Documentation=https://github.com/wrone/wrone
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+Environment=RUST_LOG=info
+ExecStart=/usr/bin/wrone-tray
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=5
+
+[Install]
+WantedBy=graphical-session.target
+
+== config and models ==
+664 ubuntu:ubuntu 573 /home/ubuntu/.config/wrone/config.toml
+/mnt/models/asr/sensevoice
+/mnt/models/asr/streaming-zipformer-bilingual-zh-en-2023-02-20
+/mnt/models/tts/kokoro-multi-lang-v1_1
+
+== doctor ==
+wrone doctor
+  config:   /home/ubuntu/.config/wrone/config.toml
+  models:   /home/ubuntu/.local/share/wrone/models
+  runtime:  /run/user/1000/wrone
+  audio:    pw-record @ 16000 Hz
+  asr:      sherpa / asr-zh-en-streaming
+  llm:      llama-server (enabled=false)
+  tts:      sherpa-kokoro / tts-kokoro-zh-en
+  [ok] pw-record: /usr/bin/pw-record
+  [ok] pw-play: /usr/bin/pw-play
+  [warn] IBus: IPC error: cannot connect to the IBus bus at unix:path=/home/ubuntu/.cache/ibus/dbus-6UeDvgIL,guid=8f21476e2bc548a0d950e8e16af2cf35: Failed to connect to address `unix:path=/home/ubuntu/.cache/ibus/dbus-6UeDvgIL,guid=8f21476e2bc548a0d950e8e16af2cf35`: No such file or directory (os error 2)
+doctor completed (warnings do not fail the S0 gate)
+doctor_exit=0
+
+== config list ==
+asr.backend                 = sherpa
+asr.endpoint_silence_ms     = 3000
+asr.language                = auto
+asr.model_dir               = /home/ubuntu/.local/share/wrone/models/asr-streaming-zipformer-bilingual-zh-en
+asr.num_threads             = 4
+asr.profile                 = asr-zh-en-streaming
+asr.quality                 = balanced
+audio.capture_command       = pw-record
+audio.device                = wrone_virtual_mic
+audio.max_recording_seconds = 60
+audio.sample_rate           = 16000
+audio.vad_enabled           = true
+llm.api_key                 = null
+llm.ctx_size                = 4096
+llm.enabled                 = false
+llm.extra_args              = []
+llm.gpu_layers              = 99
+llm.host                    = 127.0.0.1
+llm.max_tokens              = 256
+llm.mmproj                  = null
+llm.model                   = null
+llm.port                    = 0
+llm.server_binary           = llama-server
+llm.timeout_ms              = 1500
+privacy.history_limit       = 100
+privacy.log_transcripts     = false
+privacy.retain_history      = false
+tts.backend                 = sherpa-kokoro
+tts.cache_enabled           = false
+tts.enabled                 = true
+tts.model_dir               = /home/ubuntu/.local/share/wrone/models/tts-kokoro-multi-lang-v1-1-fp32
+tts.profile                 = tts-kokoro-zh-en
+tts.quality                 = balanced
+tts.speed                   = 1.0
+tts.voice                   = null
+config_exit=0
+RESULT PASS=0 FAIL=0 NOT_RUN=0

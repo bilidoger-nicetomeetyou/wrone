@@ -1,0 +1,74 @@
+date: 2026-11-10T16:30:50+08:00
+uid: 1000
+package: wrone 0.2.0-preview.2 install ok installed
+systemd: systemd 259 (259.5-0ubuntu3.4)
+unit hashes:
+f1d966b454b0d723010af0c509c18bf48f5fc2bf9d57ab3b7175a0ce3c686844  /usr/lib/systemd/user/wrone-daemon.service
+62f90391f72af25c8292b00da6aed007e002afbfc51eb237217b535bdcee16cb  /usr/lib/systemd/user/wrone-tray.service
+
+== enable and start ==
+PASS enable --now returned success
+
+== enabled / active contract ==
+wrone-daemon.service is-enabled=enabled is-active=active
+PASS wrone-daemon.service is-enabled
+PASS wrone-daemon.service is-active
+wrone-tray.service is-enabled=enabled is-active=active
+PASS wrone-tray.service is-enabled
+PASS wrone-tray.service is-active
+
+== ownership, socket and instance count ==
+daemon MainPID=59559 tray MainPID=59560
+PASS daemon runs as uid 1000
+PASS tray runs as uid 1000
+/run/user/1000/wrone mode=700
+/run/user/1000/wrone/daemon.sock mode=600
+/run/user/1000/wrone/daemon.pid mode=600
+PASS runtime dir is 0700
+PASS socket is 0600
+PASS pid file is 0600
+daemon_count=1 tray_count=1
+PASS one daemon instance
+PASS one tray instance
+
+== duplicate start is a no-op ==
+before_daemon=59559 after_daemon=59559
+before_tray=59560 after_tray=59560
+PASS repeated start kept the same MainPIDs
+
+== stop and start ==
+PASS daemon stopped
+daemon_exit_seconds=0.21
+PASS no daemon process after stop
+PASS one daemon after start
+PASS one tray after start
+
+== kill -9 daemon ==
+old_pid=59711 new_pid=59879
+process_restart_seconds=2.08
+ipc_ready_seconds=9.11
+NRestarts=1
+PASS systemd restarted the daemon after kill -9
+PASS daemon process restarted within 5 s (2.08 s)
+PASS wrone status answered after restart (9.11 s)
+PASS runtime dir still 0700 after restart
+PASS socket still 0600 after restart
+
+== kill -9 tray ==
+old_tray=59712 new_tray=60246 restart_seconds=3.10
+tray_NRestarts=1
+PASS systemd restarted the tray after kill -9
+PASS tray restarted within 5 s (3.10 s)
+
+== final contract ==
+active
+active
+pid: 59879
+daemon: wrone-daemon (protocol v1)
+state: Idle
+playback: Idle
+PASS final daemon count is 1
+PASS final tray count is 1
+NOT_RUN physical logout/login and graphical-session.target auto-start (VM has no graphical login)
+NOT_RUN real IBus focus-triggered dictation commit after recovery (belongs to W-023)
+RESULT PASS=26 FAIL=0 NOT_RUN=2

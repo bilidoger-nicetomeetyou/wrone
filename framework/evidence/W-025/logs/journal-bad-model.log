@@ -1,0 +1,8 @@
+Nov 10 16:23:32 wrone-vm systemd[1320]: Started w025-bad.service - [systemd-run] /usr/bin/wrone daemon --foreground --config /tmp/w025/bad-config.toml.
+Nov 10 16:23:32 wrone-vm wrone[57119]: Error: model is missing: /nonexistent/asr-model
+Nov 10 16:23:32 wrone-vm systemd[1320]: w025-bad.service: Main process exited, code=exited, status=1/FAILURE
+Nov 10 16:23:32 wrone-vm systemd[1320]: w025-bad.service: Failed with result 'exit-code'.
+Nov 10 16:31:29 wrone-vm systemd[1320]: Started w025-bad.service - [systemd-run] /usr/bin/wrone daemon --foreground --config /tmp/w025/run/config-bad.toml.
+Nov 10 16:31:29 wrone-vm wrone[60371]: Error: model is missing: /nonexistent/asr-model; run 'wrone models list' then 'wrone models import <profile> <source>'
+Nov 10 16:31:29 wrone-vm systemd[1320]: w025-bad.service: Main process exited, code=exited, status=1/FAILURE
+Nov 10 16:31:29 wrone-vm systemd[1320]: w025-bad.service: Failed with result 'exit-code'.

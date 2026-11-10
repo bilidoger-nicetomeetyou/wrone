@@ -1,0 +1,3 @@
+/mnt/models/asr/sensevoice
+/mnt/models/asr/streaming-zipformer-bilingual-zh-en-2023-02-20
+/mnt/models/tts/kokoro-multi-lang-v1_1

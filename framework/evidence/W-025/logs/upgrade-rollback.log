@@ -1,0 +1,91 @@
+date: 2026-11-10T16:31:55+08:00
+package under test: /tmp/wrone-w025.deb
+sha256: 64e18eee811e8ef5a1d17b1b1c0204b0383bf88be0b65138dc7901bdca5e665f
+config original mode: 664
+
+== before ==
+wrone 0.2.0-preview.2 install ok installed
+06d861957956fbf751b0618b604a463144be468af1111db4901ab16351eeb450  /home/ubuntu/.config/wrone/config.toml
+sentinel_lines=1
+156daea39036aca2064b7af2f97ee634669f1bce0fd2106e529d31f54d9b6643  /home/ubuntu/.config/wrone/config.toml
+388
+/mnt/models/asr/sensevoice
+/mnt/models/asr/streaming-zipformer-bilingual-zh-en-2023-02-20
+/mnt/models/tts/kokoro-multi-lang-v1_1
+
+== build synthetic 1.0.0~rc1 from the preview.2 payload ==
+dpkg-deb: building package 'wrone' in '/tmp/w025/run/wrone_1.0.0~rc1_amd64.deb'.
+1.0.0~rc1
+
+== upgrade to 1.0.0~rc1 ==
+PASS dpkg installed 1.0.0~rc1
+(Reading database ... 154542 files and directories currently installed.)
+Preparing to unpack .../run/wrone_1.0.0~rc1_amd64.deb ...
+Unpacking wrone (1.0.0~rc1) over (0.2.0-preview.2) ...
+Setting up wrone (1.0.0~rc1) ...
+version=1.0.0~rc1
+PASS upgrade version is 1.0.0~rc1
+156daea39036aca2064b7af2f97ee634669f1bce0fd2106e529d31f54d9b6643  /home/ubuntu/.config/wrone/config.toml
+sentinel_count=1
+model_files=388
+PASS after-upgrade preserved the API key sentinel
+PASS after-upgrade preserved all model files
+PASS after-upgrade kept the config bytes unchanged
+
+== downgrade to preview.2 ==
+PASS dpkg installed preview.2 again
+dpkg: warning: downgrading wrone (1.0.0~rc1) to (0.2.0-preview.2)
+(Reading database ... 154542 files and directories currently installed.)
+Preparing to unpack /tmp/wrone-w025.deb ...
+Unpacking wrone (0.2.0-preview.2) over (1.0.0~rc1) ...
+Setting up wrone (0.2.0-preview.2) ...
+version=0.2.0-preview.2
+PASS downgrade version is 0.2.0-preview.2
+156daea39036aca2064b7af2f97ee634669f1bce0fd2106e529d31f54d9b6643  /home/ubuntu/.config/wrone/config.toml
+sentinel_count=1
+model_files=388
+PASS after-downgrade preserved the API key sentinel
+PASS after-downgrade preserved all model files
+PASS after-downgrade kept the config bytes unchanged
+
+== uninstall ==
+(Reading database ... 154540 files and directories currently installed.)
+Removing wrone (0.2.0-preview.2) ...
+PASS package removed
+PASS installed binary removed
+PASS config survived uninstall
+PASS models survived uninstall
+156daea39036aca2064b7af2f97ee634669f1bce0fd2106e529d31f54d9b6643  /home/ubuntu/.config/wrone/config.toml
+sentinel_count=1
+model_files=388
+PASS after-uninstall preserved the API key sentinel
+PASS after-uninstall preserved all model files
+PASS after-uninstall kept the config bytes unchanged
+not-found
+PASS systemctl reports the removed unit as not-found
+note: the user enable symlink remains (dangling) after package removal
+
+== reinstall preview.2 ==
+PASS dpkg reinstalled preview.2
+Selecting previously unselected package wrone.
+(Reading database ... 154521 files and directories currently installed.)
+Preparing to unpack /tmp/wrone-w025.deb ...
+Unpacking wrone (0.2.0-preview.2) ...
+Setting up wrone (0.2.0-preview.2) ...
+version=0.2.0-preview.2
+PASS reinstall version is 0.2.0-preview.2
+156daea39036aca2064b7af2f97ee634669f1bce0fd2106e529d31f54d9b6643  /home/ubuntu/.config/wrone/config.toml
+sentinel_count=1
+model_files=388
+PASS after-reinstall preserved the API key sentinel
+PASS after-reinstall preserved all model files
+PASS after-reinstall kept the config bytes unchanged
+active
+active
+
+== restore original config ==
+06d861957956fbf751b0618b604a463144be468af1111db4901ab16351eeb450  /home/ubuntu/.config/wrone/config.toml
+PASS original config bytes restored
+NOT_RUN true v1.0.0 RC artifact upgrade (no RC package exists; version was rewritten on the preview.2 payload)
+NOT_RUN IBus dictation commit after upgrade/downgrade (belongs to W-023)
+RESULT PASS=24 FAIL=0 NOT_RUN=2

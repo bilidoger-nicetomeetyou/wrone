@@ -1,0 +1,8 @@
+Nov 10 16:31:27 wrone-vm systemd[1320]: Stopping wrone-daemon.service - Wrone offline voice input daemon...
+Nov 10 16:31:27 wrone-vm wrone[59879]: 2026-11-10T08:31:27.061964Z  INFO shutdown signal received
+Nov 10 16:31:27 wrone-vm wrone[59879]: 2026-11-10T08:31:27.062161Z  INFO socket server stopped
+Nov 10 16:31:27 wrone-vm wrone[59879]: 2026-11-10T08:31:27.062173Z  INFO daemon stopped
+Nov 10 16:31:27 wrone-vm systemd[1320]: Stopped wrone-daemon.service - Wrone offline voice input daemon.
+Nov 10 16:31:27 wrone-vm systemd[1320]: wrone-daemon.service: Consumed 8.183s CPU time over 21.462s wall clock time, 1.7G memory peak.
+Nov 10 16:31:27 wrone-vm systemd[1320]: Started wrone-daemon.service - Wrone offline voice input daemon.
+Nov 10 16:31:27 wrone-vm wrone[60339]: 2026-11-10T08:31:27.243933Z DEBUG daemon starting mock=true

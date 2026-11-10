@@ -1,0 +1,54 @@
+date: 2026-11-10T16:31:26+08:00
+daemon active: active
+
+== test configuration with a sentinel key ==
+sentinel_lines=1
+
+== supervised mock daemon ==
+active
+event state_changed text_len 0
+event partial_text text_len 2
+event state_changed text_len 0
+event state_changed text_len 0
+event state_changed text_len 0
+event final_text text_len 4
+final_text_present=yes used_llm=False
+PASS mock dictation completed over IPC under systemd
+Nov 10 16:31:27 wrone-vm systemd[1320]: Stopping wrone-daemon.service - Wrone offline voice input daemon...
+Nov 10 16:31:27 wrone-vm wrone[59879]: 2026-11-10T08:31:27.061964Z  INFO shutdown signal received
+Nov 10 16:31:27 wrone-vm wrone[59879]: 2026-11-10T08:31:27.062161Z  INFO socket server stopped
+Nov 10 16:31:27 wrone-vm wrone[59879]: 2026-11-10T08:31:27.062173Z  INFO daemon stopped
+Nov 10 16:31:27 wrone-vm systemd[1320]: Stopped wrone-daemon.service - Wrone offline voice input daemon.
+Nov 10 16:31:27 wrone-vm systemd[1320]: wrone-daemon.service: Consumed 8.183s CPU time over 21.462s wall clock time, 1.7G memory peak.
+Nov 10 16:31:27 wrone-vm systemd[1320]: Started wrone-daemon.service - Wrone offline voice input daemon.
+Nov 10 16:31:27 wrone-vm wrone[60339]: 2026-11-10T08:31:27.243933Z DEBUG daemon starting mock=true
+
+== redaction checks ==
+PASS final_text event observed
+journal_count[你好]=0
+PASS journal does not contain 你好
+journal_count[你好世界]=0
+PASS journal does not contain 你好世界
+journal_count[你好，世界。]=0
+PASS journal does not contain 你好，世界。
+journal_count[w025-journal-sentinel]=0
+PASS journal does not contain w025-journal-sentinel
+
+== missing-model diagnostic under journald ==
+Nov 10 16:23:32 wrone-vm systemd[1320]: Started w025-bad.service - [systemd-run] /usr/bin/wrone daemon --foreground --config /tmp/w025/bad-config.toml.
+Nov 10 16:23:32 wrone-vm wrone[57119]: Error: model is missing: /nonexistent/asr-model
+Nov 10 16:23:32 wrone-vm systemd[1320]: w025-bad.service: Main process exited, code=exited, status=1/FAILURE
+Nov 10 16:23:32 wrone-vm systemd[1320]: w025-bad.service: Failed with result 'exit-code'.
+Nov 10 16:31:29 wrone-vm systemd[1320]: Started w025-bad.service - [systemd-run] /usr/bin/wrone daemon --foreground --config /tmp/w025/run/config-bad.toml.
+Nov 10 16:31:29 wrone-vm wrone[60371]: Error: model is missing: /nonexistent/asr-model; run 'wrone models list' then 'wrone models import <profile> <source>'
+Nov 10 16:31:29 wrone-vm systemd[1320]: w025-bad.service: Main process exited, code=exited, status=1/FAILURE
+Nov 10 16:31:29 wrone-vm systemd[1320]: w025-bad.service: Failed with result 'exit-code'.
+PASS missing model is reported with its path
+PASS missing-model error names the recovery command
+
+== restore the real daemon ==
+active
+PASS real daemon restored after journal test
+PASS debug logging was active in journald
+NOT_RUN system journal (only the per-user journal is inspected; the service runs as the user)
+RESULT PASS=10 FAIL=0 NOT_RUN=1
