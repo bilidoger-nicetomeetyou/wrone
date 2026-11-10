@@ -18,7 +18,9 @@ pub enum WroneError {
     #[error("TOML error: {0}")]
     Toml(#[from] toml::de::Error),
 
-    #[error("model is missing: {0}")]
+    #[error(
+        "model is missing: {0}; run 'wrone models list' then 'wrone models import <profile> <source>'"
+    )]
     ModelMissing(String),
 
     #[error("model checksum mismatch: {0}")]
@@ -59,3 +61,16 @@ pub enum WroneError {
 }
 
 pub type Result<T> = std::result::Result<T, WroneError>;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn missing_model_error_names_the_recovery_commands() {
+        let message = WroneError::ModelMissing("/tmp/asr-model".into()).to_string();
+        assert!(message.contains("model is missing: /tmp/asr-model"));
+        assert!(message.contains("wrone models list"), "{message}");
+        assert!(message.contains("wrone models import"), "{message}");
+    }
+}
