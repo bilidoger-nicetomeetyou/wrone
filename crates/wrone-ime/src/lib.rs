@@ -654,14 +654,26 @@ impl EngineCore {
             .as_ref()
             .is_some_and(|pending| pending.engine == engine && pending.context == context);
         if pending_matches {
-            if let Some(pending) = self.pending.as_mut() {
-                pending.resolved = Some(allowed);
+            if allowed {
+                if let Some(pending) = self.pending.as_mut() {
+                    pending.resolved = Some(true);
+                }
+                return self.maybe_start(engine);
             }
-            if !allowed {
+            // IBus replays the engine proxy's cached ContentType while the
+            // focus moves off a password field, so a disallowed value can
+            // belong to the previous context. Keep the pending start for the
+            // grace timer, which re-reads the cache and fails closed unless a
+            // fresh allowed value arrives. A field that was already allowed
+            // and then turns excluded must still revoke the start.
+            let was_allowed = self
+                .pending
+                .as_ref()
+                .is_some_and(|pending| pending.resolved == Some(true));
+            if was_allowed {
                 self.pending = None;
-                return EngineOutcome::default();
             }
-            return self.maybe_start(engine);
+            return EngineOutcome::default();
         }
 
         if !allowed && self.dictation_active {
@@ -1149,6 +1161,58 @@ mod tests {
             })
         );
         assert!(core.is_active());
+    }
+
+    #[test]
+    fn stale_excluded_content_type_burst_does_not_block_allowed_focus() {
+        let mut core = EngineCore::new();
+        core.enable(ENGINE);
+        core.focus_in_id(ENGINE, CONTEXT_A);
+
+        // IBus replays the engine proxy's cached ContentType while switching
+        // away from a password field: PASSWORD|PRIVATE|HIDDEN_TEXT, then PIN,
+        // and only then the fresh FREE_FORM value of the new context.
+        let first = core.set_content_type(
+            ENGINE,
+            None,
+            IBUS_INPUT_PURPOSE_PASSWORD,
+            IBUS_INPUT_HINT_PRIVATE | IBUS_INPUT_HINT_HIDDEN_TEXT,
+        );
+        assert!(first.request.is_none());
+        let second = core.set_content_type(ENGINE, None, IBUS_INPUT_PURPOSE_PIN, 0);
+        assert!(second.request.is_none());
+
+        let outcome = core.set_content_type(ENGINE, None, 0, 0);
+        assert_eq!(
+            outcome.request,
+            Some(Request::StartDictation {
+                mode: DictationMode::Focus
+            }),
+            "a fresh FREE_FORM value must start after a stale excluded burst"
+        );
+        assert!(core.is_active());
+    }
+
+    #[test]
+    fn excluded_value_after_an_allow_revokes_the_pending_start() {
+        let mut core = EngineCore::new();
+        core.enable(ENGINE);
+        // A previous session is still finalizing, so the allow cannot start
+        // immediately and the pending entry survives the burst.
+        core.set_state(PipelineState::Listening);
+        let focus = core.focus_in_id(ENGINE, CONTEXT_A);
+        assert!(core.set_content_type(ENGINE, None, 0, 0).request.is_none());
+        assert!(
+            core.set_content_type(ENGINE, None, IBUS_INPUT_PURPOSE_PASSWORD, 0)
+                .request
+                .is_none()
+        );
+        core.set_state(PipelineState::Idle);
+        let resolved = core.resolve_focus_start(ENGINE, token(&focus));
+        assert!(
+            resolved.request.is_none(),
+            "an excluded value seen after an allow must revoke the pending start"
+        );
     }
 
     #[test]
