@@ -273,6 +273,11 @@ impl Drop for SessionCleanup {
 /// does not truncate a voiced utterance.
 const FOCUS_NO_SPEECH_ENERGY_THRESHOLD: f32 = 0.012;
 
+/// Consecutive 20 ms chunks above the energy threshold before a focus session
+/// counts as voiced. A single keyboard click or door slam must not latch the
+/// session for the full recording budget when VAD is disabled.
+const FOCUS_NO_SPEECH_CONSECUTIVE_CHUNKS: u32 = 3;
+
 /// Drives one dictation at a time: capture thread, VAD endpointing, streaming
 /// ASR, second pass and the LLM commit.
 pub struct DictationDriver {
@@ -572,6 +577,7 @@ impl AudioWorker {
         let max_ms = (self.max_seconds * 1_000.0) as u64;
         let focus_no_speech_ms = self.focus_no_speech.as_millis() as u64;
         let mut focus_heard_speech = false;
+        let mut focus_loud_chunks = 0u32;
         let mut no_speech = false;
 
         loop {
@@ -613,7 +619,14 @@ impl AudioWorker {
             if self.mode == DictationMode::Focus && !focus_heard_speech {
                 focus_heard_speech = match detector.as_ref() {
                     Some(detector) => detector.has_speech(),
-                    None => chunk.rms() >= FOCUS_NO_SPEECH_ENERGY_THRESHOLD,
+                    None => {
+                        if chunk.rms() >= FOCUS_NO_SPEECH_ENERGY_THRESHOLD {
+                            focus_loud_chunks = focus_loud_chunks.saturating_add(1);
+                        } else {
+                            focus_loud_chunks = 0;
+                        }
+                        focus_loud_chunks >= FOCUS_NO_SPEECH_CONSECUTIVE_CHUNKS
+                    }
                 };
                 if !focus_heard_speech && stream.recorded_ms() >= focus_no_speech_ms {
                     info!(
@@ -1503,6 +1516,41 @@ mod tests {
         assert!(
             pipeline.latest_transcript().is_none(),
             "focus no-speech timeout must not commit a transcript"
+        );
+    }
+
+    #[test]
+    fn focus_mode_without_vad_ignores_a_single_noise_chunk() {
+        // One loud 20 ms chunk (keyboard click, door) followed by silence must
+        // not latch the session as voiced for the whole recording budget.
+        let backend = Arc::new(MockCaptureBackend::fixed(vec![
+            chunk(16_000, 0.3),
+            chunk(16_000, 0.0),
+            chunk(16_000, 0.0),
+            chunk(16_000, 0.0),
+            chunk(16_000, 0.0),
+        ]));
+        let mut config = config(false);
+        config.audio.max_recording_seconds = 1;
+        let (runtime, pipeline, driver) = context(config, backend);
+        let driver = driver.with_focus_no_speech_timeout(Duration::from_millis(60));
+        let mut events = pipeline.subscribe();
+
+        driver.start_dictation(DictationMode::Focus).unwrap();
+        wait_idle(&runtime, &pipeline);
+        let mut errors = Vec::new();
+        while let Ok(event) = events.try_recv() {
+            if let CoreEvent::Error { message } = event {
+                errors.push(message);
+            }
+        }
+        assert!(
+            errors.is_empty(),
+            "single-chunk noise must time out silently, got {errors:?}"
+        );
+        assert!(
+            pipeline.latest_transcript().is_none(),
+            "single-chunk noise must not commit a transcript"
         );
     }
 
