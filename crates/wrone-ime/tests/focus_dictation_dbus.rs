@@ -20,12 +20,26 @@ use wrone_ime::{
     ENGINE_NAME, Effect, EngineCore, EngineEffect, IBUS_INPUT_PURPOSE_PASSWORD, MAX_CONTEXTS,
 };
 use zbus::Connection;
-use zbus::zvariant::{OwnedObjectPath, OwnedValue, Value};
+use zbus::zvariant::{ObjectPath, OwnedObjectPath, OwnedValue, Value};
 
 const BUS_NAME: &str = "org.freedesktop.IBus.wrone";
 const ENGINE_INTERFACE: &str = "org.freedesktop.IBus.Engine";
 const FACTORY_INTERFACE: &str = "org.freedesktop.IBus.Factory";
 const QUERY_TIMEOUT: Duration = Duration::from_secs(2);
+
+struct TestIbus {
+    current: Arc<Mutex<String>>,
+}
+
+#[zbus::interface(name = "org.freedesktop.IBus")]
+impl TestIbus {
+    #[zbus(name = "CurrentInputContext")]
+    fn current_input_context(&self) -> ObjectPath<'static> {
+        ObjectPath::try_from(self.current.lock().unwrap().as_str())
+            .expect("test context is a valid object path")
+            .into_owned()
+    }
+}
 
 struct Harness {
     _daemon: Child,
@@ -34,6 +48,7 @@ struct Harness {
     core: Arc<Mutex<EngineCore>>,
     commands: UnboundedReceiver<Request>,
     effects: UnboundedSender<EngineEffect>,
+    current_context: Arc<Mutex<String>>,
 }
 
 impl Harness {
@@ -66,10 +81,23 @@ impl Harness {
         let (commands_tx, commands) = unbounded_channel();
         let (effects, effects_rx) = unbounded_channel();
         service::register(&server, Arc::clone(&core), commands_tx, effects.clone()).await?;
-        tokio::spawn(service::emit_effects(
+        let current_context = Arc::new(Mutex::new(
+            "/org/freedesktop/IBus/InputContext_none".to_string(),
+        ));
+        server
+            .object_server()
+            .at(
+                service::IBUS_PATH,
+                TestIbus {
+                    current: Arc::clone(&current_context),
+                },
+            )
+            .await?;
+        tokio::spawn(service::emit_effects_on(
             effects_rx,
             server.clone(),
             Arc::clone(&core),
+            BUS_NAME,
         ));
 
         Ok(Self {
@@ -79,6 +107,7 @@ impl Harness {
             core,
             commands,
             effects,
+            current_context,
         })
     }
 
@@ -145,6 +174,7 @@ impl Harness {
         path: &OwnedObjectPath,
         context: &str,
     ) -> anyhow::Result<Request> {
+        *self.current_context.lock().unwrap() = context.to_string();
         self.call(path, "Enable", &()).await?;
         self.call(path, "FocusInId", &(context, "integration-test"))
             .await?;
@@ -451,6 +481,54 @@ async fn preedit_signals_follow_the_focus_epoch_and_stale_commits_are_dropped() 
     assert!(
         stale.is_err(),
         "a commit from a previous focus epoch must be filtered out"
+    );
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn commit_requires_the_daemon_to_confirm_the_focused_context() -> anyhow::Result<()> {
+    let mut harness = Harness::new().await?;
+    let path = harness.create_engine().await?;
+    let context = "/org/freedesktop/IBus/InputContext_commit";
+    let request = harness.start_session(&path, context).await?;
+    assert!(matches!(request, Request::StartDictation { .. }));
+
+    let engine = harness.engine(&path).await?;
+    let mut signals = engine.receive_signal("CommitText").await?;
+    harness.apply_event(Event::StateChanged {
+        state: PipelineState::Listening,
+    })?;
+    harness.apply_event(Event::FinalText {
+        text: "你好".into(),
+        used_llm: false,
+    })?;
+    let signal = tokio::time::timeout(QUERY_TIMEOUT, signals.next())
+        .await?
+        .expect("a commit with a confirmed context must be emitted");
+    assert_eq!(
+        signal.header().member().map(|name| name.as_str()),
+        Some("CommitText")
+    );
+
+    // The daemon now reports another context: the guard must drop the commit
+    // instead of injecting text into the new application.
+    *harness.current_context.lock().unwrap() =
+        "/org/freedesktop/IBus/InputContext_other".to_string();
+    let epoch = harness
+        .core
+        .lock()
+        .map_err(|_| anyhow::anyhow!("engine core poisoned"))?
+        .focus_epoch();
+    harness.effects.send(EngineEffect {
+        target: Some(path.to_string()),
+        epoch,
+        effect: Effect::CommitText("blocked".into()),
+    })?;
+    let stale = tokio::time::timeout(Duration::from_millis(300), signals.next()).await;
+    assert!(
+        stale.is_err(),
+        "a commit must not cross into an unconfirmed input context"
     );
 
     Ok(())

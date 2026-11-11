@@ -25,6 +25,12 @@ use crate::{
 pub const FACTORY_PATH: &str = "/org/freedesktop/IBus/Factory";
 pub const ENGINE_PATH_PREFIX: &str = "/org/freedesktop/IBus/Engine/wrone";
 pub const ENGINE_INTERFACE: &str = "org.freedesktop.IBus.Engine";
+/// IBus daemon name/path on the private IBus bus.
+pub const IBUS_BUS_NAME: &str = "org.freedesktop.IBus";
+pub const IBUS_PATH: &str = "/org/freedesktop/IBus";
+/// Fail closed when the daemon cannot confirm the focused input context in
+/// time. This bounds, but cannot eliminate, the global-engine commit race.
+const CONTEXT_QUERY_TIMEOUT: Duration = Duration::from_millis(250);
 
 /// Shared state for one engine object. Cheap to clone into grace timers.
 #[derive(Clone)]
@@ -291,17 +297,31 @@ pub async fn register(
 /// no longer matches the engine core, so a `CommitText` queued before
 /// `FocusOut` can never land in the next application.
 pub async fn emit_effects(
-    mut effects: tokio::sync::mpsc::UnboundedReceiver<EngineEffect>,
+    effects: tokio::sync::mpsc::UnboundedReceiver<EngineEffect>,
     connection: zbus::Connection,
     core: Arc<Mutex<EngineCore>>,
 ) {
+    emit_effects_on(effects, connection, core, IBUS_BUS_NAME).await;
+}
+
+/// Same as [`emit_effects`], but queries `bus_name` for `CurrentInputContext`.
+/// Tests point this at a private bus that implements the IBus daemon object.
+pub async fn emit_effects_on(
+    mut effects: tokio::sync::mpsc::UnboundedReceiver<EngineEffect>,
+    connection: zbus::Connection,
+    core: Arc<Mutex<EngineCore>>,
+    bus_name: &str,
+) {
     while let Some(effect) = effects.recv().await {
-        let current = {
+        let (current, expected_context) = {
             let core = match core.lock() {
                 Ok(core) => core,
                 Err(poisoned) => poisoned.into_inner(),
             };
-            core.effect_is_current(effect.target.as_deref(), effect.epoch, &effect.effect)
+            (
+                core.effect_is_current(effect.target.as_deref(), effect.epoch, &effect.effect),
+                core.focused_context().map(str::to_owned),
+            )
         };
         if !current {
             tracing::debug!(
@@ -311,8 +331,69 @@ pub async fn emit_effects(
             );
             continue;
         }
+
+        // IBus global-engine mode shares one engine proxy across input
+        // contexts. A commit that passed the epoch check can still race a
+        // daemon-side focus switch, so confirm the daemon's current context
+        // before sending text. A missing/mismatched answer drops the commit.
+        // This narrows the race; it cannot make the check and the signal
+        // atomic (ADR-013 bounded residual).
+        if matches!(effect.effect, Effect::CommitText(_)) {
+            let actual = current_input_context(&connection, bus_name).await;
+            if expected_context.is_none() || actual.as_deref() != expected_context.as_deref() {
+                tracing::warn!(
+                    expected = expected_context.as_deref().unwrap_or("<none>"),
+                    actual = actual.as_deref().unwrap_or("<unavailable>"),
+                    "dropping commit without a confirmed input context"
+                );
+                continue;
+            }
+            // The query yielded; a focus event may have advanced the epoch in
+            // the meantime. Re-check before the irreversible signal.
+            let still_current = {
+                let core = match core.lock() {
+                    Ok(core) => core,
+                    Err(poisoned) => poisoned.into_inner(),
+                };
+                core.effect_is_current(effect.target.as_deref(), effect.epoch, &effect.effect)
+            };
+            if !still_current {
+                continue;
+            }
+        }
         emit_one(&connection, &effect).await;
     }
+}
+
+async fn current_input_context(connection: &zbus::Connection, bus_name: &str) -> Option<String> {
+    let proxy = match zbus::Proxy::new(connection, bus_name, IBUS_PATH, IBUS_BUS_NAME).await {
+        Ok(proxy) => proxy,
+        Err(err) => {
+            tracing::warn!(error = %err, "cannot query the IBus daemon input context");
+            return None;
+        }
+    };
+    let reply = match tokio::time::timeout(
+        CONTEXT_QUERY_TIMEOUT,
+        proxy.call_method("CurrentInputContext", &()),
+    )
+    .await
+    {
+        Ok(Ok(reply)) => reply,
+        Ok(Err(err)) => {
+            tracing::warn!(error = %err, "IBus daemon rejected CurrentInputContext");
+            return None;
+        }
+        Err(_) => {
+            tracing::warn!("IBus daemon CurrentInputContext timed out");
+            return None;
+        }
+    };
+    reply
+        .body()
+        .deserialize::<OwnedObjectPath>()
+        .ok()
+        .map(|path| path.to_string())
 }
 
 async fn emit_one(connection: &zbus::Connection, effect: &EngineEffect) {

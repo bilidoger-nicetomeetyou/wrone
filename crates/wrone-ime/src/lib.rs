@@ -328,6 +328,14 @@ impl EngineCore {
         self.focus_epoch
     }
 
+    /// Input context that currently owns focus, if any. Used to confirm the
+    /// daemon's `CurrentInputContext` before committing text.
+    pub fn focused_context(&self) -> Option<&str> {
+        self.focused
+            .as_ref()
+            .map(|focused| focused.context.as_str())
+    }
+
     pub fn context_capacity_exceeded(&self) -> bool {
         self.context_capacity_exceeded
     }
