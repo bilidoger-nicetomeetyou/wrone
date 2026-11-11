@@ -126,9 +126,10 @@ epoch。这与 IBus 的 engine-proxy 缓存语义一致：同一内容类型不�
 - 所有可见 effect（`UpdatePreedit`、`HidePreedit`、`CommitText`）携带生成
   时的 epoch 与目标引擎对象路径；`emit_effects` 在真正发 D-Bus 信号前比对
   当前 epoch 与当前焦点对象，过期或不匹配的 effect 直接丢弃。
-  `HidePreedit` 是唯一例外：焦点失效时按新 epoch 生成的隐藏 effect 必须
-  发出，否则客户端会冻结最后一帧预编辑；`CommitText` / `UpdatePreedit`
-  仍严格禁止越过焦点。
+  `HidePreedit` 是唯一例外：焦点失效后，即使新焦点已推进 epoch，也允许
+  向旧引擎对象补发隐藏 effect，否则客户端会冻结最后一帧预编辑；但若目标
+  就是当前活跃引擎对象且新会话已有 preedit，则必须丢弃，禁止清掉新预编辑。
+  `CommitText` / `UpdatePreedit` 仍严格禁止越过焦点。
 - `FocusOut`：立即 `Cancel` 活跃听写、清空 preedit、清除焦点标记、推进
   epoch；保留最近一次 `ContentType` 供下次聚焦判定。即使 daemon 随后送来
   `FinalText`，也不得提交。
@@ -261,7 +262,9 @@ F-11 的标题同步改为“聚焦触发与焦点安全”。
 2. 带 id 的 `FocusOutId(A)` 只失效 A；迟到信号不推进 epoch、不清除 B 的
    待启动项或活跃会话。无 id `FocusOut` 与未升级的合成焦点仍 fail-closed。
 3. 焦点失效或跨上下文取消时按新 epoch 发出 `HidePreedit`；`HidePreedit`
-   允许在焦点已清除后发出，文本类 effect 仍严格受 epoch/目标约束。
+   允许跨 epoch 补发，仅当目标是当前活跃引擎且已有新 preedit 时丢弃；
+   文本类 effect 仍严格受 epoch/目标约束。回归测试覆盖第二个 epoch 推进
+   前送达、新 preedit 保护，以及旧引擎对象不被新 preedit 阻塞。
 4. `DictationMode::Focus` 的 3 s 无语音超时不再依赖 VAD 开启；VAD 关闭时
    用能量门限判断，避免 60 s 占用或 3 s 硬截断正常语音。
 
