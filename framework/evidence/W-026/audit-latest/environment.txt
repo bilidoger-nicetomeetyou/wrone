@@ -1,0 +1,10 @@
+date: 2026-11-10T17:37:34+08:00
+commit: 9302dbf4bd136cfb00e62fb7dda20f0f150cc124
+version: 0.2.0-preview.2
+arch: amd64
+rustc: rustc 1.99.0 (b940084d7 2026-09-28)
+cargo: cargo 1.99.0 (5f94df478 2026-08-27)
+cargo-audit: cargo-audit-audit 0.22.2
+python3: Python 3.14.7
+db archive: framework/evidence/W-026/advisory-db-rustsec-2026-11-10.tar.gz
+db archive sha256: 7075116dc3d5ffe7d91c1cb3e999d9680c6a613253cf9c3d0c11f143df8f6a2b

@@ -120,7 +120,7 @@ W-003 为历史 DONE；W-033 已 `CANCELLED`，由 W-034/W-036 清理其代码�
 
 | 卡 | owner | 目标 | 状态 |
 |---|---|---|---|
-| W-026 | QA | `cargo audit`/license/SBOM + 渗透测试清单，接入发布门禁 | READY |
+| W-026 | QA | `cargo audit`/license/SBOM + 渗透测试清单，接入发布门禁 | DONE（0 CVE、151 包许可证、154 组件 SBOM、F-07 + VM 渗透 PASS；总指挥复核合并） |
 | W-027 | ARCH / UI | `SetConfig` 事务化热更新；设置窗口区分“已生效/需重启” | READY |
 | W-028 | QA | 2 h/8 h soak、故障注入、suspend/resume、资源泄漏阈值 | READY |
 | W-029 | UI / ARCH | ModelScope 下载、断点续传、SHA-256、许可证、离线 bundle | READY |
@@ -233,7 +233,7 @@ bash framework/evidence/W-029/verify.sh
 bash scripts/verify-release.sh dist/wrone_1.0.0_amd64.deb
 ```
 
-- [ ] 0 个 high/critical CVE；许可证 allowlist 通过；SBOM 生成
+- [x] 0 个 high/critical CVE；许可证 allowlist 通过；SBOM 生成（W-026，`framework/evidence/W-026/`）
 - [ ] 配置热更新事务化，失败不落盘、不半生效
 - [ ] 2 h soak + 故障注入 PASS；8 h soak 在 GA 前补跑
 - [ ] 模型下载/离线 bundle 在断网环境可复现

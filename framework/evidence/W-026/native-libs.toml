@@ -1,0 +1,32 @@
+# Native components shipped in the Wrone .deb, plus the external llama.cpp
+# sidecar. The hashes are checked against the package (or SHERPA_ONNX_LIB_DIR
+# during local development) by scripts/verify-supply-chain.sh.
+version = 1
+
+[[component]]
+name = "sherpa-onnx"
+version = "1.13.8"
+license = "Apache-2.0"
+purl = "pkg:github/k2-fsa/sherpa-onnx@1.13.8"
+source_url = "https://github.com/k2-fsa/sherpa-onnx"
+packaged_path = "usr/lib/wrone/libsherpa-onnx-c-api.so"
+sha256 = "e50ae8bca4db52b7be04f56f8ac1502b940ca124a26fac0d48d8cef7fc9823d4"
+notes = "Streaming ASR, SenseVoice second pass and Kokoro TTS runtime."
+
+[[component]]
+name = "onnxruntime"
+version = "1.28.2"
+license = "MIT"
+purl = "pkg:github/microsoft/onnxruntime@1.28.2"
+source_url = "https://github.com/microsoft/onnxruntime"
+packaged_path = "usr/lib/wrone/libonnxruntime.so"
+sha256 = "4b3607aebd1784b26b6f9b20e4bd974c7ab8287043e4d095cb7d2cb40b5e566e"
+notes = "Bundled inference runtime used by sherpa-onnx."
+
+[[component]]
+name = "llama.cpp"
+version = "0.8.0-dev+build.12020+0ec4027a2"
+license = "MIT"
+purl = "pkg:github/ggerganov/llama.cpp@0ec4027a2"
+source_url = "https://github.com/ggerganov/llama.cpp"
+notes = "External llama-server/llama-tts sidecar; not redistributed in the .deb."

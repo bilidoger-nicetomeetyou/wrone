@@ -12,6 +12,11 @@ use crate::models::ModelProfile;
 /// error notification.
 pub const FOCUS_NO_SPEECH_TIMEOUT_MS: u64 = 3_000;
 
+/// Hard cap for one newline-delimited IPC packet. Requests are small; final
+/// transcripts are the largest legitimate payload. Both the daemon and the
+/// IBus client enforce this before allocating a full line.
+pub const MAX_IPC_LINE_BYTES: usize = 1024 * 1024;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum DictationMode {

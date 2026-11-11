@@ -1,0 +1,7 @@
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.002s
+
+OK
+FAIL license allowlist (1 package(s) rejected; see /tmp/tmpphap1_88/licenses.txt)
+  FAIL	mystery	1.0.0	LicenseRef-file:LICENSE-MIT/Apache-2.0	license_file only; no SPDX license expression

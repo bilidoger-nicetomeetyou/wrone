@@ -9,7 +9,7 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 use crate::{EngineCore, EngineEffect};
-use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncWriteExt, BufReader};
 use tokio::net::UnixStream;
 use tokio::net::unix::OwnedWriteHalf;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
@@ -21,6 +21,57 @@ use wrone_foundation::ipc::{Envelope, Event, Packet, Request, Response, decode_l
 const RECONNECT_DELAY: Duration = Duration::from_millis(500);
 /// Minimum interval between "daemon unavailable" notifications.
 const NOTICE_INTERVAL: Duration = Duration::from_secs(3);
+
+/// Cancellation-safe newline reader with a hard size cap, mirroring the
+/// daemon. Partial bytes live in the struct across `select!` cancellation.
+struct LimitedLines<R> {
+    reader: BufReader<R>,
+    pending: Vec<u8>,
+}
+
+impl<R: AsyncRead + Unpin> LimitedLines<R> {
+    fn new(reader: R) -> Self {
+        Self {
+            reader: BufReader::new(reader),
+            pending: Vec::new(),
+        }
+    }
+
+    async fn next_line(&mut self) -> std::io::Result<Option<String>> {
+        loop {
+            let available = self.reader.fill_buf().await?;
+            if available.is_empty() {
+                if self.pending.is_empty() {
+                    return Ok(None);
+                }
+                let bytes = std::mem::take(&mut self.pending);
+                return decode_utf8_line(bytes).map(Some);
+            }
+            let newline = available.iter().position(|byte| *byte == b'\n');
+            let chunk = newline.unwrap_or(available.len());
+            if self.pending.len() + chunk > wrone_foundation::ipc::MAX_IPC_LINE_BYTES {
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::InvalidData,
+                    format!(
+                        "IPC line exceeds {} bytes",
+                        wrone_foundation::ipc::MAX_IPC_LINE_BYTES
+                    ),
+                ));
+            }
+            self.pending.extend_from_slice(&available[..chunk]);
+            self.reader.consume(chunk + usize::from(newline.is_some()));
+            if newline.is_some() {
+                let bytes = std::mem::take(&mut self.pending);
+                return decode_utf8_line(bytes).map(Some);
+            }
+        }
+    }
+}
+
+fn decode_utf8_line(bytes: Vec<u8>) -> std::io::Result<String> {
+    String::from_utf8(bytes)
+        .map_err(|err| std::io::Error::new(std::io::ErrorKind::InvalidData, err))
+}
 
 pub async fn run(
     socket: PathBuf,
@@ -50,16 +101,15 @@ pub async fn run(
             }
             Err(err) => {
                 // Silent while waiting for a daemon that never started; only
-                // complain once the user actually focuses a field or presses
-                // a key.
-                let mut requested = false;
+                // complain once the user actually presses a key.
+                let mut pressed = false;
                 while commands.try_recv().is_ok() {
-                    requested = true;
+                    pressed = true;
                 }
                 let now = Instant::now();
                 let due =
                     last_notice.is_none_or(|last| now.duration_since(last) >= NOTICE_INTERVAL);
-                if requested && due {
+                if pressed && due {
                     let message = if connected_once {
                         format!("wrone 守护进程连接中断（{}）", socket.display())
                     } else {
@@ -89,7 +139,7 @@ async fn serve(
     effects: &UnboundedSender<EngineEffect>,
 ) -> std::io::Result<()> {
     let (reader, mut writer) = stream.into_split();
-    let mut lines = BufReader::new(reader).lines();
+    let mut lines = LimitedLines::new(reader);
 
     send_request(
         &mut writer,
@@ -255,5 +305,34 @@ mod tests {
         });
         assert!(handle_line(&json.to_string(), &core, &tx).is_none());
         assert!(core.lock().unwrap().is_active());
+    }
+
+    #[tokio::test]
+    async fn limited_lines_caps_oversized_packets() {
+        let (mut client, server) = tokio::io::duplex(64);
+        let writer = tokio::spawn(async move {
+            client.write_all(b"hello\n").await.unwrap();
+            let oversized = vec![b'x'; wrone_foundation::ipc::MAX_IPC_LINE_BYTES + 1];
+            let _ = client.write_all(&oversized).await;
+            let _ = client.write_all(b"\n").await;
+        });
+        let mut lines = LimitedLines::new(server);
+        assert_eq!(lines.next_line().await.unwrap().as_deref(), Some("hello"));
+        assert!(lines.next_line().await.is_err());
+        writer.abort();
+    }
+
+    #[tokio::test]
+    async fn limited_lines_keeps_partial_bytes_when_cancelled() {
+        let (mut client, server) = tokio::io::duplex(64);
+        client.write_all(b"par").await.unwrap();
+        let mut lines = LimitedLines::new(server);
+        assert!(
+            tokio::time::timeout(Duration::from_millis(20), lines.next_line())
+                .await
+                .is_err()
+        );
+        client.write_all(b"tial\n").await.unwrap();
+        assert_eq!(lines.next_line().await.unwrap().as_deref(), Some("partial"));
     }
 }

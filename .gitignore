@@ -20,6 +20,8 @@ models/
 
 # local evidence scratch
 framework/evidence/**/*.tmp
+__pycache__/
+*.pyc
 
 # packaging output
 dist/

@@ -1,0 +1,14 @@
+date: 2026-11-10T17:22:39+08:00
+package: dist/wrone_0.2.0-preview.2-w026-local_amd64.deb
+f7e5df328a6eaf1a4fc855dbf7f764d91cbf106467a0457ffbbbf324221b63d1  dist/wrone_0.2.0-preview.2-w026-local_amd64.deb
+f9b6ccc38c968b5626582694086d29c8d9ddf23cc3b2fbadb057c4ef42162d9b  dist/wrone_0.2.0-preview.2_amd64.deb
+0.2.0-preview.2
+-rw-r--r-- root/root     11358 2026-11-10 17:18 ./usr/share/doc/wrone/LICENSE-APACHE
+-rw-r--r-- root/root      1075 2026-11-10 17:18 ./usr/share/doc/wrone/LICENSE-MIT
+-rw-r--r-- root/root      1073 2026-11-10 17:18 ./usr/share/doc/wrone/LICENSE-ONNXRUNTIME
+-rw-r--r-- root/root     11358 2026-11-10 17:18 ./usr/share/doc/wrone/LICENSE-SHERPA-ONNX
+-rw-r--r-- root/root      1241 2026-11-10 17:18 ./usr/share/doc/wrone/copyright
+--- binaries ---
+4dd856290a086aa90fc97a4ad7eaa9053756e938e3f31d4db302de44ed063d19  /tmp/w026-pkg/usr/bin/wrone
+4b3607aebd1784b26b6f9b20e4bd974c7ab8287043e4d095cb7d2cb40b5e566e  /tmp/w026-pkg/usr/lib/wrone/libonnxruntime.so
+e50ae8bca4db52b7be04f56f8ac1502b940ca124a26fac0d48d8cef7fc9823d4  /tmp/w026-pkg/usr/lib/wrone/libsherpa-onnx-c-api.so

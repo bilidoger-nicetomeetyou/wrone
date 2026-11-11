@@ -33,6 +33,12 @@ jobs:
           # The audit enables the optional llama feature, which may need a
           # fresh download on a cold CI cache. Local runs stay offline.
           CARGO_NET_OFFLINE: "false"
+      - name: Supply chain (W-026)
+        run: |
+          cargo install cargo-audit --locked --version 0.22.2
+          bash scripts/verify-supply-chain.sh
+        env:
+          CARGO_NET_OFFLINE: "false"
       - name: Release gate syntax
         run: |
           bash -n scripts/release-check.sh

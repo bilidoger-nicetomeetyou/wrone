@@ -102,7 +102,9 @@ size = 2119465
 id = "llm-gemma-4-e2b-it-q4-0"
 kind = "llm"
 display_name = "Gemma 4 E2B It (Q4_0, llama.cpp)"
-license = "Apache-2.0"
+# Gemma models are distributed under the Gemma Terms of Use, not Apache-2.0.
+# The model is not redistributed in the .deb; the user imports it separately.
+license = "Gemma Terms of Use"
 source_url = "https://ai.google.dev/gemma/docs/gemma_4_license"
 runtime = "llama.cpp"
 

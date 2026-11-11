@@ -4,7 +4,7 @@ use std::sync::Arc;
 #[cfg(unix)]
 use std::os::unix::fs::FileTypeExt;
 
-use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncWriteExt, BufReader};
 use tokio::net::{UnixListener, UnixStream};
 use tokio::sync::{broadcast, mpsc, watch};
 use tokio::task::JoinSet;
@@ -17,6 +17,58 @@ use wrone_foundation::{Result, WroneError};
 
 use crate::pipeline::Pipeline;
 use crate::runtime::DictationOperations;
+
+/// Cancellation-safe newline reader with a hard size cap. The pending buffer
+/// lives in the struct so a `select!` that cancels `next_line` never drops
+/// bytes that were already consumed from the socket.
+struct LimitedLines<R> {
+    reader: BufReader<R>,
+    pending: Vec<u8>,
+}
+
+impl<R: AsyncRead + Unpin> LimitedLines<R> {
+    fn new(reader: R) -> Self {
+        Self {
+            reader: BufReader::new(reader),
+            pending: Vec::new(),
+        }
+    }
+
+    async fn next_line(&mut self) -> std::io::Result<Option<String>> {
+        loop {
+            let available = self.reader.fill_buf().await?;
+            if available.is_empty() {
+                if self.pending.is_empty() {
+                    return Ok(None);
+                }
+                let bytes = std::mem::take(&mut self.pending);
+                return decode_utf8_line(bytes).map(Some);
+            }
+            let newline = available.iter().position(|byte| *byte == b'\n');
+            let chunk = newline.unwrap_or(available.len());
+            if self.pending.len() + chunk > wrone_foundation::ipc::MAX_IPC_LINE_BYTES {
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::InvalidData,
+                    format!(
+                        "IPC line exceeds {} bytes",
+                        wrone_foundation::ipc::MAX_IPC_LINE_BYTES
+                    ),
+                ));
+            }
+            self.pending.extend_from_slice(&available[..chunk]);
+            self.reader.consume(chunk + usize::from(newline.is_some()));
+            if newline.is_some() {
+                let bytes = std::mem::take(&mut self.pending);
+                return decode_utf8_line(bytes).map(Some);
+            }
+        }
+    }
+}
+
+fn decode_utf8_line(bytes: Vec<u8>) -> std::io::Result<String> {
+    String::from_utf8(bytes)
+        .map_err(|err| std::io::Error::new(std::io::ErrorKind::InvalidData, err))
+}
 
 /// Long-running Unix-socket server that exposes the pipeline over the
 /// versioned JSON-Lines protocol in `wrone-foundation::ipc`.
@@ -231,7 +283,7 @@ async fn serve_connection(
         }
     });
 
-    let mut lines = BufReader::new(reader).lines();
+    let mut lines = LimitedLines::new(reader);
     let mut close_after_reply = false;
     loop {
         tokio::select! {
@@ -435,7 +487,7 @@ pub async fn request_once(socket_path: &Path, request: Request) -> Result<Respon
         .await
         .map_err(|err| WroneError::Ipc(format!("cannot send request: {err}")))?;
 
-    let mut lines = BufReader::new(reader).lines();
+    let mut lines = LimitedLines::new(reader);
     while let Some(line) = lines
         .next_line()
         .await
@@ -677,6 +729,50 @@ mod tests {
             }
             other => panic!("unexpected packet: {other:?}"),
         }
+    }
+
+    #[tokio::test]
+    async fn limited_lines_caps_oversized_packets() {
+        let (mut client, server) = tokio::io::duplex(64);
+        let writer = tokio::spawn(async move {
+            client.write_all(b"hello\n").await.unwrap();
+            let oversized = vec![b'x'; wrone_foundation::ipc::MAX_IPC_LINE_BYTES + 1];
+            let _ = client.write_all(&oversized).await;
+            let _ = client.write_all(b"\n").await;
+        });
+        let mut lines = LimitedLines::new(server);
+        assert_eq!(lines.next_line().await.unwrap().as_deref(), Some("hello"));
+        assert!(lines.next_line().await.is_err());
+        writer.abort();
+    }
+
+    #[tokio::test]
+    async fn limited_lines_keeps_partial_bytes_when_cancelled() {
+        let (mut client, server) = tokio::io::duplex(64);
+        client.write_all(b"par").await.unwrap();
+        let mut lines = LimitedLines::new(server);
+        assert!(
+            tokio::time::timeout(Duration::from_millis(20), lines.next_line())
+                .await
+                .is_err()
+        );
+        client.write_all(b"tial\n").await.unwrap();
+        assert_eq!(lines.next_line().await.unwrap().as_deref(), Some("partial"));
+    }
+
+    #[tokio::test]
+    async fn oversized_line_is_rejected_without_killing_the_daemon() {
+        let (_daemon, path, _dir) = start_daemon().await;
+        let stream = UnixStream::connect(&path).await.unwrap();
+        let (_reader, mut writer) = stream.into_split();
+        let oversized = vec![b'a'; wrone_foundation::ipc::MAX_IPC_LINE_BYTES + 1];
+        // The daemon may close while the test is still writing; EPIPE is the
+        // expected outcome and must not abort the assertion below.
+        let _ = writer.write_all(&oversized).await;
+        let _ = writer.write_all(b"\n").await;
+
+        let response = request_once(&path, Request::GetState).await.unwrap();
+        assert!(matches!(response, Response::State { .. }));
     }
 
     #[tokio::test]

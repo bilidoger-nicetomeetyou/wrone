@@ -1,0 +1,5 @@
+source: https://github.com/RustSec/advisory-db
+snapshot: RustSec/advisory-db main on 2026-11-10
+archive: advisory-db-rustsec-2026-11-10.tar.gz
+sha256: 7075116dc3d5ffe7d91c1cb3e999d9680c6a613253cf9c3d0c11f143df8f6a2b
+advisory_files: 1410
