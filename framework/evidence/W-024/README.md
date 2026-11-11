@@ -3,7 +3,8 @@
 - owner：UI
 - 状态：READY（自动化证据完成；物理 Wayland/Orca 与视觉截图仍 `NOT_RUN`）
 - 日期：2026-11-10
-- 分支：`test/w-024-ui-acceptance`（基于 W-036 `5d80a74`）
+- 分支：`test/w-024-ui-acceptance`（基于 W-036 `d72dfa0`；验收包构建于
+  W-024 `7068e53`，B5 文档提交不改变 UI 代码）
 - 依赖：W-017、W-022、W-036
 - 设计依据：`framework/docs/PROJECT-001/04-task-cards.md` W-024
 
@@ -280,12 +281,13 @@ bash framework/evidence/W-024/verify.sh
 
 ## 自动门禁
 
-`logs/12-gates.log`（主机，2026-11-10）：
+`logs/12-gates.log`（主机，2026-11-10，最终叠加 tip）：
 
 - `cargo fmt --all -- --check`：退出码 0。
 - `cargo clippy --workspace --all-targets -- -D warnings`：退出码 0。
 - `cargo clippy -p wrone-ui --features gui --all-targets -- -D warnings`：退出码 0。
-- `cargo test --workspace`：248 passed，0 failed。
+- `cargo test --workspace`：258 passed，0 failed（含 W-025 的缺模型回归测试；
+  W-024 单卡 tip 为 257）。
 - `bash scripts/verify-all.sh`：`PASS=14 FAIL=0 NOT_RUN=0`。
 
 `verify.sh` 只重放可自动化的断言，并显式打印 5 条 `NOT_RUN:`；它不会把

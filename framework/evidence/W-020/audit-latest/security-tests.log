@@ -1,13 +1,13 @@
-   Compiling wrone-foundation v0.2.0-preview.2 (/home/user/AndroidStudioProjects/wrone-project/wrone/crates/wrone-foundation)
    Compiling wrone-tts v0.2.0-preview.2 (/home/user/AndroidStudioProjects/wrone-project/wrone/crates/wrone-tts)
+   Compiling wrone-foundation v0.2.0-preview.2 (/home/user/AndroidStudioProjects/wrone-project/wrone/crates/wrone-foundation)
    Compiling wrone-core v0.2.0-preview.2 (/home/user/AndroidStudioProjects/wrone-project/wrone/crates/wrone-core)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.20s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.13s
      Running unittests src/lib.rs (target/debug/deps/wrone_core-4e67d2abd5039f27)
 
 running 1 test
 test daemon::tests::security_socket_permissions_are_private ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 40 filtered out; finished in 0.01s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 42 filtered out; finished in 0.01s
 
      Running unittests src/lib.rs (target/debug/deps/wrone_foundation-bec36f72b4e0a3b5)
 
@@ -27,15 +27,15 @@ test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 33 filtered out; fin
 
    Compiling wrone-foundation v0.2.0-preview.2 (/home/user/AndroidStudioProjects/wrone-project/wrone/crates/wrone-foundation)
    Compiling wrone-llm v0.2.0-preview.2 (/home/user/AndroidStudioProjects/wrone-project/wrone/crates/wrone-llm)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.65s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.01s
      Running unittests src/lib.rs (target/debug/deps/wrone_llm-be554047868863c5)
 
 running 5 tests
 test rewriter::tests::security_debug_output_redacts_the_api_key ... ok
-test server::tests::build_args_pins_loopback_and_security_flags ... ok
 test server::tests::security_debug_output_redacts_the_api_key ... ok
 test server::tests::security_rejects_non_loopback_host ... ok
 test rewriter::tests::security_rejects_non_loopback_urls ... ok
+test server::tests::build_args_pins_loopback_and_security_flags ... ok
 
 test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 27 filtered out; finished in 0.00s
 

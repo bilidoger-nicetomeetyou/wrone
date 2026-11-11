@@ -1,0 +1,41 @@
+card: W-025
+date: 2026-11-10T18:32:53+08:00
+toolchain: stable
+root: /home/user/AndroidStudioProjects/wrone-project/wrone
+using card-specific framework/evidence/W-025/verify.sh
+== artifact identity ==
+dist/wrone_0.2.0-preview.2-w025-local_amd64.deb sha256=64e18eee811e8ef5a1d17b1b1c0204b0383bf88be0b65138dc7901bdca5e665f
+package version=0.2.0-preview.2
+dist/wrone_0.2.0-preview.2_amd64.deb sha256=f9b6ccc38c968b5626582694086d29c8d9ddf23cc3b2fbadb057c4ef42162d9b
+== evidence files ==
+== package and binaries ==
+== user systemd and crash recovery ==
+== journald redaction and recovery hint ==
+== upgrade / downgrade / uninstall ==
+== missing-model regression test ==
+   Compiling wrone-foundation v0.2.0-preview.2 (/home/user/AndroidStudioProjects/wrone-project/wrone/crates/wrone-foundation)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.79s
+     Running unittests src/lib.rs (target/debug/deps/wrone_foundation-250934c1174b19fe)
+
+running 1 test
+test error::tests::missing_model_error_names_the_recovery_commands ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 31 filtered out; finished in 0.00s
+
+== privacy sanity ==
+NOT_RUN: physical logout/login and graphical-session.target auto-start (VM has no graphical login)
+NOT_RUN: real IBus focus-triggered dictation commit after recovery (belongs to W-023)
+NOT_RUN: true v1.0.0 RC artifact upgrade (version was rewritten on the preview.2 payload)
+NOT_RUN: screenshots or recording of the tray/settings and crash recovery (no physical session)
+NOT_RUN: system journal audit (only journalctl --user was inspected)
+W-025 automated evidence verification PASSED (bounded assertions only)
+PASS(1930ms): card-specific verify.sh
+
+total_elapsed_ms=1950
+summary: PASS=1 FAIL=0 NOT_RUN=5
+PASS     card-specific verify.sh 1930 ms
+NOT_RUN  NOT_RUN: physical logout/login and graphical-session.target auto-start (VM has no graphical login) 
+NOT_RUN  NOT_RUN: real IBus focus-triggered dictation commit after recovery (belongs to W-023) 
+NOT_RUN  NOT_RUN: true v1.0.0 RC artifact upgrade (version was rewritten on the preview.2 payload) 
+NOT_RUN  NOT_RUN: screenshots or recording of the tray/settings and crash recovery (no physical session) 
+NOT_RUN  NOT_RUN: system journal audit (only journalctl --user was inspected) 

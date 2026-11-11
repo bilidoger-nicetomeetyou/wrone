@@ -3,7 +3,8 @@
 - owner：UI（ARCH 协助）
 - 状态：READY（自动证据完成；物理登录/真实 IBus 提交与截图仍 `NOT_RUN`）
 - 日期：2026-11-10
-- 分支：`test/w-025-session-lifecycle`（基于 W-024 `32405bf`）
+- 分支：`test/w-025-session-lifecycle`（基于 W-024 `227439f`；验收包构建于
+  W-025 `ae5e54c`）
 - 依赖：W-018、W-021
 - 设计依据：`framework/docs/PROJECT-001/04-task-cards.md` W-025
 

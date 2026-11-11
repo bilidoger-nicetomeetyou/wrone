@@ -1,4 +1,4 @@
-[2m2026-11-10T08:37:50.213610Z[0m [34mDEBUG[0m --no-hotkeys is a deprecated no-op (ADR-013)
-[2m2026-11-10T08:37:50.214324Z[0m [34mDEBUG[0m daemon starting [3mmock[0m[2m=[0mtrue
-[2m2026-11-10T08:37:50.676607Z[0m [32m INFO[0m daemon loop stopped
-[2m2026-11-10T08:37:50.676702Z[0m [32m INFO[0m daemon stopped
+[2m2026-11-10T10:32:52.478768Z[0m [34mDEBUG[0m --no-hotkeys is a deprecated no-op (ADR-013)
+[2m2026-11-10T10:32:52.479476Z[0m [34mDEBUG[0m daemon starting [3mmock[0m[2m=[0mtrue
+[2m2026-11-10T10:32:52.936085Z[0m [32m INFO[0m daemon loop stopped
+[2m2026-11-10T10:32:52.936187Z[0m [32m INFO[0m daemon stopped

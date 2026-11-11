@@ -1350,7 +1350,7 @@ bash framework/evidence/W-024/verify.sh
 - owner：UI（ARCH 协助）
 - 状态：READY（自动证据完成；物理登录/真实 IBus 提交/截图仍 `NOT_RUN`）
 - 依赖：W-018、W-021
-- 分支：`test/w-025-session-lifecycle`（基于 W-024 `32405bf`）
+- 分支：`test/w-025-session-lifecycle`（基于 W-024 `227439f`）
 
 **范围**
 
