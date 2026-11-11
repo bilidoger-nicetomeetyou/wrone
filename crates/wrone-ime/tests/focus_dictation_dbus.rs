@@ -27,17 +27,47 @@ const ENGINE_INTERFACE: &str = "org.freedesktop.IBus.Engine";
 const FACTORY_INTERFACE: &str = "org.freedesktop.IBus.Factory";
 const QUERY_TIMEOUT: Duration = Duration::from_secs(2);
 
+/// How the fake daemon answers the `CurrentInputContext` property read.
+#[derive(Clone)]
+enum ContextReply {
+    Path(String),
+    /// Stock IBus answers with a D-Bus error when no input context is focused.
+    Error,
+    /// Delay longer than the engine's commit-query budget.
+    Timeout(String),
+    /// Reply after `ms`, inside the budget but after a focus change.
+    DelayedPath(String, u64),
+}
+
 struct TestIbus {
-    current: Arc<Mutex<String>>,
+    reply: Arc<Mutex<ContextReply>>,
 }
 
 #[zbus::interface(name = "org.freedesktop.IBus")]
 impl TestIbus {
-    #[zbus(name = "CurrentInputContext")]
-    fn current_input_context(&self) -> ObjectPath<'static> {
-        ObjectPath::try_from(self.current.lock().unwrap().as_str())
-            .expect("test context is a valid object path")
-            .into_owned()
+    #[zbus(property, name = "CurrentInputContext")]
+    async fn current_input_context(&self) -> zbus::fdo::Result<ObjectPath<'static>> {
+        let reply = self.reply.lock().unwrap().clone();
+        match reply {
+            ContextReply::Path(path) => Ok(ObjectPath::try_from(path.as_str())
+                .expect("test context is a valid object path")
+                .into_owned()),
+            ContextReply::Error => Err(zbus::fdo::Error::Failed(
+                "No focused input context".to_string(),
+            )),
+            ContextReply::Timeout(path) => {
+                tokio::time::sleep(Duration::from_millis(600)).await;
+                Ok(ObjectPath::try_from(path.as_str())
+                    .expect("test context is a valid object path")
+                    .into_owned())
+            }
+            ContextReply::DelayedPath(path, ms) => {
+                tokio::time::sleep(Duration::from_millis(ms)).await;
+                Ok(ObjectPath::try_from(path.as_str())
+                    .expect("test context is a valid object path")
+                    .into_owned())
+            }
+        }
     }
 }
 
@@ -48,7 +78,7 @@ struct Harness {
     core: Arc<Mutex<EngineCore>>,
     commands: UnboundedReceiver<Request>,
     effects: UnboundedSender<EngineEffect>,
-    current_context: Arc<Mutex<String>>,
+    context_reply: Arc<Mutex<ContextReply>>,
 }
 
 impl Harness {
@@ -81,15 +111,15 @@ impl Harness {
         let (commands_tx, commands) = unbounded_channel();
         let (effects, effects_rx) = unbounded_channel();
         service::register(&server, Arc::clone(&core), commands_tx, effects.clone()).await?;
-        let current_context = Arc::new(Mutex::new(
+        let context_reply = Arc::new(Mutex::new(ContextReply::Path(
             "/org/freedesktop/IBus/InputContext_none".to_string(),
-        ));
+        )));
         server
             .object_server()
             .at(
                 service::IBUS_PATH,
                 TestIbus {
-                    current: Arc::clone(&current_context),
+                    reply: Arc::clone(&context_reply),
                 },
             )
             .await?;
@@ -107,7 +137,7 @@ impl Harness {
             core,
             commands,
             effects,
-            current_context,
+            context_reply,
         })
     }
 
@@ -174,7 +204,7 @@ impl Harness {
         path: &OwnedObjectPath,
         context: &str,
     ) -> anyhow::Result<Request> {
-        *self.current_context.lock().unwrap() = context.to_string();
+        *self.context_reply.lock().unwrap() = ContextReply::Path(context.to_string());
         self.call(path, "Enable", &()).await?;
         self.call(path, "FocusInId", &(context, "integration-test"))
             .await?;
@@ -513,8 +543,8 @@ async fn commit_requires_the_daemon_to_confirm_the_focused_context() -> anyhow::
 
     // The daemon now reports another context: the guard must drop the commit
     // instead of injecting text into the new application.
-    *harness.current_context.lock().unwrap() =
-        "/org/freedesktop/IBus/InputContext_other".to_string();
+    *harness.context_reply.lock().unwrap() =
+        ContextReply::Path("/org/freedesktop/IBus/InputContext_other".to_string());
     let epoch = harness
         .core
         .lock()
@@ -529,6 +559,141 @@ async fn commit_requires_the_daemon_to_confirm_the_focused_context() -> anyhow::
     assert!(
         stale.is_err(),
         "a commit must not cross into an unconfirmed input context"
+    );
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn commit_is_dropped_when_the_daemon_reports_no_focused_context() -> anyhow::Result<()> {
+    let mut harness = Harness::new().await?;
+    let path = harness.create_engine().await?;
+    let context = "/org/freedesktop/IBus/InputContext_nofocus";
+    let request = harness.start_session(&path, context).await?;
+    assert!(matches!(request, Request::StartDictation { .. }));
+    let engine = harness.engine(&path).await?;
+    let mut signals = engine.receive_signal("CommitText").await?;
+
+    // The engine still believes A is focused while the daemon has already
+    // forgotten it; fail closed instead of guessing.
+    *harness.context_reply.lock().unwrap() = ContextReply::Error;
+    let epoch = harness
+        .core
+        .lock()
+        .map_err(|_| anyhow::anyhow!("engine core poisoned"))?
+        .focus_epoch();
+    harness.effects.send(EngineEffect {
+        target: Some(path.to_string()),
+        epoch,
+        effect: Effect::CommitText("blocked".into()),
+    })?;
+    let dropped = tokio::time::timeout(Duration::from_millis(300), signals.next()).await;
+    assert!(
+        dropped.is_err(),
+        "a commit must not be sent when the daemon reports no focused context"
+    );
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn commit_is_dropped_when_the_context_query_times_out() -> anyhow::Result<()> {
+    let mut harness = Harness::new().await?;
+    let path = harness.create_engine().await?;
+    let context = "/org/freedesktop/IBus/InputContext_slow";
+    let request = harness.start_session(&path, context).await?;
+    assert!(matches!(request, Request::StartDictation { .. }));
+    let engine = harness.engine(&path).await?;
+    let mut signals = engine.receive_signal("CommitText").await?;
+
+    // 600 ms reply vs the 250 ms query budget: the engine must give up and
+    // drop the commit rather than block until the daemon answers.
+    *harness.context_reply.lock().unwrap() = ContextReply::Timeout(context.to_string());
+    let epoch = harness
+        .core
+        .lock()
+        .map_err(|_| anyhow::anyhow!("engine core poisoned"))?
+        .focus_epoch();
+    harness.effects.send(EngineEffect {
+        target: Some(path.to_string()),
+        epoch,
+        effect: Effect::CommitText("blocked".into()),
+    })?;
+    let dropped = tokio::time::timeout(Duration::from_millis(500), signals.next()).await;
+    assert!(
+        dropped.is_err(),
+        "a commit must be dropped when the context query exceeds its budget"
+    );
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn commit_is_dropped_while_focus_is_still_synthetic() -> anyhow::Result<()> {
+    let mut harness = Harness::new().await?;
+    let path = harness.create_engine().await?;
+    let real_context = "/org/freedesktop/IBus/InputContext_real";
+    *harness.context_reply.lock().unwrap() = ContextReply::Path(real_context.to_string());
+    harness.call(&path, "Enable", &()).await?;
+    harness.call(&path, "FocusIn", &()).await?;
+    harness.set_content_type(&path, 0, 0).await?;
+    let request = tokio::time::timeout(QUERY_TIMEOUT, harness.commands.recv())
+        .await?
+        .ok_or_else(|| anyhow::anyhow!("command channel closed"))?;
+    assert!(matches!(request, Request::StartDictation { .. }));
+
+    let engine = harness.engine(&path).await?;
+    let mut signals = engine.receive_signal("CommitText").await?;
+    harness.apply_event(Event::StateChanged {
+        state: PipelineState::Listening,
+    })?;
+    harness.apply_event(Event::FinalText {
+        text: "你好".into(),
+        used_llm: false,
+    })?;
+    // The daemon reports a concrete context while the engine still holds the
+    // synthetic id of an id-less FocusIn: fail closed until FocusInId
+    // upgrades the context.
+    let dropped = tokio::time::timeout(Duration::from_millis(300), signals.next()).await;
+    assert!(
+        dropped.is_err(),
+        "a commit must not be sent while the focus is synthetic"
+    );
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn commit_is_dropped_when_focus_changes_during_the_context_query() -> anyhow::Result<()> {
+    let mut harness = Harness::new().await?;
+    let path = harness.create_engine().await?;
+    let context = "/org/freedesktop/IBus/InputContext_inflight";
+    let request = harness.start_session(&path, context).await?;
+    assert!(matches!(request, Request::StartDictation { .. }));
+    let engine = harness.engine(&path).await?;
+    let mut signals = engine.receive_signal("CommitText").await?;
+
+    // The query answers inside the budget but only after the focus moved:
+    // the answer still names A, so only the post-query epoch re-check can
+    // prevent the commit.
+    *harness.context_reply.lock().unwrap() = ContextReply::DelayedPath(context.to_string(), 120);
+    let epoch = harness
+        .core
+        .lock()
+        .map_err(|_| anyhow::anyhow!("engine core poisoned"))?
+        .focus_epoch();
+    harness.effects.send(EngineEffect {
+        target: Some(path.to_string()),
+        epoch,
+        effect: Effect::CommitText("blocked".into()),
+    })?;
+    tokio::time::sleep(Duration::from_millis(30)).await;
+    harness.call(&path, "FocusOutId", &(context,)).await?;
+
+    let dropped = tokio::time::timeout(Duration::from_millis(400), signals.next()).await;
+    assert!(
+        dropped.is_err(),
+        "a focus change during the context query must invalidate the commit"
     );
 
     Ok(())

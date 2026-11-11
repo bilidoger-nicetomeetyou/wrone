@@ -365,8 +365,25 @@ pub async fn emit_effects_on(
     }
 }
 
+/// Read `CurrentInputContext` through an uncached `org.freedesktop.DBus.Properties.Get`.
+///
+/// The deprecated method of the same name logs a warning per call, and the
+/// property must not be cached: stock IBus does not emit `PropertiesChanged`
+/// for it, so a cached value could name a stale context.
 async fn current_input_context(connection: &zbus::Connection, bus_name: &str) -> Option<String> {
-    let proxy = match zbus::Proxy::new(connection, bus_name, IBUS_PATH, IBUS_BUS_NAME).await {
+    let builder: zbus::proxy::Builder<'_, zbus::Proxy<'_>> = zbus::proxy::Builder::new(connection);
+    let builder = match builder
+        .destination(bus_name)
+        .and_then(|builder| builder.path(IBUS_PATH))
+        .and_then(|builder| builder.interface(IBUS_BUS_NAME))
+    {
+        Ok(builder) => builder.cache_properties(zbus::proxy::CacheProperties::No),
+        Err(err) => {
+            tracing::warn!(error = %err, "cannot address the IBus daemon input context");
+            return None;
+        }
+    };
+    let proxy = match builder.build().await {
         Ok(proxy) => proxy,
         Err(err) => {
             tracing::warn!(error = %err, "cannot query the IBus daemon input context");
@@ -375,11 +392,11 @@ async fn current_input_context(connection: &zbus::Connection, bus_name: &str) ->
     };
     let reply = match tokio::time::timeout(
         CONTEXT_QUERY_TIMEOUT,
-        proxy.call_method("CurrentInputContext", &()),
+        proxy.get_property::<OwnedObjectPath>("CurrentInputContext"),
     )
     .await
     {
-        Ok(Ok(reply)) => reply,
+        Ok(Ok(path)) => path,
         Ok(Err(err)) => {
             tracing::warn!(error = %err, "IBus daemon rejected CurrentInputContext");
             return None;
@@ -389,11 +406,7 @@ async fn current_input_context(connection: &zbus::Connection, bus_name: &str) ->
             return None;
         }
     };
-    reply
-        .body()
-        .deserialize::<OwnedObjectPath>()
-        .ok()
-        .map(|path| path.to_string())
+    Some(reply.to_string())
 }
 
 async fn emit_one(connection: &zbus::Connection, effect: &EngineEffect) {
