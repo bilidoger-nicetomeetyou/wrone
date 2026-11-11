@@ -919,15 +919,19 @@ impl EngineCore {
         let Some(target) = target else {
             return true;
         };
-        if self.focus_epoch != epoch {
-            return false;
-        }
-        // Hiding a preedit is safe even after the focus is gone: the
-        // invalidation generated this effect at the current epoch so the
-        // client does not keep a frozen preedit. Text effects may never
+        // Hiding a preedit is safe even after the focus is gone or a new
+        // focus advanced the epoch: the client would otherwise keep the old
+        // preedit frozen. The one unsafe case is a hide addressed to the
+        // engine object that owns the newer preedit; only then must the
+        // signal wait until that preedit is empty. Hides for another engine
+        // object never touch the active preedit. Text effects still never
         // outlive their focus.
         if matches!(effect, Effect::HidePreedit) {
-            return true;
+            let targets_active_engine = self.active_engine.as_deref() == Some(target);
+            return !targets_active_engine || self.preedit.is_empty();
+        }
+        if self.focus_epoch != epoch {
+            return false;
         }
         self.focused
             .as_ref()
@@ -1653,6 +1657,86 @@ mod tests {
         assert!(
             !core.effect_is_current(Some(ENGINE), hide.epoch, &Effect::CommitText("迟到".into())),
             "commit text may never outlive its focus"
+        );
+    }
+
+    #[test]
+    fn focus_loss_hide_survives_a_refocus_before_the_effect_is_emitted() {
+        let mut core = started_core();
+        core.apply_event(&Event::PartialText {
+            text: "旧上下文".into(),
+        });
+        let outcome = core.focus_out_id(ENGINE, CONTEXT_A);
+        let hide = outcome
+            .effects
+            .iter()
+            .find(|effect| matches!(effect.effect, Effect::HidePreedit))
+            .expect("focus loss must hide preedit");
+
+        // A focus in another context advances the epoch before the service
+        // task drains the queued hide. The old client must still be cleared.
+        core.set_state(PipelineState::Idle);
+        core.focus_in_id(ENGINE, CONTEXT_B);
+        assert!(
+            core.effect_is_current(hide.target.as_deref(), hide.epoch, &hide.effect),
+            "a focus-loss hide may outlive the epoch that generated it"
+        );
+    }
+
+    #[test]
+    fn focus_loss_hide_for_another_engine_survives_new_preedit() {
+        let mut core = started_core();
+        core.apply_event(&Event::PartialText {
+            text: "旧上下文".into(),
+        });
+        let outcome = core.focus_out_id(ENGINE, CONTEXT_A);
+        let hide = outcome
+            .effects
+            .iter()
+            .find(|effect| matches!(effect.effect, Effect::HidePreedit))
+            .expect("focus loss must hide preedit");
+
+        core.set_state(PipelineState::Idle);
+        core.focus_in_id(ENGINE_B, CONTEXT_B);
+        core.set_content_type(ENGINE_B, None, 0, 0);
+        let start = core.enable(ENGINE_B);
+        assert!(start.request.is_some());
+        core.set_state(PipelineState::Listening);
+        core.apply_event(&Event::PartialText {
+            text: "新引擎".into(),
+        });
+
+        assert!(
+            core.effect_is_current(hide.target.as_deref(), hide.epoch, &hide.effect),
+            "a hide for the old engine object cannot clear the new engine's preedit"
+        );
+    }
+
+    #[test]
+    fn stale_focus_loss_hide_is_dropped_after_new_preedit() {
+        let mut core = started_core();
+        core.apply_event(&Event::PartialText {
+            text: "旧上下文".into(),
+        });
+        let outcome = core.focus_out_id(ENGINE, CONTEXT_A);
+        let hide = outcome
+            .effects
+            .iter()
+            .find(|effect| matches!(effect.effect, Effect::HidePreedit))
+            .expect("focus loss must hide preedit");
+
+        core.set_state(PipelineState::Idle);
+        core.focus_in_id(ENGINE, CONTEXT_B);
+        let start = core.set_content_type(ENGINE, None, 0, 0);
+        assert!(start.request.is_some());
+        core.set_state(PipelineState::Listening);
+        core.apply_event(&Event::PartialText {
+            text: "新上下文".into(),
+        });
+
+        assert!(
+            !core.effect_is_current(hide.target.as_deref(), hide.epoch, &hide.effect),
+            "a stale hide must never clear the new context's preedit"
         );
     }
 
