@@ -20,7 +20,9 @@ Wrone 原设计用 XDG `GlobalShortcuts` portal 注册 `Ctrl+Alt+Space` /
 2. Wrone 作为当前 IBus 输入法时，**焦点进入可编辑输入框就自动开始语音输入**；
 3. 停顿后自动转写并提交，不需要记忆或按下快捷键；
 4. 密码框、PIN、终端默认不自动录音；托盘显示“正在听”；
-5. 焦点离开后不得把文本提交到其他应用。
+5. 焦点离开后不得把文本提交到其他应用；全局引擎模式下以提交前
+   `CurrentInputContext` 校验 + 失败关闭实现，残余窗口必须在 F-11 与发布
+   说明中披露（见下）。
 
 因此 ADR-002 的“portal 热键 → 切换引擎 → 确认 → 开麦”路径不再成立。
 W-033 为 portal app-id 注册所做的修复也随之取消；该工作不得合并。
@@ -127,9 +129,14 @@ epoch。这与 IBus 的 engine-proxy 缓存语义一致：同一内容类型不�
   时的 epoch 与目标引擎对象路径；`emit_effects` 在真正发 D-Bus 信号前比对
   当前 epoch 与当前焦点对象，过期或不匹配的 effect 直接丢弃。
   `HidePreedit` 是唯一例外：焦点失效后，即使新焦点已推进 epoch，也允许
-  向旧引擎对象补发隐藏 effect，否则客户端会冻结最后一帧预编辑；但若目标
-  就是当前活跃引擎对象且新会话已有 preedit，则必须丢弃，禁止清掉新预编辑。
+  向旧引擎对象补发隐藏 effect；标准 IBus 客户端会在 `FocusOut` 时清理
+  预编辑，该例外是防御非标准客户端与信号丢失，但若目标就是当前活跃引擎
+  对象且新会话已有 preedit，则必须丢弃，禁止清掉新预编辑。
   `CommitText` / `UpdatePreedit` 仍严格禁止越过焦点。
+  全局引擎模式没有按 context 原子的提交接口：`CommitText` 在 epoch 检查
+  通过后仍可能与 daemon 侧焦点切换竞态。实现必须在发送前查询
+  `CurrentInputContext` 并要求与当前焦点上下文一致；不一致、查询失败或
+  超时则丢弃。该检查只能缩小窗口，无法归零，属于有界残余。
 - `FocusOut`：立即 `Cancel` 活跃听写、清空 preedit、清除焦点标记、推进
   epoch；保留最近一次 `ContentType` 供下次聚焦判定。即使 daemon 随后送来
   `FinalText`，也不得提交。
@@ -154,9 +161,13 @@ epoch。这与 IBus 的 engine-proxy 缓存语义一致：同一内容类型不�
 - 若 `FOCUS_NO_SPEECH_TIMEOUT = 3000 ms` 内没有检测到语音，静默结束并回到
   `Idle`，不弹错误通知；避免每次点击输入框都把麦克风占用到 60 s；
 - VAD 关闭时，Focus 模式仍使用同一 3 s 预算，并以轻量能量门限
-  （默认 VAD `energy_threshold = 0.012`）判断是否听到语音。没有能量门限
-  就会把 3 s 当作硬截断，截断正常语音；没有 VAD 端点检测时，检测到语音后
-  仍录音到最长录音上限，这是既有 `vad_enabled=false` 语义；
+  （默认 VAD `energy_threshold = 0.012`）判断是否听到语音；必须连续 3 个
+  20 ms chunk（60 ms）超过门限才算听到语音，单个键盘/环境噪声 chunk 不得
+  锁存整段录音。该 60 ms 滞回短于默认 VAD 的 120 ms `speech_start_ms`，
+  仅用于无 VAD 路径的聚焦超时保护。没有能量门限就会把 3 s 当作硬截断，
+  截断正常语音；没有 VAD 端点检测时，检测到语音后仍录音到最长录音上限，
+  这是既有 `vad_enabled=false` 语义；持续超过 60 ms 的噪声仍可能锁存到
+  最长录音预算，发布说明不得宣称噪声免疫；
 - 托盘不提供手动入口；CLI/测试通过 IPC 启动的会话仍使用
   `DictationMode::Toggle`，保留既有“最长录音时间”行为，不作为用户可见
   触发路径；
@@ -202,9 +213,14 @@ epoch。这与 IBus 的 engine-proxy 缓存语义一致：同一内容类型不�
 > 对象路径代替上下文 id，也不得跨上下文复用判定结果。`ContentType` 为
 > PASSWORD/PIN/TERMINAL 或含 PRIVATE/HIDDEN_TEXT hint 时不得启动；若启动后
 > 才收到排除型 `ContentType`，必须立即取消并丢弃未提交文本。
-> `FocusOut`/`Disable`/`Reset` 必须取消并丢弃未提交文本，迟到结果不得跨
-> 应用提交。客户端从未上报 `ContentType` 且该引擎对象也没有最近值时，按
-> 普通输入框处理；此限制必须在发布说明中明示。
+> `FocusOut`/`Disable`/`Reset` 必须取消并丢弃未提交文本。全局引擎模式下
+> 每次提交 `CommitText` 前必须查询 ibus-daemon 的
+> `CurrentInputContext`，并与当前焦点输入上下文比对；不一致、无焦点、
+> 查询失败或超时必须丢弃该提交。Stock IBus 1.5.34 全局引擎模式的
+> “查询→发送”之间仍存在不可消除的 TOCTOU 有界残余：实现不得宣称绝对
+> 零跨应用提交，必须由 W-023 在真实 GNOME Wayland 下做快速焦点切换压力
+> 测试，并在发布说明中披露该边界。客户端从未上报 `ContentType` 且该引擎
+> 对象也没有最近值时，按普通输入框处理；此限制必须在发布说明中明示。
 
 F-11 的标题同步改为“聚焦触发与焦点安全”。
 
@@ -230,10 +246,12 @@ F-11 的标题同步改为“聚焦触发与焦点安全”。
 - 上下文缓存随应用/窗口增长；实现必须有上限并在超出时失败关闭，不能无界
   增长。
 - 多个输入上下文的 `FocusOut` 可能乱序到达；引擎选择“任何 `FocusOut` 都
-  取消活跃会话”的失败关闭策略，可能偶尔取消一次刚开始的听写，但不会跨
-  应用提交。迟到信号靠 epoch 与当前焦点对象丢弃；已进入 D-Bus 传输的
-  `CommitText` 仍存在极小的在途窗口，W-023 必须在快速焦点切换下验证不会
-  落入新应用。
+  取消活跃会话”的失败关闭策略，可能偶尔取消一次刚开始的听写。迟到信号
+  靠 epoch 与当前焦点对象丢弃；`CommitText` 发送前还会核对 daemon 的
+  `CurrentInputContext`。Stock IBus 全局引擎模式下核对与发送之间仍有
+  不可消除的 TOCTOU 窗口，因此承诺是“有界残余 + 失败关闭”，不是绝对
+  零跨应用提交。W-023 必须在真实 GNOME Wayland 下做快速焦点切换压力测试
+  并记录观测结果；发布说明必须披露该边界。
 - `FocusId` 读取是异步的；首次聚焦可能先按无 id 回退开始。实现必须支持
   合成 id 到真实上下文路径的原地升级，否则会在升级时误取消一次听写。
 - 托盘仍是状态显示和朗读入口；v1.0.0 不提供托盘手动开始/停止听写。
@@ -263,10 +281,13 @@ F-11 的标题同步改为“聚焦触发与焦点安全”。
    待启动项或活跃会话。无 id `FocusOut` 与未升级的合成焦点仍 fail-closed。
 3. 焦点失效或跨上下文取消时按新 epoch 发出 `HidePreedit`；`HidePreedit`
    允许跨 epoch 补发，仅当目标是当前活跃引擎且已有新 preedit 时丢弃；
-   文本类 effect 仍严格受 epoch/目标约束。回归测试覆盖第二个 epoch 推进
-   前送达、新 preedit 保护，以及旧引擎对象不被新 preedit 阻塞。
+   文本类 effect 仍严格受 epoch/目标约束。`CommitText` 发送前查询
+   `CurrentInputContext` 并要求与当前焦点上下文一致，失败/超时丢弃。
+   回归测试覆盖第二个 epoch 推进前送达、新 preedit 保护、旧引擎对象不被
+   新 preedit 阻塞，以及空 context 查询的提交拒绝。
 4. `DictationMode::Focus` 的 3 s 无语音超时不再依赖 VAD 开启；VAD 关闭时
-   用能量门限判断，避免 60 s 占用或 3 s 硬截断正常语音。
+   用能量门限判断，并要求连续 3 个 20 ms chunk 超门限，避免单块噪声锁存
+   或 3 s 硬截断正常语音。
 
 回归测试覆盖上述四条，详见 `framework/evidence/W-034/README.md`。
 
