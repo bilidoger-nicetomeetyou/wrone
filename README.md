@@ -44,7 +44,10 @@ cat dist/wrone-0.2.0-preview.2-release-manifest.txt
 Xvfb 映射冒烟，但真实 GNOME 桌面视觉复核仍为 `NOT_RUN`。安装步骤、验证范围
 和回滚方式见 [`RELEASE-NOTES.md`](RELEASE-NOTES.md)。
 
-## 使用：聚焦自动听写（ADR-013）
+## 使用：聚焦自动听写（ADR-013，当前源码，未发布）
+
+以下描述当前源码的行为；已发布的 `0.2.0-preview.2` 制品仍使用全局热键，
+两者触发方式不同。当前源码尚未发布。
 
 Wrone 不注册任何全局快捷键。把 Wrone 选为当前 IBus 输入法后，焦点进入
 可编辑输入框即自动开麦；停顿后自动转写并经 IBus 提交到同一输入框。`Esc`
