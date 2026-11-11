@@ -1,0 +1,11 @@
+before: engine=wrone state=Listening
+switched to xkb at 1794386709.508, engine=xkb:us::eng
+state after switch: Idle
+inserts after switch: 0
+after switch back: engine=wrone state=Listening
+before: engine=wrone state=Listening
+switched to xkb at 1794386709.508, engine=xkb:us::eng
+state after switch: Idle
+inserts after switch: 0
+after switch back: engine=wrone state=Listening
+PASS    engine switch cancels without commit and restores focus dictation

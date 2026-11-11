@@ -1,0 +1,4 @@
+total_should_not_be_reached=52
+gnome_translate_purpose=52
+IBUS_SERIALIZATION_CRITICALS=0
+source: journalctl --user 'should not be reached', excluding GNOME translate_purpose

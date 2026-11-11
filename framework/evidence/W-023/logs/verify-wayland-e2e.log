@@ -1,0 +1,90 @@
+=== session ===
+SESSION  UID USER SEAT  LEADER CLASS   TTY  IDLE SINCE
+    137 1000 <USER> -     45686  user    -    no   -
+    180 1000 <USER> -     52508  user    -    no   -
+    189 1000 <USER> -     53420  user    -    no   -
+     65 1000 <USER> -     34083  manager -    no   -
+     70 1000 <USER> seat0 36163  user    tty2 no   -
+
+5 sessions listed.
+session id:  70
+session:     type=wayland display=wayland-0
+collector env: XDG_SESSION_TYPE=tty (SSH sessions report tty; logind is authoritative)
+gnome-shell: GNOME Shell 50.1
+ibus:        IBus 1.5.34-rc2
+artifact:    0.2.0-preview.2-w023d
+global-engine: true
+input-sources: [('ibus', 'wrone')]
+
+=== environment assertions ===
+PASS    graphical session 70 reports Type=wayland (logind)
+PASS    GNOME Shell 50.x (GNOME Shell 50.1)
+PASS    IBus 1.5.34 (IBus 1.5.34-rc2)
+PASS    installed artifact '0.2.0-preview.2-w023d' is post-W-034/W-036
+
+=== engine selection ===
+ibus engine: wrone
+PASS    wrone is the active IBus engine
+PASS    stock IBus global engine mode is enabled
+external one-shot switch: engine='xkb:us::eng' sender=:1.22 span=24.1ms lines=2
+external one-shot switch: engine='wrone' sender=:1.25 span=2.3ms lines=2
+SetGlobalEngine calls: total=2 one-shot=2 long-lived=0
+no long-lived Wrone process called SetGlobalEngine
+PASS    no Wrone-attributable SetGlobalEngine; only the deliberate engine-switch CLI calls
+
+=== no global shortcuts / no portal app ===
+PASS    dconf has no dev.wrone.Wrone node
+global-shortcuts applications: @as []
+PASS    Wrone absent from global-shortcuts
+PASS    package installs no .desktop entry
+PASS    wrone-tray is running (Listening indicator path)
+PASS    daemon log has no GlobalShortcuts session
+
+=== tray / daemon ===
+pid: 45745
+daemon: wrone-daemon (protocol v1)
+state: Idle
+playback: Idle
+PASS    tray registered with StatusNotifierWatcher (org.kde.StatusNotifierItem-45746-1)
+SNI Status: (<'Active'>,)
+PASS    SNI item is published as Active/NeedsAttention
+
+=== ContentType records ===
+Set ContentType records: 2654 (excluded values: 1754)
+observed: (8, 6144), (8, 0), (0, 0), (8, 6144), (8, 0), (0, 0), (0, 6144), (8, 6144), (0, 6144), (8, 6144), (0, 0), (0, 0), (8, 6144), (8, 0), (0, 0), (8, 6144), (8, 0), (0, 0), (0, 6144), (8, 6144)
+PASS    Set ContentType values recorded
+
+=== IBus serialization criticals ===
+total_should_not_be_reached=52
+gnome_translate_purpose=52
+IBUS_SERIALIZATION_CRITICALS=0
+source: journalctl --user (pre-collector manual run)
+PASS    IBUS_SERIALIZATION_CRITICALS=0
+
+=== pw-record process check ===
+PASS    no orphan pw-record process at idle
+
+=== GNOME Text Editor scenario ===
+PASS    GNOME Text Editor committed via IBus and saved
+focus->Listening after 205 ms
+PASS    FocusIn -> Listening timeline recorded
+
+=== matrix summaries ===
+controls: n=20 all_inserted_A=True
+stress: n=140 switched=140 FinalText-anchored=97 in-window(0-240ms after FinalText)=85 commit-bucket-in-window=66 cross-app=0 failures=0
+negative: n=20 cross-app=0 failures=0
+smoke: n=8 failures=0
+PASS    control/stress/negative/smoke matrices meet the card thresholds
+
+=== human checklist (attach screenshots / recording) ===
+[ ] Focus a text field: preedit appears and the tray item shows Listening
+[ ] Stop speaking: final text commits into the same window
+[ ] Focus a password field: no recording, no commit
+[ ] Focus a PIN field: no recording, no commit
+[ ] Focus gnome-terminal (ContentType TERMINAL): no recording, no commit
+[ ] Focus a text field, stay silent ~3 s: returns to Idle without an error dialog
+[ ] Press Escape during dictation: cancels, nothing is committed later
+[ ] Type plain ASCII while Wrone is selected: characters arrive unmodified
+[ ] Switch windows during dictation: nothing is committed into the new window
+
+verify-wayland-e2e: PASS

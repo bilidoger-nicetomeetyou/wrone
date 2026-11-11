@@ -1,0 +1,182 @@
+Nov 11 08:12:30 wrone-wayland systemd[34083]: Started wrone-daemon.service - Wrone offline voice input daemon.
+Nov 11 08:12:31 wrone-wayland wrone[37608]: 2026-11-11T07:12:31.980600Z  INFO streaming ASR model loaded encoder=/home/user/.local/share/wrone/models/asr-streaming-zipformer-bilingual-zh-en/encoder-epoch-99-avg-1.int8.onnx threads=2 decoding=greedy_search
+Nov 11 08:12:34 wrone-wayland wrone[37608]: 2026-11-11T07:12:34.049520Z  INFO second-pass ASR model loaded model=/home/user/.local/share/wrone/models/asr-sensevoice-small-int8/model.int8.onnx language=auto itn=true
+Nov 11 08:13:54 wrone-wayland wrone[37608]: 2026-11-11T07:13:54.031001Z  INFO focus dictation heard no speech; returning to idle timeout_ms=3000
+Nov 11 08:16:11 wrone-wayland wrone[37608]: 2026-11-11T07:16:11.372966Z  INFO focus dictation heard no speech; returning to idle timeout_ms=3000
+Nov 11 08:18:45 wrone-wayland wrone[37608]: 2026-11-11T07:18:45.454385Z  INFO focus dictation heard no speech; returning to idle timeout_ms=3000
+Nov 11 08:24:44 wrone-wayland wrone[37608]: 2026-11-11T07:24:44.943268Z  WARN second pass rejected; using streaming final reason=second pass returned no text within 800 ms
+Nov 11 08:39:57 wrone-wayland wrone[37608]: 2026-11-11T07:39:57.433035Z  INFO shutdown signal received
+Nov 11 08:39:57 wrone-wayland systemd[34083]: Stopping wrone-daemon.service - Wrone offline voice input daemon...
+Nov 11 08:39:57 wrone-wayland wrone[37608]: 2026-11-11T07:39:57.433585Z  INFO socket server stopped
+Nov 11 08:39:57 wrone-wayland wrone[37608]: 2026-11-11T07:39:57.433605Z  INFO daemon stopped
+Nov 11 08:39:57 wrone-wayland systemd[34083]: Stopped wrone-daemon.service - Wrone offline voice input daemon.
+Nov 11 08:39:57 wrone-wayland systemd[34083]: wrone-daemon.service: Consumed 13.194s CPU time over 27min 26.575s wall clock time, 618.3M memory peak.
+Nov 11 08:40:27 wrone-wayland systemd[34083]: Started wrone-daemon.service - Wrone offline voice input daemon.
+Nov 11 08:40:28 wrone-wayland wrone[41585]: 2026-11-11T07:40:28.343917Z  INFO streaming ASR model loaded encoder=/home/user/.local/share/wrone/models/asr-streaming-zipformer-bilingual-zh-en/encoder-epoch-99-avg-1.int8.onnx threads=2 decoding=greedy_search
+Nov 11 08:40:30 wrone-wayland wrone[41585]: 2026-11-11T07:40:30.453318Z  INFO second-pass ASR model loaded model=/home/user/.local/share/wrone/models/asr-sensevoice-small-int8/model.int8.onnx language=auto itn=true
+Nov 11 08:41:16 wrone-wayland wrone[41585]: 2026-11-11T07:41:16.650490Z  INFO focus dictation heard no speech; returning to idle timeout_ms=3000
+Nov 11 08:41:20 wrone-wayland wrone[41585]: 2026-11-11T07:41:20.880154Z  INFO focus dictation heard no speech; returning to idle timeout_ms=3000
+Nov 11 08:41:32 wrone-wayland wrone[41585]: 2026-11-11T07:41:32.908320Z  INFO focus dictation heard no speech; returning to idle timeout_ms=3000
+Nov 11 08:41:52 wrone-wayland wrone[41585]: 2026-11-11T07:41:52.787083Z  INFO focus dictation heard no speech; returning to idle timeout_ms=3000
+Nov 11 08:42:16 wrone-wayland wrone[41585]: 2026-11-11T07:42:16.987205Z  INFO focus dictation heard no speech; returning to idle timeout_ms=3000
+Nov 11 08:42:37 wrone-wayland wrone[41585]: 2026-11-11T07:42:37.631358Z  INFO focus dictation heard no speech; returning to idle timeout_ms=3000
+Nov 11 09:13:34 wrone-wayland systemd[34083]: Stopping wrone-daemon.service - Wrone offline voice input daemon...
+Nov 11 09:13:34 wrone-wayland wrone[41585]: 2026-11-11T08:13:34.371848Z  INFO shutdown signal received
+Nov 11 09:13:34 wrone-wayland wrone[41585]: 2026-11-11T08:13:34.372111Z  INFO socket server stopped
+Nov 11 09:13:34 wrone-wayland wrone[41585]: 2026-11-11T08:13:34.372127Z  INFO daemon stopped
+Nov 11 09:13:34 wrone-wayland systemd[34083]: Stopped wrone-daemon.service - Wrone offline voice input daemon.
+Nov 11 09:13:34 wrone-wayland systemd[34083]: wrone-daemon.service: Consumed 8min 24.844s CPU time over 33min 7.147s wall clock time, 634.2M memory peak.
+Nov 11 09:13:53 wrone-wayland systemd[34083]: Started wrone-daemon.service - Wrone offline voice input daemon.
+Nov 11 09:13:54 wrone-wayland wrone[45745]: 2026-11-11T08:13:54.684807Z  INFO streaming ASR model loaded encoder=/home/user/.local/share/wrone/models/asr-streaming-zipformer-bilingual-zh-en/encoder-epoch-99-avg-1.int8.onnx threads=2 decoding=greedy_search
+Nov 11 09:13:56 wrone-wayland wrone[45745]: 2026-11-11T08:13:56.870970Z  INFO second-pass ASR model loaded model=/home/user/.local/share/wrone/models/asr-sensevoice-small-int8/model.int8.onnx language=auto itn=true
+Nov 11 09:14:06 wrone-wayland wrone[45745]: 2026-11-11T08:14:06.268333Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:15:01 wrone-wayland wrone[45745]: 2026-11-11T08:15:01.982954Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:15:09 wrone-wayland wrone[45745]: 2026-11-11T08:15:09.842229Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:15:17 wrone-wayland wrone[45745]: 2026-11-11T08:15:17.733396Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:15:25 wrone-wayland wrone[45745]: 2026-11-11T08:15:25.672895Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:15:33 wrone-wayland wrone[45745]: 2026-11-11T08:15:33.549716Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:15:41 wrone-wayland wrone[45745]: 2026-11-11T08:15:41.449513Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:15:49 wrone-wayland wrone[45745]: 2026-11-11T08:15:49.328655Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:15:57 wrone-wayland wrone[45745]: 2026-11-11T08:15:57.210560Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:16:05 wrone-wayland wrone[45745]: 2026-11-11T08:16:05.105414Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:16:13 wrone-wayland wrone[45745]: 2026-11-11T08:16:13.018626Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:16:34 wrone-wayland wrone[45745]: 2026-11-11T08:16:34.153591Z  WARN second pass rejected; using streaming final reason=second pass returned no text within 800 ms
+Nov 11 09:17:04 wrone-wayland wrone[45745]: 2026-11-11T08:17:04.586869Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:17:13 wrone-wayland wrone[45745]: 2026-11-11T08:17:13.155207Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:17:30 wrone-wayland wrone[45745]: 2026-11-11T08:17:30.313098Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:17:39 wrone-wayland wrone[45745]: 2026-11-11T08:17:39.057606Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:17:47 wrone-wayland wrone[45745]: 2026-11-11T08:17:47.672787Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:18:04 wrone-wayland wrone[45745]: 2026-11-11T08:18:04.148440Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:18:12 wrone-wayland wrone[45745]: 2026-11-11T08:18:12.860310Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:18:21 wrone-wayland wrone[45745]: 2026-11-11T08:18:21.451331Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:18:30 wrone-wayland wrone[45745]: 2026-11-11T08:18:30.218504Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:18:38 wrone-wayland wrone[45745]: 2026-11-11T08:18:38.905908Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:18:47 wrone-wayland wrone[45745]: 2026-11-11T08:18:47.631428Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:18:56 wrone-wayland wrone[45745]: 2026-11-11T08:18:56.236096Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:19:20 wrone-wayland wrone[45745]: 2026-11-11T08:19:20.694359Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:19:37 wrone-wayland wrone[45745]: 2026-11-11T08:19:37.134473Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:19:45 wrone-wayland wrone[45745]: 2026-11-11T08:19:45.762712Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:19:54 wrone-wayland wrone[45745]: 2026-11-11T08:19:54.337962Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:20:02 wrone-wayland wrone[45745]: 2026-11-11T08:20:02.936762Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:20:11 wrone-wayland wrone[45745]: 2026-11-11T08:20:11.712852Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:20:20 wrone-wayland wrone[45745]: 2026-11-11T08:20:20.438311Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:20:29 wrone-wayland wrone[45745]: 2026-11-11T08:20:29.053538Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:20:37 wrone-wayland wrone[45745]: 2026-11-11T08:20:37.772366Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:20:46 wrone-wayland wrone[45745]: 2026-11-11T08:20:46.321299Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:20:55 wrone-wayland wrone[45745]: 2026-11-11T08:20:55.082475Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:21:27 wrone-wayland wrone[45745]: 2026-11-11T08:21:27.493642Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:21:36 wrone-wayland wrone[45745]: 2026-11-11T08:21:36.074225Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:21:44 wrone-wayland wrone[45745]: 2026-11-11T08:21:44.647418Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:21:53 wrone-wayland wrone[45745]: 2026-11-11T08:21:53.228212Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:22:01 wrone-wayland wrone[45745]: 2026-11-11T08:22:01.861489Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:22:10 wrone-wayland wrone[45745]: 2026-11-11T08:22:10.551090Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:22:19 wrone-wayland wrone[45745]: 2026-11-11T08:22:19.101648Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:22:27 wrone-wayland wrone[45745]: 2026-11-11T08:22:27.663678Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:22:52 wrone-wayland wrone[45745]: 2026-11-11T08:22:52.156550Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:23:00 wrone-wayland wrone[45745]: 2026-11-11T08:23:00.950952Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:23:09 wrone-wayland wrone[45745]: 2026-11-11T08:23:09.573544Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:23:18 wrone-wayland wrone[45745]: 2026-11-11T08:23:18.130658Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:23:26 wrone-wayland wrone[45745]: 2026-11-11T08:23:26.759463Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:23:51 wrone-wayland wrone[45745]: 2026-11-11T08:23:51.160627Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:24:07 wrone-wayland wrone[45745]: 2026-11-11T08:24:07.787345Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:24:16 wrone-wayland wrone[45745]: 2026-11-11T08:24:16.488118Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:24:25 wrone-wayland wrone[45745]: 2026-11-11T08:24:25.160835Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:24:33 wrone-wayland wrone[45745]: 2026-11-11T08:24:33.869441Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:24:42 wrone-wayland wrone[45745]: 2026-11-11T08:24:42.606280Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:24:51 wrone-wayland wrone[45745]: 2026-11-11T08:24:51.201807Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:25:07 wrone-wayland wrone[45745]: 2026-11-11T08:25:07.729821Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:25:24 wrone-wayland wrone[45745]: 2026-11-11T08:25:24.180507Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:25:40 wrone-wayland wrone[45745]: 2026-11-11T08:25:40.834055Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:25:49 wrone-wayland wrone[45745]: 2026-11-11T08:25:49.434664Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:26:06 wrone-wayland wrone[45745]: 2026-11-11T08:26:06.072925Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:26:14 wrone-wayland wrone[45745]: 2026-11-11T08:26:14.798822Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:26:23 wrone-wayland wrone[45745]: 2026-11-11T08:26:23.396701Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:26:32 wrone-wayland wrone[45745]: 2026-11-11T08:26:32.140977Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:26:40 wrone-wayland wrone[45745]: 2026-11-11T08:26:40.711120Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:26:49 wrone-wayland wrone[45745]: 2026-11-11T08:26:49.267782Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:26:57 wrone-wayland wrone[45745]: 2026-11-11T08:26:57.904676Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:27:06 wrone-wayland wrone[45745]: 2026-11-11T08:27:06.482299Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:27:22 wrone-wayland wrone[45745]: 2026-11-11T08:27:22.902314Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:27:47 wrone-wayland wrone[45745]: 2026-11-11T08:27:47.915333Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:27:56 wrone-wayland wrone[45745]: 2026-11-11T08:27:56.516329Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:28:05 wrone-wayland wrone[45745]: 2026-11-11T08:28:05.203782Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:28:21 wrone-wayland wrone[45745]: 2026-11-11T08:28:21.824723Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:28:30 wrone-wayland wrone[45745]: 2026-11-11T08:28:30.422705Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:28:39 wrone-wayland wrone[45745]: 2026-11-11T08:28:39.175812Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:29:19 wrone-wayland wrone[45745]: 2026-11-11T08:29:19.485893Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:29:28 wrone-wayland wrone[45745]: 2026-11-11T08:29:28.208107Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:29:37 wrone-wayland wrone[45745]: 2026-11-11T08:29:37.011519Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:29:45 wrone-wayland wrone[45745]: 2026-11-11T08:29:45.708083Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:29:54 wrone-wayland wrone[45745]: 2026-11-11T08:29:54.348649Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:30:03 wrone-wayland wrone[45745]: 2026-11-11T08:30:03.125610Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:30:19 wrone-wayland wrone[45745]: 2026-11-11T08:30:19.736939Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:30:28 wrone-wayland wrone[45745]: 2026-11-11T08:30:28.532001Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:30:37 wrone-wayland wrone[45745]: 2026-11-11T08:30:37.094704Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:30:45 wrone-wayland wrone[45745]: 2026-11-11T08:30:45.798871Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:31:02 wrone-wayland wrone[45745]: 2026-11-11T08:31:02.565799Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:31:11 wrone-wayland wrone[45745]: 2026-11-11T08:31:11.233762Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:31:35 wrone-wayland wrone[45745]: 2026-11-11T08:31:35.622081Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:31:44 wrone-wayland wrone[45745]: 2026-11-11T08:31:44.392439Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:32:01 wrone-wayland wrone[45745]: 2026-11-11T08:32:01.063017Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:32:25 wrone-wayland wrone[45745]: 2026-11-11T08:32:25.424327Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:32:34 wrone-wayland wrone[45745]: 2026-11-11T08:32:34.139263Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:32:42 wrone-wayland wrone[45745]: 2026-11-11T08:32:42.872498Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:32:51 wrone-wayland wrone[45745]: 2026-11-11T08:32:51.453376Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:33:00 wrone-wayland wrone[45745]: 2026-11-11T08:33:00.085902Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:33:16 wrone-wayland wrone[45745]: 2026-11-11T08:33:16.590006Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:33:25 wrone-wayland wrone[45745]: 2026-11-11T08:33:25.193106Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:33:41 wrone-wayland wrone[45745]: 2026-11-11T08:33:41.839967Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:34:06 wrone-wayland wrone[45745]: 2026-11-11T08:34:06.297765Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:34:22 wrone-wayland wrone[45745]: 2026-11-11T08:34:22.724841Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:34:47 wrone-wayland wrone[45745]: 2026-11-11T08:34:47.093727Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:34:55 wrone-wayland wrone[45745]: 2026-11-11T08:34:55.662616Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:35:04 wrone-wayland wrone[45745]: 2026-11-11T08:35:04.398189Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:35:13 wrone-wayland wrone[45745]: 2026-11-11T08:35:13.121371Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:35:21 wrone-wayland wrone[45745]: 2026-11-11T08:35:21.895254Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:35:30 wrone-wayland wrone[45745]: 2026-11-11T08:35:30.696128Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:35:39 wrone-wayland wrone[45745]: 2026-11-11T08:35:39.281727Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:35:55 wrone-wayland wrone[45745]: 2026-11-11T08:35:55.750258Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:36:04 wrone-wayland wrone[45745]: 2026-11-11T08:36:04.450794Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:36:13 wrone-wayland wrone[45745]: 2026-11-11T08:36:13.077325Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:39:45 wrone-wayland wrone[45745]: 2026-11-11T08:39:45.530674Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:39:53 wrone-wayland wrone[45745]: 2026-11-11T08:39:53.413895Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:40:01 wrone-wayland wrone[45745]: 2026-11-11T08:40:01.319247Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:40:09 wrone-wayland wrone[45745]: 2026-11-11T08:40:09.264632Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:40:17 wrone-wayland wrone[45745]: 2026-11-11T08:40:17.175070Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:40:25 wrone-wayland wrone[45745]: 2026-11-11T08:40:25.144287Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:40:33 wrone-wayland wrone[45745]: 2026-11-11T08:40:33.050063Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:40:40 wrone-wayland wrone[45745]: 2026-11-11T08:40:40.962227Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:40:48 wrone-wayland wrone[45745]: 2026-11-11T08:40:48.914391Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:40:56 wrone-wayland wrone[45745]: 2026-11-11T08:40:56.792776Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:41:04 wrone-wayland wrone[45745]: 2026-11-11T08:41:04.788679Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:41:12 wrone-wayland wrone[45745]: 2026-11-11T08:41:12.664855Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:41:20 wrone-wayland wrone[45745]: 2026-11-11T08:41:20.552675Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:41:28 wrone-wayland wrone[45745]: 2026-11-11T08:41:28.460260Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:41:36 wrone-wayland wrone[45745]: 2026-11-11T08:41:36.362725Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:41:44 wrone-wayland wrone[45745]: 2026-11-11T08:41:44.256409Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:41:52 wrone-wayland wrone[45745]: 2026-11-11T08:41:52.154427Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:42:00 wrone-wayland wrone[45745]: 2026-11-11T08:42:00.082520Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:42:07 wrone-wayland wrone[45745]: 2026-11-11T08:42:07.962534Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:42:15 wrone-wayland wrone[45745]: 2026-11-11T08:42:15.861608Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:43:42 wrone-wayland wrone[45745]: 2026-11-11T08:43:42.489114Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:43:51 wrone-wayland wrone[45745]: 2026-11-11T08:43:51.444992Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:44:00 wrone-wayland wrone[45745]: 2026-11-11T08:44:00.413508Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:44:09 wrone-wayland wrone[45745]: 2026-11-11T08:44:09.384330Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:44:18 wrone-wayland wrone[45745]: 2026-11-11T08:44:18.365918Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:44:27 wrone-wayland wrone[45745]: 2026-11-11T08:44:27.333213Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:44:36 wrone-wayland wrone[45745]: 2026-11-11T08:44:36.307481Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:44:45 wrone-wayland wrone[45745]: 2026-11-11T08:44:45.312684Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:44:54 wrone-wayland wrone[45745]: 2026-11-11T08:44:54.287931Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:45:03 wrone-wayland wrone[45745]: 2026-11-11T08:45:03.328878Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:45:17 wrone-wayland wrone[45745]: 2026-11-11T08:45:17.682448Z  INFO focus dictation heard no speech; returning to idle timeout_ms=3000
+Nov 11 09:45:20 wrone-wayland wrone[45745]: 2026-11-11T08:45:20.887799Z  INFO focus dictation heard no speech; returning to idle timeout_ms=3000
+Nov 11 09:45:25 wrone-wayland wrone[45745]: 2026-11-11T08:45:25.118671Z  INFO focus dictation heard no speech; returning to idle timeout_ms=3000
+Nov 11 09:45:37 wrone-wayland wrone[45745]: 2026-11-11T08:45:37.182977Z  INFO focus dictation heard no speech; returning to idle timeout_ms=3000
+Nov 11 09:46:46 wrone-wayland wrone[45745]: 2026-11-11T08:46:46.181925Z  INFO focus dictation heard no speech; returning to idle timeout_ms=3000
+Nov 11 09:47:09 wrone-wayland wrone[45745]: 2026-11-11T08:47:09.737276Z  INFO focus dictation heard no speech; returning to idle timeout_ms=3000
+Nov 11 09:52:11 wrone-wayland wrone[45745]: 2026-11-11T08:52:11.735409Z  INFO focus dictation heard no speech; returning to idle timeout_ms=3000
+Nov 11 09:52:35 wrone-wayland wrone[45745]: 2026-11-11T08:52:35.349600Z  INFO focus dictation heard no speech; returning to idle timeout_ms=3000
+Nov 11 09:53:07 wrone-wayland wrone[45745]: 2026-11-11T08:53:07.877541Z  INFO focus dictation heard no speech; returning to idle timeout_ms=3000
+Nov 11 09:54:42 wrone-wayland wrone[45745]: 2026-11-11T08:54:42.245181Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false
+Nov 11 09:56:44 wrone-wayland wrone[45745]: 2026-11-11T08:56:44.307360Z  WARN second pass rejected; using streaming final reason=second pass returned no text within 800 ms
+Nov 11 09:57:54 wrone-wayland wrone[45745]: 2026-11-11T08:57:54.203186Z  INFO final text is ready for commit event="final_text_ready" chars=26 used_llm=false

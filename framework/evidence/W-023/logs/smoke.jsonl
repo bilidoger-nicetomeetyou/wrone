@@ -1,0 +1,8 @@
+{"check": "ascii_coexistence", "status": "PASS", "detail": {"inserted": "hello"}}
+{"check": "escape_idle", "status": "PASS", "detail": {"inserts": [], "commits": []}}
+{"check": "escape_cancel", "status": "PASS", "detail": {"inserts": [], "commits": []}}
+{"check": "silence_timeout", "status": "PASS", "detail": {"during": "Listening", "after": "Idle", "inserts": []}}
+{"check": "focusout_cancel", "status": "PASS", "detail": {"inserted_in": [], "focus_out_time": 1794386742.579577, "wrote_a_after_focus_out": false, "wrote_b_after_focus_out": false, "commits": 0}}
+{"check": "exclusion_password", "status": "PASS", "detail": {"state_during_dictation_attempt": "Idle", "state_after_refocus": "Idle", "inserts": [], "inserts_after_refocus": [], "content_type_calls": []}}
+{"check": "exclusion_pin", "status": "PASS", "detail": {"state_during_dictation_attempt": "Idle", "state_after_refocus": "Idle", "inserts": [], "inserts_after_refocus": [], "content_type_calls": []}}
+{"check": "exclusion_terminal", "status": "PASS", "detail": {"state_during_dictation_attempt": "Idle", "state_after_refocus": "Idle", "inserts": [], "inserts_after_refocus": [], "content_type_calls": []}}

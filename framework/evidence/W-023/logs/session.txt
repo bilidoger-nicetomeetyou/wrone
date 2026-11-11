@@ -1,0 +1,22 @@
+date: 2026-11-11T10:04:21+01:00
+host: wrone-wayland
+virt: kvm
+Linux wrone-wayland 7.0.0-38-generic #38-Ubuntu SMP PREEMPT_DYNAMIC Fri Sep  4 09:10:14 UTC 2026 x86_64 GNU/Linux
+
+SESSION  UID USER SEAT  LEADER CLASS   TTY  IDLE SINCE
+    137 1000 <USER> -     45686  user    -    no   -
+    180 1000 <USER> -     52508  user    -    no   -
+    191 1000 <USER> -     53652  user    -    no   -
+     65 1000 <USER> -     34083  manager -    no   -
+     70 1000 <USER> seat0 36163  user    tty2 no   -
+
+5 sessions listed.
+Seat=seat0
+TTY=tty2
+Type=wayland
+Active=yes
+
+GNOME Shell 50.1
+IBus 1.5.34-rc2
+XDG_SESSION_TYPE=tty
+WAYLAND_DISPLAY=wayland-0

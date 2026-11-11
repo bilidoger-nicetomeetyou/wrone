@@ -1,0 +1,8 @@
+ibus engine: wrone
+input-sources: [('ibus', 'wrone')]
+use-global-engine: true
+engines:
+language: Chinese
+  wrone - Wrone 离线语音
+language: Paiwan
+  xkb:tw:indigenous:pwn - Taiwanese (indigenous)

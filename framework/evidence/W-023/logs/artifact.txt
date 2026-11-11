@@ -1,0 +1,9 @@
+version: 0.2.0-preview.2-w023d
+commit: unknown
+deb: /home/user/wrone-assets/deb/wrone_0.2.0-preview.2-w023d_amd64.deb
+f041fa7cc300bc34dbaf96069def5cd8591a62c208b4abc0fb7e8cd6741e2746  /home/user/wrone-assets/deb/wrone_0.2.0-preview.2-w023d_amd64.deb
+
+installed binaries:
+8ce3d761ca67b8a02c81225c7cbb34c9aa3fd72a7086fd66932c28c308b19596  /usr/bin/wrone
+0e9d315b368f098493ff91effd660bfc9a90a165f71933c026c952aacafea293  /usr/bin/wrone-ibus
+637ad116d84a434077bda8b481123a95bd10378dda01417995ea4e7d06e84ae0  /usr/bin/wrone-tray

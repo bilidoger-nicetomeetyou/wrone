@@ -1,0 +1,10 @@
+focus B before start: B
+idle before dictation              expected=stopped  actual=stopped  PASS
+51544 pw-record --rate 16000 --channels 1 --format s16 --latency 20ms --media-category Capture --media-role Communication --target wrone-vm-mic -
+listening capture process          expected=running  actual=running  PASS
+state during speech                expected=Listening actual=Listening PASS
+after silence capture process      expected=stopped  actual=stopped  PASS
+state after silence                expected=Idle     actual=Idle     PASS
+focus B (password): True B
+password capture process           expected=stopped  actual=stopped  PASS
+state while password focused       expected=Idle     actual=Idle     PASS

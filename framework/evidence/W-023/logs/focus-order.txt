@@ -1,0 +1,10 @@
+event sequence in dbus-monitor (FocusIn/FocusInId/CommitText):
+1794387468.817  method call  FocusIn  
+1794387468.820  method call  FocusInId  /org/freedesktop/IBus/InputContext_2
+1794387468.820  method call  FocusIn  /org/freedesktop/IBus/InputContext_2
+1794387468.820  method call  FocusIn  /org/freedesktop/IBus/InputContext_2
+1794387474.204  signal  CommitText  IBusText
+1794387474.204  signal  CommitText  IBusText
+state observed Listening at 1794387468.361
+session offset 205 ms
+no SetGlobalEngine call in this trace

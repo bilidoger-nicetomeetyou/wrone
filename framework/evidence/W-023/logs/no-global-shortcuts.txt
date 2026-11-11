@@ -1,0 +1,5 @@
+== dconf dev.wrone.Wrone ==
+== global-shortcuts applications ==
+@as []
+== package .desktop entries ==
+== daemon GlobalShortcuts references (6h) ==

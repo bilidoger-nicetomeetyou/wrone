@@ -1,0 +1,57 @@
+card: W-023
+date: 2026-11-11T17:06:26+08:00
+toolchain: stable
+root: /home/user/AndroidStudioProjects/wrone-project/wrone
+using card-specific framework/evidence/W-023/verify.sh
+=== evidence bundle ===
+PASS    evidence framework/evidence/W-023/README.md
+PASS    evidence framework/evidence/W-023/logs/session.txt
+PASS    evidence framework/evidence/W-023/logs/artifact.txt
+PASS    evidence framework/evidence/W-023/logs/engine.txt
+PASS    evidence framework/evidence/W-023/logs/no-global-shortcuts.txt
+PASS    evidence framework/evidence/W-023/logs/content-type-summary.txt
+PASS    evidence framework/evidence/W-023/logs/pw-record-checks.txt
+PASS    evidence framework/evidence/W-023/logs/controls.jsonl
+PASS    evidence framework/evidence/W-023/logs/stress.jsonl
+PASS    evidence framework/evidence/W-023/logs/negative.jsonl
+PASS    evidence framework/evidence/W-023/logs/smoke.jsonl
+PASS    evidence framework/evidence/W-023/logs/daemon.log
+PASS    evidence framework/evidence/W-023/logs/verify-wayland-e2e.log
+PASS    evidence framework/evidence/W-023/logs/text-editor.txt
+PASS    evidence framework/evidence/W-023/logs/focus-order.txt
+PASS    evidence framework/evidence/W-023/logs/engine-switch.txt
+PASS    evidence framework/evidence/W-023/logs/ibus-criticals.txt
+PASS    evidence framework/evidence/W-023/media/focus-listening.png
+PASS    evidence framework/evidence/W-023/media/preedit.png
+PASS    evidence framework/evidence/W-023/media/commit.png
+PASS    evidence framework/evidence/W-023/media/password-excluded.png
+PASS    evidence framework/evidence/W-023/media/pin-excluded.png
+PASS    evidence framework/evidence/W-023/media/terminal-excluded.png
+
+=== matrix thresholds ===
+controls: n=20 20/20-into-A=True
+stress: n=140 switched=140 FinalText-anchored=97 in-window=85 commit-bucket-in-window=66 cross_app=0 failures=0
+negative: n=20 cross_app=0 failures=0
+smoke: n=8 failures=0
+PASS    control/stress/negative/smoke matrices meet the card thresholds
+
+=== artifact provenance ===
+PASS    VM candidate SHA-256 recorded (f041fa7c…2746)
+PASS    distributable preview.2 hash unchanged (cfeea47c…f0350)
+
+=== IBus serialization criticals ===
+PASS    IBUS_SERIALIZATION_CRITICALS=0
+
+=== focus-dictation regression tests ===
+PASS    stale_excluded_content_type_burst_does_not_block_allowed_focus
+PASS    excluded_value_after_an_allow_revokes_the_pending_start
+
+=== collector syntax ===
+PASS    scripts/verify-wayland-e2e.sh parses
+
+W-023 verify: PASS
+PASS(810ms): card-specific verify.sh
+
+total_elapsed_ms=840
+summary: PASS=1 FAIL=0 NOT_RUN=0
+PASS     card-specific verify.sh 810 ms

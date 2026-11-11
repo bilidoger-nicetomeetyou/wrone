@@ -1,0 +1,40 @@
+Nov 11 08:12:30 wrone-wayland systemd[34083]: Started wrone-tray.service - Wrone status notifier tray.
+Nov 11 08:12:30 wrone-wayland wrone-tray[37609]: 2026-11-11T07:12:30.947028Z  INFO registered with org.kde.StatusNotifierWatcher service=org.kde.StatusNotifierItem-37609-1
+Nov 11 08:12:30 wrone-wayland wrone-tray[37609]: 2026-11-11T07:12:30.947109Z  WARN tray lost the daemon event stream socket=/run/user/1000/wrone/daemon.sock error=cannot connect to /run/user/1000/wrone/daemon.sock
+Nov 11 08:12:30 wrone-wayland wrone-tray[37609]: 2026-11-11T07:12:30.947242Z  WARN wrone daemon is unreachable reason=cannot connect to /run/user/1000/wrone/daemon.sock
+Nov 11 08:12:31 wrone-wayland wrone-tray[37609]: 2026-11-11T07:12:31.148495Z  WARN tray lost the daemon event stream socket=/run/user/1000/wrone/daemon.sock error=cannot connect to /run/user/1000/wrone/daemon.sock
+Nov 11 08:12:31 wrone-wayland wrone-tray[37609]: 2026-11-11T07:12:31.148675Z  WARN wrone daemon is unreachable reason=cannot connect to /run/user/1000/wrone/daemon.sock
+Nov 11 08:12:31 wrone-wayland wrone-tray[37609]: 2026-11-11T07:12:31.549389Z  WARN tray lost the daemon event stream socket=/run/user/1000/wrone/daemon.sock error=cannot connect to /run/user/1000/wrone/daemon.sock
+Nov 11 08:12:31 wrone-wayland wrone-tray[37609]: 2026-11-11T07:12:31.549508Z  WARN wrone daemon is unreachable reason=cannot connect to /run/user/1000/wrone/daemon.sock
+Nov 11 08:12:32 wrone-wayland wrone-tray[37609]: 2026-11-11T07:12:32.350565Z  WARN tray lost the daemon event stream socket=/run/user/1000/wrone/daemon.sock error=cannot connect to /run/user/1000/wrone/daemon.sock
+Nov 11 08:12:32 wrone-wayland wrone-tray[37609]: 2026-11-11T07:12:32.350668Z  WARN wrone daemon is unreachable reason=cannot connect to /run/user/1000/wrone/daemon.sock
+Nov 11 08:12:33 wrone-wayland wrone-tray[37609]: 2026-11-11T07:12:33.951414Z  WARN tray lost the daemon event stream socket=/run/user/1000/wrone/daemon.sock error=cannot connect to /run/user/1000/wrone/daemon.sock
+Nov 11 08:12:33 wrone-wayland wrone-tray[37609]: 2026-11-11T07:12:33.951500Z  WARN wrone daemon is unreachable reason=cannot connect to /run/user/1000/wrone/daemon.sock
+Nov 11 08:39:57 wrone-wayland systemd[34083]: Stopping wrone-tray.service - Wrone status notifier tray...
+Nov 11 08:39:57 wrone-wayland systemd[34083]: Stopped wrone-tray.service - Wrone status notifier tray.
+Nov 11 08:40:27 wrone-wayland systemd[34083]: Started wrone-tray.service - Wrone status notifier tray.
+Nov 11 08:40:27 wrone-wayland wrone-tray[41586]: 2026-11-11T07:40:27.318626Z  INFO registered with org.kde.StatusNotifierWatcher service=org.kde.StatusNotifierItem-41586-1
+Nov 11 08:40:27 wrone-wayland wrone-tray[41586]: 2026-11-11T07:40:27.318695Z  WARN tray lost the daemon event stream socket=/run/user/1000/wrone/daemon.sock error=cannot connect to /run/user/1000/wrone/daemon.sock
+Nov 11 08:40:27 wrone-wayland wrone-tray[41586]: 2026-11-11T07:40:27.318715Z  WARN wrone daemon is unreachable reason=cannot connect to /run/user/1000/wrone/daemon.sock
+Nov 11 08:40:27 wrone-wayland wrone-tray[41586]: 2026-11-11T07:40:27.519249Z  WARN tray lost the daemon event stream socket=/run/user/1000/wrone/daemon.sock error=cannot connect to /run/user/1000/wrone/daemon.sock
+Nov 11 08:40:27 wrone-wayland wrone-tray[41586]: 2026-11-11T07:40:27.519295Z  WARN wrone daemon is unreachable reason=cannot connect to /run/user/1000/wrone/daemon.sock
+Nov 11 08:40:27 wrone-wayland wrone-tray[41586]: 2026-11-11T07:40:27.919953Z  WARN tray lost the daemon event stream socket=/run/user/1000/wrone/daemon.sock error=cannot connect to /run/user/1000/wrone/daemon.sock
+Nov 11 08:40:27 wrone-wayland wrone-tray[41586]: 2026-11-11T07:40:27.920106Z  WARN wrone daemon is unreachable reason=cannot connect to /run/user/1000/wrone/daemon.sock
+Nov 11 08:40:28 wrone-wayland wrone-tray[41586]: 2026-11-11T07:40:28.721031Z  WARN tray lost the daemon event stream socket=/run/user/1000/wrone/daemon.sock error=cannot connect to /run/user/1000/wrone/daemon.sock
+Nov 11 08:40:28 wrone-wayland wrone-tray[41586]: 2026-11-11T07:40:28.721129Z  WARN wrone daemon is unreachable reason=cannot connect to /run/user/1000/wrone/daemon.sock
+Nov 11 08:40:30 wrone-wayland wrone-tray[41586]: 2026-11-11T07:40:30.321954Z  WARN tray lost the daemon event stream socket=/run/user/1000/wrone/daemon.sock error=cannot connect to /run/user/1000/wrone/daemon.sock
+Nov 11 08:40:30 wrone-wayland wrone-tray[41586]: 2026-11-11T07:40:30.322170Z  WARN wrone daemon is unreachable reason=cannot connect to /run/user/1000/wrone/daemon.sock
+Nov 11 09:13:34 wrone-wayland systemd[34083]: Stopping wrone-tray.service - Wrone status notifier tray...
+Nov 11 09:13:34 wrone-wayland systemd[34083]: Stopped wrone-tray.service - Wrone status notifier tray.
+Nov 11 09:13:53 wrone-wayland systemd[34083]: Started wrone-tray.service - Wrone status notifier tray.
+Nov 11 09:13:53 wrone-wayland wrone-tray[45746]: 2026-11-11T08:13:53.631934Z  INFO registered with org.kde.StatusNotifierWatcher service=org.kde.StatusNotifierItem-45746-1
+Nov 11 09:13:53 wrone-wayland wrone-tray[45746]: 2026-11-11T08:13:53.632353Z  WARN tray lost the daemon event stream socket=/run/user/1000/wrone/daemon.sock error=cannot connect to /run/user/1000/wrone/daemon.sock
+Nov 11 09:13:53 wrone-wayland wrone-tray[45746]: 2026-11-11T08:13:53.632428Z  WARN wrone daemon is unreachable reason=cannot connect to /run/user/1000/wrone/daemon.sock
+Nov 11 09:13:53 wrone-wayland wrone-tray[45746]: 2026-11-11T08:13:53.832940Z  WARN tray lost the daemon event stream socket=/run/user/1000/wrone/daemon.sock error=cannot connect to /run/user/1000/wrone/daemon.sock
+Nov 11 09:13:53 wrone-wayland wrone-tray[45746]: 2026-11-11T08:13:53.833137Z  WARN wrone daemon is unreachable reason=cannot connect to /run/user/1000/wrone/daemon.sock
+Nov 11 09:13:54 wrone-wayland wrone-tray[45746]: 2026-11-11T08:13:54.234466Z  WARN tray lost the daemon event stream socket=/run/user/1000/wrone/daemon.sock error=cannot connect to /run/user/1000/wrone/daemon.sock
+Nov 11 09:13:54 wrone-wayland wrone-tray[45746]: 2026-11-11T08:13:54.234915Z  WARN wrone daemon is unreachable reason=cannot connect to /run/user/1000/wrone/daemon.sock
+Nov 11 09:13:55 wrone-wayland wrone-tray[45746]: 2026-11-11T08:13:55.035579Z  WARN tray lost the daemon event stream socket=/run/user/1000/wrone/daemon.sock error=cannot connect to /run/user/1000/wrone/daemon.sock
+Nov 11 09:13:55 wrone-wayland wrone-tray[45746]: 2026-11-11T08:13:55.035675Z  WARN wrone daemon is unreachable reason=cannot connect to /run/user/1000/wrone/daemon.sock
+Nov 11 09:13:56 wrone-wayland wrone-tray[45746]: 2026-11-11T08:13:56.637309Z  WARN tray lost the daemon event stream socket=/run/user/1000/wrone/daemon.sock error=cannot connect to /run/user/1000/wrone/daemon.sock
+Nov 11 09:13:56 wrone-wayland wrone-tray[45746]: 2026-11-11T08:13:56.637400Z  WARN wrone daemon is unreachable reason=cannot connect to /run/user/1000/wrone/daemon.sock

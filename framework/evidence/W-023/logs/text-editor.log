@@ -1,0 +1,9 @@
+launched gnome-text-editor -n /tmp/wrone-w023.txt
+state after focus: Listening listening_at=1794387468.3614993
+focus->Listening after 205 ms
+state after commit: Idle
+file bytes: 63
+file text: 这是第一种。第二种叫呃与O always什么意思啊？
+
+focus-order: /home/user/wrone-evidence/logs/focus-order.txt
+PASS committed into GNOME Text Editor
