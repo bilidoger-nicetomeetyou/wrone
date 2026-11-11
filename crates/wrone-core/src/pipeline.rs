@@ -547,6 +547,14 @@ impl Pipeline {
         match result {
             Ok(result) => {
                 self.record_history(&result.text, result.used_llm);
+                // Timing anchor for the W-023 focus-switch matrix. Never log
+                // the transcript: only a character count and the LLM flag.
+                tracing::info!(
+                    event = "final_text_ready",
+                    chars = result.text.chars().count(),
+                    used_llm = result.used_llm,
+                    "final text is ready for commit"
+                );
                 self.state.emit(CoreEvent::FinalText {
                     text: result.text.clone(),
                     used_llm: result.used_llm,
