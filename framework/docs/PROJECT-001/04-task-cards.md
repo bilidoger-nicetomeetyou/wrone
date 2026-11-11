@@ -1183,7 +1183,10 @@ bash scripts/verify-card.sh W-022
 **范围**
 
 - 在真实 Ubuntu 26.04 / GNOME Shell 50.1 Wayland 会话中，把 Wrone 选为
-  当前 IBus 输入法，**不使用任何快捷键**。
+  当前 IBus 输入法，**不使用任何快捷键**。会话可以是 KVM 虚拟机，但必须
+  有真实图形控制台、真实 GNOME Wayland 会话、stock `ibus-daemon`
+  （`use-global-engine=true`）和真实 IBus 客户端；虚拟 PipeWire 声源可用于
+  F-11 焦点/提交验收，物理麦克风只对 W-009 CER 必需。
 - 聚焦 GNOME Text Editor 的可编辑输入框，验证自动开麦、托盘
   `Listening`、preedit、停顿后 final/commit 到同一焦点应用。
 - 验证 Wrone 不再注册全局快捷键：`org.gnome.settings-daemon.global-shortcuts
@@ -1194,7 +1197,11 @@ bash scripts/verify-card.sh W-022
   `ContentType` 的真实客户端（GTK 密码框、PIN 框、VTE 终端）逐项验证。
   客户端不上报 `ContentType` 时按普通输入框处理，记录为已知边界，不判失败。
 - 验证焦点安全：听写/收尾期间 `FocusOut`、切换应用、切换 IBus 输入法、
-  `Reset`/`Disable`，均取消且不提交；迟到 `FinalText` 不跨应用提交。
+  `Reset`/`Disable`，均取消且不提交。按 ADR-013 的“失败关闭 + 次数有界”
+  条款记录实测：提交前 `CurrentInputContext` 校验、≥100 次快速焦点切换
+  （其中 ≥60 次落在 `FinalText` 后 0–240 ms 的提交窗口）、20 次无切换
+  对照、超时/无焦点负向控制；任一次跨应用插入即失败，零次也只能报告
+  “N 次中未观察到”，不得写成绝对零残余。
 - 验证键盘共存：Wrone 选中时普通 ASCII 输入不被吞；`Escape` 只在听写/预编辑
   活跃时取消，空闲时交还应用。
 - 验证无声超时：聚焦普通输入框但不说话，约 3 s 后静默回 `Idle`，不弹错误
@@ -1230,12 +1237,18 @@ bash scripts/verify-card.sh W-022
    离开后再次聚焦同一密码框（客户端不重发相同值）仍不得开麦；若
    `ContentType` 迟到，引擎取消且无提交。
 6. 听写中 `FocusOut`/切换应用/切换输入法后无 `CommitText` 到新焦点；
-   迟到 `FinalText` 被丢弃；`Escape` 取消后同样无迟到提交。
-7. 普通 ASCII 输入不被吞；无声聚焦 3 s 内静默结束且无错误通知。
-8. 证据包含：会话信息、`ibus engine` 前后值、`ContentType` 记录、
-   daemon 日志、`pw-record` 进程检查、输入框前后截图/录屏、制品 SHA-256。
-9. 无真实 Wayland 图形会话或物理麦克风时，本卡只能记 `NOT_RUN` +
-   原因；不得用 Xvfb/容器/IPC 伪造结果替代。
+   `Escape` 取消后同样无迟到提交。提交窗口压力矩阵按上文执行并逐次记录
+   `expected_context` / `actual_context` / `commit_emitted` / `inserted_in`；
+   对照组必须 20/20 提交到原应用。
+7. 普通 ASCII 输入不被吞；无声聚焦 3 s 内静默结束且无错误通知；
+   `FocusInId` 必须将合成 context 升级为真实路径，否则提交会失败关闭。
+8. 证据包含：会话信息（`loginctl`/`gnome-shell --version`/`ibus version`/
+   `gsettings get ... use-global-engine`）、`ibus engine` 前后值、
+   `ContentType` 记录、daemon 与 `dbus-monitor` 日志、`pw-record` 进程检查、
+   `stress.jsonl`、超时/无焦点控制日志、输入框前后截图/录屏、制品 SHA-256。
+9. 无真实 Wayland 图形会话时本卡只能记 `NOT_RUN` + 原因；不得用
+   Xvfb、无头容器、SSH-only 会话或 IPC 直接调用伪造结果。有图形控制台的
+   KVM 虚拟机不算伪造，可使用虚拟音频；物理麦克风缺失不阻塞 F-11。
 
 **验证命令**
 
@@ -1247,8 +1260,9 @@ bash framework/evidence/W-023/verify.sh
 **证据**
 
 - `framework/evidence/W-023/README.md`：场景、人工步骤、结果与 `NOT_RUN` 边界。
-- `framework/evidence/W-023/logs/`：`ContentType`、IBus、daemon、`ibus engine`
-  前后值、`pw-record` 进程检查、dconf/portal 断言。
+- `framework/evidence/W-023/logs/`：`ContentType`、IBus、`dbus-monitor`、
+  `stress.jsonl`、daemon、`ibus engine` 前后值、`pw-record` 进程检查、
+  dconf/portal 断言、超时/无焦点负向控制。
 - `framework/evidence/W-023/media/`：聚焦启动、preedit、commit、焦点切换、
   密码/终端排除的截图/录屏。
 - `framework/evidence/W-023/verify-*.log`：脚本输出与退出码。
