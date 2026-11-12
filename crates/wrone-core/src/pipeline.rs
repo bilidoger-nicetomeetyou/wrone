@@ -861,16 +861,29 @@ impl Pipeline {
     }
 
     pub fn stop_speaking(&self) -> Result<()> {
-        if let Some(mut handle) = self.playback.lock().take() {
-            handle.stop()?;
-        }
-        self.sink.stop()?;
-        if self.state.current() == PipelineState::Speaking {
-            self.state.transition(PipelineState::Idle)?;
-        }
+        // Hold the playback lock across the state transition. Otherwise a
+        // synthesis finishing concurrently can observe `Speaking`, install a
+        // fresh handle and start audio just after `stop_speaking` took the
+        // old (absent) handle, leaving sound playing while the pipeline
+        // reports Idle (R4).
+        let mut playback = self.playback.lock();
+        let handle_result = match playback.take() {
+            Some(mut handle) => handle.stop(),
+            None => Ok(()),
+        };
+        let sink_result = self.sink.stop();
+        let state_result = if self.state.current() == PipelineState::Speaking {
+            self.state.transition(PipelineState::Idle)
+        } else {
+            Ok(())
+        };
+        drop(playback);
+        state_result?;
         self.state.emit(CoreEvent::PlaybackStateChanged {
             state: PlaybackState::Idle,
         });
+        handle_result?;
+        sink_result?;
         Ok(())
     }
 }
@@ -1915,5 +1928,78 @@ mod tests {
         assert!(matches!(err, WroneError::Cancelled(_)), "{err:?}");
         assert_eq!(sink.plays.load(Ordering::SeqCst), 0);
         pipeline.cancel().unwrap();
+    }
+
+    struct BlockingStopSink {
+        plays: AtomicUsize,
+        stop_entered: std::sync::mpsc::Sender<()>,
+        stop_release: parking_lot::Mutex<std::sync::mpsc::Receiver<()>>,
+    }
+
+    impl AudioSink for BlockingStopSink {
+        fn play(&self, audio: &AudioBuffer) -> Result<Box<dyn PlaybackHandle>> {
+            self.plays.fetch_add(1, Ordering::SeqCst);
+            wrone_audio::NullSink.play(audio)
+        }
+
+        fn stop(&self) -> Result<()> {
+            self.stop_entered.send(()).unwrap();
+            self.stop_release.lock().recv().unwrap();
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn stop_speaking_cannot_race_a_finishing_synthesis_into_playback() {
+        let (synth_entered_tx, synth_entered_rx) = std::sync::mpsc::channel();
+        let (synth_release_tx, synth_release_rx) = std::sync::mpsc::channel();
+        let (stop_entered_tx, stop_entered_rx) = std::sync::mpsc::channel();
+        let (stop_release_tx, stop_release_rx) = std::sync::mpsc::channel();
+        let sink = Arc::new(BlockingStopSink {
+            plays: AtomicUsize::new(0),
+            stop_entered: stop_entered_tx,
+            stop_release: parking_lot::Mutex::new(stop_release_rx),
+        });
+        let pipeline = Arc::new(Pipeline::new(
+            WroneConfig::default(),
+            PipelineDeps {
+                asr: Arc::new(MockAsr::new("你好世界", "你好")),
+                rewriter: Arc::new(MockRewriter::success("unused")),
+                tts: Arc::new(GatedTts {
+                    entered: synth_entered_tx,
+                    release: parking_lot::Mutex::new(synth_release_rx),
+                }),
+                sink: Arc::clone(&sink) as Arc<dyn AudioSink>,
+                finalizer: None,
+                tts_factory: None,
+            },
+        ));
+
+        let speaker = {
+            let pipeline = Arc::clone(&pipeline);
+            std::thread::spawn(move || pipeline.speak_text("hello"))
+        };
+        synth_entered_rx
+            .recv_timeout(Duration::from_secs(2))
+            .expect("synthesis did not start");
+
+        let stopper = {
+            let pipeline = Arc::clone(&pipeline);
+            std::thread::spawn(move || pipeline.stop_speaking())
+        };
+        // stop_speaking is now inside sink.stop() while holding the playback
+        // lock. Let synthesis finish: it must wait for the lock instead of
+        // starting playback and being orphaned.
+        stop_entered_rx
+            .recv_timeout(Duration::from_secs(2))
+            .expect("stop_speaking did not reach the sink");
+        synth_release_tx.send(()).unwrap();
+        stop_release_tx.send(()).unwrap();
+
+        let err = speaker.join().unwrap().unwrap_err();
+        assert!(matches!(err, WroneError::Cancelled(_)), "{err:?}");
+        stopper.join().unwrap().unwrap();
+        assert_eq!(sink.plays.load(Ordering::SeqCst), 0);
+        assert_eq!(pipeline.state(), PipelineState::Idle);
     }
 }
