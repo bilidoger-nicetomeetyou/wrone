@@ -63,6 +63,7 @@ dpkg-deb --info "$DEB" | tee "$WORK/info.txt"
 DEPENDS="$(dpkg-deb --field "$DEB" Depends)"
 [[ "$DEPENDS" == *pipewire-bin* ]] || fail "Depends is missing pipewire-bin"
 [[ "$DEPENDS" == *ibus* ]] || fail "Depends is missing ibus"
+[[ "$DEPENDS" == *curl* ]] || fail "Depends is missing curl"
 [[ "$DEPENDS" == *libgtk-4-1* ]] || fail "Depends is missing the GTK4 runtime"
 [[ "$DEPENDS" == *libadwaita-1-0* ]] || fail "Depends is missing the libadwaita runtime"
 [[ "$DEPENDS" != *libgtk-4-dev* && "$DEPENDS" != *libadwaita-1-dev* && "$DEPENDS" != *pkg-config* ]] \

@@ -5,10 +5,17 @@
 //! Every test runs the real binary against an isolated XDG sandbox, so the
 //! developer's own configuration and model directory are never touched.
 
+use std::collections::HashMap;
 use std::fs;
+use std::io::{Read, Write};
+use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+use std::thread;
+use std::time::Duration;
 
 use tempfile::TempDir;
 
@@ -116,6 +123,180 @@ fn write_source(dir: &Path) -> PathBuf {
     fs::create_dir_all(&source).unwrap();
     fs::write(source.join("data.txt"), "hello\n").unwrap();
     source
+}
+
+fn write_download_manifest(dir: &Path, base_url: &str, sha256: &str) -> PathBuf {
+    let path = dir.join("models-download.toml");
+    fs::write(
+        &path,
+        format!(
+            r#"
+version = 1
+
+[[profiles]]
+id = "asr-test"
+kind = "asr"
+display_name = "Test ASR"
+license = "Apache-2.0"
+source_url = "https://example.invalid/test"
+download_base_url = "{base_url}"
+runtime = "sherpa-onnx"
+
+[[profiles.files]]
+path = "data.txt"
+sha256 = "{sha256}"
+size = 6
+"#
+        ),
+    )
+    .unwrap();
+    path
+}
+
+/// Loopback HTTP fixture for `models download`.
+///
+/// The server supports `Range: bytes=N-` so the resume path is exercised
+/// without touching the network. It records request lines and Range headers
+/// for assertions.
+struct FixtureServer {
+    addr: SocketAddr,
+    stop: Arc<AtomicBool>,
+    requests: Arc<Mutex<Vec<String>>>,
+    handle: Option<thread::JoinHandle<()>>,
+}
+
+impl FixtureServer {
+    fn new(files: &[(&'static str, &'static [u8])]) -> Self {
+        let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        listener.set_nonblocking(true).unwrap();
+        let addr = listener.local_addr().unwrap();
+        let stop = Arc::new(AtomicBool::new(false));
+        let requests = Arc::new(Mutex::new(Vec::new()));
+
+        let files: HashMap<String, Vec<u8>> = files
+            .iter()
+            .map(|(path, body)| (path.trim_start_matches('/').to_string(), body.to_vec()))
+            .collect();
+        let files = Arc::new(files);
+        let stop_thread = Arc::clone(&stop);
+        let requests_thread = Arc::clone(&requests);
+        let handle = thread::spawn(move || {
+            while !stop_thread.load(Ordering::Relaxed) {
+                match listener.accept() {
+                    Ok((mut stream, _)) => {
+                        serve_fixture(&mut stream, &files, &requests_thread);
+                    }
+                    Err(err) if err.kind() == std::io::ErrorKind::WouldBlock => {
+                        thread::sleep(Duration::from_millis(5));
+                    }
+                    Err(_) => break,
+                }
+            }
+        });
+
+        Self {
+            addr,
+            stop,
+            requests,
+            handle: Some(handle),
+        }
+    }
+
+    fn base_url(&self) -> String {
+        format!("http://{}", self.addr)
+    }
+
+    fn requests(&self) -> Vec<String> {
+        self.requests.lock().unwrap().clone()
+    }
+}
+
+impl Drop for FixtureServer {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::Relaxed);
+        let _ = TcpStream::connect(self.addr);
+        if let Some(handle) = self.handle.take() {
+            let _ = handle.join();
+        }
+    }
+}
+
+fn serve_fixture(
+    stream: &mut TcpStream,
+    files: &HashMap<String, Vec<u8>>,
+    requests: &Mutex<Vec<String>>,
+) {
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
+    let mut request = Vec::new();
+    let mut buffer = [0u8; 4096];
+    loop {
+        match stream.read(&mut buffer) {
+            Ok(0) => break,
+            Ok(read) => {
+                request.extend_from_slice(&buffer[..read]);
+                if request.windows(4).any(|window| window == b"\r\n\r\n") {
+                    break;
+                }
+            }
+            Err(_) => return,
+        }
+    }
+    let text = String::from_utf8_lossy(&request);
+    let mut lines = text.lines();
+    let request_line = lines.next().unwrap_or_default().to_string();
+    let path = request_line
+        .split_whitespace()
+        .nth(1)
+        .unwrap_or("/")
+        .to_string();
+    let range = lines
+        .find_map(|line| line.strip_prefix("Range:").map(str::trim))
+        .map(str::to_string);
+
+    requests
+        .lock()
+        .unwrap()
+        .push(format!("{request_line} range={range:?}"));
+
+    let Some(body) = files.get(path.trim_start_matches('/')) else {
+        let _ = stream
+            .write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+        return;
+    };
+
+    let start = range
+        .as_deref()
+        .and_then(|value| value.strip_prefix("bytes="))
+        .and_then(|value| value.split('-').next())
+        .and_then(|value| value.parse::<usize>().ok())
+        .unwrap_or(0);
+    if start >= body.len() {
+        let _ = stream.write_all(
+            b"HTTP/1.1 416 Range Not Satisfiable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+        );
+        return;
+    }
+    let slice = &body[start..];
+    let status = if start == 0 {
+        "200 OK"
+    } else {
+        "206 Partial Content"
+    };
+    let content_range = if start == 0 {
+        String::new()
+    } else {
+        format!(
+            "Content-Range: bytes {start}-{}/{}\r\n",
+            body.len() - 1,
+            body.len()
+        )
+    };
+    let header = format!(
+        "HTTP/1.1 {status}\r\nContent-Length: {}\r\n{content_range}Connection: close\r\n\r\n",
+        slice.len()
+    );
+    let _ = stream.write_all(header.as_bytes());
+    let _ = stream.write_all(slice);
 }
 
 #[test]
@@ -486,4 +667,241 @@ fn models_import_does_not_create_a_link_for_an_unknown_profile() {
         .unwrap();
     assert_failure(&output, "unknown model profile");
     assert!(!sandbox.models_dir().join("nope").exists());
+}
+
+#[test]
+fn models_bundle_create_verify_and_import_roundtrip() {
+    let sandbox = Sandbox::new();
+    let manifest = write_manifest(sandbox.root.path(), HELLO_SHA256);
+    let source = write_source(sandbox.root.path());
+    let bundle = sandbox.root.path().join("asr-test.bundle");
+    let license = sandbox.root.path().join("LICENSE-source.txt");
+    fs::write(&license, "Apache License 2.0\n\nfixture license text\n").unwrap();
+
+    let create = sandbox
+        .command()
+        .args(["models", "bundle", "create", "asr-test"])
+        .arg("--source")
+        .arg(&source)
+        .arg("--output")
+        .arg(&bundle)
+        .arg("--license-file")
+        .arg(&license)
+        .arg("--manifest")
+        .arg(&manifest)
+        .output()
+        .unwrap();
+    assert_success(&create);
+    assert!(
+        stdout(&create).contains("bundle created"),
+        "{}",
+        stdout(&create)
+    );
+    assert!(bundle.join("bundle.toml").is_file());
+    assert_eq!(
+        fs::read_to_string(bundle.join("LICENSE.txt")).unwrap(),
+        "Apache License 2.0\n\nfixture license text\n"
+    );
+    assert!(bundle.join("SHA256SUMS").is_file());
+    assert_eq!(fs::read(bundle.join("files/data.txt")).unwrap(), b"hello\n");
+    let bundle_manifest = fs::read_to_string(bundle.join("bundle.toml")).unwrap();
+    assert!(bundle_manifest.contains("license = \"Apache-2.0\""));
+    assert!(bundle_manifest.contains("wrone.model-bundle.v1"));
+
+    let verify = sandbox
+        .command()
+        .args(["models", "bundle", "verify"])
+        .arg(&bundle)
+        .output()
+        .unwrap();
+    assert_success(&verify);
+    let verify_text = stdout(&verify);
+    assert!(verify_text.contains("PASS asr-test"), "{verify_text}");
+    assert!(verify_text.contains("license: Apache-2.0"), "{verify_text}");
+
+    let import = sandbox
+        .command()
+        .args(["models", "bundle", "import"])
+        .arg(&bundle)
+        .output()
+        .unwrap();
+    assert_success(&import);
+    let target = sandbox.models_dir().join("asr-test");
+    assert!(
+        fs::symlink_metadata(&target)
+            .unwrap()
+            .file_type()
+            .is_symlink()
+    );
+    assert_eq!(
+        fs::canonicalize(&target).unwrap(),
+        fs::canonicalize(bundle.join("files")).unwrap()
+    );
+
+    let check = sandbox
+        .command()
+        .args(["models", "verify", "asr-test", "--manifest"])
+        .arg(&manifest)
+        .output()
+        .unwrap();
+    assert_success(&check);
+    assert!(stdout(&check).contains("PASS asr-test"));
+}
+
+#[test]
+fn models_bundle_verify_rejects_tampering_and_symlinks() {
+    let sandbox = Sandbox::new();
+    let manifest = write_manifest(sandbox.root.path(), HELLO_SHA256);
+    let source = write_source(sandbox.root.path());
+    let bundle = sandbox.root.path().join("asr-test.bundle");
+    let create = sandbox
+        .command()
+        .args(["models", "bundle", "create", "asr-test"])
+        .arg("--source")
+        .arg(&source)
+        .arg("--output")
+        .arg(&bundle)
+        .arg("--manifest")
+        .arg(&manifest)
+        .output()
+        .unwrap();
+    assert_success(&create);
+
+    fs::write(bundle.join("files/data.txt"), "jello\n").unwrap();
+    let verify = sandbox
+        .command()
+        .args(["models", "bundle", "verify"])
+        .arg(&bundle)
+        .output()
+        .unwrap();
+    assert_failure(&verify, "sha256");
+
+    // Restore the byte content, then replace the file with a symlink: bundle
+    // verification must never follow links outside the bundle.
+    fs::write(bundle.join("files/data.txt"), "hello\n").unwrap();
+    fs::remove_file(bundle.join("files/data.txt")).unwrap();
+    std::os::unix::fs::symlink(source.join("data.txt"), bundle.join("files/data.txt")).unwrap();
+    let verify = sandbox
+        .command()
+        .args(["models", "bundle", "verify"])
+        .arg(&bundle)
+        .output()
+        .unwrap();
+    assert_failure(&verify, "symlink");
+}
+
+#[test]
+fn models_download_verifies_and_installs_a_complete_directory() {
+    let server = FixtureServer::new(&[("/data.txt", b"hello\n")]);
+    let sandbox = Sandbox::new();
+    let manifest = write_download_manifest(sandbox.root.path(), &server.base_url(), HELLO_SHA256);
+
+    let download = sandbox
+        .command()
+        .args(["models", "download", "asr-test", "--manifest"])
+        .arg(&manifest)
+        .output()
+        .unwrap();
+    assert_success(&download);
+    let text = stdout(&download);
+    assert!(text.contains("license: Apache-2.0"), "{text}");
+    assert!(text.contains("PASS asr-test"), "{text}");
+
+    let target = sandbox.models_dir().join("asr-test");
+    assert!(target.is_dir());
+    assert!(
+        !fs::symlink_metadata(&target)
+            .unwrap()
+            .file_type()
+            .is_symlink()
+    );
+    assert_eq!(fs::read(target.join("data.txt")).unwrap(), b"hello\n");
+    assert!(target.join("download.json").is_file());
+    assert!(!sandbox.models_dir().join(".downloads/asr-test").exists());
+
+    let verify = sandbox
+        .command()
+        .args(["models", "verify", "asr-test", "--manifest"])
+        .arg(&manifest)
+        .output()
+        .unwrap();
+    assert_success(&verify);
+}
+
+#[test]
+fn models_download_resumes_a_partial_file_with_an_http_range() {
+    let server = FixtureServer::new(&[("/data.txt", b"hello\n")]);
+    let sandbox = Sandbox::new();
+    let manifest = write_download_manifest(sandbox.root.path(), &server.base_url(), HELLO_SHA256);
+
+    let staging = sandbox.models_dir().join(".downloads/asr-test");
+    fs::create_dir_all(&staging).unwrap();
+    fs::write(staging.join("data.txt"), b"hel").unwrap();
+
+    let download = sandbox
+        .command()
+        .args(["models", "download", "asr-test", "--manifest"])
+        .arg(&manifest)
+        .output()
+        .unwrap();
+    assert_success(&download);
+    assert_eq!(
+        fs::read(sandbox.models_dir().join("asr-test/data.txt")).unwrap(),
+        b"hello\n"
+    );
+    let requests = server.requests();
+    assert!(
+        requests
+            .iter()
+            .any(|line| line.contains("range=Some(\"bytes=3-\")")),
+        "resume did not request the missing range: {requests:?}"
+    );
+}
+
+#[test]
+fn models_download_rejects_a_bad_hash_and_cleans_staging() {
+    let server = FixtureServer::new(&[("/data.txt", b"hello\n")]);
+    let sandbox = Sandbox::new();
+    let manifest =
+        write_download_manifest(sandbox.root.path(), &server.base_url(), CORRUPTED_SHA256);
+
+    let download = sandbox
+        .command()
+        .args(["models", "download", "asr-test", "--manifest"])
+        .arg(&manifest)
+        .output()
+        .unwrap();
+    assert_failure(&download, "sha256");
+    assert!(!sandbox.models_dir().join("asr-test").exists());
+    assert!(!sandbox.models_dir().join(".downloads/asr-test").exists());
+}
+
+#[test]
+fn models_download_rejects_a_plaintext_remote_base_before_running_curl() {
+    let sandbox = Sandbox::new();
+    let manifest = write_download_manifest(
+        sandbox.root.path(),
+        "http://example.invalid/models",
+        HELLO_SHA256,
+    );
+
+    let download = sandbox
+        .command()
+        .args(["models", "download", "asr-test", "--manifest"])
+        .arg(&manifest)
+        .output()
+        .unwrap();
+    assert_failure(&download, "HTTPS");
+    assert!(!sandbox.models_dir().join("asr-test").exists());
+}
+
+#[test]
+fn doctor_reports_model_guidance_and_the_download_helper() {
+    let sandbox = Sandbox::new();
+    let output = sandbox.run(&["doctor"]);
+    assert_success(&output);
+    let text = stdout(&output);
+    assert!(text.contains("next: wrone models list"), "{text}");
+    assert!(text.contains("curl"), "{text}");
+    assert!(text.contains("models download"), "{text}");
 }

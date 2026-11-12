@@ -407,6 +407,13 @@ fn doctor(explicit: Option<PathBuf>) -> Result<()> {
             None => println!("  [warn] {binary}: not found in PATH"),
         }
     }
+    match which("curl") {
+        Some(path) => println!("  [ok] curl: {}", path.display()),
+        None => println!(
+            "  [warn] curl: not found in PATH (model downloads disabled; \
+             use an offline bundle or manual import)"
+        ),
+    }
     if config.llm.enabled {
         match which(&config.llm.server_binary.to_string_lossy()) {
             Some(path) => println!("  [ok] llama-server: {}", path.display()),
@@ -423,6 +430,11 @@ fn doctor(explicit: Option<PathBuf>) -> Result<()> {
         .is_none_or(|path| !path.is_dir())
     {
         println!("  [warn] ASR model dir is not configured/imported (W-008)");
+        println!(
+            "         next: wrone models list; wrone models download {} \
+             (or bundle/import)",
+            config.asr.profile
+        );
     }
     if config
         .tts
@@ -431,6 +443,18 @@ fn doctor(explicit: Option<PathBuf>) -> Result<()> {
         .is_none_or(|path| !path.is_dir())
     {
         println!("  [warn] TTS model dir is not configured/imported (W-012)");
+        println!(
+            "         next: wrone models list; wrone models download {} \
+             (or bundle/import)",
+            config.tts.profile
+        );
+    }
+    if config.llm.enabled && config.llm.model.as_ref().is_none_or(|path| !path.is_file()) {
+        println!("  [warn] LLM model file is not configured/imported");
+        println!(
+            "         next: wrone models list; wrone models download <profile> \
+             (or bundle/import)"
+        );
     }
 
     let runtime = tokio::runtime::Builder::new_current_thread()

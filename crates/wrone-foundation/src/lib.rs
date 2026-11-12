@@ -6,6 +6,7 @@
 //! It must stay free of platform-specific runtime dependencies so that the
 //! headless test suite builds without GTK, dbus or ALSA development headers.
 
+pub mod bundle;
 pub mod config;
 pub mod contracts;
 pub mod error;
