@@ -69,10 +69,10 @@ gpg --import dist/wrone-release-key.asc
 gpg --fingerprint EEFCD0197069FF4C0EEE7A7590AA0E9B53319422
 
 # 严格校验：签名 -> SHA256SUMS -> manifest -> provenance/SBOM -> 包内容
+# preview.2 早于 W-030，未使用可复现构建，因此这里不加 --require-reproducible
 bash scripts/verify-release.sh dist/wrone_0.2.0-preview.2_amd64.deb \
   --public-key dist/wrone-release-key.asc \
-  --fingerprint EEFCD0197069FF4C0EEE7A7590AA0E9B53319422 \
-  --require-reproducible
+  --fingerprint EEFCD0197069FF4C0EEE7A7590AA0E9B53319422
 ```
 
 `--require-reproducible` 只应在制品确实来自可复现构建时使用（W-030 卡片构建

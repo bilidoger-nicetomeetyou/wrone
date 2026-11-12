@@ -1,0 +1,7 @@
+PASS    tamper: deb-modified rejected (SHA256SUMS verification failed)
+PASS    tamper: sums-modified rejected (signature verification failed)
+PASS    tamper: manifest-modified rejected (signature verification failed)
+PASS    tamper: signature-modified rejected (signature verification failed)
+PASS    tamper: sbom-modified rejected (SHA256SUMS verification failed)
+PASS    tamper: provenance-missing rejected (missing release file)
+PASS    tamper: wrong-fingerprint rejected

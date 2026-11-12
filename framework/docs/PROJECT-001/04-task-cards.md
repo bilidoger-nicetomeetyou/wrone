@@ -1730,9 +1730,12 @@ bash framework/evidence/W-029/verify.sh --offline
 ## W-030 制品签名与可复现构建
 
 - owner：QA（UI 协助）
-- 状态：READY
+- 状态：DONE（2026-11-12；两次干净构建字节一致，签名/验证/篡改测试 PASS；
+  签名密钥是本地预览开发密钥，不是项目/第三方信任锚，GA 密钥仪式见 B-009）
 - 依赖：W-021、W-026
-- 分支：`feat/w-030-signed-release`
+- 分支：`feat/w-030-signed-release`（已合并）
+- 源码提交：`664bde05ce4bff63dbcfe151d0f3a173da26854a`
+- 卡片门禁：`PASS`（`bash framework/evidence/W-030/verify.sh`）
 
 **范围**
 
@@ -1772,18 +1775,41 @@ bash framework/evidence/W-029/verify.sh --offline
 **验证命令**
 
 ```bash
-bash scripts/package-deb.sh
-bash scripts/package-deb.sh
-sha256sum dist/wrone_1.0.0_amd64.deb
-gpg --verify dist/SHA256SUMS.asc dist/SHA256SUMS
-bash scripts/verify-release.sh dist/wrone_1.0.0_amd64.deb
+# 两次干净构建（卡片实际执行；独立空 target 目录）
+WRONE_VERSION=0.2.0-preview.2-w030-local \
+  bash scripts/package-deb.sh --reproducible --clean \
+  --target-dir /tmp/opencode/w030-gate/target1 \
+  --output /tmp/opencode/w030-gate/build1.deb
+WRONE_VERSION=0.2.0-preview.2-w030-local \
+  bash scripts/package-deb.sh --reproducible --clean \
+  --target-dir /tmp/opencode/w030-gate/target2 \
+  --output /tmp/opencode/w030-gate/build2.deb
+sha256sum /tmp/opencode/w030-gate/build1.deb /tmp/opencode/w030-gate/build2.deb
+
+# 签名（W-021/W-026 之后）与严格校验
+WRONE_SIGNING_KEY=EEFCD0197069FF4C0EEE7A7590AA0E9B53319422 \
+  bash scripts/sign-release.sh --deb <deb> --sbom <sbom> --reproducible
+bash scripts/verify-release.sh <deb> \
+  --public-key <dist>/wrone-release-key.asc \
+  --fingerprint EEFCD0197069FF4C0EEE7A7590AA0E9B53319422 \
+  --require-reproducible
 ```
 
 **证据**
 
-- `framework/evidence/W-030/README.md`：可复现步骤、签名密钥指纹、验证流程。
-- `framework/evidence/W-030/build-1.sha256`、`build-2.sha256`、`verify-release.log`。
-- `dist/SHA256SUMS.asc`、`dist/wrone-1.0.0-release-manifest.txt.asc`。
+- `framework/evidence/W-030/README.md`：可复现步骤、签名密钥指纹、验证流程、
+  篡改测试与残余项。
+- `framework/evidence/W-030/build-1.sha256`、`build-2.sha256`：
+  `f08c10af15c72a6b1285d22d712b15fbc729ba9efea6f6076109db012503c545`
+  （11 840 730 bytes，`SOURCE_DATE_EPOCH=1794459570`）。
+- `framework/evidence/W-030/sign.log`、`tamper.log`、`verify-release.log`。
+- `framework/evidence/W-030/bundle/`：签名后的 manifest、provenance、SBOM、
+  `SHA256SUMS` 及分离签名、公钥与指纹
+  `EEFCD0197069FF4C0EEE7A7590AA0E9B53319422`。
+- `framework/evidence/W-030/preview2/`：已发布 preview.2 的补签名包
+  （包字节未变，`reproducible=False`）。
+- 残余：签名密钥是本地预览开发密钥（非项目/第三方信任锚）；GA 密钥仪式/
+  HSM/第三方公证不在本卡范围，见 `B-009`。
 
 ---
 
@@ -2388,7 +2414,7 @@ bash scripts/verify-card.sh W-037
 | W-027 | ARCH | READY |
 | W-028 | QA | READY |
 | W-029 | UI | READY |
-| W-030 | QA | READY |
+| W-030 | QA | DONE |
 | W-031 | TTS | READY |
 | W-032 | QA | DRAFT |
 | W-033 | ARCH | CANCELLED（被 ADR-013 取代） |

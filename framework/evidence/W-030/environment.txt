@@ -1,0 +1,10 @@
+date: 2026-11-12T12:59:47+08:00
+commit: 664bde05ce4bff63dbcfe151d0f3a173da26854a
+version: 0.2.0-preview.2
+package_version: 0.2.0-preview.2-w030-local
+source_date_epoch: 1794459570
+rustc: rustc 1.99.0 (b940084d7 2026-09-28)
+cargo: cargo 1.99.0 (5f94df478 2026-08-27)
+dpkg-deb: Debian 'dpkg-deb' package archive backend version 1.23.7 (amd64).
+gpg: gpg (GnuPG) 2.4.8
+key: EEFCD0197069FF4C0EEE7A7590AA0E9B53319422

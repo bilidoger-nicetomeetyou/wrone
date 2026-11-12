@@ -1,0 +1,52 @@
+{
+  "architecture": "amd64",
+  "build": {
+    "cargo": "cargo 1.99.0 (5f94df478 2026-08-27)",
+    "command": "scripts/package-deb.sh",
+    "dpkg_deb": "Debian 'dpkg-deb' package archive backend version 1.23.7 (amd64).",
+    "path_remap": "/wrone",
+    "reproducible": false,
+    "rustc": "rustc 1.99.0 (b940084d7 2026-09-28)",
+    "target": "x86_64-unknown-linux-gnu"
+  },
+  "channel": "preview",
+  "commit_date": "2026-11-05T15:58:04+08:00",
+  "generated_at": "2026-11-05T07:58:04Z",
+  "materials": [
+    {
+      "name": "Cargo.lock",
+      "sha256": "f4cf94e794a929d76d8cd94faeadbf092795c80cbd07fddcf7be96dbbbf6368c"
+    },
+    {
+      "name": "framework/freeze/FROZEN-baseline.yaml",
+      "sha256": "2597588fcc6010276cf2ec741eefbd10fe707b8d2d14c8e3501c2224b75f60f8"
+    },
+    {
+      "name": "wrone-0.2.0-preview.2-release-manifest.txt",
+      "sha256": "7db7cdc240fca95f815c060b092dc1164e738dcc901bca660da9f3a2ab2534f6"
+    },
+    {
+      "name": "wrone-0.2.0-preview.2-sbom.cdx.json",
+      "sha256": "95710bee12178c9ee1097ec3d76814e72503b81751023354f032f989006d2f0c"
+    },
+    {
+      "name": "wrone_0.2.0-preview.2_amd64.deb",
+      "sha256": "cfeea47c8e48f271e4c0f353ea02513beef1ea9a03f2132e6235c278c98f0350"
+    }
+  ],
+  "package": "wrone_0.2.0-preview.2_amd64.deb",
+  "schema": "wrone.provenance.v1",
+  "sha256": "cfeea47c8e48f271e4c0f353ea02513beef1ea9a03f2132e6235c278c98f0350",
+  "signing": {
+    "key_fingerprint": "EEFCD0197069FF4C0EEE7A7590AA0E9B53319422",
+    "scheme": "openpgp-detached-armored",
+    "signed_files": [
+      "SHA256SUMS",
+      "wrone-0.2.0-preview.2-release-manifest.txt"
+    ]
+  },
+  "size_bytes": 12160914,
+  "source_commit": "02d46ac738262fbd9ce2b63d5a7a22621af08193",
+  "source_date_epoch": 1793865484,
+  "version": "0.2.0-preview.2"
+}

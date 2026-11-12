@@ -1,0 +1,13 @@
+== signatures ==
+PASS    signature SHA256SUMS (EEFCD0197069FF4C0EEE7A7590AA0E9B53319422)
+PASS    signature wrone-0.2.0-preview.2-release-manifest.txt (EEFCD0197069FF4C0EEE7A7590AA0E9B53319422)
+== checksums ==
+PASS    all files match SHA256SUMS
+== manifest ==
+PASS    manifest wrone-0.2.0-preview.2-release-manifest.txt
+== SBOM and provenance ==
+PASS    SBOM and provenance (reproducible=False)
+== package ==
+PASS    package metadata, engine, RUNPATH and no model assets
+
+PASS: verify-release wrone_0.2.0-preview.2_amd64.deb (12160914 bytes, sha256 cfeea47c8e48f271e4c0f353ea02513beef1ea9a03f2132e6235c278c98f0350)

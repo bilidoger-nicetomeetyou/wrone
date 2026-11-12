@@ -4,7 +4,7 @@
 project: WRONE
 baseline: WRONE-000
 updated: 2026-11-12
-phase: M7 GA 验收（0.2.0-preview.2 已发布；ADR-013 已生效，聚焦自动听写与 W-023 真实验收 PASS）
+phase: M7 GA 验收（0.2.0-preview.2 已发布；ADR-013 已生效，W-023 真实验收与 W-030 签名/可复现构建 PASS）
 overall: IN_PROGRESS
 
 environment:
@@ -59,7 +59,7 @@ cards:
   W-027: { title: 运行时配置热更新, owner: ARCH, status: READY }
   W-028: { title: 长稳与故障注入, owner: QA, status: READY }
   W-029: { title: 模型获取与离线 bundle, owner: UI, status: READY }
-  W-030: { title: 制品签名与可复现构建, owner: QA, status: READY }
+  W-030: { title: 制品签名与可复现构建, owner: QA, status: DONE, note: "两次干净构建 SHA-256 一致；签名/provenance/SBOM/篡改测试 PASS；签名密钥为本地预览密钥，GA 密钥仪式见 B-009", evidence: framework/evidence/W-030/ }
   W-031: { title: HQ TTS 首包与资源预算, owner: TTS, status: READY }
   W-032: { title: v1.0.0 GA 发布门禁, owner: QA, status: DRAFT }
   W-033: { title: XDG GlobalShortcuts 宿主 app id 注册, owner: ARCH, status: CANCELLED, reason: ADR-013 取消全局快捷键；不得合并 portal app-id 分支 }
@@ -96,7 +96,6 @@ releases:
     - W-027 运行时配置热更新（热键矩阵在 W-036 后待刷新）
     - W-028 长稳、故障注入与资源回归
     - W-029 模型获取与离线 bundle
-    - W-030 制品签名与可复现构建
     - W-031 HQ TTS 首包与资源预算（high 非默认档）
     - 独立 SEC 复阅（ADR-013 为 acting SEC 签署；GA 前建议第三方复阅）
 
@@ -127,6 +126,12 @@ blockers:
     impact: 无法证明 portal 注册冲突已完全消除
     mitigation: 已清理 dconf 注册并卸载宿主 Wrone；用户重登后复核系统快捷键，
       结果写入 framework/evidence/_gates/host-cleanup-20261106.log
+
+  - id: B-009
+    what: W-030 签名密钥是本地预览开发密钥，不是项目/第三方信任锚
+    impact: 可验证制品完整性，但不能证明长期发布身份；密钥仪式/HSM 未执行
+    mitigation: README/W-030 证据明示；GA 前完成密钥仪式或由发布负责人明确接受；
+      替换密钥后重新签名并更新指纹
 
 agents:
   ARCH: { worktree: wrone-arch, branch: feat/w-002-core-daemon }

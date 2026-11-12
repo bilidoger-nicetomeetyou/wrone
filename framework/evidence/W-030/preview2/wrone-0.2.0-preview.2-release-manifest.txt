@@ -1,0 +1,20 @@
+schema: wrone.release.v1
+version: 0.2.0-preview.2
+channel: preview
+architecture: amd64
+commit: 02d46ac738262fbd9ce2b63d5a7a22621af08193
+commit_date: 2026-11-05T15:58:04+08:00
+built_at: 2026-11-11T14:57:58+08:00
+package: wrone_0.2.0-preview.2_amd64.deb
+size_bytes: 12160914
+sha256: cfeea47c8e48f271e4c0f353ea02513beef1ea9a03f2132e6235c278c98f0350
+features: sherpa,llama
+rustc: rustc 1.99.0 (b940084d7 2026-09-28)
+cargo: cargo 1.99.0 (5f94df478 2026-08-27)
+
+# Re-cut 2026-11-11: the published file was overwritten by an unguarded
+# packaging run during W-036 verification. This build comes from the same
+# source commit; its file list and control metadata match the 2026-11-05
+# build, but the bytes differ because the build does not pin SOURCE_DATE_EPOCH.
+# Incident: framework/evidence/_gates/preview2-artifact-incident-20261111.md
+
