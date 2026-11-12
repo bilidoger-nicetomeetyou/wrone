@@ -525,7 +525,8 @@ fn daemon(explicit: Option<PathBuf>, foreground: bool, mock: bool, no_hotkeys: b
     if !foreground {
         return spawn_background_daemon(explicit, mock, &paths);
     }
-    let options = wrone_core::runtime::DaemonOptions { mock };
+    let config_path = explicit.unwrap_or_else(|| paths.config_file());
+    let options = wrone_core::runtime::DaemonOptions { mock, config_path };
     wrone_core::runtime::run_daemon(paths, config, options).map_err(Into::into)
 }
 

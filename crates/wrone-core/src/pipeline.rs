@@ -118,11 +118,29 @@ pub struct Pipeline {
     history_limit: AtomicUsize,
 }
 
+fn configured_history_limit(config: &WroneConfig) -> usize {
+    config.privacy.history_limit.clamp(1, 1_000)
+}
+
 fn effective_history_limit(config: &WroneConfig) -> usize {
     if config.privacy.retain_history {
-        config.privacy.history_limit.clamp(1, 1_000)
+        configured_history_limit(config)
     } else {
         0
+    }
+}
+
+/// Map a TTS factory failure to one of the rejection codes promised by
+/// ADR-015. A missing model or an I/O error while loading a strategy is a TTS
+/// failure from the caller's perspective; leaking `model_missing` or `io`
+/// would break the documented `config`/`busy`/`tts`/`unsupported` contract.
+fn map_tts_build_error(err: WroneError) -> WroneError {
+    match err {
+        WroneError::Config(_)
+        | WroneError::Busy(_)
+        | WroneError::Tts(_)
+        | WroneError::Unsupported(_) => err,
+        other => WroneError::Tts(format!("cannot rebuild the TTS strategy: {other}")),
     }
 }
 
@@ -169,7 +187,10 @@ impl Pipeline {
         F: FnOnce(&WroneConfig) -> Result<()>,
     {
         desired.validate()?;
-        let _guard = self.config_update.lock();
+        let _guard = self
+            .config_update
+            .try_lock()
+            .ok_or_else(|| WroneError::Busy("a configuration update is in progress".into()))?;
         match self.state.current() {
             PipelineState::Idle | PipelineState::Error => {}
             current => {
@@ -188,7 +209,7 @@ impl Pipeline {
                     "tts.quality cannot be hot-applied without a TTS factory".into(),
                 )
             })?;
-            let build = factory(&desired)?;
+            let build = factory(&desired).map_err(map_tts_build_error)?;
             notices.extend(build.notices);
             Some(build.engine)
         } else {
@@ -205,10 +226,12 @@ impl Pipeline {
             self.history_limit.store(0, Ordering::Release);
             self.history.lock().clear();
         } else if !current.privacy.retain_history && desired.privacy.retain_history {
-            self.history_limit.store(
-                desired.privacy.history_limit.clamp(1, 1_000),
-                Ordering::Release,
-            );
+            // `history_limit` itself is restart-required. Re-enabling
+            // retention therefore uses the limit that is still effective in
+            // this process, not the submitted one; the submitted value takes
+            // effect on the next start.
+            self.history_limit
+                .store(configured_history_limit(&current), Ordering::Release);
         }
         *self.config.write() = effective;
         if let Some(engine) = replacement {
@@ -741,44 +764,49 @@ impl Pipeline {
 
     pub fn speak_text(&self, text: &str) -> Result<()> {
         let text = text.trim();
-        // As with dictation, serialize the transition with config updates.
-        let _config_guard = self
-            .config_update
-            .try_lock()
-            .ok_or_else(|| WroneError::Busy("a configuration update is in progress".into()))?;
-        let (tts_enabled, voice, speed) = {
-            let config = self.config.read();
-            (
-                config.tts.enabled,
-                config.tts.voice.clone(),
-                config.tts.speed,
-            )
-        };
-        if !tts_enabled {
-            return Err(WroneError::Tts(
-                "TTS is disabled in the configuration".into(),
-            ));
-        }
-        if text.is_empty() {
-            return Err(WroneError::Tts("cannot speak empty text".into()));
-        }
+        // Serialize only the transition with config updates. Synthesis and
+        // playback must not hold `config_update`: a long first synthesis would
+        // otherwise block dictation from stopping speech normally (R3).
+        let (voice, speed) = {
+            let _config_guard = self
+                .config_update
+                .try_lock()
+                .ok_or_else(|| WroneError::Busy("a configuration update is in progress".into()))?;
+            let (tts_enabled, voice, speed) = {
+                let config = self.config.read();
+                (
+                    config.tts.enabled,
+                    config.tts.voice.clone(),
+                    config.tts.speed,
+                )
+            };
+            if !tts_enabled {
+                return Err(WroneError::Tts(
+                    "TTS is disabled in the configuration".into(),
+                ));
+            }
+            if text.is_empty() {
+                return Err(WroneError::Tts("cannot speak empty text".into()));
+            }
 
-        match self.state.current() {
-            PipelineState::Idle => self.state.transition(PipelineState::Speaking)?,
-            PipelineState::Speaking => {
-                self.stop_speaking()?;
-                self.state.transition(PipelineState::Speaking)?;
+            match self.state.current() {
+                PipelineState::Idle => self.state.transition(PipelineState::Speaking)?,
+                PipelineState::Speaking => {
+                    self.stop_speaking()?;
+                    self.state.transition(PipelineState::Speaking)?;
+                }
+                PipelineState::Error => {
+                    self.state.transition(PipelineState::Idle)?;
+                    self.state.transition(PipelineState::Speaking)?;
+                }
+                current => {
+                    return Err(WroneError::Busy(format!(
+                        "cannot speak while dictation is {current:?}"
+                    )));
+                }
             }
-            PipelineState::Error => {
-                self.state.transition(PipelineState::Idle)?;
-                self.state.transition(PipelineState::Speaking)?;
-            }
-            current => {
-                return Err(WroneError::Busy(format!(
-                    "cannot speak while dictation is {current:?}"
-                )));
-            }
-        }
+            (voice, speed)
+        };
 
         self.state.emit(CoreEvent::PlaybackStateChanged {
             state: PlaybackState::Synthesizing,
@@ -793,22 +821,43 @@ impl Pipeline {
         let audio = match engine.synthesize(&request) {
             Ok(audio) => audio,
             Err(err) => {
-                let _ = self.state.transition(PipelineState::Idle);
+                self.abort_speech_state();
                 return Err(err);
             }
         };
+
+        // Re-check the state while holding the playback lock. A concurrent
+        // cancel/stop that ran during synthesis must not have its transition
+        // overwritten, and must not let audio start after it returned.
+        let mut playback = self.playback.lock();
+        if self.state.current() != PipelineState::Speaking {
+            drop(playback);
+            return Err(WroneError::Cancelled(
+                "speech was cancelled before playback".into(),
+            ));
+        }
         let handle = match self.sink.play(&audio) {
             Ok(handle) => handle,
             Err(err) => {
-                let _ = self.state.transition(PipelineState::Idle);
+                drop(playback);
+                self.abort_speech_state();
                 return Err(err);
             }
         };
-        *self.playback.lock() = Some(handle);
+        *playback = Some(handle);
+        drop(playback);
         self.state.emit(CoreEvent::PlaybackStateChanged {
             state: PlaybackState::Playing,
         });
         Ok(())
+    }
+
+    /// Return to `Idle` after a failed synthesis/playback, without clobbering
+    /// a state a concurrent cancel already set.
+    fn abort_speech_state(&self) {
+        if self.state.current() == PipelineState::Speaking {
+            let _ = self.state.transition(PipelineState::Idle);
+        }
     }
 
     pub fn stop_speaking(&self) -> Result<()> {
@@ -1604,7 +1653,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn apply_config_reenabling_retention_uses_the_submitted_limit() {
+    async fn apply_config_reenabling_retention_uses_the_current_limit_until_restart() {
         let mut config = WroneConfig::default();
         config.llm.enabled = false;
         config.privacy.retain_history = false;
@@ -1629,11 +1678,242 @@ mod tests {
                 .any(|key| key == "privacy.history_limit"),
             "{result:?}"
         );
+        // The submitted limit is persisted for the next start; this process
+        // keeps using the limit that was effective when it started (100).
+        assert_eq!(pipeline.config().privacy.history_limit, 100);
         for text in ["一", "二", "三"] {
             commit_transcript(&pipeline, text).await;
         }
         let history = pipeline.history();
-        assert_eq!(history.len(), 2);
+        assert_eq!(history.len(), 3);
         assert_eq!(history[0].text, "三");
+    }
+
+    #[derive(Default)]
+    struct RecordingTts {
+        requests: parking_lot::Mutex<Vec<TtsRequest>>,
+    }
+
+    impl TtsEngine for RecordingTts {
+        fn name(&self) -> &str {
+            "recording"
+        }
+
+        fn sample_rate(&self) -> u32 {
+            24_000
+        }
+
+        fn synthesize(&self, request: &TtsRequest) -> Result<AudioBuffer> {
+            self.requests.lock().push(request.clone());
+            Ok(AudioBuffer {
+                sample_rate: 24_000,
+                samples: vec![0.0; 16],
+            })
+        }
+    }
+
+    fn pipeline_with_tts(config: WroneConfig, tts: Arc<RecordingTts>) -> Pipeline {
+        Pipeline::new(
+            config,
+            PipelineDeps {
+                asr: Arc::new(MockAsr::new("你好世界", "你好")),
+                rewriter: Arc::new(MockRewriter::success("unused")),
+                tts,
+                sink: Arc::new(NullSink),
+                finalizer: None,
+                tts_factory: None,
+            },
+        )
+    }
+
+    #[test]
+    fn hot_apply_values_reach_the_next_dictation_and_tts_request() {
+        let tts = Arc::new(RecordingTts::default());
+        let pipeline = pipeline_with_tts(WroneConfig::default(), Arc::clone(&tts));
+        let mut desired = pipeline.config();
+        desired.asr.endpoint_silence_ms = 700;
+        desired.tts.voice = Some("en".into());
+        desired.tts.speed = 1.25;
+        desired.privacy.log_transcripts = true;
+        desired.privacy.retain_history = false;
+
+        let result = pipeline.apply_config(desired, persist_ok()).unwrap();
+
+        assert_eq!(
+            result.applied,
+            vec![
+                "asr.endpoint_silence_ms".to_string(),
+                "privacy.log_transcripts".to_string(),
+                "privacy.retain_history".to_string(),
+                "tts.speed".to_string(),
+                "tts.voice".to_string(),
+            ]
+        );
+        let effective = pipeline.config();
+        assert_eq!(effective.asr.endpoint_silence_ms, 700);
+        assert_eq!(effective.tts.voice.as_deref(), Some("en"));
+        assert!(effective.privacy.log_transcripts);
+        assert!(!effective.privacy.retain_history);
+        assert!(pipeline.history().is_empty());
+
+        pipeline.speak_text("hello").unwrap();
+        let requests = tts.requests.lock();
+        assert_eq!(requests.len(), 1);
+        assert_eq!(requests[0].voice.as_deref(), Some("en"));
+        assert!((requests[0].speed - 1.25).abs() < f32::EPSILON);
+        drop(requests);
+        pipeline.stop_speaking().unwrap();
+    }
+
+    #[test]
+    fn apply_config_maps_a_missing_tts_model_to_tts() {
+        let pipeline = pipeline_with_factory(
+            WroneConfig::default(),
+            Arc::new(|_desired: &WroneConfig| {
+                Err(WroneError::ModelMissing(
+                    "kokoro model files are absent".into(),
+                ))
+            }),
+        );
+        let before = pipeline.config();
+        let mut desired = before.clone();
+        desired.tts.quality = TtsQuality::High;
+
+        let err = pipeline.apply_config(desired, persist_ok()).unwrap_err();
+
+        assert!(matches!(err, WroneError::Tts(_)), "{err:?}");
+        assert_eq!(pipeline.config(), before);
+        assert_eq!(pipeline.tts_name(), "initial");
+    }
+
+    #[test]
+    fn concurrent_config_updates_are_busy_instead_of_blocking() {
+        let pipeline = Arc::new(pipeline(MockRewriter::success("unused")));
+        let (entered_tx, entered_rx) = std::sync::mpsc::channel();
+        let (release_tx, release_rx) = std::sync::mpsc::channel();
+        let mut desired = pipeline.config();
+        desired.tts.speed = 1.25;
+
+        let first = {
+            let pipeline = Arc::clone(&pipeline);
+            std::thread::spawn(move || {
+                pipeline.apply_config(desired, |_config| {
+                    entered_tx.send(()).unwrap();
+                    release_rx.recv().unwrap();
+                    Ok(())
+                })
+            })
+        };
+        entered_rx
+            .recv_timeout(Duration::from_secs(2))
+            .expect("first update did not reach persistence");
+
+        let mut second = pipeline.config();
+        second.tts.speed = 0.75;
+        let err = pipeline.apply_config(second, persist_ok()).unwrap_err();
+        assert!(matches!(err, WroneError::Busy(_)), "{err:?}");
+
+        release_tx.send(()).unwrap();
+        first.join().unwrap().unwrap();
+        assert!((pipeline.config().tts.speed - 1.25).abs() < f32::EPSILON);
+    }
+
+    #[test]
+    fn config_update_succeeds_after_cancelling_dictation() {
+        let pipeline = pipeline(MockRewriter::success("unused"));
+        pipeline.begin_dictation().unwrap();
+        let mut desired = pipeline.config();
+        desired.tts.speed = 1.25;
+        assert!(matches!(
+            pipeline
+                .apply_config(desired.clone(), persist_ok())
+                .unwrap_err(),
+            WroneError::Busy(_)
+        ));
+
+        pipeline.cancel().unwrap();
+        let result = pipeline.apply_config(desired, persist_ok()).unwrap();
+        assert_eq!(result.applied, vec!["tts.speed".to_string()]);
+        assert!((pipeline.config().tts.speed - 1.25).abs() < f32::EPSILON);
+    }
+
+    struct GatedTts {
+        entered: std::sync::mpsc::Sender<()>,
+        release: parking_lot::Mutex<std::sync::mpsc::Receiver<()>>,
+    }
+
+    impl TtsEngine for GatedTts {
+        fn name(&self) -> &str {
+            "gated"
+        }
+
+        fn sample_rate(&self) -> u32 {
+            24_000
+        }
+
+        fn synthesize(&self, _request: &TtsRequest) -> Result<AudioBuffer> {
+            self.entered.send(()).unwrap();
+            self.release.lock().recv().unwrap();
+            Ok(AudioBuffer {
+                sample_rate: 24_000,
+                samples: vec![0.0; 16],
+            })
+        }
+    }
+
+    #[derive(Default)]
+    struct CountingSink {
+        plays: AtomicUsize,
+    }
+
+    impl AudioSink for CountingSink {
+        fn play(&self, audio: &AudioBuffer) -> Result<Box<dyn PlaybackHandle>> {
+            self.plays.fetch_add(1, Ordering::SeqCst);
+            wrone_audio::NullSink.play(audio)
+        }
+
+        fn stop(&self) -> Result<()> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn cancelling_during_synthesis_prevents_playback_and_unblocks_dictation() {
+        let (entered_tx, entered_rx) = std::sync::mpsc::channel();
+        let (release_tx, release_rx) = std::sync::mpsc::channel();
+        let sink = Arc::new(CountingSink::default());
+        let pipeline = Arc::new(Pipeline::new(
+            WroneConfig::default(),
+            PipelineDeps {
+                asr: Arc::new(MockAsr::new("你好世界", "你好")),
+                rewriter: Arc::new(MockRewriter::success("unused")),
+                tts: Arc::new(GatedTts {
+                    entered: entered_tx,
+                    release: parking_lot::Mutex::new(release_rx),
+                }),
+                sink: Arc::clone(&sink) as Arc<dyn AudioSink>,
+                finalizer: None,
+                tts_factory: None,
+            },
+        ));
+
+        let speaker = {
+            let pipeline = Arc::clone(&pipeline);
+            std::thread::spawn(move || pipeline.speak_text("hello"))
+        };
+        entered_rx
+            .recv_timeout(Duration::from_secs(2))
+            .expect("synthesis did not start");
+
+        // A config update lock must not be held during synthesis (R3):
+        // dictation must be able to stop speech and enter Listening.
+        pipeline.begin_dictation().unwrap();
+        assert_eq!(pipeline.state(), PipelineState::Listening);
+
+        release_tx.send(()).unwrap();
+        let err = speaker.join().unwrap().unwrap_err();
+        assert!(matches!(err, WroneError::Cancelled(_)), "{err:?}");
+        assert_eq!(sink.plays.load(Ordering::SeqCst), 0);
+        pipeline.cancel().unwrap();
     }
 }

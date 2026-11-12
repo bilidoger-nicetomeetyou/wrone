@@ -306,8 +306,17 @@ daemon 运行期仍显式失败，不会回落 mock 或云端（F-02）。
 ### 图形设置窗口（W-022）
 
 `wrone-settings` 是真实 GTK4/libadwaita 窗口，编辑音频、ASR、TTS、LLM、
-隐私字段；保存走 `WroneConfig::validate` 与 0600 原子写，未在界面暴露的模型
-路径/API key 会原样保留。保存后需重启 daemon 生效：
+隐私字段；保存先 `WroneConfig::validate`，未在界面暴露的模型路径/API key
+会原样保留。daemon 运行时，窗口通过 IPC `SetConfig` 保存（ADR-015）：
+
+- **已生效**：`asr.endpoint_silence_ms`、`tts.quality`、`tts.voice`、
+  `tts.speed`、`privacy.log_transcripts`、`privacy.retain_history` 立即应用。
+- **需重启**：模型路径、`audio.*`、`llm.*`、端口/密钥等写入文件，但当前
+  进程继续使用旧值；窗口明确显示 `Saved for the next start`，不会伪装成已生效。
+- **daemon 未运行**：仅当 socket 不存在时直接 0600 原子写盘，并提示下次启动
+  生效。socket 存在但连接失败（stale socket）时只报错，不直接写文件。
+- **自定义 `--config`**：默认不连接默认 daemon（避免把更新写进另一个文件）；
+  需要同时传 `--socket` 指向用同一配置启动的 daemon，或按离线模式保存。
 
 ```bash
 # 安装包已包含该二进制时
@@ -315,6 +324,8 @@ wrone-settings
 # 源码构建：主机有 GTK 头文件时直接构建，否则使用 checked-in Docker 镜像
 bash scripts/build-gui.sh
 ./target/release/wrone-settings --config ~/.config/wrone/config.toml
+# 自定义配置 + 对应 daemon socket
+./target/release/wrone-settings --config /tmp/wrone.toml --socket /run/user/1000/wrone/custom.sock
 ```
 
 `gui` feature 是可选的，默认 workspace 构建不链接 GTK。`scripts/build-gui.sh`

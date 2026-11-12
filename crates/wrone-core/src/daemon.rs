@@ -435,7 +435,15 @@ async fn handle_request(
             let applied = tokio::task::spawn_blocking(move || {
                 pipeline.apply_config(*config, move |desired: &WroneConfig| {
                     match config_path.as_deref() {
-                        Some(path) => desired.save(path),
+                        // ADR-015 promises the `config` rejection code for a
+                        // failure to persist. I/O and serialization errors
+                        // from the atomic writer are persistence failures.
+                        Some(path) => desired.save(path).map_err(|err| match err {
+                            WroneError::Config(_) => err,
+                            other => WroneError::Config(format!(
+                                "cannot persist the configuration: {other}"
+                            )),
+                        }),
                         None => Err(WroneError::Unsupported(
                             "runtime config updates require a config path".into(),
                         )),
@@ -822,12 +830,17 @@ mod tests {
         assert!(matches!(response, Response::State { .. }));
     }
 
-    async fn start_daemon_with_config(
-        config_path: PathBuf,
+    async fn start_daemon_with_pipeline(
+        pipeline: Arc<Pipeline>,
+        config_path: Option<PathBuf>,
     ) -> (Arc<Daemon>, PathBuf, tempfile::TempDir) {
         let dir = tempfile::tempdir().unwrap();
         let socket = dir.path().join("daemon.sock");
-        let daemon = Arc::new(Daemon::new(pipeline(), &socket).with_config_path(config_path));
+        let mut daemon = Daemon::new(pipeline, &socket);
+        if let Some(config_path) = config_path {
+            daemon = daemon.with_config_path(config_path);
+        }
+        let daemon = Arc::new(daemon);
         let path = socket.clone();
         let runner = Arc::clone(&daemon);
         tokio::spawn(async move {
@@ -841,6 +854,12 @@ mod tests {
         }
         assert!(path.exists(), "daemon socket was not created");
         (daemon, path, dir)
+    }
+
+    async fn start_daemon_with_config(
+        config_path: PathBuf,
+    ) -> (Arc<Daemon>, PathBuf, tempfile::TempDir) {
+        start_daemon_with_pipeline(pipeline(), Some(config_path)).await
     }
 
     #[tokio::test]
@@ -972,6 +991,114 @@ mod tests {
 
         let response = request_once(&socket, Request::Cancel).await.unwrap();
         assert!(matches!(response, Response::Ok));
+
+        // After the dictation ends, the same update succeeds and persists.
+        let mut desired = WroneConfig::default();
+        desired.tts.speed = 1.25;
+        let response = request_once(
+            &socket,
+            Request::SetConfig {
+                config: Box::new(desired),
+            },
+        )
+        .await
+        .unwrap();
+        assert!(
+            matches!(response, Response::ConfigApplied { .. }),
+            "{response:?}"
+        );
+        let saved = WroneConfig::load(&config_path).unwrap();
+        assert!((saved.tts.speed - 1.25).abs() < f32::EPSILON);
+    }
+
+    #[tokio::test]
+    async fn set_config_without_a_config_path_is_unsupported() {
+        let (_daemon, socket, _dir) = start_daemon_with_pipeline(pipeline(), None).await;
+        let mut desired = WroneConfig::default();
+        desired.tts.speed = 1.25;
+
+        let response = request_once(
+            &socket,
+            Request::SetConfig {
+                config: Box::new(desired),
+            },
+        )
+        .await
+        .unwrap();
+
+        assert!(
+            matches!(response, Response::Error { ref code, .. } if code == "unsupported"),
+            "{response:?}"
+        );
+    }
+
+    #[tokio::test]
+    async fn set_config_persistence_failure_is_reported_as_config() {
+        let dir = tempfile::tempdir().unwrap();
+        let blocker = dir.path().join("blocker");
+        std::fs::write(&blocker, b"not a directory").unwrap();
+        let config_path = blocker.join("config.toml");
+        let (_daemon, socket, _dir) = start_daemon_with_config(config_path).await;
+
+        let mut desired = WroneConfig::default();
+        desired.tts.speed = 1.25;
+        let response = request_once(
+            &socket,
+            Request::SetConfig {
+                config: Box::new(desired),
+            },
+        )
+        .await
+        .unwrap();
+
+        assert!(
+            matches!(response, Response::Error { ref code, .. } if code == "config"),
+            "{response:?}"
+        );
+        assert_eq!(std::fs::read(&blocker).unwrap(), b"not a directory");
+        let Response::Config { config } = request_once(&socket, Request::GetConfig).await.unwrap()
+        else {
+            panic!("expected a config response");
+        };
+        assert!((config.tts.speed - 1.0).abs() < f32::EPSILON);
+    }
+
+    #[tokio::test]
+    async fn set_config_tts_rebuild_failure_is_reported_as_tts() {
+        let config_dir = tempfile::tempdir().unwrap();
+        let config_path = config_dir.path().join("config.toml");
+        let factory: crate::pipeline::TtsFactory =
+            Arc::new(|_config: &WroneConfig| Err(WroneError::ModelMissing("kokoro".into())));
+        let pipeline = Arc::new(Pipeline::new(
+            WroneConfig::default(),
+            crate::PipelineDeps {
+                asr: Arc::new(MockAsr::new("你好世界", "你好")),
+                rewriter: Arc::new(MockRewriter::success("unused")),
+                tts: Arc::new(MockTts::new()),
+                sink: Arc::new(NullSink),
+                finalizer: None,
+                tts_factory: Some(factory),
+            },
+        ));
+        let (_daemon, socket, _dir) =
+            start_daemon_with_pipeline(pipeline, Some(config_path.clone())).await;
+        let mut desired = WroneConfig::default();
+        desired.tts.quality = wrone_foundation::contracts::TtsQuality::High;
+
+        let response = request_once(
+            &socket,
+            Request::SetConfig {
+                config: Box::new(desired),
+            },
+        )
+        .await
+        .unwrap();
+
+        assert!(
+            matches!(response, Response::Error { ref code, .. } if code == "tts"),
+            "{response:?}"
+        );
+        assert!(!config_path.exists(), "rejected update must not write");
     }
 
     #[tokio::test]

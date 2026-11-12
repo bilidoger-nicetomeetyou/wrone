@@ -167,26 +167,69 @@ fn build_form_window(app: &adw::Application, options: &SettingsOptions, draft: S
 
     {
         let widgets = Rc::clone(&widgets);
-        let base = RefCell::new(draft.clone());
+        let base = Rc::new(RefCell::new(draft.clone()));
         let config_path = options.config_path.clone();
         let socket_path = options.socket_path.clone();
         let overlay = overlay.clone();
         let status = status.clone();
+        let save_button = save.clone();
         save.connect_clicked(move |_| {
             let mut draft = base.borrow().clone();
             widgets.apply_to(&mut draft);
-            match draft.save_with_daemon(&config_path, socket_path.as_deref()) {
-                Ok(outcome) => {
+
+            // Saving can rebuild a TTS strategy and fsync the config. Keep the
+            // GTK main loop responsive by doing the IPC on a worker thread and
+            // polling its result here (R1).
+            save_button.set_sensitive(false);
+            status.remove_css_class("error");
+            status.set_text("Saving…");
+            status.set_visible(true);
+
+            let (tx, rx) = std::sync::mpsc::channel();
+            let config_path = config_path.clone();
+            let socket_path = socket_path.clone();
+            let spawned = std::thread::Builder::new()
+                .name("wrone-settings-save".into())
+                .spawn(move || {
+                    let result = draft.save_with_daemon(&config_path, socket_path.as_deref());
+                    let _ = tx.send(result);
+                });
+            if let Err(err) = spawned {
+                status.add_css_class("error");
+                status.set_text(&format!("Cannot save: cannot start the save worker: {err}"));
+                save_button.set_sensitive(true);
+                return;
+            }
+
+            let base = Rc::clone(&base);
+            let overlay = overlay.clone();
+            let status = status.clone();
+            let save_button = save_button.clone();
+            gtk::glib::timeout_add_local(Duration::from_millis(50), move || match rx.try_recv() {
+                Ok(Ok(outcome)) => {
                     status.set_visible(false);
                     *base.borrow_mut() = SettingsDraft::from_config(outcome.config());
                     let summary = outcome.summary();
                     overlay.add_toast(adw::Toast::new(&summary));
+                    save_button.set_sensitive(true);
+                    gtk::glib::ControlFlow::Break
                 }
-                Err(err) => {
+                Ok(Err(err)) => {
+                    status.add_css_class("error");
                     status.set_text(&format!("Cannot save: {err}"));
                     status.set_visible(true);
+                    save_button.set_sensitive(true);
+                    gtk::glib::ControlFlow::Break
                 }
-            }
+                Err(std::sync::mpsc::TryRecvError::Empty) => gtk::glib::ControlFlow::Continue,
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                    status.add_css_class("error");
+                    status.set_text("Cannot save: the save worker stopped unexpectedly");
+                    status.set_visible(true);
+                    save_button.set_sensitive(true);
+                    gtk::glib::ControlFlow::Break
+                }
+            });
         });
     }
 

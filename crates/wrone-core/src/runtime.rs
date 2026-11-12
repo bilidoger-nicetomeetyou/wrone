@@ -1184,10 +1184,14 @@ fn resolve_model_dir(
 // Process lifecycle
 // ---------------------------------------------------------------------------
 
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct DaemonOptions {
     /// Use the deterministic mock pipeline (explicit opt-in only, F-02).
     pub mock: bool,
+    /// File that receives a successful `SetConfig` (ADR-015). The CLI passes
+    /// `--config` here so the daemon never persists to a different file than
+    /// the one it loaded.
+    pub config_path: PathBuf,
 }
 
 /// Run the daemon until SIGTERM/SIGINT. Writes and removes its pid file.
@@ -1200,12 +1204,12 @@ pub fn run_daemon(paths: WronePaths, config: WroneConfig, options: DaemonOptions
         .worker_threads(2)
         .enable_all()
         .build()?;
-    let result = runtime.block_on(run_async(app, paths.clone()));
+    let result = runtime.block_on(run_async(app, paths.clone(), options.config_path));
     drop(pid);
     result
 }
 
-async fn run_async(app: DaemonApp, paths: WronePaths) -> Result<()> {
+async fn run_async(app: DaemonApp, paths: WronePaths, config_path: PathBuf) -> Result<()> {
     let DaemonApp {
         pipeline,
         backend,
@@ -1250,7 +1254,7 @@ async fn run_async(app: DaemonApp, paths: WronePaths) -> Result<()> {
     let daemon = Arc::new(
         crate::daemon::Daemon::new(Arc::clone(&pipeline), &socket)
             .with_models(models)
-            .with_config_path(paths.config_file())
+            .with_config_path(config_path)
             .with_dictation(Arc::clone(&driver) as Arc<dyn DictationOperations>),
     );
 
@@ -1692,6 +1696,21 @@ mod tests {
         let (text, _) = next_final(&_runtime, &mut events, Duration::from_secs(5));
         assert_eq!(text, "你好，世界。");
         wait_idle(&_runtime, &pipeline);
+    }
+
+    #[test]
+    fn vad_options_follow_the_hot_endpoint_silence_value() {
+        let backend = Arc::new(MockCaptureBackend::endless(
+            chunk(16_000, 0.0),
+            Duration::from_millis(20),
+        ));
+        let (_runtime, pipeline, driver) = context(config(true), backend);
+        let mut desired = pipeline.config();
+        desired.asr.endpoint_silence_ms = 4_321;
+        pipeline.apply_config(desired, |_config| Ok(())).unwrap();
+
+        let vad = driver.vad_options().expect("VAD should be enabled");
+        assert_eq!(vad.endpoint_silence_ms, 4_321);
     }
 
     #[test]

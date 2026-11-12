@@ -17,6 +17,11 @@ use wrone_foundation::contracts::PipelineState;
 use wrone_foundation::ipc::{Envelope, Event, Packet, Request, Response, decode_line, encode_line};
 
 pub const REQUEST_TIMEOUT: Duration = Duration::from_secs(3);
+/// `SetConfig` may rebuild a TTS strategy and fsync the config before it
+/// answers. The whole exchange gets one deadline; a per-line deadline would
+/// keep resetting if the daemon emitted events while it worked, and could
+/// report a false failure after the update was already committed (ADR-015).
+pub const CONFIG_REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 pub const RECONNECT_INITIAL: Duration = Duration::from_millis(200);
 pub const RECONNECT_MAX: Duration = Duration::from_secs(5);
 
@@ -47,7 +52,26 @@ impl TrayIpc {
 
     /// Send one request and wait for its response. Events emitted while the
     /// request is in flight are ignored; this connection is closed afterwards.
+    ///
+    /// `SetConfig` uses [`CONFIG_REQUEST_TIMEOUT`]; everything else uses
+    /// [`REQUEST_TIMEOUT`].
     pub async fn request_once(&self, request: Request) -> Result<Response> {
+        let timeout = if matches!(request, Request::SetConfig { .. }) {
+            CONFIG_REQUEST_TIMEOUT
+        } else {
+            REQUEST_TIMEOUT
+        };
+        self.request_once_with_timeout(request, timeout).await
+    }
+
+    /// Same as [`TrayIpc::request_once`] with an explicit total deadline.
+    /// The deadline covers sending the request and reading until the matching
+    /// response; unrelated event lines do not extend it.
+    pub async fn request_once_with_timeout(
+        &self,
+        request: Request,
+        timeout: Duration,
+    ) -> Result<Response> {
         let stream = UnixStream::connect(&self.socket_path)
             .await
             .with_context(|| {
@@ -59,36 +83,41 @@ impl TrayIpc {
         let id = Uuid::new_v4();
         let (reader, mut writer) = stream.into_split();
         let line = encode_line(&Envelope::request(id, request))?;
-        writer
-            .write_all(line.as_bytes())
-            .await
-            .context("cannot send the tray request")?;
-        writer.flush().await.ok();
 
-        let mut lines = BufReader::new(reader).lines();
-        loop {
-            let line = tokio::time::timeout(REQUEST_TIMEOUT, lines.next_line())
+        let exchange = async move {
+            writer
+                .write_all(line.as_bytes())
                 .await
-                .map_err(|_| {
-                    anyhow::anyhow!("the daemon did not answer within {REQUEST_TIMEOUT:?}")
-                })?
-                .context("cannot read the daemon response")?;
-            let Some(line) = line else {
-                bail!("the daemon closed the connection before replying");
-            };
-            if line.trim().is_empty() {
-                continue;
+                .context("cannot send the tray request")?;
+            writer.flush().await.ok();
+
+            let mut lines = BufReader::new(reader).lines();
+            loop {
+                let line = lines
+                    .next_line()
+                    .await
+                    .context("cannot read the daemon response")?;
+                let Some(line) = line else {
+                    bail!("the daemon closed the connection before replying");
+                };
+                if line.trim().is_empty() {
+                    continue;
+                }
+                let envelope = decode_line(&line)?;
+                if let Packet::Response {
+                    id: received,
+                    response,
+                } = envelope.packet
+                    && received == id
+                {
+                    return Ok(response);
+                }
             }
-            let envelope = decode_line(&line)?;
-            if let Packet::Response {
-                id: received,
-                response,
-            } = envelope.packet
-                && received == id
-            {
-                return Ok(response);
-            }
-        }
+        };
+
+        tokio::time::timeout(timeout, exchange)
+            .await
+            .map_err(|_| anyhow::anyhow!("the daemon did not answer within {timeout:?}"))?
     }
 
     /// Keep an event subscription alive until the receiver is dropped. Every
@@ -256,6 +285,99 @@ mod tests {
         let ipc = TrayIpc::new(temp_socket(&dir));
         let err = ipc.request_once(Request::GetState).await.unwrap_err();
         assert!(err.to_string().contains("cannot connect"));
+    }
+
+    #[tokio::test]
+    async fn config_request_deadline_covers_the_whole_exchange() {
+        let dir = tempfile::tempdir().unwrap();
+        let socket = temp_socket(&dir);
+        let listener = UnixListener::bind(&socket).unwrap();
+        let server = tokio::spawn(async move {
+            let (stream, _) = listener.accept().await.unwrap();
+            let (reader, mut writer) = stream.into_split();
+            let mut lines = BufReader::new(reader).lines();
+            let _ = lines.next_line().await.unwrap();
+            // Keep sending unrelated events: each line arrives well within the
+            // per-line timeout, so only a total deadline can stop the loop.
+            for _ in 0..100 {
+                let event = Envelope::event(Event::StateChanged {
+                    state: PipelineState::Idle,
+                });
+                if writer
+                    .write_all(encode_line(&event).unwrap().as_bytes())
+                    .await
+                    .is_err()
+                {
+                    return;
+                }
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        });
+
+        let ipc = TrayIpc::new(&socket);
+        let started = std::time::Instant::now();
+        let err = ipc
+            .request_once_with_timeout(
+                Request::SetConfig {
+                    config: Box::new(wrone_foundation::config::WroneConfig::default()),
+                },
+                Duration::from_millis(150),
+            )
+            .await
+            .unwrap_err();
+
+        assert!(err.to_string().contains("did not answer within"), "{err}");
+        assert!(
+            started.elapsed() < Duration::from_secs(2),
+            "total deadline did not fire: {:?}",
+            started.elapsed()
+        );
+        server.abort();
+    }
+
+    #[tokio::test]
+    async fn set_config_waits_longer_than_the_general_request_timeout() {
+        let dir = tempfile::tempdir().unwrap();
+        let socket = temp_socket(&dir);
+        let listener = UnixListener::bind(&socket).unwrap();
+        let server = tokio::spawn(async move {
+            let (stream, _) = listener.accept().await.unwrap();
+            let (reader, mut writer) = stream.into_split();
+            let mut lines = BufReader::new(reader).lines();
+            let line = lines.next_line().await.unwrap().unwrap();
+            let envelope = decode_line(&line).unwrap();
+            let Packet::Request { id, request } = envelope.packet else {
+                panic!("expected a request");
+            };
+            assert!(matches!(request, Request::SetConfig { .. }));
+            // A quality rebuild can take several seconds. This is longer than
+            // REQUEST_TIMEOUT; the old per-line deadline failed here even
+            // though the daemon had already committed the update.
+            tokio::time::sleep(Duration::from_millis(3_200)).await;
+            let response = Envelope::response(
+                id,
+                Response::ConfigApplied {
+                    applied: vec!["tts.speed".into()],
+                    restart_required: Vec::new(),
+                    notices: Vec::new(),
+                },
+            );
+            writer
+                .write_all(encode_line(&response).unwrap().as_bytes())
+                .await
+                .unwrap();
+        });
+
+        let ipc = TrayIpc::new(&socket);
+        let response = ipc
+            .request_once(Request::SetConfig {
+                config: Box::new(wrone_foundation::config::WroneConfig::default()),
+            })
+            .await
+            .unwrap();
+
+        assert!(matches!(response, Response::ConfigApplied { .. }));
+        server.await.unwrap();
     }
 
     #[tokio::test]

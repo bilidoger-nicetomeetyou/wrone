@@ -594,4 +594,48 @@ mod tests {
         server.join().unwrap();
         assert!(!config_path.exists(), "rejected update must not write");
     }
+
+    #[test]
+    fn save_with_daemon_never_writes_when_the_socket_is_stale() {
+        let dir = tempfile::tempdir().unwrap();
+        let config_path = dir.path().join("config.toml");
+        let socket = dir.path().join("daemon.sock");
+        // A path that exists but is not a live socket: connecting fails
+        // immediately. The window must report the error instead of writing
+        // behind a daemon that may own this configuration.
+        std::fs::write(&socket, b"stale").unwrap();
+        let mut draft = SettingsDraft::from_config(&WroneConfig::default());
+        draft.tts_speed = "1.25".into();
+
+        let err = draft
+            .save_with_daemon(&config_path, Some(&socket))
+            .unwrap_err();
+
+        assert!(matches!(err, WroneError::Ipc(_)), "{err:?}");
+        assert!(
+            !config_path.exists(),
+            "stale socket must not fall back to a direct write"
+        );
+    }
+
+    #[test]
+    fn custom_config_without_a_socket_writes_that_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let default_config = dir.path().join("default.toml");
+        let custom_config = dir.path().join("custom.toml");
+        let mut draft = SettingsDraft::from_config(&WroneConfig::default());
+        draft.tts_speed = "0.8".into();
+
+        // The resolver returns None for a custom config without --socket, so
+        // this is the offline path for exactly that configuration file.
+        let outcome = draft.save_with_daemon(&custom_config, None).unwrap();
+
+        assert!(
+            matches!(outcome, SaveOutcome::Offline { .. }),
+            "{outcome:?}"
+        );
+        assert!(!default_config.exists());
+        let saved = WroneConfig::load(&custom_config).unwrap();
+        assert!((saved.tts.speed - 0.8).abs() < f32::EPSILON);
+    }
 }

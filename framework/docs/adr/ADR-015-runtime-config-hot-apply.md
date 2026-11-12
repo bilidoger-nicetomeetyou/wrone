@@ -36,7 +36,7 @@ W-027 要求：字段矩阵、事务化应用、明确的 `applied` / `restart_r
 | `tts.voice` | 下一次朗读请求使用新的 voice |
 | `tts.speed` | 下一次朗读请求使用新的 speed |
 | `privacy.log_transcripts` | 写入有效配置；当前版本仍不记录转写内容（F-03） |
-| `privacy.retain_history` | 关闭时立即清空内存历史；开启时按提交的 `history_limit` 生效 |
+| `privacy.retain_history` | 关闭时立即清空内存历史；开启时使用**当前进程正在生效**的 `history_limit`，提交的新上限在下次启动生效 |
 
 其余字段一律为 **restart-required**：模型路径、`audio.*`、`asr.backend` /
 `profile` / `language` / `num_threads` / `quality`、`tts.enabled` /
@@ -49,21 +49,24 @@ W-027 要求：字段矩阵、事务化应用、明确的 `applied` / `restart_r
 
 ### 2. 事务语义
 
-一次 `SetConfig` 按以下顺序执行，全程持有配置更新锁：
+一次 `SetConfig` 按以下顺序执行，全程持有配置更新锁（`try_lock`；已有更新
+进行中时直接返回 `busy`，不排队阻塞）：
 
 1. 反序列化与 `WroneConfig::validate`；失败 → `rejected`，不读盘、不写盘、
    不改内存。
 2. 流水线状态必须为 `Idle` 或 `Error`；听写、收尾、朗读中 → `busy`，全部
    不变。
 3. 计算 diff；若 `tts.quality` 变化且 TTS 启用，先构建新的 TTS 策略。
-   构建或 HQ 预检失败 → `rejected`，旧策略继续服务。
+   构建或 HQ 预检失败 → `rejected`，旧策略继续服务。工厂返回的
+   `ModelMissing` / I/O 等错误统一映射为 `tts`，不泄漏文档外的错误码。
 4. 以 0600 原子写盘（临时文件 + fsync + rename）。写盘失败 → `rejected`，
-   旧配置继续生效，文件字节保持不变。
+   旧配置继续生效，文件字节保持不变；序列化/IO 错误统一映射为 `config`。
 5. 把热更新字段合并进内存中的有效配置并提交：替换 TTS 策略、更新历史策略。
    提交步骤不执行可能失败的 I/O，因此不会出现“文件已改但内存只应用一半”。
 
 听写/朗读开始路径会尝试获取同一把锁；配置更新进行中时返回 `busy`，避免
-“检查时空闲、提交时已在听写”的竞态。
+“检查时空闲、提交时已在听写”的竞态。朗读只在状态切换期间持锁，合成与播放
+不再持有配置更新锁。
 
 ### 3. 有效配置与落盘配置
 
@@ -89,9 +92,10 @@ W-027 要求：字段矩阵、事务化应用、明确的 `applied` / `restart_r
 - `applied`：值确实变化且已立即生效的字段（排序后的点号路径）。
 - `restart_required`：值确实变化、已写盘、但需重启才生效的字段。
 - `notices`：可见的降档/策略说明（F-13），没有则为空。
-- 拒绝使用现有 `Response::Error`：`code = "config"`（非法/写盘失败）、
-  `"busy"`（听写/朗读/配置更新中）、`"tts"` 或 `"unsupported"`（TTS 重建
-  不可用）。
+- 拒绝使用现有 `Response::Error`：`code = "config"`（非法配置或写盘失败）、
+  `"busy"`（听写/朗读/另一个配置更新中）、`"tts"`（TTS 重建失败，含模型
+  缺失/加载 I/O 错误）或 `"unsupported"`（无 TTS 工厂或无配置路径）。
+  daemon 不返回这四个码之外的配置更新拒绝码。
 
 协议版本不变：新增响应变体是附加值，旧客户端只会把它归入“意外响应”，
 不会误解为 `Ok`。
@@ -111,6 +115,14 @@ W-027 要求：字段矩阵、事务化应用、明确的 `applied` / `restart_r
   被拒绝”。只有 daemon 未启动（socket 不存在）时，设置窗口才直接原子写文件
   并明确提示“daemon 未运行，将在下次启动生效”。
 - socket 存在但请求失败或超时：显示错误，不直接改文件，避免竞态与假成功。
+- `SetConfig` 使用独立的总超时（30 s），而不是逐行重置的 3 s 超时。TTS 重建
+  与 fsync 可能超过 3 s；若在 daemon 已提交后误报失败，用户会重复保存或误以
+  为未生效。
+- IPC 在工作线程执行，GTK 主循环用定时器轮询结果；保存期间按钮禁用。这样
+  长时间的重建/写盘不会冻结窗口（R1）。
+- 自定义 `--config` 不自动连接默认 socket：窗口无法得知该文件对应哪个
+  daemon。默认按离线模式写该文件；若用户同时传 `--socket`，则走该 daemon
+  的 `SetConfig`。默认配置路径仍自动使用默认 socket。
 
 ## 后果
 
@@ -118,8 +130,12 @@ W-027 要求：字段矩阵、事务化应用、明确的 `applied` / `restart_r
   白名单”；配置结构本身仍是 `wrone-foundation` 契约。
 - `SetConfig` 可能短暂阻塞以重建 TTS；daemon 在阻塞线程池执行该请求。
 - 听写/朗读期间保存会得到 `busy`，用户需要结束后重试；这是有意的安全边界。
-- 配置文件的最终写入者是 daemon（运行中）或设置窗口（daemon 未启动）。
-  两者都使用 0600 原子写。
+- 配置文件的运行时写入者是 daemon（运行中）或设置窗口（socket 不存在或
+  自定义 `--config` 离线保存）。两者都使用 0600 原子写。`wrone config
+  set/unset` 仍是显式的直接文件编辑器，不走 `SetConfig`；daemon 运行时使用
+  它会与运行中配置产生偏差，属于已知边界（后续可改为 daemon IPC）。daemon
+  的 `--config` 路径被传入 `DaemonOptions.config_path`，`SetConfig` 永远写回
+  它实际加载的文件。
 - `privacy.log_transcripts` 仍是“允许但当前无内容日志路径”的字段；本 ADR
   不新增转写内容日志（F-03）。
 
