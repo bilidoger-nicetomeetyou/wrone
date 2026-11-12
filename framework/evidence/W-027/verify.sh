@@ -94,6 +94,7 @@ cargo test -p wrone-core pipeline::tests::hot_apply -- --nocapture
 cargo test -p wrone-core pipeline::tests::concurrent_config_updates -- --nocapture
 cargo test -p wrone-core pipeline::tests::cancelling_during_synthesis -- --nocapture
 cargo test -p wrone-core pipeline::tests::stop_speaking_cannot_race -- --nocapture
+cargo test -p wrone-core pipeline::tests::cancelled_synthesis_cannot_play -- --nocapture
 cargo test -p wrone-core pipeline::tests::config_update_succeeds_after_cancelling -- --nocapture
 cargo test -p wrone-core runtime::tests::vad_options_follow -- --nocapture
 pass "hot/restart classification, locking, speech cancellation and VAD freshness"

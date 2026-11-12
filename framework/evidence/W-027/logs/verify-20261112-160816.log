@@ -1,7 +1,7 @@
 
 == environment ==
 root: /home/user/AndroidStudioProjects/wrone-project/wrone
-date: 2026-11-12T15:51:54+08:00
+date: 2026-11-12T16:08:16+08:00
 offline: true
 rustc 1.99.0 (b940084d7 2026-09-28)
 cargo 1.99.0 (5f94df478 2026-08-27)
@@ -16,35 +16,35 @@ PASS    SetConfig is wired through the blocking pool and persists the config
 PASS    daemon, CLI and settings agree on which file receives SetConfig
 
 == pipeline field matrix and transaction tests ==
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
      Running unittests src/lib.rs (target/debug/deps/wrone_core-7e75f96067dafe89)
 
 running 4 tests
 test config_apply::tests::merge_only_copies_hot_fields ... ok
-test config_apply::tests::identity_change_is_empty ... ok
 test config_apply::tests::restart_required_fields_are_never_applied ... ok
+test config_apply::tests::identity_change_is_empty ... ok
 test config_apply::tests::every_hot_field_is_classified_as_applied ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 71 filtered out; finished in 0.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 72 filtered out; finished in 0.00s
 
     Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
      Running unittests src/lib.rs (target/debug/deps/wrone_core-7e75f96067dafe89)
 
 running 12 tests
-test pipeline::tests::apply_config_invalid_document_is_rejected_before_persisting ... ok
 test pipeline::tests::apply_config_is_busy_while_listening ... ok
-test pipeline::tests::apply_config_persistence_failure_keeps_the_old_configuration ... ok
-test pipeline::tests::apply_config_rejected_tts_rebuild_keeps_the_old_engine ... ok
-test pipeline::tests::apply_config_disabling_retention_clears_history_and_stops_recording ... ok
+test pipeline::tests::apply_config_invalid_document_is_rejected_before_persisting ... ok
+test pipeline::tests::apply_config_quality_change_without_factory_is_unsupported ... ok
 test pipeline::tests::apply_config_maps_a_missing_tts_model_to_tts ... ok
+test pipeline::tests::apply_config_persistence_failure_keeps_the_old_configuration ... ok
 test pipeline::tests::apply_config_persists_restart_required_fields_without_using_them ... ok
 test pipeline::tests::apply_config_merges_hot_fields_and_persists_the_full_document ... ok
-test pipeline::tests::apply_config_quality_change_without_factory_is_unsupported ... ok
+test pipeline::tests::apply_config_rejected_tts_rebuild_keeps_the_old_engine ... ok
 test pipeline::tests::apply_config_rebuilds_tts_and_surfaces_policy_notices ... ok
-test pipeline::tests::apply_config_reenabling_retention_uses_the_current_limit_until_restart ... ok
 test pipeline::tests::apply_config_is_busy_while_speaking ... ok
+test pipeline::tests::apply_config_reenabling_retention_uses_the_current_limit_until_restart ... ok
+test pipeline::tests::apply_config_disabling_retention_clears_history_and_stops_recording ... ok
 
-test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 63 filtered out; finished in 0.00s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 64 filtered out; finished in 0.00s
 
     Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
      Running unittests src/lib.rs (target/debug/deps/wrone_core-7e75f96067dafe89)
@@ -52,7 +52,7 @@ test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 63 filtered out; fi
 running 1 test
 test pipeline::tests::hot_apply_values_reach_the_next_dictation_and_tts_request ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 74 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 75 filtered out; finished in 0.00s
 
     Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
      Running unittests src/lib.rs (target/debug/deps/wrone_core-7e75f96067dafe89)
@@ -60,7 +60,7 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 74 filtered out; fin
 running 1 test
 test pipeline::tests::concurrent_config_updates_are_busy_instead_of_blocking ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 74 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 75 filtered out; finished in 0.00s
 
     Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
      Running unittests src/lib.rs (target/debug/deps/wrone_core-7e75f96067dafe89)
@@ -68,7 +68,7 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 74 filtered out; fin
 running 1 test
 test pipeline::tests::cancelling_during_synthesis_prevents_playback_and_unblocks_dictation ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 74 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 75 filtered out; finished in 0.00s
 
     Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
      Running unittests src/lib.rs (target/debug/deps/wrone_core-7e75f96067dafe89)
@@ -76,7 +76,15 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 74 filtered out; fin
 running 1 test
 test pipeline::tests::stop_speaking_cannot_race_a_finishing_synthesis_into_playback ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 74 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 75 filtered out; finished in 0.50s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/deps/wrone_core-7e75f96067dafe89)
+
+running 1 test
+test pipeline::tests::cancelled_synthesis_cannot_play_over_a_newer_speech ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 75 filtered out; finished in 0.00s
 
     Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
      Running unittests src/lib.rs (target/debug/deps/wrone_core-7e75f96067dafe89)
@@ -84,7 +92,7 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 74 filtered out; fin
 running 1 test
 test pipeline::tests::config_update_succeeds_after_cancelling_dictation ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 74 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 75 filtered out; finished in 0.00s
 
     Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
      Running unittests src/lib.rs (target/debug/deps/wrone_core-7e75f96067dafe89)
@@ -92,7 +100,7 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 74 filtered out; fin
 running 1 test
 test runtime::tests::vad_options_follow_the_hot_endpoint_silence_value ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 74 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 75 filtered out; finished in 0.00s
 
 PASS    hot/restart classification, locking, speech cancellation and VAD freshness
 
@@ -101,14 +109,14 @@ PASS    hot/restart classification, locking, speech cancellation and VAD freshne
      Running unittests src/lib.rs (target/debug/deps/wrone_core-7e75f96067dafe89)
 
 running 6 tests
-test daemon::tests::set_config_without_a_config_path_is_unsupported ... ok
 test daemon::tests::set_config_tts_rebuild_failure_is_reported_as_tts ... ok
-test daemon::tests::set_config_persistence_failure_is_reported_as_config ... ok
 test daemon::tests::set_config_rejects_invalid_values_without_touching_the_file ... ok
-test daemon::tests::set_config_applies_hot_fields_and_persists_restart_required_fields ... ok
+test daemon::tests::set_config_without_a_config_path_is_unsupported ... ok
+test daemon::tests::set_config_persistence_failure_is_reported_as_config ... ok
 test daemon::tests::set_config_is_busy_during_dictation ... ok
+test daemon::tests::set_config_applies_hot_fields_and_persists_restart_required_fields ... ok
 
-test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 69 filtered out; finished in 0.01s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 70 filtered out; finished in 0.01s
 
 PASS    SetConfig persists, reports restart_required, rejects invalid input and is busy during dictation
 
@@ -117,22 +125,22 @@ PASS    SetConfig persists, reports restart_required, rejects invalid input and 
      Running unittests src/lib.rs (target/debug/deps/wrone_ui-fd5963ce5eed91fe)
 
 running 16 tests
-test settings::form::tests::quality_helpers_cover_every_variant ... ok
-test settings::form::tests::loads_defaults_when_the_file_is_absent_and_refuses_broken_toml ... ok
-test settings::form::tests::rejects_non_numeric_and_out_of_range_values ... ok
-test settings::form::tests::round_trips_editable_fields_and_preserves_hidden_ones ... ok
 test settings::form::tests::empty_optional_text_becomes_none ... ok
-test settings::tests::headless_settings_run_explains_the_missing_gui ... ok
+test settings::form::tests::quality_helpers_cover_every_variant ... ok
+test settings::form::tests::round_trips_editable_fields_and_preserves_hidden_ones ... ok
 test tray::service::tests::settings_and_quit_are_local_actions ... ok
 test tray::service::tests::missing_settings_sibling_falls_back_to_path ... ok
+test settings::form::tests::rejects_non_numeric_and_out_of_range_values ... ok
 test tray::service::tests::settings_binary_prefers_the_tray_sibling ... ok
+test settings::tests::headless_settings_run_explains_the_missing_gui ... ok
+test settings::form::tests::loads_defaults_when_the_file_is_absent_and_refuses_broken_toml ... ok
 test settings::form::tests::settings_groups_are_six_and_have_no_hotkeys_group ... ok
+test settings::form::tests::save_with_daemon_never_writes_when_the_socket_is_stale ... ok
 test settings::form::tests::save_with_daemon_refuses_to_write_when_a_live_daemon_rejects ... ok
 test settings::form::tests::save_with_daemon_reports_applied_and_restart_required_fields ... ok
-test settings::form::tests::custom_config_without_a_socket_writes_that_file ... ok
 test settings::form::tests::save_writes_a_loadable_private_config ... ok
+test settings::form::tests::custom_config_without_a_socket_writes_that_file ... ok
 test settings::form::tests::save_with_daemon_writes_directly_only_when_the_socket_is_absent ... ok
-test settings::form::tests::save_with_daemon_never_writes_when_the_socket_is_stale ... ok
 
 test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.00s
 
@@ -151,7 +159,7 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; fini
 PASS    applied/restart_required/offline messages come from the daemon response
 
 == IPC total deadline for SetConfig ==
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
      Running unittests src/lib.rs (target/debug/deps/wrone_ui-fd5963ce5eed91fe)
 
 running 1 test
@@ -197,15 +205,15 @@ PASS    SetConfig tolerates slow rebuilds and does not reset its deadline on eve
 warning: wrone-ui@0.2.0-preview.2: GTK4/libadwaita headers detected; building the W-022 GTK settings window
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.07s
 warning: wrone-ui@0.2.0-preview.2: GTK4/libadwaita headers detected; building the W-022 GTK settings window
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.10s
      Running unittests src/bin/wrone-settings.rs (target/debug/deps/wrone_settings-5cc86e9b894a0e67)
 
 running 5 tests
 test tests::custom_config_does_not_use_the_default_daemon_socket ... ok
-test tests::rejects_unknown_arguments_and_missing_values ... ok
+test tests::help_and_version_stop_parsing ... ok
 test tests::uses_the_default_config_path ... ok
 test tests::parses_config_and_flags ... ok
-test tests::help_and_version_stop_parsing ... ok
+test tests::rejects_unknown_arguments_and_missing_values ... ok
 
 test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 

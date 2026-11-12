@@ -1616,12 +1616,14 @@ bash framework/evidence/W-027/verify.sh
 
 - 决策：`framework/docs/adr/ADR-015-runtime-config-hot-apply.md`（Accepted；
   ARCH 决策，QA acting 复核）；实现提交 `da60995`，非作者复核修复 `709e4c0`，
-  R4 播放竞态收尾 `affe49f`。
+  R4 停止竞态 `affe49f`，朗读代际隔离 `bf4138f`。
 - 字段矩阵：`crates/wrone-core/src/config_apply.rs` 的 `HOT_APPLY_FIELDS`
   仅含 6 个字段；其余字段默认 restart-required。`Pipeline::apply_config`
   按 validate → `try_lock` busy 检查 → TTS 预检/重建 → 0600 原子写盘 →
   内存提交执行；任一步失败都不改内存，写盘失败文件字节不变。并发更新返回
-  `busy`；朗读合成/播放期间不再持有配置更新锁，取消后不会启动音频。
+  `busy`；朗读合成/播放期间不再持有配置更新锁。朗读用单调代际号隔离并发
+  合成：`stop_speaking` 与每次进入 `Speaking` 都推进代际，合成返回后在播放
+  锁内同时校验状态与代际，已取消的合成不会启动播放或覆盖新朗读。
 - daemon：`DaemonOptions.config_path` 由 CLI `--config` 贯通，`SetConfig` 在
   `spawn_blocking` 执行并写回实际加载的文件；返回
   `Response::ConfigApplied { applied, restart_required, notices }`；拒绝沿用
