@@ -41,21 +41,24 @@ fi
 echo "PASS: shell syntax, no sudo"
 
 echo "== build real .deb =="
-if ! bash scripts/package-deb.sh >"$WORK/package.log" 2>&1; then
+VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+ARCH="$(dpkg --print-architecture)"
+# This card must never overwrite the distributable release artifact; use a
+# distinct local package version so package-deb.sh's overwrite guard stays on.
+PACKAGE_VERSION="${VERSION}-w018-local"
+if ! WRONE_VERSION="$PACKAGE_VERSION" bash scripts/package-deb.sh --force >"$WORK/package.log" 2>&1; then
   tail -60 "$WORK/package.log" >&2
   fail "scripts/package-deb.sh failed"
 fi
 tail -25 "$WORK/package.log"
-VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
-ARCH="$(dpkg --print-architecture)"
-DEB="dist/wrone_${VERSION}_${ARCH}.deb"
+DEB="dist/wrone_${PACKAGE_VERSION}_${ARCH}.deb"
 assert_file "$DEB"
 echo "package: $DEB"
 
 echo "== dpkg-deb --info =="
 dpkg-deb --info "$DEB" | tee "$WORK/info.txt"
 [[ "$(dpkg-deb --field "$DEB" Package)" == "wrone" ]] || fail "wrong Package field"
-[[ "$(dpkg-deb --field "$DEB" Version)" == "$VERSION" ]] || fail "wrong Version field"
+[[ "$(dpkg-deb --field "$DEB" Version)" == "$PACKAGE_VERSION" ]] || fail "wrong Version field"
 [[ "$(dpkg-deb --field "$DEB" Architecture)" == "$ARCH" ]] || fail "wrong Architecture field"
 DEPENDS="$(dpkg-deb --field "$DEB" Depends)"
 [[ "$DEPENDS" == *pipewire-bin* ]] || fail "Depends is missing pipewire-bin"

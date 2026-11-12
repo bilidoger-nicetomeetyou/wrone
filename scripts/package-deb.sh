@@ -9,6 +9,10 @@
 #
 # `--mock` is only for structural CI checks; it prints a warning and produces
 # a package without real speech engines.
+#
+# The output is never overwritten implicitly: a published artifact is consumed
+# through SHA256SUMS/release manifests, and a silent rebuild changes the bytes.
+# Release rebuilds must pass --force; card-local builds must set WRONE_VERSION.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -19,15 +23,23 @@ export RUSTUP_TOOLCHAIN="${RUSTUP_TOOLCHAIN:-stable}"
 export CARGO_NET_OFFLINE="${CARGO_NET_OFFLINE:-true}"
 
 MOCK=0
+FORCE=0
 for arg in "$@"; do
   case "$arg" in
     --mock) MOCK=1 ;;
+    --force) FORCE=1 ;;
     -h|--help)
       cat <<'EOF'
-usage: package-deb.sh [--mock]
+usage: package-deb.sh [--mock] [--force]
 
   --mock   build the deterministic mock pipeline instead of the real
            sherpa-onnx + llama.cpp engines (structural checks only)
+  --force  overwrite an existing dist/wrone_<version>_amd64.deb
+           (only for an intentional release rebuild)
+
+environment:
+  WRONE_VERSION  package version override for card-local builds, for example
+                 WRONE_VERSION=0.2.0-preview.2-w036-local
 EOF
       exit 0
       ;;
@@ -44,7 +56,7 @@ for cmd in cargo dpkg-deb python3 readelf; do
   command -v "$cmd" >/dev/null 2>&1 || die "$cmd is required"
 done
 
-VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+VERSION="${WRONE_VERSION:-$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)}"
 [[ -n "$VERSION" ]] || die "cannot read the workspace version from Cargo.toml"
 ARCH="$(dpkg --print-architecture)"
 PACKAGE_VERSION="$VERSION"
@@ -55,6 +67,10 @@ DIST="$ROOT/dist"
 STAGE="$DIST/stage/wrone_${PACKAGE_VERSION}_${ARCH}"
 DEB="$DIST/wrone_${PACKAGE_VERSION}_${ARCH}.deb"
 DOC="$STAGE/usr/share/doc/wrone"
+
+if [[ ( -e "$DEB" || -L "$DEB" ) && "$FORCE" -ne 1 ]]; then
+  die "refusing to overwrite $DEB; pass --force for an intentional release rebuild, or set WRONE_VERSION for a card-local build"
+fi
 
 rm -rf "$STAGE"
 mkdir -p "$STAGE/DEBIAN" "$STAGE/usr/bin" "$STAGE/usr/lib/systemd/user" \
