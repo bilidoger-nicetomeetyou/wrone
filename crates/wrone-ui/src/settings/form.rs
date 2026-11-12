@@ -8,7 +8,10 @@ use std::path::Path;
 
 use wrone_foundation::config::WroneConfig;
 use wrone_foundation::contracts::{AsrQuality, TtsQuality};
+use wrone_foundation::ipc::{Request, Response};
 use wrone_foundation::{Result, WroneError};
+
+use crate::tray::ipc::TrayIpc;
 
 pub const ASR_QUALITIES: [AsrQuality; 3] =
     [AsrQuality::Fast, AsrQuality::Balanced, AsrQuality::High];
@@ -122,6 +125,123 @@ impl SettingsDraft {
         config.save(path)?;
         Ok(config)
     }
+
+    /// Save through the daemon so hot fields take effect immediately and the
+    /// window can report the real outcome (ADR-015).
+    ///
+    /// Direct file writes happen only when the daemon socket does not exist,
+    /// and the result says so explicitly. A socket that exists but fails to
+    /// answer is an error: writing the file behind a live daemon would race
+    /// with its next update and could show a false success.
+    pub fn save_with_daemon(
+        &self,
+        config_path: &Path,
+        socket_path: Option<&Path>,
+    ) -> Result<SaveOutcome> {
+        let config = self.to_config()?;
+        let Some(socket_path) = socket_path.filter(|path| path.exists()) else {
+            config.save(config_path)?;
+            return Ok(SaveOutcome::Offline { config });
+        };
+
+        match request_config(socket_path, config.clone())? {
+            Response::ConfigApplied {
+                applied,
+                restart_required,
+                notices,
+            } => Ok(SaveOutcome::Applied {
+                config,
+                applied,
+                restart_required,
+                notices,
+            }),
+            Response::Error { code, message } => Err(match code.as_str() {
+                "busy" => WroneError::Busy(message),
+                "tts" => WroneError::Tts(message),
+                "unsupported" => WroneError::Unsupported(message),
+                _ => WroneError::Config(message),
+            }),
+            other => Err(WroneError::Ipc(format!(
+                "unexpected response to SetConfig: {other:?}"
+            ))),
+        }
+    }
+}
+
+/// Truthful result of a settings save. The UI must render these variants
+/// directly; none of them may be described as "already applied" when the
+/// daemon asked for a restart.
+#[derive(Debug, Clone, PartialEq)]
+pub enum SaveOutcome {
+    Applied {
+        /// The complete configuration the daemon persisted.
+        config: WroneConfig,
+        /// Fields that are effective immediately.
+        applied: Vec<String>,
+        /// Fields that were persisted but need a daemon restart.
+        restart_required: Vec<String>,
+        /// Visible policy notices such as an `auto` TTS downgrade (F-13).
+        notices: Vec<String>,
+    },
+    /// No daemon socket was present, so the window wrote the file directly.
+    Offline { config: WroneConfig },
+}
+
+impl SaveOutcome {
+    pub fn config(&self) -> &WroneConfig {
+        match self {
+            Self::Applied { config, .. } | Self::Offline { config } => config,
+        }
+    }
+
+    /// One-line text for the toast/status area. Restart-required fields are
+    /// never presented as active.
+    pub fn summary(&self) -> String {
+        match self {
+            Self::Applied {
+                applied,
+                restart_required,
+                notices,
+                ..
+            } => {
+                let mut parts = Vec::new();
+                if !applied.is_empty() {
+                    parts.push(format!("Applied now: {}.", applied.join(", ")));
+                }
+                if !restart_required.is_empty() {
+                    parts.push(format!(
+                        "Saved for the next start: {}. Restart Wrone to apply.",
+                        restart_required.join(", ")
+                    ));
+                }
+                if applied.is_empty() && restart_required.is_empty() {
+                    parts.push("Saved; no settings changed.".to_string());
+                }
+                for notice in notices {
+                    parts.push(format!("Note: {notice}"));
+                }
+                parts.join(" ")
+            }
+            Self::Offline { .. } => "Saved. The Wrone daemon is not running, so changes take \
+                                       effect the next time it starts."
+                .to_string(),
+        }
+    }
+}
+
+fn request_config(socket_path: &Path, config: WroneConfig) -> Result<Response> {
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .map_err(|err| WroneError::Ipc(format!("cannot start the IPC runtime: {err}")))?;
+    runtime.block_on(async {
+        TrayIpc::new(socket_path)
+            .request_once(Request::SetConfig {
+                config: Box::new(config),
+            })
+            .await
+            .map_err(|err| WroneError::Ipc(err.to_string()))
+    })
 }
 
 pub fn asr_quality_index(quality: AsrQuality) -> u32 {
@@ -352,5 +472,170 @@ mod tests {
         assert_eq!(tts_quality_at(99), TtsQuality::Balanced);
         assert_eq!(ASR_QUALITIES.len(), ASR_QUALITY_LABELS.len());
         assert_eq!(TTS_QUALITIES.len(), TTS_QUALITY_LABELS.len());
+    }
+
+    fn serve_once(
+        socket: &Path,
+        respond: impl FnOnce(Request) -> Response + Send + 'static,
+    ) -> std::thread::JoinHandle<Request> {
+        use std::io::{BufRead, BufReader, Write};
+
+        let listener = std::os::unix::net::UnixListener::bind(socket).unwrap();
+        std::thread::spawn(move || {
+            let (stream, _) = listener.accept().unwrap();
+            let mut reader = BufReader::new(stream.try_clone().unwrap());
+            let mut line = String::new();
+            reader.read_line(&mut line).unwrap();
+            let envelope = wrone_foundation::ipc::decode_line(line.trim_end()).unwrap();
+            let wrone_foundation::ipc::Packet::Request { id, request } = envelope.packet else {
+                panic!("expected a request");
+            };
+            let response = respond(request.clone());
+            let mut writer = stream;
+            writer
+                .write_all(
+                    wrone_foundation::ipc::encode_line(&wrone_foundation::ipc::Envelope::response(
+                        id, response,
+                    ))
+                    .unwrap()
+                    .as_bytes(),
+                )
+                .unwrap();
+            writer.flush().unwrap();
+            request
+        })
+    }
+
+    #[test]
+    fn save_with_daemon_writes_directly_only_when_the_socket_is_absent() {
+        let dir = tempfile::tempdir().unwrap();
+        let config_path = dir.path().join("config.toml");
+        let socket = dir.path().join("missing.sock");
+        let mut draft = SettingsDraft::from_config(&config_with_hidden_fields());
+        draft.tts_speed = "1.25".into();
+
+        let outcome = draft.save_with_daemon(&config_path, Some(&socket)).unwrap();
+
+        assert!(
+            matches!(outcome, SaveOutcome::Offline { .. }),
+            "{outcome:?}"
+        );
+        assert!(
+            outcome.summary().contains("daemon is not running"),
+            "{}",
+            outcome.summary()
+        );
+        let saved = WroneConfig::load(&config_path).unwrap();
+        assert!((saved.tts.speed - 1.25).abs() < f32::EPSILON);
+        assert_eq!(saved.llm.api_key.as_deref(), Some("secret"));
+
+        // Reopening the window must show the persisted value.
+        let reopened = SettingsDraft::load(&config_path).unwrap();
+        assert_eq!(reopened.tts_speed, "1.25");
+    }
+
+    #[test]
+    fn save_with_daemon_reports_applied_and_restart_required_fields() {
+        let dir = tempfile::tempdir().unwrap();
+        let config_path = dir.path().join("config.toml");
+        let socket = dir.path().join("daemon.sock");
+        let server = serve_once(&socket, |_request| Response::ConfigApplied {
+            applied: vec!["tts.speed".into()],
+            restart_required: vec!["audio.sample_rate".into()],
+            notices: vec!["tts quality auto downgraded".into()],
+        });
+
+        let mut draft = SettingsDraft::from_config(&WroneConfig::default());
+        draft.tts_speed = "1.25".into();
+        let outcome = draft.save_with_daemon(&config_path, Some(&socket)).unwrap();
+
+        let request = server.join().unwrap();
+        let Request::SetConfig { config } = request else {
+            panic!("expected SetConfig, got {request:?}");
+        };
+        assert!((config.tts.speed - 1.25).abs() < f32::EPSILON);
+
+        let SaveOutcome::Applied {
+            applied,
+            restart_required,
+            notices,
+            ..
+        } = &outcome
+        else {
+            panic!("expected applied, got {outcome:?}");
+        };
+        assert_eq!(applied, &vec!["tts.speed".to_string()]);
+        assert_eq!(restart_required, &vec!["audio.sample_rate".to_string()]);
+        assert_eq!(notices, &vec!["tts quality auto downgraded".to_string()]);
+        let summary = outcome.summary();
+        assert!(summary.contains("Applied now: tts.speed"), "{summary}");
+        assert!(summary.contains("Restart Wrone"), "{summary}");
+        assert!(summary.contains("auto downgraded"), "{summary}");
+        // The daemon writes the file; the window must not write it again.
+        assert!(!config_path.exists());
+    }
+
+    #[test]
+    fn save_with_daemon_refuses_to_write_when_a_live_daemon_rejects() {
+        let dir = tempfile::tempdir().unwrap();
+        let config_path = dir.path().join("config.toml");
+        let socket = dir.path().join("daemon.sock");
+        let server = serve_once(&socket, |_request| Response::Error {
+            code: "busy".into(),
+            message: "cannot update configuration while the pipeline is Listening".into(),
+        });
+
+        let draft = SettingsDraft::from_config(&WroneConfig::default());
+        let err = draft
+            .save_with_daemon(&config_path, Some(&socket))
+            .unwrap_err();
+
+        assert!(matches!(err, WroneError::Busy(_)), "{err:?}");
+        server.join().unwrap();
+        assert!(!config_path.exists(), "rejected update must not write");
+    }
+
+    #[test]
+    fn save_with_daemon_never_writes_when_the_socket_is_stale() {
+        let dir = tempfile::tempdir().unwrap();
+        let config_path = dir.path().join("config.toml");
+        let socket = dir.path().join("daemon.sock");
+        // A path that exists but is not a live socket: connecting fails
+        // immediately. The window must report the error instead of writing
+        // behind a daemon that may own this configuration.
+        std::fs::write(&socket, b"stale").unwrap();
+        let mut draft = SettingsDraft::from_config(&WroneConfig::default());
+        draft.tts_speed = "1.25".into();
+
+        let err = draft
+            .save_with_daemon(&config_path, Some(&socket))
+            .unwrap_err();
+
+        assert!(matches!(err, WroneError::Ipc(_)), "{err:?}");
+        assert!(
+            !config_path.exists(),
+            "stale socket must not fall back to a direct write"
+        );
+    }
+
+    #[test]
+    fn custom_config_without_a_socket_writes_that_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let default_config = dir.path().join("default.toml");
+        let custom_config = dir.path().join("custom.toml");
+        let mut draft = SettingsDraft::from_config(&WroneConfig::default());
+        draft.tts_speed = "0.8".into();
+
+        // The resolver returns None for a custom config without --socket, so
+        // this is the offline path for exactly that configuration file.
+        let outcome = draft.save_with_daemon(&custom_config, None).unwrap();
+
+        assert!(
+            matches!(outcome, SaveOutcome::Offline { .. }),
+            "{outcome:?}"
+        );
+        assert!(!default_config.exists());
+        let saved = WroneConfig::load(&custom_config).unwrap();
+        assert!((saved.tts.speed - 0.8).abs() < f32::EPSILON);
     }
 }
