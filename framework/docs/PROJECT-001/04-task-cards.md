@@ -1811,6 +1811,11 @@ bash scripts/verify-release.sh <deb> \
   （包字节未变，`reproducible=False`）。
 - 残余：签名密钥是本地预览开发密钥（非项目/第三方信任锚）；GA 密钥仪式/
   HSM/第三方公证不在本卡范围，见 `B-009`。
+- `release-check.sh` 已接入 W-030 签名阶段，并新增旧制品守卫：manifest 的
+  `sha256` 匹配但 `commit` 不是 HEAD 时拒绝继续，避免用当前 HEAD 重写旧制品
+  provenance。preview.2 构建于 W-026 之前，缺 native 许可证文本，完整
+  `release-check.sh` 端到端必须在 W-032 的 v1.0.0 全新构建上执行；证据见
+  `framework/evidence/W-030/release-check-*.log`。
 
 ---
 

@@ -138,6 +138,29 @@ bash scripts/verify-release.sh <deb> \
 签名必须发生在 W-021/W-026 之后，因为这两个门禁会重写 `SHA256SUMS` 与
 manifest。
 
+`release-check.sh` 在运行 W-021 前检查 `dist/` 中现有 manifest：若 manifest
+的 `sha256` 与当前 `.deb` 相同、但 `commit` 不是 HEAD，说明制品来自旧构建，
+脚本拒绝继续（`--allow-historical-artifact` 仅供检查已发布预览，`--ga` 禁止）。
+这是为了避免 W-021 在旧制品上用当前 HEAD 重写 manifest，产生错误 provenance。
+
+### 6.1 对 preview.2 的集成尝试（历史制品边界）
+
+`release-check.sh --require-signature` 对 preview.2 的结果是**预期失败**，
+不是 W-030 回归：
+
+- 加守卫前：W-021 通过，W-026 拒绝 preview.2，因为该制品构建于 W-026 之前，
+  缺少 `usr/share/doc/wrone/LICENSE-SHERPA-ONNX` 与
+  `LICENSE-ONNXRUNTIME`（`03-security.md` R-10 已记录）。日志：
+  `release-check-preview2-w026.log`（`RESULT PASS=10 FAIL=2`）。
+- 加守卫后：release-check 在 W-021 之前拒绝，因为 preview.2 的 manifest
+  `commit` 是 `02d46ac7`，不是 HEAD。日志：
+  `release-check-preview2-guard.log`。
+- 当前源码的 W-018 包通过同一 W-026 门禁（12/12），证明缺失文本是历史制品
+  边界而非当前打包缺陷。日志：`release-check-current-w026.log`。
+
+因此完整的 `release-check.sh`（含 W-030 签名阶段）必须在 v1.0.0 全新构建上
+执行；preview.2 保持已发布字节与补签名不变。该执行留给 W-032。
+
 ## 7. 残余项（不在本卡范围）
 
 - **GA 密钥仪式/HSM/第三方公证**：未执行。当前密钥是 2026-11-12 生成的

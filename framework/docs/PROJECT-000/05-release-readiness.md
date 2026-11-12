@@ -78,6 +78,9 @@
 
 `scripts/release-check.sh` 依次执行：
 
+0. 若 `dist/` 已有 manifest 且其 `sha256` 与当前 `.deb` 相同、`commit` 不是
+   HEAD，拒绝继续，防止用当前 HEAD 给旧制品重写 provenance；重新构建制品后
+   再跑。`--allow-historical-artifact` 只用于检查已发布预览，`--ga` 禁止。
 1. 检查发布源码路径没有未提交改动（`framework/evidence/` 与 `dist/` 除外）。
 2. 检查 `Cargo.toml` 版本与 `CHANGELOG.md` / `RELEASE-NOTES.md` 一致。
 3. `bash scripts/verify-all.sh`：治理文件、fmt、clippy、测试、selftest、安全审计、

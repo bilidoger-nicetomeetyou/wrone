@@ -175,6 +175,9 @@ cat dist/wrone-0.2.0-preview.2-release-manifest.txt
 签名必须在 W-021/W-026 之后执行，因为这两个门禁会重写 `SHA256SUMS` 与
 manifest。设置了 `WRONE_SIGNING_KEY` 时，`release-check.sh` 会自动签名并调用
 `verify-release.sh`；`--require-signature` 把缺少签名密钥视为失败。
+若 `dist/` 已有 manifest 且其 `sha256` 匹配当前包、`commit` 不是 HEAD，
+`release-check.sh` 会拒绝继续，必须先重建制品；preview.2 是历史制品，完整的
+签名门禁留给 v1.0.0 全新构建。
 `--reproducible` 干净构建用于发布制品；未使用该选项的构建（包括 preview.2）
 仍可能因构建时间产生不同字节，分发时必须使用同一次门禁产出的包与 manifest。
 自动化门禁通过**不代表**上表中的手工桌面项已完成。preview.2
