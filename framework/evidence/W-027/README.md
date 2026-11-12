@@ -2,12 +2,13 @@
 
 - 状态：`DONE`（2026-11-12）
 - 实现提交：`da60995`（`feat(core): apply runtime config updates transactionally`）
-- 复核修复提交：`709e4c0`（`fix(core): address W-027 review findings`）
+- 复核修复提交：`709e4c0`（`fix(core): address W-027 review findings`）、
+  `affe49f`（`fix(core): close W-027 playback stop race`）
 - 决策：`framework/docs/adr/ADR-015-runtime-config-hot-apply.md`（Accepted；
   ARCH 决策，QA acting 复核；独立 QA 复阅列入 GA 前建议项）
 - 卡片门禁：`bash scripts/verify-card.sh W-027` → `PASS=1 FAIL=0 NOT_RUN=0`
-- 最新日志：`framework/evidence/W-027/logs/verify-20261112-152410.log`；
-  卡片门禁：`framework/evidence/W-027/verify-20261112-152933.log`
+- 最新日志：`framework/evidence/W-027/logs/verify-20261112-155154.log`；
+  卡片门禁：`framework/evidence/W-027/verify-20261112-155209.log`
 
 ## 1. 字段矩阵
 
@@ -135,6 +136,8 @@ TTS 策略重建的失败/通知路径：
 - 听写取消后同一更新成功：`config_update_succeeds_after_cancelling_dictation`
 - 合成中取消不启动播放且不阻塞听写：
   `cancelling_during_synthesis_prevents_playback_and_unblocks_dictation`
+- `stop_speaking` 与合成收尾竞态不会启动播放：
+  `stop_speaking_cannot_race_a_finishing_synthesis_into_playback`
 - TTS 工厂 `ModelMissing` 映射为 `tts`：
   `apply_config_maps_a_missing_tts_model_to_tts`
 - 热更新的端点静音值进入下一次 `vad_options`：
@@ -219,7 +222,7 @@ bash framework/evidence/W-027/verify.sh
 | R1 | GTK 保存阻塞主循环 | 后台线程 + GTK 定时轮询；保存期间禁用按钮 |
 | R2 | `apply_config` 阻塞等锁 | 改为 `try_lock`，并发更新返回 `busy`，并有并发测试 |
 | R3 | 朗读全程持有配置更新锁 | 仅状态切换持锁；合成/播放不再持锁 |
-| R4 | 取消后仍可能启动音频 | 播放锁内复查状态；取消测试断言 0 次播放 |
+| R4 | 取消后仍可能启动音频 | 播放锁覆盖 `stop_speaking` 的状态转换与 sink 停止；新增确定性竞态测试断言 0 次播放 |
 | R5 | 重新开启历史使用提交的上限 | 使用当前有效上限；新上限 restart-required |
 | R6 | 写盘 I/O 错误泄漏为 `io` | daemon 映射为 `config`；不可写路径测试 |
 | R7 | 工厂 `ModelMissing` 泄漏 | 统一映射为 `tts`；pipeline/daemon 测试 |

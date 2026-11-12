@@ -1615,7 +1615,8 @@ bash framework/evidence/W-027/verify.sh
 **实现结果（2026-11-12）**
 
 - 决策：`framework/docs/adr/ADR-015-runtime-config-hot-apply.md`（Accepted；
-  ARCH 决策，QA acting 复核）；实现提交 `da60995`，非作者复核修复 `709e4c0`。
+  ARCH 决策，QA acting 复核）；实现提交 `da60995`，非作者复核修复 `709e4c0`，
+  R4 播放竞态收尾 `affe49f`。
 - 字段矩阵：`crates/wrone-core/src/config_apply.rs` 的 `HOT_APPLY_FIELDS`
   仅含 6 个字段；其余字段默认 restart-required。`Pipeline::apply_config`
   按 validate → `try_lock` busy 检查 → TTS 预检/重建 → 0600 原子写盘 →
