@@ -121,7 +121,7 @@ W-003 为历史 DONE；W-033 已 `CANCELLED`，由 W-034/W-036 清理其代码�
 | 卡 | owner | 目标 | 状态 |
 |---|---|---|---|
 | W-026 | QA | `cargo audit`/license/SBOM + 渗透测试清单，接入发布门禁 | DONE（0 CVE、151 包许可证、154 组件 SBOM、F-07 + VM 渗透 PASS；总指挥复核合并） |
-| W-027 | ARCH / UI | `SetConfig` 事务化热更新；设置窗口区分“已生效/需重启” | READY |
+| W-027 | ARCH / UI | `SetConfig` 事务化热更新；设置窗口区分“已生效/需重启” | DONE（6 字段热更新、事务化、busy、设置窗口真实语义 PASS；真实 GTK/模型重建 NOT_RUN） |
 | W-028 | QA | 2 h/8 h soak、故障注入、suspend/resume、资源泄漏阈值 | READY |
 | W-029 | UI / ARCH | ModelScope 下载、断点续传、SHA-256、许可证、离线 bundle | DONE（受控 curl + 离线 bundle PASS；真实 ModelScope/内网镜像 NOT_RUN） |
 | W-030 | QA / UI | 可复现 `.deb`、SHA256SUMS/manifest 签名、`verify-release.sh` | DONE（两次干净构建一致、签名/篡改测试 PASS；本地预览密钥，GA 密钥仪式见 B-009） |
@@ -234,7 +234,7 @@ bash framework/evidence/W-030/verify.sh
 ```
 
 - [x] 0 个 high/critical CVE；许可证 allowlist 通过；SBOM 生成（W-026，`framework/evidence/W-026/`）
-- [ ] 配置热更新事务化，失败不落盘、不半生效
+- [x] 配置热更新事务化，失败不落盘、不半生效（W-027，`framework/evidence/W-027/`；真实 GTK/模型重建仍 NOT_RUN）
 - [ ] 2 h soak + 故障注入 PASS；8 h soak 在 GA 前补跑
 - [x] 模型下载/离线 bundle 在断网环境可复现（W-029，`framework/evidence/W-029/`；真实 ModelScope/内网镜像仍 NOT_RUN）
 - [x] 两次构建 SHA-256 一致；签名与校验和可验证（W-030，`framework/evidence/W-030/`；本地预览密钥，GA 密钥仪式见 B-009）
@@ -293,8 +293,8 @@ bash framework/evidence/W-032/verify.sh
 5. **版本**：GA 直接 `1.0.0`，还是先出 `0.3.0` RC 再升 `1.0.0`？
 6. **焦点边界**：是否接受“不上报 `ContentType` 的客户端按普通输入框处理”这一限制？若要求更强保证，需要额外的应用/桌面集成，另开 ADR。
 
-W-023/W-034/W-035/W-036 已 `DONE`；W-024、W-025、W-027..W-031 按各自
-证据边界保持 `READY`，W-032 保持 `DRAFT`，不得把 `NOT_RUN` 写成 `PASS`。
+W-023/W-034/W-035/W-036/W-027 已 `DONE`；W-024、W-025、W-028..W-031 按
+各自证据边界保持 `READY`，W-032 保持 `DRAFT`，不得把 `NOT_RUN` 写成 `PASS`。
 
 ## 9. 完成定义（每张卡）
 

@@ -4,7 +4,7 @@
 project: WRONE
 baseline: WRONE-000
 updated: 2026-11-12
-phase: M7 GA 验收（0.2.0-preview.2 已发布；ADR-013 已生效，W-023 真实验收、W-029 模型获取与 W-030 签名/可复现构建 PASS）
+phase: M7 GA 验收（0.2.0-preview.2 已发布；ADR-013 已生效，W-023 真实验收、W-027 配置热更新、W-029 模型获取与 W-030 签名/可复现构建 PASS）
 overall: IN_PROGRESS
 
 environment:
@@ -56,7 +56,7 @@ cards:
   W-024: { title: 真实 Wayland 设置/托盘/可访问性验收, owner: UI, status: READY, note: "可访问性/保存/托盘 D-Bus 已通过；键盘/视觉/物理 Wayland 仍 NOT_RUN；托盘朗读缺陷见 W-037" }
   W-025: { title: 真实 user systemd 与升级回滚, owner: UI, status: READY, note: "systemd/崩溃/升级矩阵与 journal 脱敏 PASS；物理登录、真实 v1.0.0 RC 升级与截图仍 NOT_RUN" }
   W-026: { title: 依赖 CVE、SBOM 与供应链门禁, owner: QA, status: DONE, note: "0 CVE、151 包许可证 PASS、154 组件 SBOM、F-07 与 VM 渗透 23/23 PASS；总指挥复核合并" }
-  W-027: { title: 运行时配置热更新, owner: ARCH, status: READY }
+  W-027: { title: 运行时配置热更新, owner: ARCH, status: DONE, note: "6 字段热更新、事务化写盘、busy 边界、ConfigApplied 响应与设置窗口真实语义 PASS；真实 GTK 点击/真实模型 TTS 重建 NOT_RUN", evidence: framework/evidence/W-027/ }
   W-028: { title: 长稳与故障注入, owner: QA, status: READY }
   W-029: { title: 模型获取与离线 bundle, owner: UI, status: DONE, note: "受控 curl 下载/断点续传/SHA-256/原子落盘、离线 bundle create|verify|import、doctor 指引 PASS；真实 ModelScope 大文件与内网镜像 NOT_RUN", evidence: framework/evidence/W-029/ }
   W-030: { title: 制品签名与可复现构建, owner: QA, status: DONE, note: "两次干净构建 SHA-256 一致；签名/provenance/SBOM/篡改测试 PASS；签名密钥为本地预览密钥，GA 密钥仪式见 B-009", evidence: framework/evidence/W-030/ }
@@ -93,7 +93,7 @@ releases:
     - W-009 真人中英混合 CER（BLOCKED，缺语料）
     - W-024 真实 Wayland 设置窗口/托盘/可访问性
     - W-025 物理注销/登录自动启动、真实 v1.0.0 RC 跨版本升级、托盘/设置截图（user systemd 与合成 RC 矩阵已 PASS）
-    - W-027 运行时配置热更新（热键矩阵在 W-036 后待刷新）
+    - W-027 残余：真实 GTK 窗口点击保存、真实模型 TTS 热重建、真实 daemon+设置窗口跨进程端到端
     - W-028 长稳、故障注入与资源回归
     - W-029 残余：真实 ModelScope 大文件传输与真实内网镜像未实测（离线 fixture、URL 派生与 bundle PASS）
     - W-030 可复现性门禁需在包含 W-029 的 v1.0.0 构建上重跑

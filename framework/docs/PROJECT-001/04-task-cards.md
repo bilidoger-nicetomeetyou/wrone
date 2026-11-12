@@ -1555,7 +1555,7 @@ bash scripts/release-check.sh
 ## W-027 运行时配置热更新与设置保存闭环
 
 - owner：ARCH（UI 协助）
-- 状态：READY
+- 状态：DONE
 - 依赖：W-016、W-022
 - 分支：`feat/w-027-live-config`
 
@@ -1611,6 +1611,29 @@ bash framework/evidence/W-027/verify.sh
 - `framework/evidence/W-027/README.md`：字段矩阵与事务语义。
 - `framework/evidence/W-027/logs/`：非法配置、busy、restart-required、成功应用。
 - ADR 文件与双签记录。
+
+**实现结果（2026-11-12）**
+
+- 决策：`framework/docs/adr/ADR-015-runtime-config-hot-apply.md`（Accepted；
+  ARCH 决策，QA acting 复核）；实现提交 `da60995`。
+- 字段矩阵：`crates/wrone-core/src/config_apply.rs` 的 `HOT_APPLY_FIELDS`
+  仅含 6 个字段；其余字段默认 restart-required。`Pipeline::apply_config`
+  按 validate → busy 检查 → TTS 预检/重建 → 0600 原子写盘 → 内存提交
+  执行；任一步失败都不改内存，写盘失败文件字节不变。
+- daemon：`Daemon::with_config_path` 接入 `paths.config_file()`；
+  `SetConfig` 在 `spawn_blocking` 执行并返回
+  `Response::ConfigApplied { applied, restart_required, notices }`；拒绝沿用
+  `Response::Error` 的 `config`/`busy`/`tts`/`unsupported`。
+- 设置窗口：daemon socket 存在时走 `SetConfig` 并如实显示“已生效/需重启/
+  被拒绝”；仅 socket 不存在时直接 0600 写盘并提示“daemon 未运行，下次启动
+  生效”。旧的“重启 daemon 或重新登录”无条件提示已删除。
+- 测试：热/冷字段矩阵 4 项；pipeline 事务/重建/busy/历史 11 项；daemon
+  SetConfig 集成 3 项；settings 语义 14 项；GTK feature 编译 PASS。
+- 门禁：`bash framework/evidence/W-027/verify.sh` PASS；
+  `bash scripts/verify-card.sh W-027` PASS=1 FAIL=0 NOT_RUN=0。
+- 残余 `NOT_RUN`：真实 GTK 窗口点击保存（W-024 边界）、真实模型 TTS 档位
+  热重建、真实 daemon+设置窗口跨进程端到端；证据边界见
+  `framework/evidence/W-027/README.md` 第 8 节。
 
 ---
 
@@ -2431,7 +2454,7 @@ bash scripts/verify-card.sh W-037
 | W-024 | UI | READY |
 | W-025 | UI | READY |
 | W-026 | QA | DONE |
-| W-027 | ARCH | READY |
+| W-027 | ARCH | DONE |
 | W-028 | QA | READY |
 | W-029 | UI | READY |
 | W-030 | QA | DONE |

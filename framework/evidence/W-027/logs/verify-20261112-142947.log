@@ -1,0 +1,103 @@
+
+== environment ==
+root: /home/user/AndroidStudioProjects/wrone-project/wrone
+date: 2026-11-12T14:29:47+08:00
+offline: true
+rustc 1.99.0 (b940084d7 2026-09-28)
+cargo 1.99.0 (5f94df478 2026-08-27)
+
+== ADR and IPC contract ==
+PASS    ADR-015 and the six-field hot matrix are present
+
+== transactional daemon wiring ==
+PASS    SetConfig is wired through the blocking pool and persists the config
+
+== pipeline field matrix and transaction tests ==
+   Compiling wrone-core v0.2.0-preview.2 (/home/user/AndroidStudioProjects/wrone-project/wrone/crates/wrone-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.61s
+     Running unittests src/lib.rs (target/debug/deps/wrone_core-7e75f96067dafe89)
+
+running 4 tests
+test config_apply::tests::merge_only_copies_hot_fields ... ok
+test config_apply::tests::identity_change_is_empty ... ok
+test config_apply::tests::restart_required_fields_are_never_applied ... ok
+test config_apply::tests::every_hot_field_is_classified_as_applied ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 61 filtered out; finished in 0.00s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running unittests src/lib.rs (target/debug/deps/wrone_core-7e75f96067dafe89)
+
+running 11 tests
+test pipeline::tests::apply_config_is_busy_while_listening ... ok
+test pipeline::tests::apply_config_invalid_document_is_rejected_before_persisting ... ok
+test pipeline::tests::apply_config_merges_hot_fields_and_persists_the_full_document ... ok
+test pipeline::tests::apply_config_quality_change_without_factory_is_unsupported ... ok
+test pipeline::tests::apply_config_rebuilds_tts_and_surfaces_policy_notices ... ok
+test pipeline::tests::apply_config_rejected_tts_rebuild_keeps_the_old_engine ... ok
+test pipeline::tests::apply_config_persists_restart_required_fields_without_using_them ... ok
+test pipeline::tests::apply_config_reenabling_retention_uses_the_submitted_limit ... ok
+test pipeline::tests::apply_config_disabling_retention_clears_history_and_stops_recording ... ok
+test pipeline::tests::apply_config_persistence_failure_keeps_the_old_configuration ... ok
+test pipeline::tests::apply_config_is_busy_while_speaking ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 54 filtered out; finished in 0.00s
+
+PASS    hot/restart classification and transactional apply
+
+== daemon integration tests ==
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/deps/wrone_core-7e75f96067dafe89)
+
+running 3 tests
+test daemon::tests::set_config_rejects_invalid_values_without_touching_the_file ... ok
+test daemon::tests::set_config_is_busy_during_dictation ... ok
+test daemon::tests::set_config_applies_hot_fields_and_persists_restart_required_fields ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 62 filtered out; finished in 0.01s
+
+PASS    SetConfig persists, reports restart_required, rejects invalid input and is busy during dictation
+
+== settings-window response semantics ==
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/deps/wrone_ui-fd5963ce5eed91fe)
+
+running 14 tests
+test settings::form::tests::quality_helpers_cover_every_variant ... ok
+test settings::form::tests::empty_optional_text_becomes_none ... ok
+test settings::form::tests::round_trips_editable_fields_and_preserves_hidden_ones ... ok
+test settings::form::tests::settings_groups_are_six_and_have_no_hotkeys_group ... ok
+test settings::tests::headless_settings_run_explains_the_missing_gui ... ok
+test settings::form::tests::rejects_non_numeric_and_out_of_range_values ... ok
+test tray::service::tests::settings_and_quit_are_local_actions ... ok
+test settings::form::tests::loads_defaults_when_the_file_is_absent_and_refuses_broken_toml ... ok
+test tray::service::tests::settings_binary_prefers_the_tray_sibling ... ok
+test tray::service::tests::missing_settings_sibling_falls_back_to_path ... ok
+test settings::form::tests::save_with_daemon_reports_applied_and_restart_required_fields ... ok
+test settings::form::tests::save_with_daemon_refuses_to_write_when_a_live_daemon_rejects ... ok
+test settings::form::tests::save_writes_a_loadable_private_config ... ok
+test settings::form::tests::save_with_daemon_writes_directly_only_when_the_socket_is_absent ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.00s
+
+     Running unittests src/bin/wrone-tray.rs (target/debug/deps/wrone_tray-117b54a4c68222d3)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/tray_dbus.rs (target/debug/deps/tray_dbus-253180ca8d5c4bc3)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+PASS    applied/restart_required/offline messages come from the daemon response
+
+== GTK feature compiles ==
+warning: wrone-ui@0.2.0-preview.2: GTK4/libadwaita headers detected; building the W-022 GTK settings window
+    Checking wrone-ui v0.2.0-preview.2 (/home/user/AndroidStudioProjects/wrone-project/wrone/crates/wrone-ui)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.39s
+PASS    GUI settings window builds against the installed headers
+
+PASS: W-027 runtime configuration hot-update (headless)
