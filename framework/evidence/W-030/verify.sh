@@ -97,15 +97,17 @@ sign_bundle() {
   local -a args verify_args
   dist="$(dirname "$deb")"
   args=(--deb "$deb" --key "$KEY" --channel preview)
-  verify_args=(--public-key "$dist/wrone-release-key.asc"
-    --fingerprint "$(cat "$dist/wrone-release-key.fingerprint")")
   [[ -z "$SBOM" ]] || args+=(--sbom "$SBOM")
   if [[ "$SIGN_REPRODUCIBLE" -eq 1 ]]; then
     args+=(--reproducible)
-    verify_args+=(--require-reproducible)
   fi
   bash scripts/sign-release.sh "${args[@]}" >"$WORK/sign.log" 2>&1 \
     || { cat "$WORK/sign.log" >&2; fail "sign-release failed"; }
+  verify_args=(--public-key "$dist/wrone-release-key.asc"
+    --fingerprint "$(cat "$dist/wrone-release-key.fingerprint")")
+  if [[ "$SIGN_REPRODUCIBLE" -eq 1 ]]; then
+    verify_args+=(--require-reproducible)
+  fi
   bash scripts/verify-release.sh "$deb" "${verify_args[@]}" \
     >"$WORK/verify-release.log" 2>&1 \
     || { cat "$WORK/verify-release.log" >&2; fail "verify-release failed"; }
