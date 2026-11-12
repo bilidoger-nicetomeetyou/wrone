@@ -142,6 +142,7 @@ systemctl --user status wrone-daemon.service
 | W-018 / W-025 真实 user systemd 与升级回滚 | 部分 | W-025 在真实 user manager（非图形登录）上验证 enable/start、单实例与崩溃恢复；注销/重启自动启动、真实 v1.0.0 RC 升级、截图/录屏仍为 `NOT_RUN` |
 | W-020 依赖 CVE / 渗透测试 | `PASS`（W-026） | W-026 完成 0 CVE、151 包许可证、154 组件 SBOM、F-07 与 VM 渗透 23/23；W-020 审计自身的残余风险 R-01..R-09 继续单独披露 |
 | W-034 / W-036 ADR-013 双签 | `PASS` | ADR-013 于 2026-11-12 由 QA/SEC 签署；F-11 已替换为聚焦触发与焦点安全，配置冻结面删除 `hotkeys.toggle_dictation`；W-023 真实验收 PASS。SEC 为 acting 复核，GA 前建议独立复阅 |
+| W-030 制品签名与可复现构建 | `PASS`（当前源码卡片门禁） | 两次干净构建 SHA-256 一致；`verify-release.sh` 校验签名、校验和、manifest、SBOM/provenance 与包内容，篡改测试全部失败关闭。签名密钥是本地预览开发密钥（`EEFCD019…9422`），不是项目/第三方信任锚；GA 前需密钥仪式或发布负责人明确接受。preview.2 在 W-030 之前构建，未使用 `--reproducible` |
 | 托盘朗读选区 | `FAIL` | 选区采集尚未实现，菜单动作会显式返回错误；不得记作可用的朗读入口 |
 
 安全残余风险（同 UID IPC、API key 出现在 `llama-server` argv、TTS 缓存、
@@ -170,9 +171,13 @@ cat dist/wrone-0.2.0-preview.2-release-manifest.txt
 ```
 
 发布门禁会重跑全量门禁、W-018 打包/安装/卸载、W-019 真实性能基线和 W-020
-安全审计，并把校验和与 manifest 写入 `framework/evidence/W-021/`。
-重新构建 `.deb` 可能因构建时间产生不同校验和；分发时必须使用同一次门禁产出的
-包与 manifest。自动化门禁通过**不代表**上表中的手工桌面项已完成。preview.2
+安全审计，并把校验和与 manifest 写入 `framework/evidence/W-021/`。W-030
+签名必须在 W-021/W-026 之后执行，因为这两个门禁会重写 `SHA256SUMS` 与
+manifest。设置了 `WRONE_SIGNING_KEY` 时，`release-check.sh` 会自动签名并调用
+`verify-release.sh`；`--require-signature` 把缺少签名密钥视为失败。
+`--reproducible` 干净构建用于发布制品；未使用该选项的构建（包括 preview.2）
+仍可能因构建时间产生不同字节，分发时必须使用同一次门禁产出的包与 manifest。
+自动化门禁通过**不代表**上表中的手工桌面项已完成。preview.2
 已修复 preview.1 的 IBus 提交缺陷并在真实 VM 中复验；当前源码已改为聚焦自动
 听写，W-023 已在 KVM GNOME Wayland guest 通过；W-009 CER、W-013 HQ 首包、
 真实桌面视觉复核等仍是 GA 阻塞项，v1.0.0 尚未发布。
