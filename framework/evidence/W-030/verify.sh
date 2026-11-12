@@ -139,7 +139,14 @@ EOF
 }
 
 tamper_deb() {
-  printf 'x' >>"wrone_${PKG_VERSION}_amd64.deb"
+  python3 - "$PWD/wrone_${PKG_VERSION}_amd64.deb" <<'PY'
+import sys
+path = sys.argv[1]
+data = bytearray(open(path, "rb").read())
+index = len(data) // 2
+data[index] ^= 0xFF
+open(path, "wb").write(data)
+PY
 }
 
 tamper_sums() {
