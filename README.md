@@ -203,13 +203,15 @@ bash scripts/install-user.sh --from-deb dist/wrone_0.2.0-preview.2_amd64.deb
 - `~/.local/share/wrone/models.toml`（模型清单，供 `wrone models` 使用）
 - `~/.local/share/wrone/install-manifest.txt`（卸载只删这里记录的文件）
 
-然后导入模型并启动：
+然后获取模型并启动：
 
 ```bash
 ~/.local/bin/wrone doctor
+# 三选一：联网下载 / 离线 bundle / 手动 import（详见“模型与配置”）
+~/.local/bin/wrone models download asr-streaming-zipformer-bilingual-zh-en
+~/.local/bin/wrone models bundle import /media/usb/asr-bundle
 ~/.local/bin/wrone models import asr-streaming-zipformer-bilingual-zh-en /path/to/model
-~/.local/bin/wrone models import asr-sensevoice-small-int8 /path/to/sensevoice
-~/.local/bin/wrone models import tts-kokoro-multi-lang-v1-1-fp32 /path/to/kokoro
+# 其余 profile（sensevoice、Kokoro、LLM）按 doctor 提示处理
 systemctl --user start wrone-daemon.service wrone-tray.service
 ```
 
@@ -261,21 +263,45 @@ wrone config unset audio.device
 `llm.api_key` 在终端输出中显示为 `<redacted>`，但会保存在 0600 的
 `$XDG_CONFIG_HOME/wrone/config.toml` 中供 llama-server 使用。
 
-模型清单只记录身份、许可证与 SHA-256，模型文件不入 Git（F-05）：
+模型清单只记录身份、许可证与 SHA-256，模型文件不入 Git（F-05）。
+`wrone models download` 使用受控 `curl` 子进程（ADR-014），只允许 HTTPS；
+非回环 HTTP 在启动 curl 前即被拒绝。下载失败保留暂存文件以便续跑，校验失败
+清理暂存，只有完整目录才会原子出现：
 
 ```bash
 wrone models list                 # profile、许可证、大小、本地状态
 wrone models list --verify        # 额外计算 SHA-256（大模型会慢）
+
+# 1) 联网下载：ModelScope 主源，断点续传 + SHA-256/尺寸校验
+wrone models download asr-streaming-zipformer-bilingual-zh-en
+
+# 2) 内网镜像（HTTPS）或测试 fixture：显式覆盖 base URL
+wrone models download asr-streaming-zipformer-bilingual-zh-en \
+  --base-url https://mirror.example.invalid/models
+
+# 3) 离线 bundle：在联网机器打包，在断网机器校验并导入
+wrone models bundle create asr-streaming-zipformer-bilingual-zh-en \
+  --output /media/usb/asr-bundle
+wrone models bundle verify /media/usb/asr-bundle
+wrone models bundle import /media/usb/asr-bundle
+
+# 4) 手动 import：校验现有目录后创建符号链接
 wrone models import asr-streaming-zipformer-bilingual-zh-en \
   /home/user/AndroidStudioProjects/naoacrtoc/models/asr/streaming-zipformer-bilingual-zh-en-2023-02-20
 wrone models verify
 ```
 
-`models import` 会先校验源目录中每个文件的 SHA-256，再在
+`models import` 与 `bundle import` 会先校验每个文件的 SHA-256，再在
 `$XDG_DATA_HOME/wrone/models/<profile-id>` 创建**符号链接**，不复制
-`.onnx` / `.gguf`。清单搜索顺序为 `--manifest` →
-`WRONE_MODELS_MANIFEST` → `$XDG_DATA_HOME/wrone/models.toml` →
-`framework/models.toml`；模型根目录可用 `WRONE_MODELS_DIR` 覆盖。
+`.onnx` / `.gguf`；因此离线 bundle 导入后必须保留 bundle 目录，或改用
+`models download` 得到独立目录。bundle 的 `SHA256SUMS` 只证明内容完整性，
+不证明来源真实性；第三方模型仍应从可信渠道获取。
+
+清单搜索顺序为 `--manifest` → `WRONE_MODELS_MANIFEST` →
+`$XDG_DATA_HOME/wrone/models.toml` → `framework/models.toml`；模型根目录可用
+`WRONE_MODELS_DIR` 覆盖。缺少模型时 `wrone doctor` /
+`wrone models list --verify` 会给出下载、bundle 或 import 的下一步命令；
+daemon 运行期仍显式失败，不会回落 mock 或云端（F-02）。
 
 ### 图形设置窗口（W-022）
 

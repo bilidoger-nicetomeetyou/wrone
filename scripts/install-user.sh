@@ -105,6 +105,10 @@ for path in \
 done
 command -v python3 >/dev/null 2>&1 || die "python3 is required to render the IBus component"
 command -v readelf >/dev/null 2>&1 || die "readelf (binutils) is required to inspect the binary"
+if ! command -v curl >/dev/null 2>&1; then
+  echo "warning: curl is not installed; 'wrone models download' will be disabled." >&2
+  echo "         Use 'wrone models bundle import' or 'wrone models import' instead." >&2
+fi
 
 # The real build links sherpa-onnx dynamically. The package carries the two
 # shared objects; a source checkout may point at the Python wheel instead.

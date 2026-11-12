@@ -234,7 +234,7 @@ Priority: optional
 Architecture: $ARCH
 Maintainer: Wrone Contributors <wrone@example.invalid>
 Installed-Size: $INSTALLED_SIZE
-Depends: pipewire-bin, ibus, libc6, libgcc-s1, libstdc++6, libgtk-4-1, libadwaita-1-0 (>= 1.4.0)
+Depends: pipewire-bin, ibus, curl, libc6, libgcc-s1, libstdc++6, libgtk-4-1, libadwaita-1-0 (>= 1.4.0)
 Recommends: gnome-shell-extension-appindicator
 Homepage: https://github.com/wrone-input/wrone
 Description: Offline Chinese/English voice input for Ubuntu
@@ -263,6 +263,7 @@ echo "== self-check: metadata =="
 DEPENDS="$(dpkg-deb --field "$DEB" Depends)"
 [[ "$DEPENDS" == *pipewire-bin* ]] || die "Depends is missing pipewire-bin"
 [[ "$DEPENDS" == *ibus* ]] || die "Depends is missing ibus"
+[[ "$DEPENDS" == *curl* ]] || die "Depends is missing curl (model downloads, ADR-014)"
 [[ "$DEPENDS" == *libgtk-4-1* ]] || die "Depends is missing the GTK4 runtime"
 [[ "$DEPENDS" == *libadwaita-1-0* ]] || die "Depends is missing the libadwaita runtime"
 [[ "$DEPENDS" != *libgtk-4-dev* && "$DEPENDS" != *libadwaita-1-dev* && "$DEPENDS" != *pkg-config* ]] \

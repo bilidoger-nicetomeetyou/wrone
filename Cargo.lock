@@ -2185,8 +2185,10 @@ name = "wrone-foundation"
 version = "0.2.0-preview.2"
 dependencies = [
  "directories",
+ "hex",
  "serde",
  "serde_json",
+ "sha2",
  "tempfile",
  "thiserror",
  "toml 0.8.23",

@@ -61,6 +61,22 @@ GNOME Wayland 下实测。W-023 已在 KVM GNOME Wayland guest 通过：140 次
 插入（不是绝对零；另有 5 次 `CommitText` 在 `FocusOutId` 前 2–6 ms 发出后
 被客户端丢弃），负向控制 20/20 失败关闭，见 `framework/evidence/W-023/`。
 
+## 模型获取（当前源码，W-029）
+
+preview.2 制品不包含本节命令；它们随 v1.0.0 源码提供。
+
+- `wrone models download <profile>` 通过受控 `curl` 子进程从 HTTPS 获取
+  ModelScope 主源（或 `--base-url` 指定的镜像），支持断点续传、尺寸与
+  SHA-256 校验；失败保留暂存以便续跑，校验失败清理暂存，只有完整目录会
+  原子出现。
+- `wrone models bundle create|verify|import` 提供离线安装路径：bundle 包含
+  `bundle.toml`、`LICENSE.txt`、`SHA256SUMS` 与文件；verify 拒绝符号链接、
+  路径穿越、尺寸/哈希不符；import 校验后创建符号链接。
+- 非回环 HTTP 在启动 curl 前被拒绝；bundle 的校验和只证明内容完整性，
+  不证明来源真实性。运行时仍完全离线，缺模型显式失败（F-02）。
+- `.deb` 增加 `curl` 依赖；没有 curl 时下载命令显式失败，但仍可用离线
+  bundle 或手动 import。
+
 ## 安装 preview.2 制品（无 sudo）
 
 先构建真实引擎包并校验校验和。推荐直接跑发布门禁，它会构建包并生成
