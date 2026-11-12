@@ -18,11 +18,11 @@ Wrone 的主链路已经打通，不再从零规划：
 | 流式 ASR + SenseVoice 二次识别 | W-007 / W-008 | DONE；固定 WAV 与真实 VM 均跑通 |
 | llama.cpp 本地润色 | W-010 / W-011 | DONE；`llama-server` 仅回环、随机端口 + API key、超时回退原文 |
 | Kokoro TTS / Qwen3-TTS HQ | W-012 / W-013 | 功能 DONE；HQ 首包 8.4–10.4 s 未达 2 s 预算 |
-| 触发方式 | W-003（历史）/ W-034 | 全局热键已由用户否决；ADR-013 聚焦自动听写已实现并通过自动门禁，待双签关门 |
+| 触发方式 | W-003（历史）/ W-034 | 全局热键已由用户否决；ADR-013 已双签（2026-11-12），聚焦自动听写 W-034/W-036/W-023 全部 DONE |
 | 设置窗口、托盘、打包 | W-016 / W-017 / W-018 / W-022 | DONE；真实 Wayland 视觉/交互仍 `NOT_RUN` |
-| 门禁、性能、安全 | W-019 / W-020 / W-021 | DONE；依赖 CVE/SBOM 仍缺 |
+| 门禁、性能、安全 | W-019 / W-020 / W-021 / W-026 | DONE；供应链 0 CVE、许可证与 SBOM PASS |
 | 自检 | W-035 | DONE；selftest 使用内存配置副本，`llm/tts.enabled=false` 与 VM 复测均 PASS，配置文件不变 |
-| 发布 | W-021 | `0.2.0-preview.2` 已切版：`.deb` SHA-256 `f9b6ccc3…62d9b`，发布门禁 14/14，真实 VM `OVERALL=PASS` |
+| 发布 | W-021 | `0.2.0-preview.2` 已切版：`.deb` SHA-256 `cfeea47c…f0350`（2026-11-11 从 `02d46ac7` 重切），发布门禁 14/14，真实 VM `OVERALL=PASS` |
 
 本阶段的工作重点是**生产级闭环**，不是重写架构：
 
@@ -50,11 +50,11 @@ Wrone 的主链路已经打通，不再从零规划：
 
 v1.0.0 必须同时满足：
 
-1. `ADR-013` 获 QA/SEC 双签；`FROZEN-baseline.yaml` 的 F-11 与配置契约
-   完成正式替代；W-034/W-036 不得在签字前 `DONE`。
+1. `ADR-013` 已获 QA/SEC 双签（2026-11-12）；`FROZEN-baseline.yaml` 的
+   F-11 与配置契约已完成正式替代；W-034/W-036 已 `DONE`。
 2. `W-034` 聚焦自动听写与焦点安全、`W-036` 热键残留清理 DONE；
-   `W-023` 真实 GNOME Wayland 全链路、`W-024` 设置/托盘、`W-025` 会话
-   生命周期全部 DONE。
+   `W-023` 真实 GNOME Wayland 全链路 PASS；`W-024` 设置/托盘、`W-025` 会话
+   生命周期仍为 `READY`，物理桌面项未关闭。
 3. `W-035` selftest 与用户配置隔离 DONE（2026-11-06）；VM 的
    `llm.enabled=false` 配置复测 PASS。
 4. `W-009` 真人 CER 语料齐备且质量门禁 PASS；`W-031` HQ TTS 首包达标，
@@ -75,7 +75,7 @@ v1.0.0 必须同时满足：
 - **IBus 是唯一提交路径**：不做剪贴板/ydotool/uinput 注入（F-01）。
 - **聚焦触发**：不注册全局快捷键；Wrone 为当前 IBus 引擎时，`FocusIn`
   触发 `DictationMode::Focus`；`ContentType` 排除密码/PIN/终端；`FocusOut`
-  取消并丢弃迟到文本（ADR-013，待双签）。
+  取消并丢弃迟到文本（ADR-013，Accepted 2026-11-12）。
 - **ASR 两遍**：流式 zipformer 负责 preedit/端点，停止后 SenseVoice 二次
   识别；失败/超时沿用流式 final（F-12）。
 - **LLM 边车**：`llama-server` 仅绑定 `127.0.0.1`，随机端口 + API key，
@@ -103,10 +103,10 @@ v1.0.0 必须同时满足：
 
 | 卡 | owner | 目标 | 状态 |
 |---|---|---|---|
-| W-034 | IME / ARCH | 输入框聚焦自动听写、`ContentType` 排除、焦点安全、移除 portal | DRAFT（实现与自动门禁 PASS，待 ADR-013 双签） |
+| W-034 | IME / ARCH | 输入框聚焦自动听写、`ContentType` 排除、焦点安全、移除 portal | DONE（2026-11-12） |
 | W-035 | QA / CLI | `selftest` 与用户 `llm/tts` 配置隔离，VM 失败修复 | DONE |
-| W-036 | ARCH / UI | 删除热键配置、托盘手动听写、设置 UI、打包 `.desktop` 与文档残留 | DRAFT（实现与自动门禁 PASS；待 ADR-013 双签） |
-| W-023 | QA / IME / ARCH | 真实 GNOME Wayland：聚焦 → 自动开麦 → preedit → commit；无全局快捷键；焦点/密码/终端安全 | READY |
+| W-036 | ARCH / UI | 删除热键配置、托盘手动听写、设置 UI、打包 `.desktop` 与文档残留 | DONE（2026-11-12） |
+| W-023 | QA / IME / ARCH | 真实 GNOME Wayland：聚焦 → 自动开麦 → preedit → commit；无全局快捷键；焦点/密码/终端安全 | DONE（KVM Wayland；虚拟 PipeWire 声源；物理麦克风/CER 仍 `NOT_RUN`） |
 | W-024 | UI | 真实 Wayland 设置窗口（6 组）、托盘状态、键盘/Orca/缩放/主题 | READY（可访问性/保存/托盘 PASS；键盘/视觉/物理会话 `NOT_RUN`） |
 | W-037 | UI / TTS | 托盘朗读选中文本/最近转写闭环（W-024 缺陷） | READY |
 | W-025 | UI / ARCH | 真实 user systemd、kill -9 恢复、升级/降级/卸载、日志脱敏 | READY（systemd/崩溃/合成 RC 矩阵/脱敏 PASS；物理登录、真实 RC 升级、截图 `NOT_RUN`） |
@@ -178,11 +178,11 @@ git diff framework/docs/adr/ADR-013-focus-triggered-dictation.md
 # QA/SEC 在 ADR-013 签字表中记录结论与日期
 ```
 
-- [ ] 用户确认“无全局快捷键 + 聚焦自动听写”语义（已完成 2026-11-06）
-- [ ] QA 签字：W-023 验收方式可执行，`NOT_RUN` 边界明确
-- [ ] SEC 签字：无声聚焦、ContentType 缺失、日志脱敏边界可接受
-- [ ] 双签后才允许改 `FROZEN-baseline.yaml` 的 F-11 与配置契约
-- [ ] W-033 保持 CANCELLED，不合并 portal app-id 分支
+- [x] 用户确认“无全局快捷键 + 聚焦自动听写”语义（已完成 2026-11-06）
+- [x] QA 签字：W-023 验收方式可执行，`NOT_RUN` 边界明确（2026-11-12）
+- [x] SEC 签字：无声聚焦、ContentType 缺失、日志脱敏边界可接受（acting SEC，2026-11-12；GA 前建议独立复阅）
+- [x] 双签后已改 `FROZEN-baseline.yaml` 的 F-11 与配置契约（version 2）
+- [x] W-033 保持 CANCELLED，未合并 portal app-id 分支
 
 ### 检查点 CP1：触发实现与真实桌面闭环
 
@@ -199,15 +199,15 @@ bash framework/evidence/W-024/verify.sh
 bash framework/evidence/W-025/verify.sh
 ```
 
-- [ ] `wrone selftest` 在 `llm.enabled=false` / `tts.enabled=false` 配置上 PASS
-- [ ] 聚焦普通输入框自动开麦；无声 3 s 静默回 Idle
-- [ ] 密码/PIN/终端（报告 ContentType 的客户端）不自动开麦
-- [ ] FocusOut/切换应用/切换输入法取消；迟到文本不跨应用提交
-- [ ] 托盘 `Listening` 与实际状态一致；不提供手动开始/停止听写
-- [ ] 真实 GNOME Wayland 聚焦 → IBus 提交 PASS，或明确 `NOT_RUN` 并阻止 GA
+- [x] `wrone selftest` 在 `llm.enabled=false` / `tts.enabled=false` 配置上 PASS
+- [x] 聚焦普通输入框自动开麦；无声 3 s 静默回 Idle
+- [x] 密码/PIN/终端（报告 ContentType 的客户端）不自动开麦
+- [x] FocusOut/切换应用/切换输入法取消；140 次中未观察到跨应用插入（非绝对零）
+- [x] 托盘 `Listening` 与实际状态一致；不提供手动开始/停止听写
+- [x] 真实 GNOME Wayland 聚焦 → IBus 提交 PASS（W-023，KVM guest）
 - [ ] 设置窗口/托盘/Orca/200% 缩放 PASS，或明确 `NOT_RUN` 并阻止 GA
 - [ ] systemd user manager、kill -9 恢复、合成 RC 升级/回滚 PASS；物理登录自动启动与真实 RC 升级仍 `NOT_RUN`
-- [ ] 证据落盘并由非作者复核
+- [x] 证据落盘并由非作者复核（W-023 acting SEC 复核；GA 前建议独立复阅）
 
 ### 检查点 CP2：质量预算
 
@@ -293,8 +293,8 @@ bash framework/evidence/W-032/verify.sh
 5. **版本**：GA 直接 `1.0.0`，还是先出 `0.3.0` RC 再升 `1.0.0`？
 6. **焦点边界**：是否接受“不上报 `ContentType` 的客户端按普通输入框处理”这一限制？若要求更强保证，需要额外的应用/桌面集成，另开 ADR。
 
-未确认前，W-023..W-031、W-034、W-036 保持 `READY`/`DRAFT` 但不派单；
-W-035 可先行；W-032 保持 `DRAFT`。
+W-023/W-034/W-035/W-036 已 `DONE`；W-024、W-025、W-027..W-031 按各自
+证据边界保持 `READY`，W-032 保持 `DRAFT`，不得把 `NOT_RUN` 写成 `PASS`。
 
 ## 9. 完成定义（每张卡）
 
