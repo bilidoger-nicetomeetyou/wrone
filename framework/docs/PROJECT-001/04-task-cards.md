@@ -1673,9 +1673,14 @@ bash scripts/soak.sh --duration 8h --ga
 ## W-029 模型获取、离线 bundle 与首次安装闭环
 
 - owner：UI（ARCH 协助）
-- 状态：READY
+- 状态：DONE（2026-11-12；受控 curl 下载/续传/校验/原子落盘、离线 bundle、
+  doctor 指引与三条安装路径 PASS；真实 ModelScope 大文件传输与内网镜像为
+  `NOT_RUN`，见证据残余）
 - 依赖：W-016、W-018
 - 分支：`feat/w-029-model-provisioning`
+- 实现提交：`7842da1`（`feat(models): add controlled downloads and offline bundles`）
+- 决策：ADR-014（受控 curl + 离线 bundle，QA acting 复核）
+- 卡片门禁：`PASS`（`bash scripts/verify-card.sh W-029`）
 
 **范围**
 
@@ -1716,14 +1721,23 @@ bash scripts/soak.sh --duration 8h --ga
 
 ```bash
 RUSTUP_TOOLCHAIN=stable cargo test -p wrone-cli models
+RUSTUP_TOOLCHAIN=stable cargo test -p wrone-cli --test config_models doctor_
+RUSTUP_TOOLCHAIN=stable cargo test -p wrone-foundation bundle
 bash framework/evidence/W-029/verify.sh --offline
 ```
 
 **证据**
 
-- `framework/evidence/W-029/README.md`：三条安装路径、断点续传、离线 bundle。
-- `framework/evidence/W-029/logs/`：下载、校验失败、断网导入、许可证。
-- `framework/evidence/W-029/bundle-manifest.json` + SHA-256。
+- `framework/evidence/W-029/README.md`：设计、断言映射、三条安装路径、
+  断点续传、离线 bundle、残余 `NOT_RUN`。
+- `framework/evidence/W-029/verify.sh`：离线 fixture 门禁；静态检查 curl
+  固定参数、无 shell、文档与 CLI 接线。
+- `framework/evidence/W-029/verify-20261112-135424.log`：卡片门禁日志
+  （`PASS=1 FAIL=0 NOT_RUN=0`）。
+- 下载报告写入 `$WRONE_MODELS_DIR/<profile>/download.json`；bundle 的
+  `bundle.toml` + `LICENSE.txt` + `SHA256SUMS` 记录许可证与校验和。
+- 残余：真实 ModelScope 大文件传输、真实内网镜像为 `NOT_RUN`；bundle
+  校验和不提供来源真实性；W-030 可复现性门禁需在 GA 构建重跑。
 
 ---
 
