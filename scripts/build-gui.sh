@@ -38,6 +38,11 @@ if [[ "$DEBUG" -eq 1 ]]; then
   CARGO_PROFILE=()
 fi
 
+TARGET_ROOT="${CARGO_TARGET_DIR:-$ROOT/target}"
+[[ "$TARGET_ROOT" == /* ]] || TARGET_ROOT="$ROOT/$TARGET_ROOT"
+export CARGO_TARGET_DIR="$TARGET_ROOT"
+mkdir -p "$TARGET_ROOT"
+
 build_host() {
   cargo build --locked "${CARGO_PROFILE[@]}" -p wrone-ui --features gui --bin wrone-settings
 }
@@ -63,9 +68,11 @@ build_docker() {
     -e "RUSTUP_HOME=$HOME/.rustup" \
     -e "RUSTUP_TOOLCHAIN=$RUSTUP_TOOLCHAIN" \
     -e "CARGO_NET_OFFLINE=${CARGO_NET_OFFLINE:-}" \
+    -e "CARGO_TARGET_DIR=$TARGET_ROOT" \
     -e "PATH=$HOME/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
     -e "HOST_PATH=$host_path" \
     -v "$ROOT:$ROOT" \
+    -v "$TARGET_ROOT:$TARGET_ROOT" \
     -v "$HOME/.cargo:$HOME/.cargo" \
     -v "$HOME/.rustup:$HOME/.rustup" \
     -w "$ROOT" \
@@ -81,7 +88,7 @@ else
   build_docker
 fi
 
-BIN="$ROOT/target/$PROFILE/wrone-settings"
+BIN="$TARGET_ROOT/$PROFILE/wrone-settings"
 [[ -x "$BIN" ]] || {
   echo "build-gui: expected $BIN after the build" >&2
   exit 1

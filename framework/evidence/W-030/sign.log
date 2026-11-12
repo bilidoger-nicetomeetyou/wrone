@@ -1,0 +1,8 @@
+== provenance: wrone-0.2.0-preview.2-w030-local-provenance.json ==
+ok: wrone-0.2.0-preview.2-w030-local-provenance.json sha256=99b4a03725728b8239c14183161e2158aff7c2b3944e01703898b3612858ec44
+== checksums: SHA256SUMS ==
+== detached signatures ==
+== verify with an isolated public keyring ==
+PASS: signed wrone_0.2.0-preview.2-w030-local_amd64.deb
+fingerprint: EEFCD0197069FF4C0EEE7A7590AA0E9B53319422
+public key: /tmp/opencode/w030-gate/bundle/wrone-release-key.asc

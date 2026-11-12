@@ -1,0 +1,50 @@
+card: W-030
+date: 2026-11-12T13:10:26+08:00
+toolchain: stable
+root: /home/user/AndroidStudioProjects/wrone-project/wrone
+using card-specific framework/evidence/W-030/verify.sh
+== environment ==
+date: 2026-11-12T13:10:26+08:00
+commit: 12ebbdff6cd68dcda8a7cdcf22b076e3068a833a
+version: 0.2.0-preview.2
+package_version: 0.2.0-preview.2-w030-local
+source_date_epoch: 1794460204
+rustc: rustc 1.99.0 (b940084d7 2026-09-28)
+cargo: cargo 1.99.0 (5f94df478 2026-08-27)
+dpkg-deb: Debian 'dpkg-deb' package archive backend version 1.23.7 (amd64).
+gpg: gpg (GnuPG) 2.4.8
+key: EEFCD0197069FF4C0EEE7A7590AA0E9B53319422
+== reproducible clean build 1 ==
+  .
+  The package contains the daemon, IBus engine, tray, GTK settings window and
+  user services, but no model files. Import models with "wrone models import"
+  after installing.
+built: /tmp/opencode/w030-gate/build1.deb
+== reproducible clean build 2 ==
+  .
+  The package contains the daemon, IBus engine, tray, GTK settings window and
+  user services, but no model files. Import models with "wrone models import"
+  after installing.
+built: /tmp/opencode/w030-gate/build2.deb
+85b35167fcd0822ae13bca6b33ef28d7f01a356f2068b713bb79498c024144d1  wrone_0.2.0-preview.2-w030-local_amd64.deb
+85b35167fcd0822ae13bca6b33ef28d7f01a356f2068b713bb79498c024144d1  wrone_0.2.0-preview.2-w030-local_amd64.deb
+PASS    two clean builds are byte-identical (85b35167fcd0822ae13bca6b33ef28d7f01a356f2068b713bb79498c024144d1)
+== sign and verify bundle ==
+PASS    signed and verified wrone_0.2.0-preview.2-w030-local_amd64.deb
+PASS    tamper: deb-modified rejected (SHA256SUMS verification failed)
+PASS    tamper: sums-modified rejected (signature verification failed)
+PASS    tamper: manifest-modified rejected (signature verification failed)
+PASS    tamper: signature-modified rejected (signature verification failed)
+PASS    tamper: sbom-modified rejected (SHA256SUMS verification failed)
+PASS    tamper: provenance-missing rejected (missing release file)
+PASS    tamper: wrong-fingerprint rejected
+PASS    evidence bundle copied to framework/evidence/W-030/bundle
+== private key never enters the repository ==
+PASS    no private key block in the repository or evidence
+
+W-030 verify: PASS
+PASS(320440ms): card-specific verify.sh
+
+total_elapsed_ms=320460
+summary: PASS=1 FAIL=0 NOT_RUN=0
+PASS     card-specific verify.sh 320440 ms

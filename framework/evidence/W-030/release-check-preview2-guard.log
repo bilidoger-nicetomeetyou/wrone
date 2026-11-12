@@ -1,0 +1,3 @@
+release-check: the artifact is from commit 02d46ac738262fbd9ce2b63d5a7a22621af08193, not HEAD;
+  rebuild it before attesting provenance, or pass --allow-historical-artifact
+  for a published preview (never with --ga)

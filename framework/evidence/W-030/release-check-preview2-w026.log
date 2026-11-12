@@ -1,0 +1,38 @@
+date: 2026-11-12T13:24:31+08:00
+commit: 09b9f77b34a26f31e807ce27cb6e384b8c3705d9
+version: 0.2.0-preview.2
+advisory archive: framework/evidence/W-026/advisory-db-rustsec-2026-11-10.tar.gz
+
+== advisory database snapshot ==
+PASS advisory database checksum 7075116dc3d5ffe7d91c1cb3e999d9680c6a613253cf9c3d0c11f143df8f6a2b
+advisories: 1410
+PASS advisory database contains 1410 entries
+
+== cargo metadata ==
+PASS cargo metadata resolved the locked dependency graph
+
+== license allowlist ==
+NOTE license exception: option-ext 0.2.0: MPL-2.0
+PASS license allowlist (151 packages, 0 rejected; see framework/evidence/W-026/audit-latest/licenses.txt)
+PASS license allowlist
+PASS license policy self-test
+
+== cargo audit ==
+PASS cargo audit (0 vulnerabilities, 3 warning(s); see framework/evidence/W-026/audit-latest/cve-report.json)
+PASS cargo audit (no vulnerabilities)
+PASS injected fixture advisory was detected (1 finding)
+
+== SBOM ==
+package: dist/wrone_0.2.0-preview.2_amd64.deb
+package_sha256: cfeea47c8e48f271e4c0f353ea02513beef1ea9a03f2132e6235c278c98f0350
+PASS SBOM (154 components, 3 native; see framework/evidence/W-026/audit-latest/sbom.cdx.json)
+PASS SBOM structure and native components
+FAIL package is missing usr/share/doc/wrone/LICENSE-SHERPA-ONNX
+FAIL package is missing usr/share/doc/wrone/LICENSE-ONNXRUNTIME
+
+== release and CI integration ==
+PASS release-check.sh calls the supply-chain gate
+PASS CI calls the supply-chain gate
+
+RESULT PASS=10 FAIL=2 NOT_RUN=0
+W-026 supply-chain gate FAILED

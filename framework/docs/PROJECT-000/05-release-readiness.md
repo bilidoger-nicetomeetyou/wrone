@@ -64,6 +64,8 @@
 | 打包 | 包含 `wrone-settings`，运行时依赖 `libgtk-4-1` / `libadwaita-1-0 (>= 1.4.0)` | 自动化门禁 | W-018、W-022 |
 | 打包 | 隔离 `HOME` 安装、幂等重装、`doctor`、卸载保留状态 | 自动化门禁 | W-018 |
 | 打包 | 真实 user systemd enable/start | 部分 | 隔离 `HOME` 用 stub 验证参数；未在真实会话执行 |
+| 发布 | 制品签名、provenance/SBOM、篡改失败关闭 | `PASS`（当前源码 W-030） | `framework/evidence/W-030/`；签名密钥为本地预览密钥，GA 密钥仪式仍待确认 |
+| 发布 | 可复现 `.deb`（同一源码两次干净构建） | `PASS`（当前源码 W-030；preview.2 未使用） | 两次构建 SHA-256 一致；见 `framework/evidence/W-030/build-1.sha256`、`build-2.sha256` |
 | 文档 | README、CHANGELOG、发布说明、任务卡 | 自动化检查 | W-021 检查文件存在且版本一致 |
 | 可访问性 | GTK 设置窗口键盘/屏幕阅读器 | `NOT_RUN` | W-022：仅 Xvfb 映射冒烟，真实 GNOME Wayland 交互未验收 |
 | 可观测性 | daemon 日志、IPC `status`、托盘状态 | 已实现 | 无遥测、无云端上报，符合离线约束 |
@@ -76,6 +78,9 @@
 
 `scripts/release-check.sh` 依次执行：
 
+0. 若 `dist/` 已有 manifest 且其 `sha256` 与当前 `.deb` 相同、`commit` 不是
+   HEAD，拒绝继续，防止用当前 HEAD 给旧制品重写 provenance；重新构建制品后
+   再跑。`--allow-historical-artifact` 只用于检查已发布预览，`--ga` 禁止。
 1. 检查发布源码路径没有未提交改动（`framework/evidence/` 与 `dist/` 除外）。
 2. 检查 `Cargo.toml` 版本与 `CHANGELOG.md` / `RELEASE-NOTES.md` 一致。
 3. `bash scripts/verify-all.sh`：治理文件、fmt、clippy、测试、selftest、安全审计、
@@ -86,6 +91,10 @@
 6. `framework/evidence/W-020/verify.sh`：隐私与安全审计，要求 20/20。
 7. 生成 `dist/SHA256SUMS` 与 `dist/wrone-0.2.0-preview.2-release-manifest.txt`，复制到
    W-021 证据目录。
+8. W-026 供应链门禁检查当前 `.deb` 的 CVE、许可证、SBOM 与原生库。
+9. 设置 `WRONE_SIGNING_KEY` 时，W-030 生成 provenance、签名 `SHA256SUMS` 与
+   manifest，并用 `verify-release.sh` 回验；`--ga` 额外跑两次干净构建的
+   可复现性门禁并强制需要签名。
 
 任何一步失败，门禁退出非 0。人工桌面项不在自动化门禁中，必须单独补证。
 

@@ -13,6 +13,10 @@
 # The output is never overwritten implicitly: a published artifact is consumed
 # through SHA256SUMS/release manifests, and a silent rebuild changes the bytes.
 # Release rebuilds must pass --force; card-local builds must set WRONE_VERSION.
+#
+# `--reproducible` sets SOURCE_DATE_EPOCH from the source commit, remaps build
+# paths, normalizes staged mtimes and asks dpkg-deb for uniform compression.
+# Use a fresh --target-dir for each build when checking reproducibility.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -24,27 +28,55 @@ export CARGO_NET_OFFLINE="${CARGO_NET_OFFLINE:-true}"
 
 MOCK=0
 FORCE=0
-for arg in "$@"; do
-  case "$arg" in
+REPRODUCIBLE=0
+CLEAN=0
+TARGET_DIR="${CARGO_TARGET_DIR:-$ROOT/target}"
+OUTPUT=""
+while [[ $# -gt 0 ]]; do
+  case "$1" in
     --mock) MOCK=1 ;;
     --force) FORCE=1 ;;
+    --reproducible) REPRODUCIBLE=1 ;;
+    --clean) CLEAN=1 ;;
+    --target-dir)
+      [[ $# -ge 2 ]] || { echo "package-deb: --target-dir needs a value" >&2; exit 2; }
+      TARGET_DIR="$2"
+      shift
+      ;;
+    --target-dir=*) TARGET_DIR="${1#*=}" ;;
+    --output)
+      [[ $# -ge 2 ]] || { echo "package-deb: --output needs a value" >&2; exit 2; }
+      OUTPUT="$2"
+      shift
+      ;;
+    --output=*) OUTPUT="${1#*=}" ;;
     -h|--help)
       cat <<'EOF'
-usage: package-deb.sh [--mock] [--force]
+usage: package-deb.sh [--mock] [--force] [--reproducible]
+                      [--clean] [--target-dir DIR] [--output FILE]
 
-  --mock   build the deterministic mock pipeline instead of the real
-           sherpa-onnx + llama.cpp engines (structural checks only)
-  --force  overwrite an existing dist/wrone_<version>_amd64.deb
-           (only for an intentional release rebuild)
+  --mock          build the deterministic mock pipeline instead of the real
+                  sherpa-onnx + llama.cpp engines (structural checks only)
+  --force         overwrite an existing output package
+                  (only for an intentional release rebuild)
+  --reproducible  pin SOURCE_DATE_EPOCH, remap build paths, normalize staged
+                  mtimes and use uniform dpkg-deb compression
+  --clean         remove the target directory before building (never point
+                  this at a directory you want to keep)
+  --target-dir    cargo target directory (default: $CARGO_TARGET_DIR or
+                  <repo>/target)
+  --output        write the .deb to this path instead of dist/
 
 environment:
-  WRONE_VERSION  package version override for card-local builds, for example
-                 WRONE_VERSION=0.2.0-preview.2-w036-local
+  WRONE_VERSION             package version override for card-local builds,
+                            for example 0.2.0-preview.2-w030-local
+  WRONE_SOURCE_DATE_EPOCH   override the reproducible build epoch
 EOF
       exit 0
       ;;
-    *) echo "package-deb: unknown argument: $arg" >&2; exit 2 ;;
+    *) echo "package-deb: unknown argument: $1" >&2; exit 2 ;;
   esac
+  shift
 done
 
 die() {
@@ -65,12 +97,49 @@ if [[ "$MOCK" -eq 1 ]]; then
 fi
 DIST="$ROOT/dist"
 STAGE="$DIST/stage/wrone_${PACKAGE_VERSION}_${ARCH}"
-DEB="$DIST/wrone_${PACKAGE_VERSION}_${ARCH}.deb"
+if [[ -n "$OUTPUT" ]]; then
+  DEB="$OUTPUT"
+else
+  DEB="$DIST/wrone_${PACKAGE_VERSION}_${ARCH}.deb"
+fi
+case "$DEB" in
+  /*) ;;
+  *) DEB="$ROOT/$DEB" ;;
+esac
 DOC="$STAGE/usr/share/doc/wrone"
+
+[[ "$TARGET_DIR" == /* ]] || TARGET_DIR="$ROOT/$TARGET_DIR"
+[[ -n "$TARGET_DIR" && "$TARGET_DIR" != "/" && "$TARGET_DIR" != "$ROOT" ]] \
+  || die "refusing to use $TARGET_DIR as a cargo target directory"
+export CARGO_TARGET_DIR="$TARGET_DIR"
+BIN_DIR="$CARGO_TARGET_DIR/release"
+
+if [[ "$REPRODUCIBLE" -eq 1 ]]; then
+  command -v git >/dev/null 2>&1 || die "git is required for --reproducible"
+  SOURCE_DATE_EPOCH="${WRONE_SOURCE_DATE_EPOCH:-$(git -C "$ROOT" log -1 --format=%ct)}"
+  [[ "$SOURCE_DATE_EPOCH" =~ ^[0-9]+$ ]] \
+    || die "invalid SOURCE_DATE_EPOCH: $SOURCE_DATE_EPOCH"
+  export SOURCE_DATE_EPOCH
+  export TZ=UTC
+  export LC_ALL=C
+  REMAP_ROOT="${WRONE_REMAP_ROOT:-/wrone}"
+  RUSTFLAGS="${RUSTFLAGS:-}"
+  RUSTFLAGS+=" --remap-path-prefix=$ROOT=$REMAP_ROOT"
+  RUSTFLAGS+=" --remap-path-prefix=$HOME/.cargo=/cargo"
+  RUSTFLAGS+=" --remap-path-prefix=$HOME/.rustup=/rustup"
+  export RUSTFLAGS
+  echo "== reproducible: SOURCE_DATE_EPOCH=$SOURCE_DATE_EPOCH remap=$ROOT=$REMAP_ROOT =="
+fi
+
+if [[ "$CLEAN" -eq 1 ]]; then
+  echo "== clean cargo target: $CARGO_TARGET_DIR =="
+  rm -rf "$CARGO_TARGET_DIR"
+fi
 
 if [[ ( -e "$DEB" || -L "$DEB" ) && "$FORCE" -ne 1 ]]; then
   die "refusing to overwrite $DEB; pass --force for an intentional release rebuild, or set WRONE_VERSION for a card-local build"
 fi
+mkdir -p "$(dirname "$DEB")"
 
 rm -rf "$STAGE"
 mkdir -p "$STAGE/DEBIAN" "$STAGE/usr/bin" "$STAGE/usr/lib/systemd/user" \
@@ -119,15 +188,15 @@ echo "== build GTK settings window =="
 # resolve gtk4 and libadwaita-1.
 WRONE_GTK_IMAGE="${WRONE_GTK_IMAGE:-wrone-gtk-dev}" bash scripts/build-gui.sh
 
-[[ -x target/release/wrone ]] || die "target/release/wrone is missing"
-[[ -x target/release/wrone-ibus ]] || die "target/release/wrone-ibus is missing"
-[[ -x target/release/wrone-tray ]] || die "target/release/wrone-tray is missing"
-[[ -x target/release/wrone-settings ]] || die "target/release/wrone-settings is missing"
+[[ -x "$BIN_DIR/wrone" ]] || die "$BIN_DIR/wrone is missing"
+[[ -x "$BIN_DIR/wrone-ibus" ]] || die "$BIN_DIR/wrone-ibus is missing"
+[[ -x "$BIN_DIR/wrone-tray" ]] || die "$BIN_DIR/wrone-tray is missing"
+[[ -x "$BIN_DIR/wrone-settings" ]] || die "$BIN_DIR/wrone-settings is missing"
 
-install -m 0755 target/release/wrone "$STAGE/usr/bin/wrone"
-install -m 0755 target/release/wrone-ibus "$STAGE/usr/bin/wrone-ibus"
-install -m 0755 target/release/wrone-tray "$STAGE/usr/bin/wrone-tray"
-install -m 0755 target/release/wrone-settings "$STAGE/usr/bin/wrone-settings"
+install -m 0755 "$BIN_DIR/wrone" "$STAGE/usr/bin/wrone"
+install -m 0755 "$BIN_DIR/wrone-ibus" "$STAGE/usr/bin/wrone-ibus"
+install -m 0755 "$BIN_DIR/wrone-tray" "$STAGE/usr/bin/wrone-tray"
+install -m 0755 "$BIN_DIR/wrone-settings" "$STAGE/usr/bin/wrone-settings"
 install -m 0755 packaging/wrone-daemon "$STAGE/usr/bin/wrone-daemon"
 
 # The checked-in unit keeps /usr/bin/env so `systemd-analyze verify` works in
@@ -180,7 +249,12 @@ Description: Offline Chinese/English voice input for Ubuntu
 EOF
 
 echo "== build package =="
-dpkg-deb --root-owner-group --build "$STAGE" "$DEB" >/dev/null
+if [[ "$REPRODUCIBLE" -eq 1 ]]; then
+  find "$STAGE" -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +
+  dpkg-deb --root-owner-group --uniform-compression --build "$STAGE" "$DEB" >/dev/null
+else
+  dpkg-deb --root-owner-group --build "$STAGE" "$DEB" >/dev/null
+fi
 
 echo "== self-check: metadata =="
 [[ "$(dpkg-deb --field "$DEB" Package)" == "wrone" ]] || die "wrong package name"
@@ -230,7 +304,7 @@ echo "ok: all required files present; no model/audio assets"
 
 if [[ "$MOCK" -eq 0 ]]; then
   echo "== self-check: bundled native libraries =="
-  RPATH="$(readelf -d target/release/wrone | sed -n 's/.*\(RPATH\|RUNPATH\).*\[\(.*\)\]/\2/p')"
+  RPATH="$(readelf -d "$BIN_DIR/wrone" | sed -n 's/.*\(RPATH\|RUNPATH\).*\[\(.*\)\]/\2/p')"
   grep -q '\$ORIGIN/../lib/wrone' <<<"$RPATH" || die \
     "wrone binary has no \$ORIGIN/../lib/wrone RUNPATH: $RPATH"
   if tr ':' '\n' <<<"$RPATH" | grep -q '^/'; then
@@ -239,7 +313,7 @@ if [[ "$MOCK" -eq 0 ]]; then
   echo "ok: rpath=$RPATH"
 fi
 
-SETTINGS_RPATH="$(readelf -d target/release/wrone-settings \
+SETTINGS_RPATH="$(readelf -d "$BIN_DIR/wrone-settings" \
   | sed -n 's/.*\(RPATH\|RUNPATH\).*\[\(.*\)\]/\2/p')"
 if tr ':' '\n' <<<"$SETTINGS_RPATH" | grep -q '^/'; then
   die "wrone-settings has an absolute RUNPATH: $SETTINGS_RPATH"

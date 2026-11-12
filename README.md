@@ -48,6 +48,52 @@ cat dist/wrone-0.2.0-preview.2-release-manifest.txt
 冒烟，但真实 GNOME 桌面视觉复核仍为 `NOT_RUN`。安装步骤、验证范围和回滚
 方式见 [`RELEASE-NOTES.md`](RELEASE-NOTES.md)。
 
+## 发布签名与可复现构建（W-030）
+
+发布门禁在 W-021/W-026 之后对当前制品计算
+`dist/SHA256SUMS`、`dist/wrone-<version>-provenance.json`，并生成
+`SHA256SUMS.asc` 与 manifest 的分离签名。签名之后不要再运行 W-021，因为它会
+重写 `SHA256SUMS` 和 manifest。
+
+预览签名公钥（2026-11-12 生成，**本地预览开发密钥，不是项目或第三方信任
+锚**）：
+
+- 指纹：`EEFCD0197069FF4C0EEE7A7590AA0E9B53319422`
+- UID：`Wrone Release (local preview 20261112) <wrone@example.invalid>`
+- 公钥：`dist/wrone-release-key.asc`，仓库副本见
+  `framework/evidence/W-030/bundle/wrone-release-key.asc`
+- 私钥只在本机 `~/.gnupg`，不入库、不写入证据。
+
+```bash
+gpg --import dist/wrone-release-key.asc
+gpg --fingerprint EEFCD0197069FF4C0EEE7A7590AA0E9B53319422
+
+# 严格校验：签名 -> SHA256SUMS -> manifest -> provenance/SBOM -> 包内容
+# preview.2 早于 W-030，未使用可复现构建，因此这里不加 --require-reproducible
+bash scripts/verify-release.sh dist/wrone_0.2.0-preview.2_amd64.deb \
+  --public-key dist/wrone-release-key.asc \
+  --fingerprint EEFCD0197069FF4C0EEE7A7590AA0E9B53319422
+```
+
+`--require-reproducible` 只应在制品确实来自可复现构建时使用（W-030 卡片构建
+和 GA 制品）。签名与复现构建：
+
+```bash
+# 两次干净构建必须得到相同 SHA-256
+WRONE_VERSION=1.0.0 bash scripts/package-deb.sh --reproducible --clean \
+  --target-dir /tmp/wrone-build-1 --output /tmp/wrone-build-1/wrone_1.0.0_amd64.deb
+WRONE_VERSION=1.0.0 bash scripts/package-deb.sh --reproducible --clean \
+  --target-dir /tmp/wrone-build-2 --output /tmp/wrone-build-2/wrone_1.0.0_amd64.deb
+
+# 发布门禁生成 manifest 后签名；SBOM 复用 W-026 的当前审计结果
+WRONE_SIGNING_KEY=EEFCD0197069FF4C0EEE7A7590AA0E9B53319422 \
+  bash scripts/sign-release.sh --deb dist/wrone_1.0.0_amd64.deb \
+  --sbom framework/evidence/W-026/audit-latest/sbom.cdx.json --reproducible
+```
+
+GA 前仍需完成密钥仪式或由发布负责人明确接受这把预览密钥；在此之前不得把
+它描述为项目长期信任锚。
+
 ## 使用：聚焦自动听写（ADR-013，当前源码，未发布）
 
 以下描述当前源码的行为；已发布的 `0.2.0-preview.2` 制品仍使用全局热键，

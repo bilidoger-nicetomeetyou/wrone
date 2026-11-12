@@ -124,7 +124,7 @@ W-003 为历史 DONE；W-033 已 `CANCELLED`，由 W-034/W-036 清理其代码�
 | W-027 | ARCH / UI | `SetConfig` 事务化热更新；设置窗口区分“已生效/需重启” | READY |
 | W-028 | QA | 2 h/8 h soak、故障注入、suspend/resume、资源泄漏阈值 | READY |
 | W-029 | UI / ARCH | ModelScope 下载、断点续传、SHA-256、许可证、离线 bundle | READY |
-| W-030 | QA / UI | 可复现 `.deb`、SHA256SUMS/manifest 签名、`verify-release.sh` | READY |
+| W-030 | QA / UI | 可复现 `.deb`、SHA256SUMS/manifest 签名、`verify-release.sh` | DONE（两次干净构建一致、签名/篡改测试 PASS；本地预览密钥，GA 密钥仪式见 B-009） |
 
 ### 3.3 P2：发布收口
 
@@ -230,14 +230,14 @@ RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- bench --tts-quality high --req
 bash scripts/verify-supply-chain.sh
 bash scripts/soak.sh --duration 2h
 bash framework/evidence/W-029/verify.sh
-bash scripts/verify-release.sh dist/wrone_1.0.0_amd64.deb
+bash framework/evidence/W-030/verify.sh
 ```
 
 - [x] 0 个 high/critical CVE；许可证 allowlist 通过；SBOM 生成（W-026，`framework/evidence/W-026/`）
 - [ ] 配置热更新事务化，失败不落盘、不半生效
 - [ ] 2 h soak + 故障注入 PASS；8 h soak 在 GA 前补跑
 - [ ] 模型下载/离线 bundle 在断网环境可复现
-- [ ] 两次构建 SHA-256 一致；签名与校验和可验证
+- [x] 两次构建 SHA-256 一致；签名与校验和可验证（W-030，`framework/evidence/W-030/`；本地预览密钥，GA 密钥仪式见 B-009）
 
 ### 检查点 CP4：GA 发布
 
