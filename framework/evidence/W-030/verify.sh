@@ -196,7 +196,7 @@ tamper_case() {
 
 run_tamper_tests() {
   mkdir -p "$WORK/tamper"
-  tamper_case deb-appended "SHA256SUMS verification failed" tamper_deb
+  tamper_case deb-modified "SHA256SUMS verification failed" tamper_deb
   tamper_case sums-modified "signature verification failed" tamper_sums
   tamper_case manifest-modified "signature verification failed" tamper_manifest
   tamper_case signature-modified "signature verification failed" tamper_signature
@@ -330,8 +330,9 @@ else
 fi
 
 echo "== private key never enters the repository =="
-if grep -rIl --exclude-dir=.git --exclude-dir=target --exclude-dir=dist \
-  'BEGIN PGP PRIVATE KEY BLOCK' "$ROOT" >"$WORK/private-key-scan.txt" 2>/dev/null; then
+PRIVATE_KEY_PATTERN="-----BEGIN PGP ""PRIVATE KEY BLOCK-----"
+if grep -rIl -e "$PRIVATE_KEY_PATTERN" --exclude-dir=.git --exclude-dir=target \
+  --exclude-dir=dist "$ROOT" >"$WORK/private-key-scan.txt" 2>/dev/null; then
   cat "$WORK/private-key-scan.txt" >&2
   fail "a private key block was found in the repository"
 fi
