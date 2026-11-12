@@ -10,8 +10,8 @@
     "target": "x86_64-unknown-linux-gnu"
   },
   "channel": "preview",
-  "commit_date": "2026-11-12T12:59:30+08:00",
-  "generated_at": "2026-11-12T04:59:30Z",
+  "commit_date": "2026-11-12T13:10:04+08:00",
+  "generated_at": "2026-11-12T05:10:04Z",
   "materials": [
     {
       "name": "Cargo.lock",
@@ -23,7 +23,7 @@
     },
     {
       "name": "wrone-0.2.0-preview.2-w030-local-release-manifest.txt",
-      "sha256": "4ad1d39eb522681ccca24ffda4e76b67eaa3b9bfd3588cba7c63b242a65eb4fb"
+      "sha256": "921e778fd958a7180f00a94e9e34026b3467125974eb884d490e5e26856c74e5"
     },
     {
       "name": "wrone-0.2.0-preview.2-w030-local-sbom.cdx.json",
@@ -31,12 +31,12 @@
     },
     {
       "name": "wrone_0.2.0-preview.2-w030-local_amd64.deb",
-      "sha256": "f08c10af15c72a6b1285d22d712b15fbc729ba9efea6f6076109db012503c545"
+      "sha256": "85b35167fcd0822ae13bca6b33ef28d7f01a356f2068b713bb79498c024144d1"
     }
   ],
   "package": "wrone_0.2.0-preview.2-w030-local_amd64.deb",
   "schema": "wrone.provenance.v1",
-  "sha256": "f08c10af15c72a6b1285d22d712b15fbc729ba9efea6f6076109db012503c545",
+  "sha256": "85b35167fcd0822ae13bca6b33ef28d7f01a356f2068b713bb79498c024144d1",
   "signing": {
     "key_fingerprint": "EEFCD0197069FF4C0EEE7A7590AA0E9B53319422",
     "scheme": "openpgp-detached-armored",
@@ -45,8 +45,8 @@
       "wrone-0.2.0-preview.2-w030-local-release-manifest.txt"
     ]
   },
-  "size_bytes": 11840730,
-  "source_commit": "664bde05ce4bff63dbcfe151d0f3a173da26854a",
-  "source_date_epoch": 1794459570,
+  "size_bytes": 11840772,
+  "source_commit": "12ebbdff6cd68dcda8a7cdcf22b076e3068a833a",
+  "source_date_epoch": 1794460204,
   "version": "0.2.0-preview.2-w030-local"
 }

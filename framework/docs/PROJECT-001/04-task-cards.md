@@ -1734,7 +1734,8 @@ bash framework/evidence/W-029/verify.sh --offline
   签名密钥是本地预览开发密钥，不是项目/第三方信任锚，GA 密钥仪式见 B-009）
 - 依赖：W-021、W-026
 - 分支：`feat/w-030-signed-release`（已合并）
-- 源码提交：`664bde05ce4bff63dbcfe151d0f3a173da26854a`
+- 源码提交：实现 `664bde05ce4bff63dbcfe151d0f3a173da26854a`；最近一次卡片
+  门禁运行于 `12ebbdff6cd68dcda8a7cdcf22b076e3068a833a`
 - 卡片门禁：`PASS`（`bash framework/evidence/W-030/verify.sh`）
 
 **范围**
@@ -1800,8 +1801,8 @@ bash scripts/verify-release.sh <deb> \
 - `framework/evidence/W-030/README.md`：可复现步骤、签名密钥指纹、验证流程、
   篡改测试与残余项。
 - `framework/evidence/W-030/build-1.sha256`、`build-2.sha256`：
-  `f08c10af15c72a6b1285d22d712b15fbc729ba9efea6f6076109db012503c545`
-  （11 840 730 bytes，`SOURCE_DATE_EPOCH=1794459570`）。
+  `85b35167fcd0822ae13bca6b33ef28d7f01a356f2068b713bb79498c024144d1`
+  （11 840 772 bytes，`SOURCE_DATE_EPOCH=1794460204`）。
 - `framework/evidence/W-030/sign.log`、`tamper.log`、`verify-release.log`。
 - `framework/evidence/W-030/bundle/`：签名后的 manifest、provenance、SBOM、
   `SHA256SUMS` 及分离签名、公钥与指纹

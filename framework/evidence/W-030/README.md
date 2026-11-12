@@ -3,8 +3,9 @@
 - owner：QA（UI 协助）
 - 状态：DONE（2026-11-12）
 - 分支：`feat/w-030-signed-release`
-- 源码提交：`664bde05ce4bff63dbcfe151d0f3a173da26854a`
-- 卡片门禁：`PASS`（`framework/evidence/W-030/verify.sh`）
+- 源码提交：实现 `664bde05ce4bff63dbcfe151d0f3a173da26854a`；
+  最近一次卡片门禁运行于 `12ebbdff6cd68dcda8a7cdcf22b076e3068a833a`
+- 卡片门禁：`PASS`（`bash framework/evidence/W-030/verify.sh`）
 - 结论：**两次干净构建字节一致；签名、provenance/SBOM、篡改失败关闭全部 PASS。**
   签名密钥是本地预览开发密钥，不是项目/第三方信任锚；GA 密钥仪式/HSM 不在
   本卡范围，见文末残余项。
@@ -29,10 +30,11 @@ cmp /tmp/opencode/w030-gate/build1.deb /tmp/opencode/w030-gate/build2.deb
 ```
 
 - 产物：`wrone_0.2.0-preview.2-w030-local_amd64.deb`
-- 大小：`11 840 730` bytes
+- 大小：`11 840 772` bytes
 - SHA-256（两次相同）：
-  `f08c10af15c72a6b1285d22d712b15fbc729ba9efea6f6076109db012503c545`
-- `SOURCE_DATE_EPOCH=1794459570`（源码提交时间）
+  `85b35167fcd0822ae13bca6b33ef28d7f01a356f2068b713bb79498c024144d1`
+- `SOURCE_DATE_EPOCH=1794460204`（最近一次门禁运行于 `12ebbdf`；
+  实现提交为 `664bde0`，`SOURCE_DATE_EPOCH` 取自运行时的源码提交时间）
 - Rust 路径重映射：`$ROOT=/wrone`、`$HOME/.cargo=/cargo`、
   `$HOME/.rustup=/rustup`
 - 暂存文件 mtime 统一为 epoch；`dpkg-deb --uniform-compression
@@ -105,10 +107,10 @@ bash scripts/verify-release.sh <deb> \
   `95710bee12178c9ee1097ec3d76814e72503b81751023354f032f989006d2f0c`
 - provenance：`wrone-0.2.0-preview.2-w030-local-provenance.json`，记录源码
   提交、epoch、工具链、路径重映射、材料哈希与签名指纹；SHA-256：
-  `f4f82d95f10e45639f63b1d519da1491120eebb9079fb235b34cea6204f27b06`
+  `99b4a03725728b8239c14183161e2158aff7c2b3944e01703898b3612858ec44`
 - manifest：`wrone-0.2.0-preview.2-w030-local-release-manifest.txt`；
   SHA-256：
-  `4ad1d39eb522681ccca24ffda4e76b67eaa3b9bfd3588cba7c63b242a65eb4fb`
+  `921e778fd958a7180f00a94e9e34026b3467125974eb884d490e5e26856c74e5`
 
 `bundle/` 保存可审计的签名、manifest、provenance 与 SBOM；`.deb` 本身不
 入库（11.8 MB），以 `build-1.sha256` / `build-2.sha256` 的哈希指代。

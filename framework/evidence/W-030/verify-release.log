@@ -10,4 +10,4 @@ PASS    SBOM and provenance (reproducible=True)
 == package ==
 PASS    package metadata, engine, RUNPATH and no model assets
 
-PASS: verify-release wrone_0.2.0-preview.2-w030-local_amd64.deb (11840730 bytes, sha256 f08c10af15c72a6b1285d22d712b15fbc729ba9efea6f6076109db012503c545)
+PASS: verify-release wrone_0.2.0-preview.2-w030-local_amd64.deb (11840772 bytes, sha256 85b35167fcd0822ae13bca6b33ef28d7f01a356f2068b713bb79498c024144d1)
