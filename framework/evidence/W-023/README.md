@@ -20,6 +20,11 @@
 | ASR | 流式 Zipformer 双语 + SenseVoice 二次识别，均导入并 SHA-256 校验 |
 | 模型/服务 | LLM、TTS 关闭；`wrone-daemon`、`wrone-tray` 用户服务 |
 
+采集器经 SSH 进入客户机，SSH 会话的 `XDG_SESSION_TYPE` 是 `tty`；图形会话
+类型以 logind 为准：session `70` 为 `Type=wayland`、`Active=yes`、
+`Seat=seat0`、`TTY=tty2`，`gnome-shell` 50.1 与 stock `ibus-daemon` 均在该
+会话内运行。证据见 `logs/session.txt` 与 `logs/verify-wayland-e2e.log`。
+
 虚拟音频不是伪造：`pw-play` 写入真实 PipeWire sink，`pw-record` 从真实 source
 采样；`audio-check.py` 实测 `peak=11970 rms=1554`。物理麦克风只对 W-009 人工
 CER 必需，F-11 焦点/提交验收允许虚拟声源（卡片范围）。

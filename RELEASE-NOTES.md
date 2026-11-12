@@ -22,7 +22,11 @@
 > **制品范围**：本文件描述的是已发布的 `0.2.0-preview.2` 制品。仓库后续
 > 提交已按 ADR-013 改为“输入框聚焦自动听写、不注册全局快捷键”；该行为
 > **不在** preview.2 制品中，将在 v1.0.0 发布时另行给出发布说明。
-> preview.2 仍是唯一可分发的预览制品，已发布哈希不变。
+> preview.2 仍是唯一可分发的预览制品。2026-11-11 该制品因构建脚本误覆盖
+> 而从同一源码提交 `02d46ac7` 重切；新 SHA-256 见 `dist/SHA256SUMS` 与
+> release manifest。文件清单与控制信息与原构建一致，字节因未固定
+> `SOURCE_DATE_EPOCH` 而不同；事故与防护记录见
+> `framework/evidence/_gates/preview2-artifact-incident-20261111.md`。
 
 Wrone 是一个完全离线的中英语音输入法。已发布的 preview.2 制品通过全局
 热键触发；当前源码改为输入框聚焦自动听写（见下节）。两种方式都由 IBus
@@ -31,7 +35,7 @@ Wrone 是一个完全离线的中英语音输入法。已发布的 preview.2 制
 
 ## 当前源码（未发布）的触发方式
 
-仓库后续源码已按 ADR-013（Proposed，待 QA/SEC 双签）改为：
+仓库后续源码已按 ADR-013（2026-11-12 起 Accepted）改为：
 
 - 不注册任何全局快捷键，不调用 `SetGlobalEngine`，不再安装 desktop entry。
 - 把 Wrone 选为当前 IBus 输入法后，焦点进入可编辑输入框即自动开麦；停顿后
@@ -52,7 +56,10 @@ Wrone 是一个完全离线的中英语音输入法。已发布的 preview.2 制
 W-034 的私有 D-Bus 集成测试覆盖上下文一致时提交、上下文不匹配时丢弃，
 以及无焦点、查询错误、250 ms 超时、合成 context 和查询期间 epoch 推进的
 拒绝路径。跨应用残余不能由私有 D-Bus 集成测试证明，只能由 W-023 在真实
-GNOME Wayland 下实测；当前 W-023 为 `NOT_RUN`。
+GNOME Wayland 下实测。W-023 已在 KVM GNOME Wayland guest 通过：140 次
+切换中 66 次落在 `FinalText` 后 0–240 ms 的 `commit` 桶，未观察到跨应用
+插入（不是绝对零；另有 5 次 `CommitText` 在 `FocusOutId` 前 2–6 ms 发出后
+被客户端丢弃），负向控制 20/20 失败关闭，见 `framework/evidence/W-023/`。
 
 ## 安装 preview.2 制品（无 sudo）
 
@@ -125,16 +132,16 @@ systemctl --user status wrone-daemon.service
 
 | 项 | 状态 | 影响 |
 |---|---|---|
-| W-023 真实 Wayland 聚焦自动听写（当前源码） | `NOT_RUN` | 需要真实 GNOME Wayland 会话逐项验证焦点、密码框排除与跨应用提交；当前 `wrone-vm` 无图形登录。preview.2 制品不含聚焦触发 |
+| W-023 真实 Wayland 聚焦自动听写（当前源码） | `PASS`（KVM Wayland guest） | 在真实 GNOME Wayland 会话、stock IBus `use-global-engine=true` 下验证焦点触发、密码/PIN/终端排除、preedit/提交与 140 次切换压力矩阵；0 次观察到的跨应用插入（不等于绝对零），5 次提交在 `FocusOutId` 前 2–6 ms 发出后被客户端丢弃。使用虚拟 PipeWire 声源；物理麦克风/噪声环境与 W-009 CER 仍为 `NOT_RUN`。preview.2 制品不含聚焦触发 |
 | W-003 物理全局热键（仅 preview.2 历史制品） | `NOT_RUN` | preview.2 仍通过 portal 热键触发，未在真实桌面按键上回放；当前源码已删除热键，该项不再适用于 v1.0.0 |
-| W-005 真实应用提交 | `PASS`（VM X11）/ `NOT_RUN`（Wayland） | `0.2.0-preview.2` 在真实 VM 中把 ASR 结果提交进 GTK4 输入框，0 个 IBus critical；真实 GNOME Wayland 尚未复验。preview.1 的 FAIL 对照见 `framework/evidence/W-022/vm-usage/` |
+| W-005 真实应用提交 | `PASS`（VM X11）/ `PASS`（当前源码 Wayland，W-023） | `0.2.0-preview.2` 在真实 VM 中把 ASR 结果提交进 GTK4 输入框，0 个 IBus critical；当前源码的 Wayland 提交由 W-023 验证（GNOME Text Editor 提交 63 字节）。preview.1 的 FAIL 对照见 `framework/evidence/W-022/vm-usage/` |
 | W-009 ASR 质量证据 | `BLOCKED` | 缺 20 条真人中英混合录音，CER 未测 |
 | W-013 HQ TTS 首包 | `FAIL`（非默认档） | Qwen3-TTS one-shot CPU-only 实测 8.4–10.4 s，超过 2 s 预算；`high` 不是默认档 |
 | W-016 / W-022 GTK 设置窗口 | 自动化 PASS；视觉复核 `NOT_RUN` | W-016 的 CLI 配置/模型管理已完成；W-022 的真实窗口已构建、打包并通过 Xvfb 映射冒烟，但真实 GNOME Wayland 下的布局、HiDPI、主题和输入焦点未人工验收 |
 | W-017 托盘截图 | `NOT_RUN` | GNOME 拒绝自动截图；托盘功能有自动化 IPC 测试 |
 | W-018 / W-025 真实 user systemd 与升级回滚 | 部分 | W-025 在真实 user manager（非图形登录）上验证 enable/start、单实例与崩溃恢复；注销/重启自动启动、真实 v1.0.0 RC 升级、截图/录屏仍为 `NOT_RUN` |
-| W-020 依赖 CVE / 渗透测试 | `NOT_RUN` | 非 W-020 范围；另有残余风险 R-01..R-09 |
-| W-034 / W-036 ADR-013 双签 | `PENDING` | 焦点触发实现通过自动门禁，但 ADR-013 仍为 Proposed；F-11 与配置冻结面未改，第二份 QA/SEC 签字前不能关闭卡片 |
+| W-020 依赖 CVE / 渗透测试 | `PASS`（W-026） | W-026 完成 0 CVE、151 包许可证、154 组件 SBOM、F-07 与 VM 渗透 23/23；W-020 审计自身的残余风险 R-01..R-09 继续单独披露 |
+| W-034 / W-036 ADR-013 双签 | `PASS` | ADR-013 于 2026-11-12 由 QA/SEC 签署；F-11 已替换为聚焦触发与焦点安全，配置冻结面删除 `hotkeys.toggle_dictation`；W-023 真实验收 PASS。SEC 为 acting 复核，GA 前建议独立复阅 |
 | 托盘朗读选区 | `FAIL` | 选区采集尚未实现，菜单动作会显式返回错误；不得记作可用的朗读入口 |
 
 安全残余风险（同 UID IPC、API key 出现在 `llama-server` argv、TTS 缓存、
@@ -167,5 +174,5 @@ cat dist/wrone-0.2.0-preview.2-release-manifest.txt
 重新构建 `.deb` 可能因构建时间产生不同校验和；分发时必须使用同一次门禁产出的
 包与 manifest。自动化门禁通过**不代表**上表中的手工桌面项已完成。preview.2
 已修复 preview.1 的 IBus 提交缺陷并在真实 VM 中复验；当前源码已改为聚焦自动
-听写，但真实 GNOME Wayland 焦点/密码框验收、W-009 CER、W-013 HQ 首包等仍是
-GA 阻塞项，v1.0.0 尚未发布。
+听写，W-023 已在 KVM GNOME Wayland guest 通过；W-009 CER、W-013 HQ 首包、
+真实桌面视觉复核等仍是 GA 阻塞项，v1.0.0 尚未发布。

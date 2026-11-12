@@ -1,44 +1,48 @@
-2026-11-10T18:16:48+08:00
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+2026-11-11T14:40:07+08:00
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s
      Running unittests src/lib.rs (target/debug/deps/wrone_core-4e67d2abd5039f27)
 
-running 43 tests
-test notify::tests::null_notifier_is_a_no_op ... ok
+running 47 tests
 test daemon::tests::start_dictation_forwards_focus_mode_to_the_driver ... ok
+test ibus_control::tests::live_ibus_read_when_configured ... ok
+test notify::tests::null_notifier_is_a_no_op ... ok
 test ibus_control::tests::ibus_address_file_is_parsed ... ok
 test pipeline::tests::asr_failure_returns_to_idle_and_releases_the_guard ... ok
-test ibus_control::tests::live_ibus_read_when_configured ... ok
 test pipeline::tests::cancel_in_listening_and_finalizing_returns_idle ... ok
-test pipeline::tests::falls_back_when_llm_fails ... ok
-test pipeline::tests::falls_back_when_llm_answers_instead_of_rewriting ... ok
-test pipeline::tests::fast_quality_skips_finalizer ... ok
 test pipeline::tests::empty_transcript_does_not_call_llm ... ok
-test pipeline::tests::second_dictation_is_busy_and_can_restart_after_cancel ... ok
+test pipeline::tests::falls_back_when_llm_answers_instead_of_rewriting ... ok
+test pipeline::tests::falls_back_when_llm_fails ... ok
+test pipeline::tests::fast_quality_skips_finalizer ... ok
 test pipeline::tests::history_is_bounded_and_keeps_latest ... ok
+test pipeline::tests::second_dictation_is_busy_and_can_restart_after_cancel ... ok
 test pipeline::tests::second_pass_failure_falls_back_to_streaming_final ... ok
 test pipeline::tests::second_pass_is_used_and_rewritten ... ok
-test pipeline::tests::speaking_while_dictating_is_busy ... ok
+test daemon::tests::bad_protocol_version_is_rejected ... ok
 test pipeline::tests::speak_and_stop_return_to_idle ... ok
+test pipeline::tests::speaking_is_stopped_when_dictation_starts ... ok
+test pipeline::tests::speaking_while_dictating_is_busy ... ok
 test pipeline::tests::transcribe_source_reaches_finalizing ... ok
 test pipeline::tests::tts_failure_returns_to_idle ... ok
-test pipeline::tests::speaking_is_stopped_when_dictation_starts ... ok
-test runtime::tests::assemble_without_features_requires_explicit_mock ... ok
 test pipeline::tests::uses_valid_llm_output ... ok
+test runtime::tests::assemble_without_features_requires_explicit_mock ... ok
+test daemon::tests::security_socket_permissions_are_private ... ok
+test daemon::tests::concurrent_clients_are_served ... ok
+test daemon::tests::hello_and_state_round_trip ... ok
 test runtime::tests::double_start_is_rejected_until_the_worker_exits ... ok
 test runtime::tests::driver_commits_the_rewritten_transcript ... ok
-test daemon::tests::security_socket_permissions_are_private ... ok
-test daemon::tests::bad_protocol_version_is_rejected ... ok
-test daemon::tests::hello_and_state_round_trip ... ok
-test daemon::tests::concurrent_clients_are_served ... ok
-test runtime::tests::pid_file_is_private_and_removed_on_drop ... ok
 test daemon::tests::state_events_are_broadcast_to_all_clients ... ok
+test daemon::tests::limited_lines_keeps_partial_bytes_when_cancelled ... ok
+test daemon::tests::oversized_line_is_rejected_without_killing_the_daemon ... ok
+test runtime::tests::pid_file_is_private_and_removed_on_drop ... ok
+test runtime::tests::focus_mode_without_vad_ignores_a_single_noise_chunk ... ok
+test daemon::tests::shutdown_removes_socket ... ok
 test runtime::tests::vad_endpoint_stops_capture_without_a_stop_request ... ok
 test state::tests::allows_valid_transitions_and_rejects_invalid ... ok
 test state::tests::emits_state_events ... ok
-test daemon::tests::shutdown_removes_socket ... ok
-test runtime::tests::stop_finalizes_a_blocked_capture ... ok
-test pipeline::tests::second_pass_timeout_respects_budget ... ok
+test daemon::tests::limited_lines_caps_oversized_packets ... ok
 test pipeline::tests::cancel_during_rewrite_does_not_commit ... ok
+test pipeline::tests::second_pass_timeout_respects_budget ... ok
+test runtime::tests::stop_finalizes_a_blocked_capture ... ok
 test runtime::tests::daemon_routes_dictation_through_the_driver ... ok
 test runtime::tests::cancel_commits_nothing ... ok
 test runtime::tests::toggle_mode_keeps_listening_past_the_focus_no_speech_budget ... ok
@@ -47,12 +51,13 @@ test runtime::tests::focus_mode_without_vad_still_returns_to_idle_after_no_speec
 test pipeline::tests::partials_are_not_blocked_by_the_second_pass ... ok
 test runtime::tests::focus_mode_without_vad_does_not_cut_a_voiced_utterance ... ok
 
-test result: ok. 43 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.03s
+test result: ok. 47 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.04s
 
    Doc-tests wrone_core
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
 
 exit=0

@@ -3,8 +3,8 @@
 
 project: WRONE
 baseline: WRONE-000
-updated: 2026-11-11
-phase: M7 GA 验收（0.2.0-preview.2 已发布；触发方式改为输入框聚焦自动听写，ADR-013 待 QA/SEC 双签）
+updated: 2026-11-12
+phase: M7 GA 验收（0.2.0-preview.2 已发布；ADR-013 已生效，聚焦自动听写与 W-023 真实验收 PASS）
 overall: IN_PROGRESS
 
 environment:
@@ -52,7 +52,7 @@ cards:
   W-020: { title: 隐私与安全审计, owner: QA, status: DONE }
   W-021: { title: 发布候选打包与验收, owner: QA, status: DONE }
   W-022: { title: GTK4/Adwaita 设置窗口, owner: UI, status: DONE, note: 真实 GNOME Wayland 视觉复核 NOT_RUN }
-  W-023: { title: 真实 Wayland 输入框聚焦自动听写与 IBus 提交验收, owner: QA, status: READY, depends: W-034/W-036 }
+  W-023: { title: 真实 Wayland 输入框聚焦自动听写与 IBus 提交验收, owner: QA, status: DONE, note: "KVM GNOME Wayland PASS；140 次切换、0 次观察到的跨应用插入（非绝对零）、5 次提交信号被客户端丢弃；虚拟 PipeWire 声源，W-009 人工 CER 仍 BLOCKED", evidence: framework/evidence/W-023/ }
   W-024: { title: 真实 Wayland 设置/托盘/可访问性验收, owner: UI, status: READY, note: "可访问性/保存/托盘 D-Bus 已通过；键盘/视觉/物理 Wayland 仍 NOT_RUN；托盘朗读缺陷见 W-037" }
   W-025: { title: 真实 user systemd 与升级回滚, owner: UI, status: READY, note: "systemd/崩溃/升级矩阵与 journal 脱敏 PASS；物理登录、真实 v1.0.0 RC 升级与截图仍 NOT_RUN" }
   W-026: { title: 依赖 CVE、SBOM 与供应链门禁, owner: QA, status: DONE, note: "0 CVE、151 包许可证 PASS、154 组件 SBOM、F-07 与 VM 渗透 23/23 PASS；总指挥复核合并" }
@@ -63,9 +63,9 @@ cards:
   W-031: { title: HQ TTS 首包与资源预算, owner: TTS, status: READY }
   W-032: { title: v1.0.0 GA 发布门禁, owner: QA, status: DRAFT }
   W-033: { title: XDG GlobalShortcuts 宿主 app id 注册, owner: ARCH, status: CANCELLED, reason: ADR-013 取消全局快捷键；不得合并 portal app-id 分支 }
-  W-034: { title: 输入框聚焦自动听写与焦点安全（移除 portal 触发）, owner: IME, status: DRAFT, blocked_by: ADR-013 QA/SEC 双签 }
+  W-034: { title: 输入框聚焦自动听写与焦点安全（移除 portal 触发）, owner: IME, status: DONE, evidence: framework/evidence/W-034/ }
   W-035: { title: selftest 与用户配置隔离, owner: QA, status: DONE, evidence: framework/evidence/W-035/ }
-  W-036: { title: 移除热键配置、托盘手动听写、设置 UI 与打包残留, owner: ARCH, status: DRAFT, depends: W-034, evidence: framework/evidence/W-036/, blocked_by: ADR-013 QA/SEC 双签 }
+  W-036: { title: 移除热键配置、托盘手动听写、设置 UI 与打包残留, owner: ARCH, status: DONE, depends: W-034, evidence: framework/evidence/W-036/ }
   W-037: { title: 托盘朗读选中文本/最近转写闭环（缺陷卡）, owner: UI, status: READY, depends: W-017/W-024 }
 
 releases:
@@ -73,11 +73,12 @@ releases:
   artifacts:
     - version: 0.2.0-preview.2
       deb: dist/wrone_0.2.0-preview.2_amd64.deb
-      size_bytes: 12160858
-      sha256: f9b6ccc38c968b5626582694086d29c8d9ddf23cc3b2fbadb057c4ef42162d9b
+      size_bytes: 12160914
+      sha256: cfeea47c8e48f271e4c0f353ea02513beef1ea9a03f2132e6235c278c98f0350
       source_commit: 02d46ac738262fbd9ce2b63d5a7a22621af08193
       tag: v0.2.0-preview.2
       channel: preview
+      recut: 2026-11-11 从同一源码提交重切；见 framework/evidence/_gates/preview2-artifact-incident-20261111.md
       vm_usage: PASS (Ubuntu 26.04 VM, Xvfb/X11; DICTATION_COMMIT=PASS, IBUS_SERIALIZATION_CRITICALS=0)
       evidence: framework/evidence/W-021/, framework/evidence/W-022/vm-usage/
     - version: 0.2.0-preview.1
@@ -90,17 +91,14 @@ releases:
       reason: wrone-ibus 发送裸字符串 CommitText/UpdatePreeditText，ibus-daemon 丢弃，DICTATION_COMMIT=FAIL
   ga_not_run:
     - W-009 真人中英混合 CER（BLOCKED，缺语料）
-    - W-023 真实 GNOME Wayland 输入框聚焦自动听写与 IBus 提交（VM 无图形会话）
     - W-024 真实 Wayland 设置窗口/托盘/可访问性
     - W-025 物理注销/登录自动启动、真实 v1.0.0 RC 跨版本升级、托盘/设置截图（user systemd 与合成 RC 矩阵已 PASS）
-    - W-026 依赖 CVE、SBOM 与渗透测试
-    - W-027 运行时配置热更新
+    - W-027 运行时配置热更新（热键矩阵在 W-036 后待刷新）
     - W-028 长稳、故障注入与资源回归
     - W-029 模型获取与离线 bundle
     - W-030 制品签名与可复现构建
     - W-031 HQ TTS 首包与资源预算（high 非默认档）
-    - W-034 输入框聚焦自动听写与焦点安全（实现与自动门禁 PASS，ADR-013 待双签）
-    - W-036 移除热键配置、设置 UI 与打包残留（依赖 W-034）
+    - 独立 SEC 复阅（ADR-013 为 acting SEC 签署；GA 前建议第三方复阅）
 
 blockers:
   - id: B-001
@@ -119,16 +117,6 @@ blockers:
     what: Qwen3-TTS CPU-only 峰值 RSS 约 6.4GB，单句约 8.4–10.4s
     impact: 与 LLM 同时常驻可能 OOM；HQ 首包 <2s 目标未达成
     mitigation: 6800MiB 预检 + one-shot 子进程；`auto` 降档可见；`high` 非默认档
-  - id: B-005
-    what: ADR-013 仍为 Proposed，F-11 与配置冻结面尚未正式替换
-    impact: W-034/W-036 不得进入 DONE；`hotkeys.toggle_dictation` 仍是冻结键
-    mitigation: QA 签字确认 W-023 可执行与 NOT_RUN 边界；SEC 签字确认隐私边界；
-      双签后再改 FROZEN-baseline.yaml，并按 W-034→W-036 顺序收口
-  - id: B-006
-    what: wrone-vm 为 headless（GDM inactive，无图形会话）
-    impact: W-023 真实 Wayland 聚焦听写与 IBus 提交只能在有头会话人工验收
-    mitigation: 准备有头 VM 或用户本机会话；截图/录屏 + 日志 + 断言；
-      不接受 Xvfb/容器/IPC 伪造替代，未验收前保持 NOT_RUN
   - id: B-007
     what: 客户端不一定上报 IBus ContentType
     impact: 密码/PIN/终端排除只能对上报的客户端生效；未上报时可能短暂开麦

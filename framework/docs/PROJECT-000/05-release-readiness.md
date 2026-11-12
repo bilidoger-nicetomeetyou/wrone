@@ -16,8 +16,12 @@
 - `scripts/release-check.sh`：`PASS=1 FAIL=0 NOT_RUN=0`（104 920 ms）。
 - 全量门禁：`PASS=14 FAIL=0 NOT_RUN=0`（W-020 审计自身是 20/20）。
 - W-018、W-019（7/7）、W-020（20/20）与 W-022 自动部分均通过。
-- 产物：`wrone_0.2.0-preview.2_amd64.deb`，12 160 858 bytes，
-  SHA-256 `f9b6ccc38c968b5626582694086d29c8d9ddf23cc3b2fbadb057c4ef42162d9b`。
+- 产物：`wrone_0.2.0-preview.2_amd64.deb`，12 160 914 bytes，
+  SHA-256 `cfeea47c8e48f271e4c0f353ea02513beef1ea9a03f2132e6235c278c98f0350`。
+  该文件于 2026-11-11 从同一源码提交 `02d46ac` 重切：原构建为
+  12 160 858 bytes / `f9b6ccc3…62d9b`，文件清单与控制信息一致，字节因
+  未固定 `SOURCE_DATE_EPOCH` 而不同。事故与防护见
+  `framework/evidence/_gates/preview2-artifact-incident-20261111.md`。
 - 真实 VM 安装测试：同一 `.deb` 在 Ubuntu 26.04 VM 中
   `DICTATION_COMMIT=PASS`、`IBUS_SERIALIZATION_CRITICALS=0`、
   `TTS_AUDIO=PASS`、`SETTINGS_GUI=PASS`、`OVERALL=PASS`；
@@ -30,6 +34,9 @@
 - 真实 GNOME Wayland 聚焦自动听写、应用内 IBus 提交、GTK 设置窗口真实
   桌面视觉复核、托盘截图等人工桌面项目仍为 `NOT_RUN`（VM 的 X11 路径
   已通过）。
+  > W-023 已在 KVM guest 的 GNOME Wayland 会话验证**当前源码**的聚焦自动
+  > 听写与焦点安全；该行为不在 preview.2 制品中，因此不改变本检查表对
+  > preview.2 的判定。证据见 `framework/evidence/W-023/`。
 - W-009 的真人中英混合 CER 证据仍缺失（`BLOCKED`）。
 - W-013 的 HQ TTS 首包在 CPU-only one-shot 下为 8.4–10.4 s，超过 2 s 预算；
   `high` 保持非默认档。
@@ -48,8 +55,8 @@
 | 安全 | runtime 0700、socket 0600、pid 0600、config 0600、TTS 缓存 0700/0600 | 自动化门禁 | W-020 运行时审计 |
 | 安全 | `WRONE_LOG=debug` 听写无转写全文/API key | 自动化门禁 | W-020 `daemon.log`、`ipc-client.log` |
 | 安全 | LLM 输出校验失败回退原文 | 自动化门禁 | W-020 `llm-fallback-tests.log` |
-| 安全 | 依赖 CVE 全量扫描 | `NOT_RUN` | 非 W-020 范围；建议另开卡接入 `cargo audit`/SBOM |
-| 安全 | 渗透测试/红队 | `NOT_RUN` | 非当前范围 |
+| 安全 | 依赖 CVE 全量扫描 | `PASS`（当前源码 W-026；preview.2 构建时未执行） | W-026：0 CVE、151 包许可证、154 组件 SBOM |
+| 安全 | 渗透测试/红队 | `PASS`（当前源码 W-026 VM 渗透 23/23；preview.2 未复验） | `framework/evidence/W-026/` |
 | 性能 | 默认档 7 项预算（ASR/第二遍/LLM/TTS/停止/RSS/VRAM） | 自动化门禁 | W-019 `bench-real.json`，`--require-all` |
 | 性能 | HQ 首包 ≤2 s | `FAIL` / 非默认档 | W-013：8.4–10.4 s；B-004 |
 | 性能 | HQ 档 RSS/VRAM 自动 bench | `NOT_RUN` | 当前 bench 只覆盖默认档 |
@@ -61,8 +68,8 @@
 | 可访问性 | GTK 设置窗口键盘/屏幕阅读器 | `NOT_RUN` | W-022：仅 Xvfb 映射冒烟，真实 GNOME Wayland 交互未验收 |
 | 可观测性 | daemon 日志、IPC `status`、托盘状态 | 已实现 | 无遥测、无云端上报，符合离线约束 |
 | 回滚 | 卸载/降级不破坏配置和模型 | 自动化门禁 | W-018；安装器 manifest 驱动 |
-| 人工桌面 | Wrone 输入法下焦点输入框自动开麦 | `NOT_RUN` | W-023 |
-| 人工桌面 | 真实应用光标处提交 | `PASS`（VM X11）/ `NOT_RUN`（Wayland） | W-005；`framework/evidence/W-022/vm-usage/` |
+| 人工桌面 | Wrone 输入法下焦点输入框自动开麦 | `NOT_RUN`（preview.2 不含该行为）/ `PASS`（当前源码 W-023） | W-023：KVM GNOME Wayland，虚拟 PipeWire 声源 |
+| 人工桌面 | 真实应用光标处提交 | `PASS`（VM X11；当前源码 Wayland W-023）/ `NOT_RUN`（preview.2 Wayland） | W-005、W-023；`framework/evidence/W-022/vm-usage/` |
 | 人工桌面 | 托盘顶栏可见、截图 | `NOT_RUN` | W-017；GNOME 拒绝自动截图 |
 
 ## 3. 自动化门禁组成
@@ -124,5 +131,5 @@ bash scripts/uninstall-user.sh --no-systemd
 | QA | 自动门禁、证据完整性、残余风险 | 2026-11-05 PASS（0.2.0-preview.2 preview，非 GA） |
 | ARCH | 版本/范围/是否允许 preview 发布 | 待确认 |
 | UI | 打包、安装/卸载、设置窗口与托盘说明 | W-018/W-021/W-022 自动部分已覆盖；真实桌面视觉复核 `NOT_RUN` |
-| IME/VOICE | 聚焦自动听写与真实应用提交 | 聚焦自动听写 `NOT_RUN`；真实应用提交 VM X11 `PASS`，Wayland 待补 |
+| IME/VOICE | 聚焦自动听写与真实应用提交 | 当前源码聚焦自动听写 `PASS`（W-023）；preview.2 不含该行为；真实应用提交 VM X11 `PASS`，当前源码 Wayland `PASS`（W-023） |
 | LLM/TTS | 默认档预算与 HQ 限制 | 默认档 PASS；HQ 限制已记录 |

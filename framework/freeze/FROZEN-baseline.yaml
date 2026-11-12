@@ -4,8 +4,8 @@
 # 本文件由 scripts/verify-all.sh 校验存在性与条款数量。
 
 baseline: WRONE-000
-version: 1
-date: 2026-10-30
+version: 2
+date: 2026-11-12
 status: FROZEN
 owner: ARCH
 
@@ -49,8 +49,8 @@ freeze:
     title: 证据与门禁纪律
     rule: 任务卡未过门禁不得 DONE；NOT_RUN 不得写 PASS；证据必须可复现。
   - id: F-11
-    title: 全局热键先确认引擎
-    rule: portal 热键必须先 SetGlobalEngine("wrone") 并确认激活，再开麦；切换失败不得录音。
+    title: 聚焦触发与焦点安全
+    rule: 自动听写仅由 Wrone 为当前 IBus 引擎时的 FocusInId/FocusIn 触发；禁止任何全局快捷键，托盘不得提供手动开始/停止听写。ContentType 必须按输入上下文 id 隔离；PASSWORD/PIN/TERMINAL 或含 PRIVATE/HIDDEN_TEXT hint 时不得启动，启动后才到达的排除值必须立即取消并丢弃。FocusOut/Disable/Reset 必须取消并丢弃未提交文本。全局引擎模式下每次 CommitText 前必须查询 CurrentInputContext 并与当前焦点上下文比对；不一致、无焦点、查询失败或超过 250 ms 未响应即丢弃。该残余按次数有界（每次听写最多一个已生成的 final 文本），时间窗无硬实时上界，不得宣称绝对零跨应用提交。
   - id: F-12
     title: 二次 ASR 不阻塞
     rule: 高质量二次识别不得阻塞 partial；失败或超时沿用流式 final 并记录原因。
@@ -90,7 +90,6 @@ contracts:
       - llm.port
       - llm.timeout_ms
       - tts.quality
-      - hotkeys.toggle_dictation
       - privacy.log_transcripts
 
 # ---------------------------------------------------------------- 模块边界

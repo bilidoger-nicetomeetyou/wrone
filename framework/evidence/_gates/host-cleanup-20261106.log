@@ -1,0 +1,64 @@
+=== before: wrone processes ===
+4621 /home/user/.local/bin/wrone daemon --foreground
+4639 /home/user/.local/bin/wrone-tray
+6258 /home/user/llama.cpp/App/llama-server --host 127.0.0.1 --port 0 --api-key ea94215cc763a6de2a8239406e1f1a03 --model /home/user/.local/share/wrone/models/llm-qwen3-0.6b-q4-k-m/Qwen3-0.6B-Q4_K_M.gguf --n-gpu-layers 99 --ctx-size 4096 --no-webui
+55633 /bin/bash -c set -u OUT=framework/evidence/_gates/host-cleanup-20261106.log mkdir -p framework/evidence/_gates {   echo "=== before: wrone processes ==="   pgrep -af '/home/user/.local/bin/wrone|llama-server' || true   echo "=== stop services ==="   systemctl --user disable --now wrone-tray.service wrone-daemon.service 2>&1 || true   sleep 1   echo "=== global shortcut dconf before ==="   dconf dump /org/gnome/settings-daemon/global-shortcuts/ 2>&1 || true   echo "=== remove wrone portal registration ==="   dconf reset -f /org/gnome/settings-daemon/global-shortcuts/dev.wrone.Wrone/ 2>&1 || true   gsettings set org.gnome.settings-daemon.global-shortcuts applications "[]" 2>&1 || true   echo "=== global shortcut dconf after ==="   dconf dump /org/gnome/settings-daemon/global-shortcuts/ 2>&1 || true   echo "=== uninstall user files ==="   bash scripts/uninstall-user.sh --no-systemd 2>&1 || true   echo "=== remove desktop entry not yet covered by uninstaller ==="   rm -fv "$HOME/.local/share/applications/dev.wrone.Wrone.desktop"   echo "=== ibus cache ==="   IBUS_COMPONENT_PATH="$HOME/.local/share/ibus/component:/usr/share/ibus/component" ibus write-cache 2>&1 || true   echo "=== remaining wrone refs ==="   pgrep -af '/home/user/.local/bin/wrone|llama-server' || true   ls -l "$HOME/.local/bin/wrone"* 2>&1 || true   ls -l "$HOME/.config/systemd/user/wrone-"* 2>&1 || true   ls -l "$HOME/.local/share/ibus/component/wrone-ibus.component.xml" 2>&1 || true   echo "=== input engine ==="   ibus engine 2>&1 || true } 2>&1 | tee "$OUT" echo "cleanup_rc=${PIPESTATUS[0]}"
+55635 /bin/bash -c set -u OUT=framework/evidence/_gates/host-cleanup-20261106.log mkdir -p framework/evidence/_gates {   echo "=== before: wrone processes ==="   pgrep -af '/home/user/.local/bin/wrone|llama-server' || true   echo "=== stop services ==="   systemctl --user disable --now wrone-tray.service wrone-daemon.service 2>&1 || true   sleep 1   echo "=== global shortcut dconf before ==="   dconf dump /org/gnome/settings-daemon/global-shortcuts/ 2>&1 || true   echo "=== remove wrone portal registration ==="   dconf reset -f /org/gnome/settings-daemon/global-shortcuts/dev.wrone.Wrone/ 2>&1 || true   gsettings set org.gnome.settings-daemon.global-shortcuts applications "[]" 2>&1 || true   echo "=== global shortcut dconf after ==="   dconf dump /org/gnome/settings-daemon/global-shortcuts/ 2>&1 || true   echo "=== uninstall user files ==="   bash scripts/uninstall-user.sh --no-systemd 2>&1 || true   echo "=== remove desktop entry not yet covered by uninstaller ==="   rm -fv "$HOME/.local/share/applications/dev.wrone.Wrone.desktop"   echo "=== ibus cache ==="   IBUS_COMPONENT_PATH="$HOME/.local/share/ibus/component:/usr/share/ibus/component" ibus write-cache 2>&1 || true   echo "=== remaining wrone refs ==="   pgrep -af '/home/user/.local/bin/wrone|llama-server' || true   ls -l "$HOME/.local/bin/wrone"* 2>&1 || true   ls -l "$HOME/.config/systemd/user/wrone-"* 2>&1 || true   ls -l "$HOME/.local/share/ibus/component/wrone-ibus.component.xml" 2>&1 || true   echo "=== input engine ==="   ibus engine 2>&1 || true } 2>&1 | tee "$OUT" echo "cleanup_rc=${PIPESTATUS[0]}"
+=== stop services ===
+Removed '/home/user/.config/systemd/user/graphical-session.target.wants/wrone-daemon.service'.
+Removed '/home/user/.config/systemd/user/graphical-session.target.wants/wrone-tray.service'.
+=== global shortcut dconf before ===
+[/]
+applications=['dev.wrone.Wrone']
+
+[dev.wrone.Wrone]
+shortcuts=[('toggle_dictation', {'shortcuts': <['<Control><Alt>space']>, 'description': <'Start or stop Wrone dictation'>}), ('speak_selection', {'shortcuts': <['<Control><Alt>r']>, 'description': <'Read the current selection aloud'>}), ('stop_speaking', {'shortcuts': <['<Control><Alt>s']>, 'description': <'Stop Wrone playback'>})]
+=== remove wrone portal registration ===
+=== global shortcut dconf after ===
+[/]
+applications=@as []
+=== uninstall user files ===
+removed: /home/user/.local/bin/wrone
+removed: /home/user/.local/bin/wrone-daemon
+removed: /home/user/.local/bin/wrone-ibus
+removed: /home/user/.local/bin/wrone-tray
+removed: /home/user/.local/bin/wrone-settings
+removed: /home/user/.local/lib/wrone/libsherpa-onnx-c-api.so
+removed: /home/user/.local/lib/wrone/libonnxruntime.so
+removed: /home/user/.local/share/ibus/component/wrone-ibus.component.xml
+removed: /home/user/.config/systemd/user/org.freedesktop.IBus.session.GNOME.service.d/wrone-component.conf
+removed: /home/user/.config/systemd/user/wrone-daemon.service
+removed: /home/user/.config/systemd/user/wrone-tray.service
+uninstall-user: skipping /home/user/.local/share/applications/dev.wrone.Wrone.desktop (not an installer-owned path)
+removed: /home/user/.local/share/wrone/config.toml.example
+removed: /home/user/.local/share/wrone/daemon.env.example
+removed: /home/user/.local/share/wrone/models.toml
+removed: /home/user/.local/share/doc/wrone/copyright
+removed: /home/user/.local/share/doc/wrone/LICENSE-MIT
+removed: /home/user/.local/share/doc/wrone/LICENSE-APACHE
+removed: /home/user/.local/share/doc/wrone/README.md
+removed: /home/user/.local/share/wrone/install-manifest.txt
+
+Wrone removed from /home/user/.local
+preserved:
+  config: /home/user/.config/wrone/config.toml
+  env:    /home/user/.config/wrone/daemon.env
+  models: /home/user/.local/share/wrone/models
+IBus may need a re-login to drop the engine from the registry.
+=== remove desktop entry not yet covered by uninstaller ===
+removed '/home/user/.local/share/applications/dev.wrone.Wrone.desktop'
+=== ibus cache ===
+
+(ibus write-cache:55710): IBUS-WARNING **: 12:56:43.186: Unable open directory /home/user/.local/share/ibus/component : Error opening directory “/home/user/.local/share/ibus/component”: No such file or directory
+
+(ibus write-cache:55710): IBUS-WARNING **: 12:56:43.194: Engines exec:/usr/libexec/ibus-engine-libpinyin --xml is failed: 
+
+(ibus write-cache:55710): IBUS-WARNING **: 12:56:43.293: Engines exec:/usr/libexec/ibus-engine-table --xml is failed: 
+=== remaining wrone refs ===
+55633 /bin/bash -c set -u OUT=framework/evidence/_gates/host-cleanup-20261106.log mkdir -p framework/evidence/_gates {   echo "=== before: wrone processes ==="   pgrep -af '/home/user/.local/bin/wrone|llama-server' || true   echo "=== stop services ==="   systemctl --user disable --now wrone-tray.service wrone-daemon.service 2>&1 || true   sleep 1   echo "=== global shortcut dconf before ==="   dconf dump /org/gnome/settings-daemon/global-shortcuts/ 2>&1 || true   echo "=== remove wrone portal registration ==="   dconf reset -f /org/gnome/settings-daemon/global-shortcuts/dev.wrone.Wrone/ 2>&1 || true   gsettings set org.gnome.settings-daemon.global-shortcuts applications "[]" 2>&1 || true   echo "=== global shortcut dconf after ==="   dconf dump /org/gnome/settings-daemon/global-shortcuts/ 2>&1 || true   echo "=== uninstall user files ==="   bash scripts/uninstall-user.sh --no-systemd 2>&1 || true   echo "=== remove desktop entry not yet covered by uninstaller ==="   rm -fv "$HOME/.local/share/applications/dev.wrone.Wrone.desktop"   echo "=== ibus cache ==="   IBUS_COMPONENT_PATH="$HOME/.local/share/ibus/component:/usr/share/ibus/component" ibus write-cache 2>&1 || true   echo "=== remaining wrone refs ==="   pgrep -af '/home/user/.local/bin/wrone|llama-server' || true   ls -l "$HOME/.local/bin/wrone"* 2>&1 || true   ls -l "$HOME/.config/systemd/user/wrone-"* 2>&1 || true   ls -l "$HOME/.local/share/ibus/component/wrone-ibus.component.xml" 2>&1 || true   echo "=== input engine ==="   ibus engine 2>&1 || true } 2>&1 | tee "$OUT" echo "cleanup_rc=${PIPESTATUS[0]}"
+55635 /bin/bash -c set -u OUT=framework/evidence/_gates/host-cleanup-20261106.log mkdir -p framework/evidence/_gates {   echo "=== before: wrone processes ==="   pgrep -af '/home/user/.local/bin/wrone|llama-server' || true   echo "=== stop services ==="   systemctl --user disable --now wrone-tray.service wrone-daemon.service 2>&1 || true   sleep 1   echo "=== global shortcut dconf before ==="   dconf dump /org/gnome/settings-daemon/global-shortcuts/ 2>&1 || true   echo "=== remove wrone portal registration ==="   dconf reset -f /org/gnome/settings-daemon/global-shortcuts/dev.wrone.Wrone/ 2>&1 || true   gsettings set org.gnome.settings-daemon.global-shortcuts applications "[]" 2>&1 || true   echo "=== global shortcut dconf after ==="   dconf dump /org/gnome/settings-daemon/global-shortcuts/ 2>&1 || true   echo "=== uninstall user files ==="   bash scripts/uninstall-user.sh --no-systemd 2>&1 || true   echo "=== remove desktop entry not yet covered by uninstaller ==="   rm -fv "$HOME/.local/share/applications/dev.wrone.Wrone.desktop"   echo "=== ibus cache ==="   IBUS_COMPONENT_PATH="$HOME/.local/share/ibus/component:/usr/share/ibus/component" ibus write-cache 2>&1 || true   echo "=== remaining wrone refs ==="   pgrep -af '/home/user/.local/bin/wrone|llama-server' || true   ls -l "$HOME/.local/bin/wrone"* 2>&1 || true   ls -l "$HOME/.config/systemd/user/wrone-"* 2>&1 || true   ls -l "$HOME/.local/share/ibus/component/wrone-ibus.component.xml" 2>&1 || true   echo "=== input engine ==="   ibus engine 2>&1 || true } 2>&1 | tee "$OUT" echo "cleanup_rc=${PIPESTATUS[0]}"
+ls: cannot access '/home/user/.local/bin/wrone*': No such file or directory
+ls: cannot access '/home/user/.config/systemd/user/wrone-*': No such file or directory
+ls: cannot access '/home/user/.local/share/ibus/component/wrone-ibus.component.xml': No such file or directory
+=== input engine ===
+xkb:us::eng

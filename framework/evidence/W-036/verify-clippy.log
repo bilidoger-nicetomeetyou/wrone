@@ -1,12 +1,3 @@
-2026-11-10T18:27:17+08:00
-    Checking wrone-foundation v0.2.0-preview.2 (/home/user/AndroidStudioProjects/wrone-project/wrone/crates/wrone-foundation)
-    Checking wrone-audio v0.2.0-preview.2 (/home/user/AndroidStudioProjects/wrone-project/wrone/crates/wrone-audio)
-    Checking wrone-asr v0.2.0-preview.2 (/home/user/AndroidStudioProjects/wrone-project/wrone/crates/wrone-asr)
-    Checking wrone-llm v0.2.0-preview.2 (/home/user/AndroidStudioProjects/wrone-project/wrone/crates/wrone-llm)
-    Checking wrone-tts v0.2.0-preview.2 (/home/user/AndroidStudioProjects/wrone-project/wrone/crates/wrone-tts)
-    Checking wrone-ui v0.2.0-preview.2 (/home/user/AndroidStudioProjects/wrone-project/wrone/crates/wrone-ui)
-    Checking wrone-ime v0.2.0-preview.2 (/home/user/AndroidStudioProjects/wrone-project/wrone/crates/wrone-ime)
-    Checking wrone-core v0.2.0-preview.2 (/home/user/AndroidStudioProjects/wrone-project/wrone/crates/wrone-core)
-    Checking wrone-cli v0.2.0-preview.2 (/home/user/AndroidStudioProjects/wrone-project/wrone/crates/wrone-cli)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.25s
+2026-11-11T14:40:13+08:00
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.09s
 exit=0

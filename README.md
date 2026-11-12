@@ -8,7 +8,8 @@
   GTK4/Adwaita 设置窗口（W-022）与 `.deb`/无 sudo 安装（W-018）已完成；
   W-019 默认档性能 7/7、W-020 隐私/安全审计 `PASS=20`、W-021 发布候选门禁
   已覆盖自动部分。真实 VM 中 ASR → IBus 提交已验证（W-005 修复）；
-  真实 GNOME Wayland 聚焦自动听写与密码框排除等人工项仍为 `NOT_RUN`，见
+  真实 GNOME Wayland（KVM guest）聚焦自动听写、密码/PIN/终端排除与
+  焦点切换压力矩阵已通过 W-023；F-11 残余边界见
   [`RELEASE-NOTES.md`](RELEASE-NOTES.md)。
 - 变更记录：[`CHANGELOG.md`](CHANGELOG.md)
 - 发布检查表：[`framework/docs/PROJECT-000/05-release-readiness.md`](framework/docs/PROJECT-000/05-release-readiness.md)
@@ -29,20 +30,23 @@ bash scripts/release-check.sh    # 全量门禁 + 真实包 + 安装/卸载 + �
 
 ## 发布候选（W-021）
 
-当前产物是 `wrone_0.2.0-preview.2_amd64.deb` 预览版。自动化发布门禁会重建真实引擎包，
-在隔离 `HOME` 中安装/重装/卸载，重跑默认档性能和隐私审计，并生成
+当前产物是 `wrone_0.2.0-preview.2_amd64.deb` 预览版。发布构建必须显式重建真实
+引擎包（`package-deb.sh` 默认拒绝覆盖已有制品）；发布门禁在隔离 `HOME` 中
+安装/重装/卸载，重跑默认档性能和隐私审计，并生成
 `dist/SHA256SUMS` 与 `dist/wrone-0.2.0-preview.2-release-manifest.txt`：
 
 ```bash
+bash scripts/package-deb.sh --force
 bash scripts/release-check.sh
 (cd dist && sha256sum -c SHA256SUMS)
 cat dist/wrone-0.2.0-preview.2-release-manifest.txt
 ```
 
-自动化门禁通过**不代表** GA 条件满足：真实 Wayland 聚焦自动听写、真实应用内
-提交、托盘截图、W-009 CER、W-013 HQ 首包等仍是已知限制。GTK 设置窗口已通过
-Xvfb 映射冒烟，但真实 GNOME 桌面视觉复核仍为 `NOT_RUN`。安装步骤、验证范围
-和回滚方式见 [`RELEASE-NOTES.md`](RELEASE-NOTES.md)。
+自动化门禁通过**不代表** GA 条件满足：W-009 CER、W-013 HQ 首包、真实桌面
+视觉复核等仍是已知限制；W-023 已在 KVM GNOME Wayland guest 通过，ADR-013
+也已由 acting SEC 签署（GA 前建议独立复阅）。GTK 设置窗口已通过 Xvfb 映射
+冒烟，但真实 GNOME 桌面视觉复核仍为 `NOT_RUN`。安装步骤、验证范围和回滚
+方式见 [`RELEASE-NOTES.md`](RELEASE-NOTES.md)。
 
 ## 使用：聚焦自动听写（ADR-013，当前源码，未发布）
 
@@ -68,7 +72,8 @@ Wrone 不注册任何全局快捷键。把 Wrone 选为当前 IBus 输入法后�
 
 该判定依赖客户端上报 `ContentType`。如果某个应用从不报告输入用途，引擎
 无法把它与普通输入框区分，可能仍会按普通输入框启动；这类应用请先切回其他
-输入法。真实 GNOME Wayland 下逐项验收仍见 W-023（当前 `NOT_RUN`）。
+输入法。真实 GNOME Wayland（KVM guest）逐项验收见 W-023（`PASS`，使用
+虚拟 PipeWire 声源；物理麦克风与噪声环境仍为 `NOT_RUN`）。
 
 跨应用提交边界：提交最终文本前，引擎会查询 ibus-daemon 的
 `CurrentInputContext` 并与当前焦点上下文比对；不一致、无焦点、查询失败或
@@ -76,7 +81,10 @@ Wrone 不注册任何全局快捷键。把 Wrone 选为当前 IBus 输入法后�
 没有按上下文原子的提交接口，“核对→发送”之间仍存在无法原子消除的
 TOCTOU 窗口；该残余按次数有界（每次听写最多一个已生成的 final 文本），
 时间窗没有硬实时上界，250 ms 只限制查询。Wrone 不宣称绝对零跨应用提交；
-该边界由 W-023 在真实 GNOME Wayland 下做快速焦点切换压力测试并记录。
+W-023 已在真实 GNOME Wayland（KVM guest）做了 140 次切换压力测试：66 次
+`commit` 桶切换落在 `FinalText` 后 0–240 ms，观察到 0 次跨应用插入
+（“140 次中未观察到”，不是绝对零）；另有 5 次 `CommitText` 在
+`FocusOutId` 前 2.2–5.5 ms 发出并被客户端丢弃，未插入任何窗口。
 
 无声与 VAD：
 

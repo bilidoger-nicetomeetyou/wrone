@@ -1,48 +1,51 @@
-2026-11-10T18:16:47+08:00
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+2026-11-11T14:40:07+08:00
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
      Running unittests src/lib.rs (target/debug/deps/wrone_ime-897d0ed1b1bf1e95)
 
-running 47 tests
-test ipc::tests::idle_after_a_pending_focus_start_returns_a_request ... ok
-test ipc::tests::error_response_is_surfaced_to_the_user ... ok
-test tests::content_type_filter_matches_adr_013 ... ok
-test tests::content_type_before_enable_waits_for_enable ... ok
+running 52 tests
 test bus::tests::parses_address_file ... ok
-test tests::cross_context_focus_hides_the_old_preedit ... ok
+test ipc::tests::error_response_is_surfaced_to_the_user ... ok
+test ipc::tests::idle_after_a_pending_focus_start_returns_a_request ... ok
 test tests::allowed_content_type_starts_focus_dictation ... ok
+test service::tests::ibus_text_uses_the_serialized_object_wire_format ... ok
 test ipc::tests::state_response_syncs_engine_core ... ok
+test tests::content_type_before_enable_waits_for_enable ... ok
+test tests::content_type_filter_matches_adr_013 ... ok
+test tests::cross_context_focus_hides_the_old_preedit ... ok
 test tests::default_bindings_keep_only_escape ... ok
 test tests::duplicate_focus_events_are_deduplicated ... ok
 test tests::disable_and_reset_cancel_and_clear_focus ... ok
 test tests::enable_alone_never_starts_dictation ... ok
 test tests::engine_identity_is_stable ... ok
-test tests::escape_is_only_consumed_while_active ... ok
 test tests::error_notifies_and_clears_preedit ... ok
+test tests::escape_is_only_consumed_while_active ... ok
 test tests::final_text_after_cancel_is_not_committed ... ok
 test tests::final_text_commits_then_clears_preedit ... ok
-test service::tests::ibus_text_uses_the_serialized_object_wire_format ... ok
 test tests::focus_during_finalization_waits_for_idle ... ok
 test tests::focus_in_id_for_a_new_context_is_not_deduped_against_a_password_field ... ok
+test tests::focus_loss_hide_for_another_engine_survives_new_preedit ... ok
+test tests::focus_loss_hide_survives_a_refocus_before_the_effect_is_emitted ... ok
 test tests::focus_out_drops_late_final_text_and_rejects_late_listening ... ok
 test tests::focus_out_hides_the_client_preedit ... ok
 test tests::focus_out_id_closes_an_unupgraded_synthetic_focus ... ok
-test tests::grace_timeout_uses_cached_value_or_free_form ... ok
 test tests::hide_preedit_survives_focus_loss_but_text_effects_do_not ... ok
+test tests::grace_timeout_uses_cached_value_or_free_form ... ok
 test tests::id_less_focus_in_is_upgraded_in_place ... ok
 test tests::late_exclusion_cancels_the_active_session ... ok
 test tests::late_focus_out_for_another_context_keeps_a_pending_start ... ok
-test tests::maps_only_escape_and_ignores_releases ... ok
 test tests::late_focus_out_for_another_context_keeps_an_active_session ... ok
+test tests::maps_only_escape_and_ignores_releases ... ok
 test tests::partial_after_cancel_is_ignored ... ok
 test tests::partial_text_updates_preedit_with_char_cursor ... ok
 test tests::password_pin_terminal_and_private_contexts_never_start ... ok
 test tests::per_context_content_type_cache_is_isolated ... ok
-test tests::selection_is_clamped_to_text_length ... ok
 test tests::reset_clears_preedit_without_commit ... ok
+test tests::selection_is_clamped_to_text_length ... ok
 test tests::speak_falls_back_to_last_transcript_without_selection ... ok
 test tests::speak_uses_selection_when_available ... ok
 test tests::stale_effect_is_dropped_when_the_same_engine_refocuses ... ok
 test tests::stale_effects_are_not_current ... ok
+test tests::stale_focus_loss_hide_is_dropped_after_new_preedit ... ok
 test tests::stale_grace_token_is_ignored ... ok
 test tests::toggle_is_ignored_while_finalizing ... ok
 test tests::toggle_starts_and_stops_dictation ... ok
@@ -50,7 +53,10 @@ test tests::toggle_without_focus_is_ignored ... ok
 test tests::unseen_context_inherits_an_allowed_engine_content_type ... ok
 test tests::unseen_context_inherits_the_engine_last_content_type ... ok
 test tests::context_capacity_fails_closed ... ok
+test ipc::tests::limited_lines_keeps_partial_bytes_when_cancelled ... ok
+test ipc::tests::limited_lines_caps_oversized_packets ... ok
 
-test result: ok. 47 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 52 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
 
 exit=0

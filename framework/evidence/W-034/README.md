@@ -1,9 +1,9 @@
 # W-034 输入框聚焦自动听写与焦点安全（移除 portal 触发）
 
 - owner：IME（ARCH 协助）
-- 状态：DRAFT —— 实现与自动门禁 PASS；首次 QA/SEC 复核的 B1–B4 代码阻塞项
-  已修复并有回归测试，B5 文档残留由 W-036 修复；ADR-013 仍为 Proposed，
-  等待第二次 QA/SEC 双签后才能关闭本卡并修改 F-11
+- 状态：DONE（2026-11-12）—— 实现与自动门禁 PASS；首次 QA/SEC 复核的
+  B1–B4 代码阻塞项已修复并有回归测试，B5 文档残留由 W-036 修复；
+  ADR-013 已双签，F-11 与配置冻结面已更新；W-023 真实验收 PASS。
 - 日期：2026-11-10
 - 分支：`feat/w-034-focus-dictation`（修复提交 `4f3f990`）
 - 设计依据：`framework/docs/adr/ADR-013-focus-triggered-dictation.md`
@@ -130,14 +130,15 @@ purpose ∈ { PASSWORD(8), PIN(9), TERMINAL(10) }
 | 6 | `Escape` 仍取消；`Ctrl+Alt+Space/R/S` 不再被消费 | PASS | `logs/ime-unit-tests.log` → `default_bindings_keep_only_escape`、`escape_is_only_consumed_while_active`、`maps_only_escape_and_ignores_releases` |
 | 7 | daemon 不再引用 portal / `SetGlobalEngine` / `.desktop`；无 session bus 时启动、听写、通知正常；`--no-hotkeys` no-op 可解析 | PASS | `logs/core-tests.log` → `notify::tests::null_notifier_is_a_no_op`、`ibus_control::tests::ibus_address_file_is_parsed`、`daemon::tests::*`；`logs/cli-tests.log` → `cli_tests::no_hotkeys_flag_is_accepted_but_hidden_from_help`；本文件“移除的 portal 路径” |
 | 8 | 单测覆盖状态机、双上下文隔离、迟到事件与目标路径；fmt / clippy / workspace / verify-all 通过 | PASS | `verify-fmt.log`、`verify-clippy.log`、`logs/workspace-tests.log`、`verify-all.log` |
+| 9 | 提交前核对 daemon 的 `CurrentInputContext`；上下文一致才发 `CommitText`，不一致、无焦点、查询错误、超过 250 ms 或焦点仍为合成 context 一律失败关闭 | PASS | `logs/ime-dbus-integration.log` → `commit_requires_the_daemon_to_confirm_the_focused_context`、`commit_is_dropped_when_the_daemon_reports_no_focused_context`、`commit_is_dropped_when_the_context_query_times_out`、`commit_is_dropped_while_focus_is_still_synthetic`、`commit_is_dropped_when_focus_changes_during_the_context_query` |
 
 ### 测试计数
 
-- `cargo test -p wrone-ime`：47 个单元测试 + 5 个私有 D-Bus 集成测试，
+- `cargo test -p wrone-ime`：52 个单元测试 + 10 个私有 D-Bus 集成测试，
   0 failed，退出码 0。
-- `cargo test -p wrone-core`：43 passed，0 failed，退出码 0。
-- `cargo test -p wrone-cli`：9 + 13 + 2 passed，0 failed，退出码 0。
-- `cargo test --workspace`：254 passed，0 failed，退出码 0。
+- `cargo test -p wrone-core`：47 passed，0 failed，退出码 0。
+- `cargo test -p wrone-cli`：9 + 14 + 2 passed，0 failed，退出码 0。
+- `cargo test --workspace`：274 passed，0 failed，退出码 0。
 - `cargo fmt --all -- --check`：退出码 0。
 - `cargo clippy --workspace --all-targets -- -D warnings`：退出码 0。
 - `bash scripts/verify-all.sh`：`PASS=14 FAIL=0 NOT_RUN=0`，退出码 0。
@@ -176,22 +177,53 @@ epoch 检查成为被测试保护的约束。
 | B1 | 全局引擎对象上 `FocusInId(C)` 被按 engine 去重，仍停在密码上下文 B；C 的 `ContentType` 写入 B 的缓存并触发开麦 | `focus_in_id` 仅在 engine 与 context 都相同时去重；不同 context 调用 `begin_focus` | `focus_in_id_for_a_new_context_is_not_deduped_against_a_password_field` |
 | B2 | `invalidate_focus` 在判断 engine/context 前无条件清空 pending、推进 epoch；迟到的 `FocusOutId(A)` 永久杀死 B 的待启动 | 按 focus/pending/active 目标做 scoped invalidation；无匹配信号直接忽略。无 id `FocusOut` 与合成焦点仍 fail-closed | `late_focus_out_for_another_context_keeps_a_pending_start`、`late_focus_out_for_another_context_keeps_an_active_session`、`focus_out_id_closes_an_unupgraded_synthetic_focus` |
 | B3 | 焦点失效取消听写并清空本地 preedit，但不发 `HidePreedit`，客户端预编辑冻结 | 失效时按新 epoch 向旧引擎对象发 `HidePreedit`；`effect_is_current` 仅对 `HidePreedit` 放宽焦点存活检查，文本 effect 仍严格受限 | `focus_out_hides_the_client_preedit`、`cross_context_focus_hides_the_old_preedit`、`hide_preedit_survives_focus_loss_but_text_effects_do_not` |
-| B4 | `DictationMode::Focus` 的 3 s 超时写在 VAD 分支内，`vad_enabled=false` 时录音到 60 s | 超时检查独立于 VAD 分支；VAD 关闭时用默认能量门限判断是否听到语音 | `focus_mode_without_vad_still_returns_to_idle_after_no_speech`、`focus_mode_without_vad_does_not_cut_a_voiced_utterance` |
+| B4 | `DictationMode::Focus` 的 3 s 超时写在 VAD 分支内，`vad_enabled=false` 时录音到 60 s | 超时检查独立于 VAD 分支；VAD 关闭时用默认能量门限判断是否听到语音（连续 3 个 20 ms chunk，共 60 ms） | `focus_mode_without_vad_still_returns_to_idle_after_no_speech`、`focus_mode_without_vad_does_not_cut_a_voiced_utterance` |
 
 修复前 5 个 IME 回归测试与 1 个 core 回归测试全部失败；修复后全部通过，
-完整 workspace 254 tests、fmt/clippy/verify-all 均通过。
+完整 workspace 274 tests、fmt/clippy/verify-all 均通过。
 
 同一轮复核的 B5 属于文档阻塞项（README/RELEASE-NOTES 仍宣称热键触发、托盘
 手动听写，且未披露 `ContentType` 与 VAD 关闭边界），由 W-036 修复并记录在
 `framework/evidence/W-036/`；本卡不再重复记录。
 
+### SEC 增量复核（2026-11-11）
+
+SEC 对候选 tip 的增量复核中，B4（VAD 关闭时的噪声锁存）与 BLOCK-2
+（旧 `HidePreedit` 清掉新 preedit）已在候选层关闭；BLOCK-1
+（全局引擎提交竞态）按“失败关闭 + 次数有界”方向处理：
+
+- `EngineCore::focused_context()` 暴露当前真实/合成 context；
+- 每次 `CommitText` 前通过未缓存的 `org.freedesktop.DBus.Properties.Get`
+  读取 daemon 的 `CurrentInputContext`（不再调用已废弃的同名 method），
+  250 ms 超时、错误、无焦点、context 不匹配或仍为合成 context 时丢弃；
+- 查询返回后重新比对 `focus_epoch`/目标引擎，防止查询期间焦点推进；
+- `HidePreedit` 仅对“目标不是当前活跃引擎对象，或新 preedit 为空”放行。
+
+对应测试：`commit_requires_the_daemon_to_confirm_the_focused_context`、
+`commit_is_dropped_when_the_daemon_reports_no_focused_context`、
+`commit_is_dropped_when_the_context_query_times_out`、
+`commit_is_dropped_while_focus_is_still_synthetic`、
+`commit_is_dropped_when_focus_changes_during_the_context_query`、
+`focus_out_hides_the_client_preedit`、`cross_context_focus_hides_the_old_preedit`、
+`hide_preedit_survives_focus_loss_but_text_effects_do_not`，以及 B4 的
+`runtime::tests::focus_mode_without_vad_still_returns_to_idle_after_no_speech`、
+`runtime::tests::focus_mode_without_vad_does_not_cut_a_voiced_utterance`。
+
+残余边界：核对与发送之间无法原子化；残余按次数有界（每次听写最多一个已生成
+的 final 文本），时间窗没有硬实时上界（250 ms 只限制查询）。真实 Wayland
+压力测试由 W-023 执行；本卡不宣称绝对零跨应用提交。
+
 ## 已知边界与未完成项
 
-- **真实 Wayland/IBus 验收为 NOT_RUN**：`wrone-vm` 当前无图形会话
-  （GDM inactive），无法完成 W-023 的真实输入框聚焦、密码框与跨应用切换
-  验收。自动测试使用真实 D-Bus 线格式，但不替代人工验收。
-- **ADR-013 尚未双签**：F-11 仍是旧的 portal 热键条款，
-  `FROZEN-baseline.yaml` 未修改；本卡保持 DRAFT。
+- **真实 Wayland/IBus 验收（W-023）已通过**：KVM guest 的 GNOME Wayland
+  会话验证了聚焦触发、密码/PIN/终端排除、preedit/提交、引擎切换和 140 次
+  切换压力矩阵；0 次观察到跨应用插入，5 次提交在 `FocusOutId` 前 2–6 ms
+  发出后被客户端丢弃。使用虚拟 PipeWire 声源，物理麦克风/噪声环境仍为
+  `NOT_RUN`；证据见 `framework/evidence/W-023/`。自动测试仍不能替代 W-009
+  人工 CER。
+- **ADR-013 已双签（2026-11-12）**：F-11 已替换为聚焦触发与焦点安全条款，
+  `FROZEN-baseline.yaml` version 2 已删除 `hotkeys.toggle_dictation`；本卡
+  可关门。SEC 限定范围复核见 `framework/evidence/W-023/sec-review.md`。
 - **客户端不上报 `ContentType` 时无法排除密码框**：只能依赖客户端/IBus
   daemon 正确上报 `PURPOSE_PASSWORD` 等值。引擎会继承该引擎对象最近一次
   收到的值，但若进程启动后从未收到任何 `ContentType`，首个密码框仍无法

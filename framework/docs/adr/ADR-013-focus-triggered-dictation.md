@@ -1,6 +1,6 @@
 # ADR-013：输入框聚焦触发听写，取消全局快捷键
 
-- 状态：Proposed（ARCH/IME 已起草；待 QA、SEC 双签后生效）
+- 状态：Accepted（QA、SEC 已签；2026-11-12）
 - 日期：2026-11-06
 - 决策者：ARCH、IME
 - 产品确认：用户，2026-11-06
@@ -303,6 +303,26 @@ F-11 的标题同步改为“聚焦触发与焦点安全”。
 
 回归测试覆盖上述四条，详见 `framework/evidence/W-034/README.md`。
 
+## 复核修订（2026-11-12）
+
+W-023 在 KVM guest 的真实 GNOME Wayland 会话（stock IBus 1.5.34-rc2，
+`use-global-engine=true`，虚拟 PipeWire 声源）完成验收：
+
+- 140/140 次切换；`commit` 桶 80 次中 66 次落在 `FinalText` 后 0–240 ms
+  （阈值 ≥60）；20/20 对照提交到 A；20/20 负向控制失败关闭。
+- 140 次中未观察到跨应用插入；`FocusOut` 后无迟到 A 插入。
+- 5 次 `CommitText` 在 `FocusOutId` 前 2.2–5.5 ms 发出，被客户端丢弃，
+  未插入任何窗口；这是次数有界残余的外沿，不是跨应用插入。
+- `IBUS_SERIALIZATION_CRITICALS=0`（排除 GNOME `translate_purpose` 噪声）；
+  GNOME Text Editor 实测 `FocusIn` → `Listening` 205 ms 并成功提交 63 字节。
+- SEC 限定范围复核记录见 `framework/evidence/W-023/sec-review.md`；
+  所有 README 数字均从 JSONL 复算通过。
+
+QA 签字依据：`framework/evidence/W-023/verify-20261111-170626.log`
+（`PASS=1 FAIL=0 NOT_RUN=0`）、`framework/evidence/W-023/verify.sh` 及
+`framework/evidence/_gates/verify-all-20261111-170712.log`
+（`PASS=14 FAIL=0 NOT_RUN=0`，workspace 276 tests）。
+
 ## 签字
 
 | 角色 | 结论 | 日期 | 备注 |
@@ -310,9 +330,9 @@ F-11 的标题同步改为“聚焦触发与焦点安全”。
 | 用户/产品 | 已确认 | 2026-11-06 | 无全局快捷键；聚焦自动听写；密码/PIN/终端排除 |
 | ARCH | 已起草 | 2026-11-06 | 负责冻结面与集成 |
 | IME | 已实现并自测 | 2026-11-09 | 40 单元 + 5 私总线集成测试；engine-proxy 最近值回退与 epoch 复聚焦已覆盖 |
-| QA | 待签 | — | 负责 W-023 真实 Wayland 验收 |
-| SEC | 待签 | — | 负责 F-03 隐私与“不上报 ContentType”边界 |
+| QA | 已签 | 2026-11-12 | W-023 真实 Wayland 验收 PASS；140 次切换、66 次 commit 窗口样本、20/20 对照与负向控制；证据见 `framework/evidence/W-023/` |
+| SEC | 已签（acting，限定 F-11） | 2026-11-12 | 证据复算通过；残余边界与“不宣称绝对零”表述已确认；GA 前建议独立复阅 |
 
-**生效条件**：QA 与 SEC 签字后，才可修改
-`framework/freeze/FROZEN-baseline.yaml` 的 F-11 与配置契约；在此之前
-W-034/W-036 不得进入 `DONE`。W-035 与本 ADR 无依赖，可独立修复。
+**生效状态**：QA 与 SEC 已于 2026-11-12 签字，本 ADR 生效。F-11 与
+`contracts.config.keys_frozen` 已按本 ADR 更新；W-034/W-036 已按
+W-034 → W-036 顺序收口。

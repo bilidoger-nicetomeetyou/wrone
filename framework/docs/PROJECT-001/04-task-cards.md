@@ -1176,7 +1176,7 @@ bash scripts/verify-card.sh W-022
 ## W-023 真实 GNOME Wayland 输入框聚焦自动听写与 IBus 提交验收
 
 - owner：QA（IME/ARCH 协助）
-- 状态：READY
+- 状态：DONE（2026-11-12；KVM GNOME Wayland 验收 PASS，证据见下）
 - 依赖：W-005、W-021、W-034、W-036
 - 分支：`test/w-023-wayland-e2e`
 
@@ -1224,8 +1224,9 @@ bash scripts/verify-card.sh W-022
 
 **验收断言**
 
-1. 环境断言：`XDG_SESSION_TYPE=wayland`、GNOME Shell 50.x、IBus 1.5.34-rc2、
-   安装的是包含 W-034/W-036 的新制品；否则 `NOT_RUN`。
+1. 环境断言：logind 会话 `Type=wayland` 且 `Active=yes`（SSH 的
+   `XDG_SESSION_TYPE` 可能是 `tty`，不能据此判定）、GNOME Shell 50.x、
+   IBus 1.5.34-rc2、安装的是包含 W-034/W-036 的新制品；否则 `NOT_RUN`。
 2. 无全局快捷键：`applications` 数组不含 Wrone；dconf 无
    `/org/gnome/settings-daemon/global-shortcuts/dev.wrone.Wrone`；无
    `dev.wrone.Wrone.desktop` 运行依赖；daemon 日志无 GlobalShortcuts 会话。
@@ -1266,6 +1267,30 @@ bash framework/evidence/W-023/verify.sh
 - `framework/evidence/W-023/media/`：聚焦启动、preedit、commit、焦点切换、
   密码/终端排除的截图/录屏。
 - `framework/evidence/W-023/verify-*.log`：脚本输出与退出码。
+
+**实现结果（2026-11-12）**
+
+- 环境：KVM guest，Ubuntu 26.04.1，GNOME Shell 50.1 Wayland，logind
+  session 70 `Type=wayland/Active=yes`，stock IBus 1.5.34-rc2
+  `use-global-engine=true`，输入源仅 `wrone`；候选 `0.2.0-preview.2-w023d`
+  SHA-256 `f041fa7c…2746`（分发件 preview.2 `cfeea47c…f0350` 未变）。
+- 收集器 `verify-wayland-e2e.sh --checklist`：`PASS=20 FAIL=0`
+  （`logs/verify-wayland-e2e.log`），矩阵阈值全部满足；`IBUS_SERIALIZATION_CRITICALS=0`。
+- 对照 20/20 提交到 A（commit p50 721 ms / p95 750 ms）；压力矩阵
+  140/140 次切换，`commit` 桶 80 次中 66 次落在 `FinalText` 后
+  0–240 ms（阈值 ≥60）；`post` 桶 19/19 也提交到 A；`finalizing`/
+  `listening` 共 40 次切换全部取消。跨应用插入 0 次（“140 次中未观察到”，
+  不是绝对零），`FocusOut` 后迟到 A 插入 0 次，失败 0 次。
+- 5 次 `CommitText` 在 `FocusOutId` 前 2.2–5.5 ms 发出并被客户端丢弃，
+  未插入任何窗口；已作为次数有界残余外沿披露。
+- 负向控制 20/20 PASS：10 次无焦点 0 提交；10 次 `CurrentInputContext`
+  查询超时均有 FinalText、0 CommitText、0 插入（失败关闭）。
+- 冒烟 8/8 PASS；密码/PIN/终端首次与重新聚焦均 `Idle`、0 插入；
+  `pw-record` 只在 Listening 期间运行，静默后停止，密码框不启动。
+- 输入法切换到 `xkb:us::eng` 取消且 0 插入，切回后恢复聚焦听写；
+  GNOME Text Editor `FocusIn` → `Listening` 205 ms，`Ctrl+S` 保存
+  63 字节并提交成功。
+- SEC 限定范围复核见 `framework/evidence/W-023/sec-review.md`。
 
 ---
 
@@ -1939,7 +1964,7 @@ NOT_RUN: W-033 已取消，由 ADR-013/W-034/W-036 取代
 ## W-034 输入框聚焦自动听写与焦点安全（移除 portal 触发）
 
 - owner：IME（ARCH 协助）
-- 状态：DRAFT（实现与自动门禁 PASS；ADR-013 获 QA/SEC 双签后关门）
+- 状态：DONE（2026-11-12；ADR-013 QA/SEC 已签，自动门禁与 W-023 验收 PASS）
 - 依赖：W-005、ADR-013、W-033（取消）
 - 分支：`feat/w-034-focus-dictation`
 
@@ -2030,7 +2055,7 @@ NOT_RUN: W-033 已取消，由 ADR-013/W-034/W-036 取代
 - 删除 `HotkeyConfig` / 设置 UI / 打包 `.desktop`（W-036）。
 - `selftest` 配置隔离（W-035）。
 - 真实 Wayland 人工验收（W-023）；新增自动听写开关或托盘暂停（另开 ADR）。
-- 修改冻结面；F-11 更新必须等 ADR-013 双签。
+- 修改冻结面由 ADR-013 统一执行（2026-11-12 已生效）；本卡不单独改。
 
 **触达文件**
 
@@ -2150,7 +2175,7 @@ bash framework/evidence/W-035/verify.sh
 ## W-036 移除热键配置、托盘手动听写、设置 UI 与打包残留
 
 - owner：ARCH（UI 协助）
-- 状态：DRAFT —— 实现与自动门禁 PASS；ADR-013 待 QA/SEC 双签后才能 DONE
+- 状态：DONE（2026-11-12；ADR-013 QA/SEC 已签，自动门禁通过）
 - 依赖：W-034、ADR-013
 - 分支：`chore/w-036-remove-hotkeys`（基于 W-034 `34b70ec`；W-036 提交见分支头）
 - 日期：2026-11-10
@@ -2176,9 +2201,9 @@ bash framework/evidence/W-035/verify.sh
   删除“全局热键/portal/快捷键/托盘手动听写”描述，改为“聚焦自动听写 +
   无全局快捷键”；在 ADR-001 末尾注明触发方式由 ADR-013 更新，提交路径不变。
 - 配置示例 `packaging/config.toml.example` 删除 `[hotkeys]`。
-- 仅在 ADR-013 双签后，更新 `framework/freeze/FROZEN-baseline.yaml`：
+- ADR-013 于 2026-11-12 生效后，已更新 `framework/freeze/FROZEN-baseline.yaml`：
   删除 `contracts.config.keys_frozen` 中的 `hotkeys.toggle_dictation`；
-  F-11 文案由 ADR-013 替代。未签字时此文件保持不动。
+  F-11 文案由 ADR-013 替代。
 
 **非范围**
 
@@ -2208,21 +2233,19 @@ bash framework/evidence/W-035/verify.sh
    与 daemon 一致。`.deb` 不再安装 `.desktop`；`dpkg -L wrone` 无
    `dev.wrone.Wrone.desktop`；用户级安装/卸载也不再创建该文件。
 5. `--no-hotkeys` 仍被接受但不产生任何 portal/热键行为，帮助文本默认不显示。
-6. ADR-013 双签后 F-11 与配置契约与 ADR 一致；未双签时冻结面未改。
+6. ADR-013 已双签（2026-11-12）；F-11 与配置契约与 ADR 一致，冻结面已更新。
 7. 全量门禁通过；文档不再宣称全局快捷键。
 
 **验证命令**
 
 ```bash
 # 本机没有 rg，用 grep -rnE 等价替代。
-grep -rnE 'HotkeyConfig|hotkeys|GlobalShortcuts|dev\.wrone\.Wrone' \
-  crates scripts packaging README.md CAPABILITY_MAP.md framework/docs/PROJECT-000
+grep -rnE -e 'HotkeyConfig' -e 'hotkeys' -e 'GlobalShortcuts' -e 'dev\.wrone\.Wrone' crates scripts packaging README.md CAPABILITY_MAP.md framework/docs/PROJECT-000
 RUSTUP_TOOLCHAIN=stable cargo test --workspace
 bash scripts/verify-all.sh
-bash scripts/package-deb.sh
-dpkg-deb --contents dist/wrone_*_amd64.deb | grep -E 'desktop|applications' && exit 1 || true
-# VM 干净安装并验证 dpkg -L / doctor / config list
-multipass exec wrone-vm -- bash -c 'sudo dpkg -i /tmp/wrone.deb && dpkg -L wrone'
+WRONE_VERSION=0.2.0-preview.2-w036-local bash scripts/package-deb.sh --force
+dpkg-deb --contents dist/wrone_0.2.0-preview.2-w036-local_amd64.deb | grep -E 'desktop|applications' && exit 1 || true
+# VM 干净安装证据见 framework/evidence/W-036/logs/vm-install.log（KVM guest）
 ```
 
 **证据**
@@ -2230,11 +2253,13 @@ multipass exec wrone-vm -- bash -c 'sudo dpkg -i /tmp/wrone.deb && dpkg -L wrone
 - `framework/evidence/W-036/README.md`：删除清单、旧配置兼容结果、打包清单。
 - `framework/evidence/W-036/logs/`：残留扫描、配置兼容、设置页/托盘测试、
   `dpkg-deb --contents`、VM 安装与 `dpkg -L`、门禁日志。
-- ADR-013 双签记录与冻结面 diff（签字后）。
+- ADR-013 双签记录见 `framework/evidence/W-023/sec-review.md`；冻结面 diff 见
+  `framework/freeze/FROZEN-baseline.yaml`（version 2，F-11 替代 + 删除
+  `hotkeys.toggle_dictation`）。
 
-**实现结果（2026-11-10）**
+**实现结果（2026-11-10；2026-11-12 收口）**
 
-- 自动门禁：`cargo test --workspace` 257 passed；`verify-all.sh`
+- 自动门禁：`cargo test --workspace` 274 passed；`verify-all.sh`
   `PASS=14 FAIL=0 NOT_RUN=0`；fmt/clippy 退出码 0。
 - 首次 QA/SEC 复核 B5 已修复：README 增加聚焦自动听写使用方式、
   `ContentType` 排除边界与 VAD 关闭行为，托盘菜单不再宣称手动开始/停止
@@ -2249,8 +2274,8 @@ multipass exec wrone-vm -- bash -c 'sudo dpkg -i /tmp/wrone.deb && dpkg -L wrone
 - 打包：`.deb` 构建成功，`dpkg-deb --contents` 与 VM `dpkg -L wrone` 均无
   `.desktop`/`applications` 条目；VM 重装后 `doctor` 退出码 0（仅 IBus bus
   告警），`config list` 无 hotkey 键。
-- 冻结面：`git diff -- framework/freeze` 为空；F-11 与
-  `hotkeys.toggle_dictation` 保持原样，待 QA/SEC 双签后另开变更。
+- 冻结面：ADR-013 生效后 `FROZEN-baseline.yaml` version 2 已更新 F-11 并删除
+  `hotkeys.toggle_dictation`；本卡自身提交未夹带其他冻结面变更。
 
 ---
 
@@ -2356,10 +2381,10 @@ bash scripts/verify-card.sh W-037
 | W-020 | QA | DONE |
 | W-021 | QA | DONE |
 | W-022 | UI | DONE |
-| W-023 | QA | READY |
+| W-023 | QA | DONE |
 | W-024 | UI | READY |
 | W-025 | UI | READY |
-| W-026 | QA | READY |
+| W-026 | QA | DONE |
 | W-027 | ARCH | READY |
 | W-028 | QA | READY |
 | W-029 | UI | READY |
@@ -2367,7 +2392,7 @@ bash scripts/verify-card.sh W-037
 | W-031 | TTS | READY |
 | W-032 | QA | DRAFT |
 | W-033 | ARCH | CANCELLED（被 ADR-013 取代） |
-| W-034 | IME | DRAFT（待 ADR-013 双签） |
+| W-034 | IME | DONE |
 | W-035 | QA | DONE |
-| W-036 | ARCH | DRAFT（实现与自动门禁 PASS；待 ADR-013 双签） |
+| W-036 | ARCH | DONE |
 | W-037 | UI | READY（W-024 发现的托盘朗读缺陷） |

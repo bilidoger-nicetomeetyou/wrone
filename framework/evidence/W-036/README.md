@@ -1,9 +1,9 @@
 # W-036 移除热键配置、托盘手动听写、设置 UI 与打包残留
 
 - owner：ARCH（UI 协助）
-- 状态：DRAFT —— 实现与自动门禁 PASS；首次 QA/SEC 复核的 B1–B4 已在 W-034
-  修复，B5 文档残留已在本卡修复；ADR-013 仍为 Proposed，等待第二次 QA/SEC
-  双签后才能关闭本卡并修改 F-11/配置冻结面
+- 状态：DONE（2026-11-12）—— 实现与自动门禁 PASS；首次 QA/SEC 复核的
+  B1–B4 已在 W-034 修复，B5 文档残留已在本卡修复；ADR-013 已双签，
+  F-11/配置冻结面已更新；W-023 真实验收 PASS。
 - 日期：2026-11-10
 - 分支：`chore/w-036-remove-hotkeys`（基于 W-034 `34b70ec`；本文档修订见分支头）
 - 依赖：`feat/w-034-focus-dictation`（提交 `34b70ec`）
@@ -28,9 +28,9 @@ Wrone 的唯一自动听写入口是“Wrone 为当前 IBus 输入法时的输�
 但 `wrone config list` 不再显示该表，`wrone config set hotkeys.*` 返回
 `unknown config key`。保存配置时未知表会被丢弃。
 
-`framework/freeze/FROZEN-baseline.yaml` **未修改**。ADR-013 双签前，F-11 与
-`contracts.config.keys_frozen` 里的 `hotkeys.toggle_dictation` 保持原样；
-本卡不得进入 `DONE`。
+`framework/freeze/FROZEN-baseline.yaml` 已于 2026-11-12 按 ADR-013 更新：
+F-11 替换为聚焦触发与焦点安全条款，`contracts.config.keys_frozen` 中的
+`hotkeys.toggle_dictation` 已删除。
 
 ## 验收断言映射
 
@@ -41,31 +41,32 @@ Wrone 的唯一自动听写入口是“Wrone 为当前 IBus 输入法时的输�
 | 3 | 设置窗口/设置模型为 6 组，无 Hotkeys 字段；单测与 GUI 构建通过 | PASS | `logs/settings-groups.log` → `settings_groups_are_six_and_have_no_hotkeys_group`；`logs/ui-tests.log`；`logs/build-gui.log` 构建真实 GTK4/libadwaita `wrone-settings` 成功 |
 | 4 | 托盘无“开始/停止听写”；朗读/停止朗读/设置/退出可执行；`.deb` 不再安装 `.desktop`；VM 干净重装后 `dpkg -L` 无 desktop 条目 | PASS | `logs/tray-menu.log`、`logs/tray-dbus.log`；`logs/dpkg-contents.log`：`dpkg-deb --contents` 中 `desktop|applications` 为 `(none)`；`logs/vm-install.log`：VM `dpkg -L wrone` 无 `.desktop`/`applications`；`logs/vm-doctor.log`：`doctor` 退出码 0、`config list` 无 hotkey 键、`/usr/share/applications` 无 wrone 条目 |
 | 5 | `--no-hotkeys` 仍被接受但不产生 portal/热键行为，帮助文本默认不显示 | PASS | `logs/workspace-tests.log` → `no_hotkeys_flag_is_accepted_but_hidden_from_help`；`verify-all.log` 中安全审计使用该参数启动 daemon |
-| 6 | ADR-013 双签后 F-11/配置契约与 ADR 一致；未双签时冻结面未改 | PASS（未双签分支） | `logs/freeze-untouched.log`：`git diff -- framework/freeze` 为空；F-11 仍是旧 portal 条款。QA/SEC 签字仍未记录，因此冻结面变更继续阻塞 |
+| 6 | ADR-013 双签后 F-11/配置契约与 ADR 一致 | PASS（2026-11-12 已签） | `framework/freeze/FROZEN-baseline.yaml` version 2：F-11 已替换为聚焦触发与焦点安全，`hotkeys.toggle_dictation` 已从 `keys_frozen` 删除；SEC 复核见 `framework/evidence/W-023/sec-review.md` |
 | 7 | 全量门禁通过；文档不再宣称全局快捷键 | PASS | `verify-fmt.log`、`verify-clippy.log`、`logs/workspace-tests.log`、`verify-all.log`（`PASS=14 FAIL=0 NOT_RUN=0`）；`logs/docs-hotkey-scan.log`：README 已含聚焦使用/`ContentType`/VAD 关闭/无手动听写说明，RELEASE-NOTES 把 preview.2 热键路径标为历史制品并增加当前源码触发方式，残留的 `Ctrl+Alt+Space` 只出现在明确的历史段落 |
 
 ### 测试计数
 
-- `cargo test --workspace`：257 passed，0 failed，退出码 0。
+- `cargo test --workspace`：274 passed，0 failed，退出码 0。
 - `cargo test -p wrone-ui`：tray 5 + 2 个 D-Bus 测试、settings 目标测试全部
   通过，退出码 0。
 - `cargo fmt --all -- --check`：退出码 0。
 - `cargo clippy --workspace --all-targets -- -D warnings`：退出码 0。
 - `bash scripts/verify-all.sh`：`PASS=14 FAIL=0 NOT_RUN=0`，退出码 0。
 - `bash scripts/build-gui.sh --debug`：真实 GTK4/libadwaita 构建成功，退出码 0。
-- `bash scripts/package-deb.sh`：真实 `.deb` 构建成功，退出码 0；W-036 本地
-  验证构建 SHA-256 为
-  `3df3c368b3f15652bb5b76708e7d7050523fc5186ea17e4738594e40d313c095`，
-  保存在 `dist/wrone_0.2.0-preview.2-w036-local_amd64.deb`。该构建早于
-  W-034 焦点竞态修复；W-036 的打包断言（无 desktop entry、无热键配置）
-  只依赖打包脚本与文件清单，不受该修复影响。
-- 发布制品未替换：`dist/wrone_0.2.0-preview.2_amd64.deb` 已从 VM 恢复为
-  preview.2 原始 SHA-256
-  `f9b6ccc38c968b5626582694086d29c8d9ddf23cc3b2fbadb057c4ef42162d9b`，
-  与 `framework/evidence/W-021/SHA256SUMS-0.2.0-preview.2.txt` 一致。
-- `multipass` VM `wrone-vm`：`sudo dpkg -r wrone` 后干净重装新 `.deb` 成功；
-  `dpkg -L wrone` 无 desktop/applications 条目；`wrone doctor` 退出码 0
-  （仅 IBus bus 连接告警），`wrone config list` 无 hotkey 键。
+- `WRONE_VERSION=0.2.0-preview.2-w036-local bash scripts/package-deb.sh --force`：
+  真实 `.deb` 构建成功，退出码 0；本地验证构建 SHA-256 为
+  `77cb5266223a972c200d8a49892077519341addbf174593b56d385deb1058e73`，
+  保存在 `dist/wrone_0.2.0-preview.2-w036-local_amd64.deb`（包内版本
+  `0.2.0-preview.2-w036-local`）。该构建包含 W-034 焦点竞态修复。
+- 发布制品与本地验证构建隔离：`package-deb.sh` 默认拒绝覆盖已有制品，
+  本卡使用独立的 `-w036-local` 版本号。2026-11-11 的旧验证命令曾无保护地
+  覆盖 `dist/wrone_0.2.0-preview.2_amd64.deb`；该制品已从 `02d46ac7`
+  重切，新哈希见 `dist/SHA256SUMS` 与
+  `framework/evidence/_gates/preview2-artifact-incident-20261111.md`。
+- 验证 VM `wrone-vm`（2026-11-09 的 multipass 环境）：`sudo dpkg -r wrone`
+  后干净重装新 `.deb` 成功；`dpkg -L wrone` 无 desktop/applications 条目；
+  `wrone doctor` 退出码 0（仅 IBus bus 连接告警），`wrone config list`
+  无 hotkey 键。
 
 ## 首次复核 B5：文档残留修复
 
@@ -90,14 +91,20 @@ RELEASE-NOTES 仍宣称全局热键和托盘手动听写，且没有说明聚焦
 
 ## 已知边界与未完成项
 
-- **ADR-013 尚未双签**：F-11 与配置冻结面仍是旧条款；W-036 保持 DRAFT。
-- **真实 Wayland 验收为 NOT_RUN**：`wrone-vm` 无图形会话，无法完成 W-023
-  的真实焦点、密码框与跨应用切换验收。
+- **ADR-013 已双签（2026-11-12）**：F-11 与配置冻结面已按 ADR 更新，
+  `hotkeys.toggle_dictation` 已从 `keys_frozen` 删除；本卡可关门。SEC 复核见
+  `framework/evidence/W-023/sec-review.md`。
+- **真实 Wayland 验收（W-023）已通过**：KVM guest 的 GNOME Wayland 会话
+  验证了聚焦触发、密码/PIN/终端排除、preedit/提交与 140 次切换矩阵；
+  0 次观察到跨应用插入，残余边界见 `framework/evidence/W-023/`。使用虚拟
+  PipeWire 声源，物理麦克风/噪声环境仍为 `NOT_RUN`。
 - **旧 `[hotkeys]` 被静默忽略**：不迁移、不告警；这是 ADR-013 的兼容策略。
   需要用户主动删除旧表才能让文件与 `config list` 完全一致。
 - **GUI 仅编译与模型单测**：没有在本机真实桌面点击 6 组页面；W-022 的真实
   GNOME 视觉/键盘/Orca 验收仍为 `NOT_RUN`。
-- **不修改发布制品**：本卡不重新定义 preview.2；本地 W-036 验证构建单独保存为
-  `dist/wrone_0.2.0-preview.2-w036-local_amd64.deb`，发布路径上的
-  `dist/wrone_0.2.0-preview.2_amd64.deb` 已恢复原始 SHA-256
-  `f9b6ccc3...`。preview.2 已发布的哈希不变。
+- **发布制品隔离**：本卡不重新定义 preview.2；本地 W-036 验证构建单独保存为
+  `dist/wrone_0.2.0-preview.2-w036-local_amd64.deb`，包内版本
+  `0.2.0-preview.2-w036-local`。2026-11-11 旧命令误覆盖发布路径后，
+  preview.2 已从 `02d46ac7` 重切，新 SHA-256 为
+  `cfeea47c…f0350`；事故与防护见
+  `framework/evidence/_gates/preview2-artifact-incident-20261111.md`。
