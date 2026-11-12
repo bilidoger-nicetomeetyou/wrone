@@ -22,7 +22,7 @@ echo "PASS audit artifacts are non-empty"
 grep -q '^## 11\. 残余风险' framework/docs/PROJECT-000/03-security.md
 grep -q '^| R-01' framework/docs/PROJECT-000/03-security.md
 grep -q '^| R-09' framework/docs/PROJECT-000/03-security.md
-grep -q '^## 12\. W-020 结论' framework/docs/PROJECT-000/03-security.md
+grep -q '^## 13\. W-020 结论' framework/docs/PROJECT-000/03-security.md
 grep -q '结论：PASS' framework/docs/PROJECT-000/03-security.md
 echo "PASS threat model and residual-risk register are present"
 
