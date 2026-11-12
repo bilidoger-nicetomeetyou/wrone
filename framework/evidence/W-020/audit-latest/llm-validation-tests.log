@@ -1,16 +1,16 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s
      Running unittests src/lib.rs (target/debug/deps/wrone_llm-be554047868863c5)
 
 running 9 tests
-test validate::tests::accepts_a_normal_cleanup ... ok
 test validate::tests::rejects_assistant_answers ... ok
-test validate::tests::accepts_punctuation_case_and_filler_removal ... ok
-test validate::tests::rejects_language_flip ... ok
-test validate::tests::rejects_inserted_or_changed_words ... ok
-test validate::tests::rejects_unrequested_translation ... ok
 test validate::tests::rejects_runaway_expansion ... ok
+test validate::tests::rejects_language_flip ... ok
+test validate::tests::rejects_unrequested_translation ... ok
+test validate::tests::rejects_inserted_or_changed_words ... ok
 test validate::tests::rejects_empty ... ok
+test validate::tests::accepts_a_normal_cleanup ... ok
 test validate::tests::strips_code_fences_and_quotes ... ok
+test validate::tests::accepts_punctuation_case_and_filler_removal ... ok
 
 test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 23 filtered out; finished in 0.00s
 
