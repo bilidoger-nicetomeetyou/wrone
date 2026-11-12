@@ -1,6 +1,6 @@
 use std::collections::VecDeque;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::time::Duration;
 
 use parking_lot::{Mutex, RwLock};
@@ -112,6 +112,11 @@ pub struct Pipeline {
     /// Single-flight guard for dictation sessions. The state machine alone is
     /// not enough because two callers can observe `Idle` concurrently.
     active: AtomicBool,
+    /// Monotonic speech generation. A synthesis captures the generation it
+    /// entered with and may only start playback if the generation is still
+    /// current; `stop_speaking` and every new speech advance it so a cancelled
+    /// synthesis cannot play over a newer one.
+    speech_generation: AtomicU64,
     /// Most recent committed transcripts, newest first.
     history: Mutex<VecDeque<HistoryEntry>>,
     /// Effective in-memory history limit; zero disables retention.
@@ -167,6 +172,7 @@ impl Pipeline {
             state: StateMachine::new(),
             playback: Arc::new(Mutex::new(None)),
             active: AtomicBool::new(false),
+            speech_generation: AtomicU64::new(0),
             history: Mutex::new(VecDeque::with_capacity(history_limit)),
             history_limit: AtomicUsize::new(history_limit),
         }
@@ -767,7 +773,7 @@ impl Pipeline {
         // Serialize only the transition with config updates. Synthesis and
         // playback must not hold `config_update`: a long first synthesis would
         // otherwise block dictation from stopping speech normally (R3).
-        let (voice, speed) = {
+        let (voice, speed, generation) = {
             let _config_guard = self
                 .config_update
                 .try_lock()
@@ -805,7 +811,7 @@ impl Pipeline {
                     )));
                 }
             }
-            (voice, speed)
+            (voice, speed, self.next_speech_generation())
         };
 
         self.state.emit(CoreEvent::PlaybackStateChanged {
@@ -821,16 +827,20 @@ impl Pipeline {
         let audio = match engine.synthesize(&request) {
             Ok(audio) => audio,
             Err(err) => {
-                self.abort_speech_state();
+                self.abort_speech_state(generation);
                 return Err(err);
             }
         };
 
-        // Re-check the state while holding the playback lock. A concurrent
-        // cancel/stop that ran during synthesis must not have its transition
-        // overwritten, and must not let audio start after it returned.
+        // Re-check the generation and state while holding the playback lock.
+        // A concurrent stop or a newer speech advances the generation, so a
+        // synthesis that outlived its own speech must not install a handle
+        // (and must not stop a newer utterance's playback). The state check
+        // alone cannot tell two generations apart.
         let mut playback = self.playback.lock();
-        if self.state.current() != PipelineState::Speaking {
+        if self.speech_generation.load(Ordering::Acquire) != generation
+            || self.state.current() != PipelineState::Speaking
+        {
             drop(playback);
             return Err(WroneError::Cancelled(
                 "speech was cancelled before playback".into(),
@@ -839,8 +849,11 @@ impl Pipeline {
         let handle = match self.sink.play(&audio) {
             Ok(handle) => handle,
             Err(err) => {
+                // The generation still matches and we hold the playback lock,
+                // so this `Speaking` belongs to this call: returning to Idle
+                // cannot clobber a concurrent stop or a newer speech.
+                let _ = self.state.transition(PipelineState::Idle);
                 drop(playback);
-                self.abort_speech_state();
                 return Err(err);
             }
         };
@@ -852,10 +865,20 @@ impl Pipeline {
         Ok(())
     }
 
-    /// Return to `Idle` after a failed synthesis/playback, without clobbering
-    /// a state a concurrent cancel already set.
-    fn abort_speech_state(&self) {
-        if self.state.current() == PipelineState::Speaking {
+    /// Advance and return the current speech generation. Called on every entry
+    /// into `Speaking`; `stop_speaking` advances it as well. A synthesis may
+    /// only start playback while its captured generation is still current.
+    fn next_speech_generation(&self) -> u64 {
+        self.speech_generation.fetch_add(1, Ordering::AcqRel) + 1
+    }
+
+    /// Return to `Idle` after a failed synthesis without clobbering a state or
+    /// a newer speech that took over while this synthesis was running.
+    fn abort_speech_state(&self, generation: u64) {
+        let _playback = self.playback.lock();
+        if self.speech_generation.load(Ordering::Acquire) == generation
+            && self.state.current() == PipelineState::Speaking
+        {
             let _ = self.state.transition(PipelineState::Idle);
         }
     }
@@ -867,6 +890,10 @@ impl Pipeline {
         // old (absent) handle, leaving sound playing while the pipeline
         // reports Idle (R4).
         let mut playback = self.playback.lock();
+        // Invalidate every synthesis that started before this stop. The
+        // generation check in `speak_text` runs under the same lock, so a
+        // synthesis returning after this point cannot install playback.
+        self.speech_generation.fetch_add(1, Ordering::AcqRel);
         let handle_result = match playback.take() {
             Some(mut handle) => handle.stop(),
             None => Ok(()),
@@ -1932,6 +1959,7 @@ mod tests {
 
     struct BlockingStopSink {
         plays: AtomicUsize,
+        play_entered: std::sync::mpsc::Sender<()>,
         stop_entered: std::sync::mpsc::Sender<()>,
         stop_release: parking_lot::Mutex<std::sync::mpsc::Receiver<()>>,
     }
@@ -1939,6 +1967,7 @@ mod tests {
     impl AudioSink for BlockingStopSink {
         fn play(&self, audio: &AudioBuffer) -> Result<Box<dyn PlaybackHandle>> {
             self.plays.fetch_add(1, Ordering::SeqCst);
+            let _ = self.play_entered.send(());
             wrone_audio::NullSink.play(audio)
         }
 
@@ -1949,14 +1978,45 @@ mod tests {
         }
     }
 
+    struct FinishingTts {
+        entered: std::sync::mpsc::Sender<()>,
+        release: parking_lot::Mutex<std::sync::mpsc::Receiver<()>>,
+        exited: std::sync::mpsc::Sender<()>,
+    }
+
+    impl TtsEngine for FinishingTts {
+        fn name(&self) -> &str {
+            "finishing"
+        }
+
+        fn sample_rate(&self) -> u32 {
+            24_000
+        }
+
+        fn synthesize(&self, _request: &TtsRequest) -> Result<AudioBuffer> {
+            self.entered.send(()).unwrap();
+            self.release.lock().recv().unwrap();
+            // Sent once synthesis is done and the caller is about to run its
+            // post-synthesis check.
+            self.exited.send(()).unwrap();
+            Ok(AudioBuffer {
+                sample_rate: 24_000,
+                samples: vec![0.0; 16],
+            })
+        }
+    }
+
     #[test]
     fn stop_speaking_cannot_race_a_finishing_synthesis_into_playback() {
         let (synth_entered_tx, synth_entered_rx) = std::sync::mpsc::channel();
         let (synth_release_tx, synth_release_rx) = std::sync::mpsc::channel();
+        let (synth_exited_tx, synth_exited_rx) = std::sync::mpsc::channel();
+        let (play_tx, play_rx) = std::sync::mpsc::channel();
         let (stop_entered_tx, stop_entered_rx) = std::sync::mpsc::channel();
         let (stop_release_tx, stop_release_rx) = std::sync::mpsc::channel();
         let sink = Arc::new(BlockingStopSink {
             plays: AtomicUsize::new(0),
+            play_entered: play_tx,
             stop_entered: stop_entered_tx,
             stop_release: parking_lot::Mutex::new(stop_release_rx),
         });
@@ -1965,9 +2025,10 @@ mod tests {
             PipelineDeps {
                 asr: Arc::new(MockAsr::new("你好世界", "你好")),
                 rewriter: Arc::new(MockRewriter::success("unused")),
-                tts: Arc::new(GatedTts {
+                tts: Arc::new(FinishingTts {
                     entered: synth_entered_tx,
                     release: parking_lot::Mutex::new(synth_release_rx),
+                    exited: synth_exited_tx,
                 }),
                 sink: Arc::clone(&sink) as Arc<dyn AudioSink>,
                 finalizer: None,
@@ -1987,19 +2048,107 @@ mod tests {
             let pipeline = Arc::clone(&pipeline);
             std::thread::spawn(move || pipeline.stop_speaking())
         };
-        // stop_speaking is now inside sink.stop() while holding the playback
-        // lock. Let synthesis finish: it must wait for the lock instead of
-        // starting playback and being orphaned.
+        // stop_speaking holds the playback lock while sink.stop() blocks.
         stop_entered_rx
             .recv_timeout(Duration::from_secs(2))
             .expect("stop_speaking did not reach the sink");
-        synth_release_tx.send(()).unwrap();
-        stop_release_tx.send(()).unwrap();
 
+        // Let synthesis return. The speaker is now waiting for the playback
+        // lock; it must not be able to start audio while stop is blocked.
+        synth_release_tx.send(()).unwrap();
+        synth_exited_rx
+            .recv_timeout(Duration::from_secs(2))
+            .expect("synthesis did not return");
+        assert!(
+            play_rx.recv_timeout(Duration::from_millis(500)).is_err(),
+            "a synthesis cancelled by stop_speaking started playback"
+        );
+        assert_eq!(sink.plays.load(Ordering::SeqCst), 0);
+
+        stop_release_tx.send(()).unwrap();
         let err = speaker.join().unwrap().unwrap_err();
         assert!(matches!(err, WroneError::Cancelled(_)), "{err:?}");
         stopper.join().unwrap().unwrap();
         assert_eq!(sink.plays.load(Ordering::SeqCst), 0);
         assert_eq!(pipeline.state(), PipelineState::Idle);
+    }
+
+    struct FirstGatedTts {
+        texts: parking_lot::Mutex<Vec<String>>,
+        entered: std::sync::mpsc::Sender<()>,
+        release: parking_lot::Mutex<std::sync::mpsc::Receiver<()>>,
+    }
+
+    impl TtsEngine for FirstGatedTts {
+        fn name(&self) -> &str {
+            "first-gated"
+        }
+
+        fn sample_rate(&self) -> u32 {
+            24_000
+        }
+
+        fn synthesize(&self, request: &TtsRequest) -> Result<AudioBuffer> {
+            let is_first = {
+                let mut texts = self.texts.lock();
+                texts.push(request.text.clone());
+                texts.len() == 1
+            };
+            if is_first {
+                self.entered.send(()).unwrap();
+                self.release.lock().recv().unwrap();
+            }
+            Ok(AudioBuffer {
+                sample_rate: 24_000,
+                samples: vec![0.0; 16],
+            })
+        }
+    }
+
+    #[test]
+    fn cancelled_synthesis_cannot_play_over_a_newer_speech() {
+        let (entered_tx, entered_rx) = std::sync::mpsc::channel();
+        let (release_tx, release_rx) = std::sync::mpsc::channel();
+        let sink = Arc::new(CountingSink::default());
+        let pipeline = Arc::new(Pipeline::new(
+            WroneConfig::default(),
+            PipelineDeps {
+                asr: Arc::new(MockAsr::new("你好世界", "你好")),
+                rewriter: Arc::new(MockRewriter::success("unused")),
+                tts: Arc::new(FirstGatedTts {
+                    texts: parking_lot::Mutex::new(Vec::new()),
+                    entered: entered_tx,
+                    release: parking_lot::Mutex::new(release_rx),
+                }),
+                sink: Arc::clone(&sink) as Arc<dyn AudioSink>,
+                finalizer: None,
+                tts_factory: None,
+            },
+        ));
+
+        let first = {
+            let pipeline = Arc::clone(&pipeline);
+            std::thread::spawn(move || pipeline.speak_text("first"))
+        };
+        entered_rx
+            .recv_timeout(Duration::from_secs(2))
+            .expect("the first synthesis did not start");
+
+        // Cancel the first utterance while its synthesis is still running,
+        // then start a newer one before the cancelled synthesis returns.
+        pipeline.stop_speaking().unwrap();
+        assert_eq!(pipeline.state(), PipelineState::Idle);
+        pipeline.speak_text("second").unwrap();
+        assert_eq!(pipeline.state(), PipelineState::Speaking);
+        assert_eq!(sink.plays.load(Ordering::SeqCst), 1);
+
+        release_tx.send(()).unwrap();
+        let err = first.join().unwrap().unwrap_err();
+        assert!(matches!(err, WroneError::Cancelled(_)), "{err:?}");
+        // The stale synthesis neither started nor stopped the newer playback.
+        assert_eq!(sink.plays.load(Ordering::SeqCst), 1);
+        assert_eq!(pipeline.state(), PipelineState::Speaking);
+
+        pipeline.stop_speaking().unwrap();
     }
 }
