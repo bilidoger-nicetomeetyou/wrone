@@ -13,6 +13,9 @@ pub use form::SettingsDraft;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SettingsOptions {
     pub config_path: PathBuf,
+    /// Daemon socket. When it exists, saving goes through `SetConfig`;
+    /// only an absent socket permits a direct file write (ADR-015).
+    pub socket_path: Option<PathBuf>,
     /// Open the window, wait for the first frame, and quit. Used by the
     /// headless CI smoke test; never intended for interactive use.
     pub smoke_test: bool,
@@ -25,6 +28,7 @@ pub fn run_default() -> Result<()> {
     let paths = wrone_foundation::paths::WronePaths::discover()?;
     run(SettingsOptions {
         config_path: paths.config_file(),
+        socket_path: Some(paths.socket_path()),
         smoke_test: false,
         debug: false,
     })
@@ -55,6 +59,7 @@ mod tests {
     fn headless_settings_run_explains_the_missing_gui() {
         let err = run(SettingsOptions {
             config_path: PathBuf::from("/tmp/wrone-settings-test.toml"),
+            socket_path: None,
             smoke_test: false,
             debug: false,
         })

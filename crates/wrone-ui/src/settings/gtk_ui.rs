@@ -5,7 +5,7 @@
 //! window and returned to the caller, so a missing display, unreadable config
 //! or rejected value never looks like success.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -167,19 +167,20 @@ fn build_form_window(app: &adw::Application, options: &SettingsOptions, draft: S
 
     {
         let widgets = Rc::clone(&widgets);
-        let base = draft.clone();
+        let base = RefCell::new(draft.clone());
         let config_path = options.config_path.clone();
+        let socket_path = options.socket_path.clone();
         let overlay = overlay.clone();
         let status = status.clone();
         save.connect_clicked(move |_| {
-            let mut draft = base.clone();
+            let mut draft = base.borrow().clone();
             widgets.apply_to(&mut draft);
-            match draft.save(&config_path) {
-                Ok(_) => {
+            match draft.save_with_daemon(&config_path, socket_path.as_deref()) {
+                Ok(outcome) => {
                     status.set_visible(false);
-                    overlay.add_toast(adw::Toast::new(
-                        "Saved. Restart the daemon or sign in again to apply the changes.",
-                    ));
+                    *base.borrow_mut() = SettingsDraft::from_config(outcome.config());
+                    let summary = outcome.summary();
+                    overlay.add_toast(adw::Toast::new(&summary));
                 }
                 Err(err) => {
                     status.set_text(&format!("Cannot save: {err}"));

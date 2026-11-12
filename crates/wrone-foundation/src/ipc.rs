@@ -73,6 +73,15 @@ pub enum Response {
     Config {
         config: Box<WroneConfig>,
     },
+    /// Result of a transactional `SetConfig` (ADR-015). `applied` fields are
+    /// effective immediately; `restart_required` fields were persisted but
+    /// keep their old value until the daemon restarts.
+    ConfigApplied {
+        applied: Vec<String>,
+        restart_required: Vec<String>,
+        #[serde(default)]
+        notices: Vec<String>,
+    },
     Models {
         profiles: Vec<ModelProfile>,
     },
@@ -191,6 +200,21 @@ mod tests {
         );
         let line = encode_line(&envelope).unwrap();
         assert!(line.contains("\"focus\""));
+        assert_eq!(decode_line(&line).unwrap(), envelope);
+    }
+
+    #[test]
+    fn config_applied_round_trips_with_restart_and_notice_fields() {
+        let envelope = Envelope::response(
+            Uuid::new_v4(),
+            Response::ConfigApplied {
+                applied: vec!["tts.speed".into()],
+                restart_required: vec!["audio.sample_rate".into()],
+                notices: vec!["auto downgraded".into()],
+            },
+        );
+        let line = encode_line(&envelope).unwrap();
+        assert!(line.contains("\"config_applied\""), "{line}");
         assert_eq!(decode_line(&line).unwrap(), envelope);
     }
 

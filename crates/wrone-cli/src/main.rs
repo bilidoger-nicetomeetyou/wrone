@@ -488,6 +488,7 @@ fn selftest(explicit: Option<PathBuf>) -> Result<()> {
             tts: Arc::new(MockTts::new()),
             sink: Arc::new(NullSink),
             finalizer: None,
+            tts_factory: None,
         },
     );
 

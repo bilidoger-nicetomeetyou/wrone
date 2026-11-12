@@ -8,6 +8,7 @@ use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncWriteExt, BufReader};
 use tokio::net::{UnixListener, UnixStream};
 use tokio::sync::{broadcast, mpsc, watch};
 use tokio::task::JoinSet;
+use wrone_foundation::config::WroneConfig;
 use wrone_foundation::contracts::{CoreEvent, PipelineState, PlaybackState};
 use wrone_foundation::ipc::{
     Envelope, Event, Request, Response, SpeakSource, decode_line, encode_line,
@@ -76,6 +77,7 @@ pub struct Daemon {
     pipeline: Arc<Pipeline>,
     dictation: Option<Arc<dyn DictationOperations>>,
     socket_path: PathBuf,
+    config_path: Option<PathBuf>,
     models: Vec<ModelProfile>,
     shutdown: watch::Sender<bool>,
 }
@@ -87,6 +89,7 @@ impl Daemon {
             pipeline,
             dictation: None,
             socket_path: socket_path.into(),
+            config_path: None,
             models: Vec::new(),
             shutdown,
         }
@@ -94,6 +97,14 @@ impl Daemon {
 
     pub fn with_models(mut self, models: Vec<ModelProfile>) -> Self {
         self.models = models;
+        self
+    }
+
+    /// Path used to persist a successful `SetConfig` (ADR-015). Without it,
+    /// runtime configuration updates are rejected rather than silently kept
+    /// only in memory.
+    pub fn with_config_path(mut self, path: impl Into<PathBuf>) -> Self {
+        self.config_path = Some(path.into());
         self
     }
 
@@ -144,6 +155,7 @@ impl Daemon {
         let pipeline = Arc::clone(&self.pipeline);
         let dictation = self.dictation.clone();
         let models = Arc::new(self.models.clone());
+        let config_path = self.config_path.clone();
         let shutdown_tx = self.shutdown.clone();
         let mut shutdown_rx = self.shutdown.subscribe();
         let mut connections = JoinSet::new();
@@ -161,6 +173,7 @@ impl Daemon {
                             let pipeline = Arc::clone(&pipeline);
                             let dictation = dictation.clone();
                             let models = Arc::clone(&models);
+                            let config_path = config_path.clone();
                             let shutdown = shutdown_rx.clone();
                             let shutdown_tx = shutdown_tx.clone();
                             connections.spawn(async move {
@@ -169,6 +182,7 @@ impl Daemon {
                                     pipeline,
                                     dictation,
                                     models,
+                                    config_path,
                                     shutdown,
                                     shutdown_tx,
                                 )
@@ -229,6 +243,7 @@ async fn serve_connection(
     pipeline: Arc<Pipeline>,
     dictation: Option<Arc<dyn DictationOperations>>,
     models: Arc<Vec<ModelProfile>>,
+    config_path: Option<PathBuf>,
     mut shutdown: watch::Receiver<bool>,
     shutdown_tx: watch::Sender<bool>,
 ) -> Result<()> {
@@ -312,8 +327,10 @@ async fn serve_connection(
                                 &pipeline,
                                 dictation.as_deref(),
                                 &models,
+                                config_path.as_deref(),
                                 request,
-                            );
+                            )
+                            .await;
                             let envelope = Envelope::response(id, response);
                             if is_shutdown {
                                 close_after_reply = true;
@@ -363,10 +380,11 @@ async fn serve_connection(
     Ok(())
 }
 
-fn handle_request(
-    pipeline: &Pipeline,
+async fn handle_request(
+    pipeline: &Arc<Pipeline>,
     dictation: Option<&dyn DictationOperations>,
     models: &[ModelProfile],
+    config_path: Option<&Path>,
     request: Request,
 ) -> Response {
     let result = match request {
@@ -409,12 +427,38 @@ fn handle_request(
         Request::GetConfig => Ok(Response::Config {
             config: Box::new(pipeline.config().clone()),
         }),
-        Request::SetConfig { config } => match config.validate() {
-            Ok(()) => Err(WroneError::Unsupported(
-                "runtime config updates are not wired yet; edit config and restart (W-016)".into(),
-            )),
-            Err(err) => Err(err),
-        },
+        Request::SetConfig { config } => {
+            let pipeline = Arc::clone(pipeline);
+            let config_path = config_path.map(Path::to_path_buf);
+            // TTS policy rebuilds and fsync can block; keep them off the
+            // async workers (F-04, ADR-015).
+            let applied = tokio::task::spawn_blocking(move || {
+                pipeline.apply_config(*config, move |desired: &WroneConfig| {
+                    match config_path.as_deref() {
+                        Some(path) => desired.save(path),
+                        None => Err(WroneError::Unsupported(
+                            "runtime config updates require a config path".into(),
+                        )),
+                    }
+                })
+            })
+            .await;
+            return match applied {
+                Ok(Ok(apply)) => Response::ConfigApplied {
+                    applied: apply.applied,
+                    restart_required: apply.restart_required,
+                    notices: apply.notices,
+                },
+                Ok(Err(err)) => Response::Error {
+                    code: error_code(&err).into(),
+                    message: err.to_string(),
+                },
+                Err(err) => Response::Error {
+                    code: "other".into(),
+                    message: format!("configuration update task failed: {err}"),
+                },
+            };
+        }
         Request::ListModels => Ok(Response::Models {
             profiles: models.to_vec(),
         }),
@@ -525,6 +569,7 @@ mod tests {
                 tts: Arc::new(MockTts::new()),
                 sink: Arc::new(NullSink),
                 finalizer: None,
+                tts_factory: None,
             },
         ))
     }
@@ -606,18 +651,20 @@ mod tests {
         }
     }
 
-    #[test]
-    fn start_dictation_forwards_focus_mode_to_the_driver() {
+    #[tokio::test]
+    async fn start_dictation_forwards_focus_mode_to_the_driver() {
         let pipeline = pipeline();
         let dictation = RecordingDictation::default();
         let response = handle_request(
             &pipeline,
             Some(&dictation),
             &[],
+            None,
             Request::StartDictation {
                 mode: DictationMode::Focus,
             },
-        );
+        )
+        .await;
         assert!(matches!(response, Response::Ok));
         assert_eq!(
             *dictation.started.lock().unwrap(),
@@ -773,6 +820,158 @@ mod tests {
 
         let response = request_once(&path, Request::GetState).await.unwrap();
         assert!(matches!(response, Response::State { .. }));
+    }
+
+    async fn start_daemon_with_config(
+        config_path: PathBuf,
+    ) -> (Arc<Daemon>, PathBuf, tempfile::TempDir) {
+        let dir = tempfile::tempdir().unwrap();
+        let socket = dir.path().join("daemon.sock");
+        let daemon = Arc::new(Daemon::new(pipeline(), &socket).with_config_path(config_path));
+        let path = socket.clone();
+        let runner = Arc::clone(&daemon);
+        tokio::spawn(async move {
+            runner.run().await.unwrap();
+        });
+        for _ in 0..50 {
+            if path.exists() {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        }
+        assert!(path.exists(), "daemon socket was not created");
+        (daemon, path, dir)
+    }
+
+    #[tokio::test]
+    async fn set_config_applies_hot_fields_and_persists_restart_required_fields() {
+        let config_dir = tempfile::tempdir().unwrap();
+        let config_path = config_dir.path().join("config.toml");
+        let (_daemon, socket, _dir) = start_daemon_with_config(config_path.clone()).await;
+
+        let Response::Config { config } = request_once(&socket, Request::GetConfig).await.unwrap()
+        else {
+            panic!("expected a config response");
+        };
+        let mut desired = *config;
+        desired.tts.speed = 1.25;
+        desired.tts.voice = Some("en".into());
+        desired.audio.sample_rate = 48_000;
+
+        let response = request_once(
+            &socket,
+            Request::SetConfig {
+                config: Box::new(desired),
+            },
+        )
+        .await
+        .unwrap();
+        let Response::ConfigApplied {
+            applied,
+            restart_required,
+            notices,
+        } = response
+        else {
+            panic!("expected config_applied, got {response:?}");
+        };
+        assert!(applied.iter().any(|key| key == "tts.speed"), "{applied:?}");
+        assert!(applied.iter().any(|key| key == "tts.voice"), "{applied:?}");
+        assert!(
+            restart_required
+                .iter()
+                .any(|key| key == "audio.sample_rate"),
+            "{restart_required:?}"
+        );
+        assert!(notices.is_empty(), "{notices:?}");
+
+        // GetConfig reports the effective values, not the persisted ones.
+        let Response::Config { config } = request_once(&socket, Request::GetConfig).await.unwrap()
+        else {
+            panic!("expected a config response");
+        };
+        assert!((config.tts.speed - 1.25).abs() < f32::EPSILON);
+        assert_eq!(config.tts.voice.as_deref(), Some("en"));
+        assert_eq!(config.audio.sample_rate, 16_000);
+
+        // The file holds the complete desired document for the next start.
+        let saved = WroneConfig::load(&config_path).unwrap();
+        assert!((saved.tts.speed - 1.25).abs() < f32::EPSILON);
+        assert_eq!(saved.audio.sample_rate, 48_000);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::metadata(&config_path)
+                .unwrap()
+                .permissions()
+                .mode()
+                & 0o777;
+            assert_eq!(mode, 0o600, "config mode was {mode:o}");
+        }
+    }
+
+    #[tokio::test]
+    async fn set_config_rejects_invalid_values_without_touching_the_file() {
+        let config_dir = tempfile::tempdir().unwrap();
+        let config_path = config_dir.path().join("config.toml");
+        WroneConfig::default().save(&config_path).unwrap();
+        let before = std::fs::read(&config_path).unwrap();
+        let (_daemon, socket, _dir) = start_daemon_with_config(config_path.clone()).await;
+
+        let mut desired = WroneConfig::default();
+        desired.audio.sample_rate = 1;
+        let response = request_once(
+            &socket,
+            Request::SetConfig {
+                config: Box::new(desired),
+            },
+        )
+        .await
+        .unwrap();
+        assert!(
+            matches!(response, Response::Error { ref code, .. } if code == "config"),
+            "{response:?}"
+        );
+        assert_eq!(std::fs::read(&config_path).unwrap(), before);
+
+        let Response::Config { config } = request_once(&socket, Request::GetConfig).await.unwrap()
+        else {
+            panic!("expected a config response");
+        };
+        assert_eq!(config.audio.sample_rate, 16_000);
+    }
+
+    #[tokio::test]
+    async fn set_config_is_busy_during_dictation() {
+        let config_dir = tempfile::tempdir().unwrap();
+        let config_path = config_dir.path().join("config.toml");
+        let (_daemon, socket, _dir) = start_daemon_with_config(config_path.clone()).await;
+
+        let response = request_once(
+            &socket,
+            Request::StartDictation {
+                mode: DictationMode::Toggle,
+            },
+        )
+        .await
+        .unwrap();
+        assert!(matches!(response, Response::Ok));
+
+        let response = request_once(
+            &socket,
+            Request::SetConfig {
+                config: Box::new(WroneConfig::default()),
+            },
+        )
+        .await
+        .unwrap();
+        assert!(
+            matches!(response, Response::Error { ref code, .. } if code == "busy"),
+            "{response:?}"
+        );
+        assert!(!config_path.exists(), "busy update must not write the file");
+
+        let response = request_once(&socket, Request::Cancel).await.unwrap();
+        assert!(matches!(response, Response::Ok));
     }
 
     #[tokio::test]

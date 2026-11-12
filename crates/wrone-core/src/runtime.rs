@@ -284,7 +284,9 @@ pub struct DictationDriver {
     pipeline: Arc<Pipeline>,
     backend: Arc<dyn CaptureBackend>,
     runtime: tokio::runtime::Handle,
-    vad: Option<VadOptions>,
+    /// `audio.vad_enabled` is restart-required; whether VAD runs is fixed at
+    /// construction.
+    vad_enabled: bool,
     max_seconds: f32,
     focus_no_speech: Duration,
     next_id: AtomicU64,
@@ -298,21 +300,28 @@ impl DictationDriver {
         runtime: tokio::runtime::Handle,
         config: &WroneConfig,
     ) -> Self {
-        let vad = config.audio.vad_enabled.then(|| VadOptions {
-            endpoint_silence_ms: config.asr.endpoint_silence_ms.max(1),
-            max_seconds: config.audio.max_recording_seconds.max(1) as f32,
-            ..VadOptions::default()
-        });
         Self {
             pipeline,
             backend,
             runtime,
-            vad,
+            vad_enabled: config.audio.vad_enabled,
             max_seconds: config.audio.max_recording_seconds.max(1) as f32,
             focus_no_speech: Duration::from_millis(FOCUS_NO_SPEECH_TIMEOUT_MS),
             next_id: AtomicU64::new(0),
             active: Arc::new(Mutex::new(None)),
         }
+    }
+
+    /// VAD options for the next session. The endpoint-silence threshold is
+    /// hot-applied (`asr.endpoint_silence_ms`, ADR-015); the recording cap and
+    /// VAD enable flag remain restart-required.
+    fn vad_options(&self) -> Option<VadOptions> {
+        let endpoint_silence_ms = self.pipeline.config().asr.endpoint_silence_ms.max(1);
+        self.vad_enabled.then(|| VadOptions {
+            endpoint_silence_ms,
+            max_seconds: self.max_seconds,
+            ..VadOptions::default()
+        })
     }
 
     pub fn pipeline(&self) -> &Arc<Pipeline> {
@@ -335,7 +344,7 @@ impl DictationDriver {
             pipeline: Arc::clone(&self.pipeline),
             backend: Arc::clone(&self.backend),
             runtime: self.runtime.clone(),
-            vad: self.vad.clone(),
+            vad: self.vad_options(),
             max_seconds: self.max_seconds,
             mode,
             focus_no_speech: self.focus_no_speech,
@@ -736,7 +745,7 @@ pub fn assemble(paths: &WronePaths, config: WroneConfig, mock: bool) -> Result<D
 
 /// Deterministic pipeline used by `wrone daemon --mock` and the daemon gate.
 pub fn assemble_mock(config: WroneConfig) -> Result<DaemonApp> {
-    use crate::pipeline::PipelineDeps;
+    use crate::pipeline::{PipelineDeps, TtsBuild};
     use wrone_asr::mock::MockAsr;
     use wrone_audio::NullSink;
     use wrone_llm::mock::MockRewriter;
@@ -750,6 +759,12 @@ pub fn assemble_mock(config: WroneConfig) -> Result<DaemonApp> {
             tts: Arc::new(MockTts::new()),
             sink: Arc::new(NullSink),
             finalizer: None,
+            tts_factory: Some(Arc::new(|_config: &WroneConfig| {
+                Ok(TtsBuild {
+                    engine: Arc::new(MockTts::new()),
+                    notices: Vec::new(),
+                })
+            })),
         },
     ));
     let sample_rate = config.audio.sample_rate;
@@ -780,7 +795,7 @@ pub fn assemble_real(paths: &WronePaths, config: WroneConfig) -> Result<DaemonAp
     use wrone_llm::{LlamaRewriter, LlamaServer, LlamaServerConfig, TextRewriter};
     use wrone_tts::quality::{HqPreflightReport, QualityTts};
 
-    use crate::pipeline::PipelineDeps;
+    use crate::pipeline::{PipelineDeps, TtsBuild, TtsFactory};
 
     let models_root = std::env::var_os("WRONE_MODELS_DIR")
         .map(PathBuf::from)
@@ -829,6 +844,7 @@ pub fn assemble_real(paths: &WronePaths, config: WroneConfig) -> Result<DaemonAp
     // --- TTS -------------------------------------------------------------
     let mut warmups = Vec::new();
     let mut notices = Vec::new();
+    let mut tts_factory: Option<TtsFactory> = None;
     let tts: Arc<dyn TtsEngine> = if !config.tts.enabled {
         Arc::new(wrone_tts::mock::MockTts::new())
     } else {
@@ -896,6 +912,55 @@ pub fn assemble_real(paths: &WronePaths, config: WroneConfig) -> Result<DaemonAp
             });
         }
         let _ = high_handle;
+
+        // Hot `tts.quality` rebuild (ADR-015). The factory performs the same
+        // preflight/selection as startup and never silently falls back: high
+        // without a ready HQ backend returns an error and the update is
+        // rejected; auto downgrades are returned as visible notices (F-13).
+        let factory_kokoro = kokoro_paths.clone();
+        let factory_cache = cache_root.clone();
+        tts_factory = Some(Arc::new(move |desired: &WroneConfig| {
+            let hq_requested = matches!(desired.tts.quality, TtsQuality::High | TtsQuality::Auto);
+            let mut hq_config = None;
+            let report = if hq_requested {
+                let hq = HqConfig::from_env()?;
+                let report = hq.preflight();
+                hq_config = Some(hq);
+                report
+            } else {
+                HqPreflightReport::new(Vec::new(), 0, 0)
+            };
+            let quality = QualityTts::select(
+                desired.tts.quality,
+                &report,
+                || {
+                    Ok(BalancedEngine::load(
+                        factory_kokoro.clone(),
+                        factory_cache.join("kokoro"),
+                        cache_enabled,
+                    )?)
+                },
+                || {
+                    let hq = hq_config.clone().ok_or_else(|| {
+                        WroneError::Config(
+                            "internal error: HQ tier selected without HQ config".into(),
+                        )
+                    })?;
+                    Ok(HighEngine::load(
+                        hq,
+                        factory_cache.join("qwen3-tts"),
+                        cache_enabled,
+                    ))
+                },
+            )?;
+            let notices: Vec<String> = quality.decision().notice().into_iter().collect();
+            for notice in &notices {
+                warn!(%notice, "TTS quality downgraded after config update");
+            }
+            let engine: Arc<dyn TtsEngine> = Arc::new(quality);
+            Ok(TtsBuild { engine, notices })
+        }));
+
         Arc::new(quality)
     };
 
@@ -958,6 +1023,7 @@ pub fn assemble_real(paths: &WronePaths, config: WroneConfig) -> Result<DaemonAp
             tts,
             sink: Arc::new(PwPlaySink::new()),
             finalizer,
+            tts_factory,
         },
     ));
 
@@ -1184,6 +1250,7 @@ async fn run_async(app: DaemonApp, paths: WronePaths) -> Result<()> {
     let daemon = Arc::new(
         crate::daemon::Daemon::new(Arc::clone(&pipeline), &socket)
             .with_models(models)
+            .with_config_path(paths.config_file())
             .with_dictation(Arc::clone(&driver) as Arc<dyn DictationOperations>),
     );
 
@@ -1327,6 +1394,7 @@ mod tests {
                 tts: Arc::new(MockTts::new()),
                 sink: Arc::new(NullSink),
                 finalizer: None,
+                tts_factory: None,
             },
         ));
         let runtime = tokio::runtime::Builder::new_multi_thread()

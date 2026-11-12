@@ -37,6 +37,7 @@ fn main() -> ExitCode {
     wrone_foundation::logging::init(options.debug);
     let result = run(SettingsOptions {
         config_path: options.config,
+        socket_path: Some(paths.socket_path()),
         smoke_test: options.smoke_test,
         debug: options.debug,
     });
