@@ -158,6 +158,20 @@ class IpcClient:
             )
         raise IpcError("timed out waiting for the daemon response")
 
+    def wait_for_event(self, event_type: str, timeout: float = 15.0) -> dict:
+        """Read packets until an event of `event_type` arrives.
+
+        Responses to earlier requests are ignored; the caller already has them.
+        """
+        deadline = time.monotonic() + timeout
+        while True:
+            packet = self._read_line(deadline)
+            if packet.get("kind") != "event":
+                continue
+            event = packet.get("event") or {}
+            if event.get("type") == event_type:
+                return event
+
     def request_ok(
         self,
         request: dict,
