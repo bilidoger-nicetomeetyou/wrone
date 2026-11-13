@@ -1,11 +1,19 @@
-use std::process::{Child, Command, Stdio};
+use std::io::Read;
+use std::process::{Child, ChildStderr, Command, Stdio};
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 use tempfile::NamedTempFile;
 use wrone_foundation::contracts::{AudioBuffer, AudioSink, PlaybackHandle};
 use wrone_foundation::{Result, WroneError};
 
 use crate::wav::write_wav;
+
+/// How long a freshly spawned `pw-play` gets to fail before we report
+/// playback as started. Missing devices and unusable WAVs exit immediately;
+/// a child that is still alive after this window is playing normally.
+const PLAYBACK_START_GRACE: Duration = Duration::from_millis(50);
+const PLAYBACK_START_POLL: Duration = Duration::from_millis(5);
 
 /// No-op sink for headless tests and `--no-audio` CLI runs.
 #[derive(Debug, Default, Clone, Copy)]
@@ -37,15 +45,43 @@ impl PlaybackHandle for NullHandle {
 }
 
 /// Plays a synthesized buffer through `pw-play`.
-#[derive(Debug, Default, Clone)]
+#[derive(Debug, Clone)]
 pub struct PwPlaySink {
     child: Arc<Mutex<Option<Child>>>,
+    program: Arc<str>,
+}
+
+impl Default for PwPlaySink {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl PwPlaySink {
     pub fn new() -> Self {
-        Self::default()
+        Self::with_program("pw-play")
     }
+
+    /// Build a sink for an explicit playback program (tests, packaging).
+    pub fn with_program(program: impl Into<Arc<str>>) -> Self {
+        Self {
+            child: Arc::new(Mutex::new(None)),
+            program: program.into(),
+        }
+    }
+}
+
+/// Read the child's stderr after it exited. The pipe is closed at that point,
+/// so this cannot block on the playback process itself.
+fn read_stderr(stderr: ChildStderr) -> String {
+    let mut bytes = Vec::new();
+    let _ = stderr.take(16 * 1024).read_to_end(&mut bytes);
+    String::from_utf8_lossy(&bytes).into_owned()
+}
+
+fn drain_stderr(mut stderr: ChildStderr) {
+    let mut sink = std::io::sink();
+    let _ = std::io::copy(&mut stderr, &mut sink);
 }
 
 impl AudioSink for PwPlaySink {
@@ -61,13 +97,62 @@ impl AudioSink for PwPlaySink {
             .map_err(|err| WroneError::Audio(format!("cannot create playback file: {err}")))?;
         write_wav(file.path(), audio.sample_rate, &audio.samples)?;
 
-        let child = Command::new("pw-play")
+        let mut child = Command::new(&*self.program)
             .arg(file.path())
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::piped())
             .spawn()
-            .map_err(|err| WroneError::Audio(format!("cannot start pw-play: {err}")))?;
+            .map_err(|err| WroneError::Audio(format!("cannot start {}: {err}", self.program)))?;
+
+        // `pw-play` reports a missing device or an invalid WAV by exiting
+        // almost immediately. Without this check the pipeline would claim
+        // `playing` forever and the user would get silence with no error
+        // (W-028 fault injection).
+        let mut stderr = child.stderr.take();
+        let deadline = Instant::now() + PLAYBACK_START_GRACE;
+        let mut exited_successfully = false;
+        loop {
+            match child.try_wait() {
+                Ok(Some(status)) => {
+                    let tail = stderr.take().map(read_stderr).unwrap_or_default();
+                    if !status.success() {
+                        return Err(WroneError::Audio(format!(
+                            "{} exited with {status}: {}",
+                            self.program,
+                            tail.trim()
+                        )));
+                    }
+                    exited_successfully = true;
+                    break;
+                }
+                Ok(None) => {
+                    if Instant::now() >= deadline {
+                        break;
+                    }
+                    std::thread::sleep(PLAYBACK_START_POLL);
+                }
+                Err(err) => {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    return Err(WroneError::Audio(format!(
+                        "cannot poll {}: {err}",
+                        self.program
+                    )));
+                }
+            }
+        }
+
+        if !exited_successfully && let Some(stderr) = stderr {
+            // Keep draining a long-running player so a chatty stderr can
+            // never fill the pipe and block playback.
+            std::thread::Builder::new()
+                .name("wrone-pw-play-stderr".into())
+                .spawn(move || drain_stderr(stderr))
+                .map_err(|err| {
+                    WroneError::Audio(format!("cannot spawn pw-play stderr drain: {err}"))
+                })?;
+        }
 
         {
             let mut slot = self.child.lock().expect("playback mutex poisoned");
@@ -149,5 +234,53 @@ mod tests {
             })
             .is_err()
         );
+    }
+
+    fn fake_player(script: &str) -> (tempfile::TempDir, PwPlaySink) {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = tempfile::tempdir().unwrap();
+        let program = dir.path().join("pw-play");
+        std::fs::write(&program, script).unwrap();
+        let mut perms = std::fs::metadata(&program).unwrap().permissions();
+        perms.set_mode(0o755);
+        std::fs::set_permissions(&program, perms).unwrap();
+        let sink = PwPlaySink::with_program(program.to_str().unwrap());
+        (dir, sink)
+    }
+
+    fn buffer() -> AudioBuffer {
+        AudioBuffer {
+            sample_rate: 16_000,
+            samples: vec![0.0; 160],
+        }
+    }
+
+    #[test]
+    fn failing_pw_play_is_reported_instead_of_silent_playback() {
+        let (_dir, sink) = fake_player("#!/bin/sh\necho 'no such device' >&2\nexit 4\n");
+        let err = match sink.play(&buffer()) {
+            Ok(_) => panic!("a failing pw-play was reported as successful playback"),
+            Err(err) => err,
+        };
+        let message = err.to_string();
+        assert!(message.contains("exited with"), "{message}");
+        assert!(message.contains("no such device"), "{message}");
+    }
+
+    #[test]
+    fn successful_short_pw_play_is_not_an_error() {
+        let (_dir, sink) = fake_player("#!/bin/sh\nexit 0\n");
+        let handle = sink.play(&buffer()).unwrap();
+        assert!(!handle.is_playing());
+    }
+
+    #[test]
+    fn running_pw_play_is_returned_and_can_be_stopped() {
+        let (_dir, sink) = fake_player("#!/bin/sh\nexec sleep 30\n");
+        let mut handle = sink.play(&buffer()).unwrap();
+        assert!(handle.is_playing());
+        handle.stop().unwrap();
+        assert!(!handle.is_playing());
     }
 }
