@@ -1648,9 +1648,13 @@ bash framework/evidence/W-027/verify.sh
 ## W-028 长稳、故障注入与资源回归
 
 - owner：QA
-- 状态：READY
+- 状态：IN_PROGRESS（headless 故障注入 PASS=21/25，4 项图形 VM 场景 NOT_RUN；
+  2 h soak 运行中；8 h GA soak 未运行）
 - 依赖：W-014、W-015、W-019
 - 分支：`test/w-028-soak`
+- 实现提交：`fdf8fb8`（soak/IPC 驱动）、`2255a35`（pw-play 启动失败显式化）、
+  `943352d`（ONNX/token 结构校验）、`b56c0bf`（daemon 生命周期与 socket 清理）、
+  `963c3ef`（IME daemon 故障恢复回归）、`d8b9dfa` + `dfe8541`（故障注入驱动与 IPC 测试）
 
 **范围**
 

@@ -57,7 +57,7 @@ cards:
   W-025: { title: 真实 user systemd 与升级回滚, owner: UI, status: READY, note: "systemd/崩溃/升级矩阵与 journal 脱敏 PASS；物理登录、真实 v1.0.0 RC 升级与截图仍 NOT_RUN" }
   W-026: { title: 依赖 CVE、SBOM 与供应链门禁, owner: QA, status: DONE, note: "0 CVE、151 包许可证 PASS、154 组件 SBOM、F-07 与 VM 渗透 23/23 PASS；总指挥复核合并" }
   W-027: { title: 运行时配置热更新, owner: ARCH, status: DONE, note: "6 字段热更新、事务化写盘、try_lock busy、ConfigApplied 响应、错误码映射与设置窗口异步保存 PASS；非作者复核 C1-C3/R1-R9 已在 709e4c0 + affe49f + bf4138f 修复（含朗读代际隔离）；真实 GTK 点击/真实模型 TTS 重建/跨进程端到端 OUT_OF_SCOPE 由 W-024/W-031/W-032 负责", evidence: framework/evidence/W-027/ }
-  W-028: { title: 长稳与故障注入, owner: QA, status: READY }
+  W-028: { title: 长稳与故障注入, owner: QA, status: IN_PROGRESS, note: "headless 故障注入 PASS=21/25（4 项图形 VM NOT_RUN）；2 h soak 运行中；8 h GA soak 与 suspend/resume/热插拔/实时 IBus 场景未运行", evidence: framework/evidence/W-028/ }
   W-029: { title: 模型获取与离线 bundle, owner: UI, status: DONE, note: "受控 curl 下载/断点续传/SHA-256/原子落盘、离线 bundle create|verify|import、doctor 指引 PASS；真实 ModelScope 大文件与内网镜像 NOT_RUN", evidence: framework/evidence/W-029/ }
   W-030: { title: 制品签名与可复现构建, owner: QA, status: DONE, note: "两次干净构建 SHA-256 一致；签名/provenance/SBOM/篡改测试 PASS；签名密钥为本地预览密钥，GA 密钥仪式见 B-009", evidence: framework/evidence/W-030/ }
   W-031: { title: HQ TTS 首包与资源预算, owner: TTS, status: READY }
