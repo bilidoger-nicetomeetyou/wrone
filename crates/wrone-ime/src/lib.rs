@@ -2043,6 +2043,42 @@ mod tests {
     }
 
     #[test]
+    fn focus_in_then_daemon_error_recovers_for_the_next_focus() {
+        let mut core = EngineCore::new();
+        core.enable(ENGINE);
+        core.focus_in_id(ENGINE, CONTEXT_A);
+        let start = core.set_content_type(ENGINE, None, 0, 0);
+        assert_eq!(
+            start.request,
+            Some(Request::StartDictation {
+                mode: DictationMode::Focus
+            })
+        );
+        core.set_state(PipelineState::Listening);
+
+        let effects = core.daemon_error("daemon unavailable");
+        assert!(matches!(
+            effects.last().map(|effect| &effect.effect),
+            Some(Effect::Notify(message)) if message == "daemon unavailable"
+        ));
+        assert!(!core.is_active());
+        assert_eq!(core.state(), PipelineState::Listening);
+        assert_eq!(core.preedit(), "");
+
+        // The failed focus must not wedge the engine: once the recovered
+        // daemon reports Idle, a new focus context starts dictation again.
+        core.set_state(PipelineState::Idle);
+        core.focus_in_id(ENGINE, CONTEXT_B);
+        let retry = core.set_content_type(ENGINE, None, 0, 0);
+        assert_eq!(
+            retry.request,
+            Some(Request::StartDictation {
+                mode: DictationMode::Focus
+            })
+        );
+    }
+
+    #[test]
     fn reset_clears_preedit_without_commit() {
         let mut core = started_core();
         core.apply_event(&Event::PartialText {
