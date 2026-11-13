@@ -26,6 +26,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 import traceback
 import uuid
@@ -338,7 +339,7 @@ class Runner:
         self.log_root = self.out_dir / "logs" / f"faults-{stamp}"
         self.log_root.mkdir(parents=True, exist_ok=True)
         self.work_root = Path(args.work_dir) if args.work_dir else (
-            Path("/tmp/opencode") / f"wrone-faults-{stamp}-{uuid.uuid4().hex[:6]}"
+            Path(tempfile.gettempdir()) / f"wrone-faults-{stamp}-{uuid.uuid4().hex[:6]}"
         )
         self.work_root.mkdir(parents=True, mode=0o700)
         os.chmod(self.work_root, 0o700)
