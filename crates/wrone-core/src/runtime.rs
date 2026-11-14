@@ -1263,12 +1263,21 @@ async fn run_async(app: DaemonApp, paths: WronePaths, config_path: PathBuf) -> R
         tokio::spawn(async move { daemon.run().await })
     };
     let mut runner = runner;
-    tokio::select! {
+    let loop_error = tokio::select! {
         joined = &mut runner => {
             match joined {
-                Ok(Ok(())) => info!("daemon loop stopped"),
-                Ok(Err(err)) => warn!(error = %err, "daemon loop failed"),
-                Err(err) => warn!(error = %err, "daemon task failed"),
+                Ok(Ok(())) => {
+                    info!("daemon loop stopped");
+                    None
+                }
+                Ok(Err(err)) => {
+                    warn!(error = %err, "daemon loop failed");
+                    Some(err)
+                }
+                Err(err) => {
+                    warn!(error = %err, "daemon task failed");
+                    Some(WroneError::Ipc(format!("daemon task failed: {err}")))
+                }
             }
         }
         _ = shutdown_signal() => {
@@ -1280,16 +1289,28 @@ async fn run_async(app: DaemonApp, paths: WronePaths, config_path: PathBuf) -> R
                 Ok(Err(err)) => warn!(error = %err, "socket server task failed"),
                 Err(_) => warn!("socket server did not stop within 2 s"),
             }
+            None
         }
-    }
+    };
 
     driver.shutdown();
     let _ = pipeline.stop_speaking();
-    if socket.exists() {
+    // Only remove a socket we actually own. A bind failure (for example a
+    // regular file at the path) must not delete the user's file.
+    #[cfg(unix)]
+    if let Ok(meta) = tokio::fs::symlink_metadata(&socket).await
+        && {
+            use std::os::unix::fs::FileTypeExt;
+            meta.file_type().is_socket()
+        }
+    {
         let _ = tokio::fs::remove_file(&socket).await;
     }
     // `_resources` drops here, after the driver stopped using the engines;
     // its `LlamaServer` kills and reaps the child (F-07).
+    if let Some(err) = loop_error {
+        return Err(err);
+    }
     info!("daemon stopped");
     Ok(())
 }

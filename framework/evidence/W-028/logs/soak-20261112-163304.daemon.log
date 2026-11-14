@@ -1,0 +1,8 @@
+[2m2026-11-12T08:33:04.591953Z[0m [32m INFO[0m final text is ready for commit [3mevent[0m[2m=[0m"final_text_ready" [3mchars[0m[2m=[0m6 [3mused_llm[0m[2m=[0mtrue
+[2m2026-11-12T08:33:04.777679Z[0m [32m INFO[0m final text is ready for commit [3mevent[0m[2m=[0m"final_text_ready" [3mchars[0m[2m=[0m6 [3mused_llm[0m[2m=[0mtrue
+[2m2026-11-12T08:33:04.940272Z[0m [32m INFO[0m final text is ready for commit [3mevent[0m[2m=[0m"final_text_ready" [3mchars[0m[2m=[0m6 [3mused_llm[0m[2m=[0mtrue
+[2m2026-11-12T08:33:05.102875Z[0m [32m INFO[0m final text is ready for commit [3mevent[0m[2m=[0m"final_text_ready" [3mchars[0m[2m=[0m6 [3mused_llm[0m[2m=[0mtrue
+[2m2026-11-12T08:33:05.265956Z[0m [32m INFO[0m final text is ready for commit [3mevent[0m[2m=[0m"final_text_ready" [3mchars[0m[2m=[0m6 [3mused_llm[0m[2m=[0mtrue
+[2m2026-11-12T08:33:05.299238Z[0m [32m INFO[0m shutdown signal received
+[2m2026-11-12T08:33:05.299454Z[0m [32m INFO[0m socket server stopped
+[2m2026-11-12T08:33:05.299475Z[0m [32m INFO[0m daemon stopped

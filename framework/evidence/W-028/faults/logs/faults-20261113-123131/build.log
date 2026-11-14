@@ -1,0 +1,14 @@
+
+$ cargo build -p wrone-cli
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.05s
+exit=0
+
+$ cargo build -p wrone-cli --features sherpa,llama
+   Compiling wrone-core v0.2.0-preview.2 (/home/user/AndroidStudioProjects/wrone-project/wrone/crates/wrone-core)
+   Compiling wrone-cli v0.2.0-preview.2 (/home/user/AndroidStudioProjects/wrone-project/wrone/crates/wrone-cli)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.94s
+exit=0
+
+$ cargo build -p wrone-cli
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.06s
+exit=0

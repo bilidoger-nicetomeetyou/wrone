@@ -1,0 +1,5 @@
+
+$ /tmp/opencode/wrone-faults-20261113-123131-5821b1/bin/wrone-real llama-smoke --config /tmp/opencode/wrone-faults-20261113-123131-5821b1/llama_server_hang/llm.toml --binary /tmp/opencode/wrone-faults-20261113-123131-5821b1/llama_server_hang/bin/llama-hang --model /tmp/opencode/wrone-faults-20261113-123131-5821b1/llama_server_hang/dummy.gguf --seconds 1
+exit=1
+Error: operation timed out: llama-server did not become healthy within 10000 ms (no health response yet): 
+

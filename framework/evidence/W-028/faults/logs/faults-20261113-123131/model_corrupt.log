@@ -1,0 +1,5 @@
+
+$ /tmp/opencode/wrone-faults-20261113-123131-5821b1/bin/wrone-real daemon --foreground --config /tmp/opencode/wrone-faults-20261113-123131-5821b1/model_corrupt/config.toml
+exit=1
+Error: ASR error: model file /tmp/opencode/wrone-faults-20261113-123131-5821b1/model_corrupt/corrupt-model/encoder-epoch-1-avg-1.int8.onnx is corrupt: unsupported protobuf wire type 6
+

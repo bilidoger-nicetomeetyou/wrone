@@ -1,0 +1,5 @@
+
+$ /home/user/miniforge3/bin/python3 /home/user/AndroidStudioProjects/wrone-project/wrone/scripts/wrone_ipc.py --socket /tmp/opencode/wrone-faults-20261113-123131-5821b1/ipc_daemon_unavailable/run/wrone/daemon.sock state
+exit=1
+IPC error: cannot connect /tmp/opencode/wrone-faults-20261113-123131-5821b1/ipc_daemon_unavailable/run/wrone/daemon.sock: [Errno 2] No such file or directory
+

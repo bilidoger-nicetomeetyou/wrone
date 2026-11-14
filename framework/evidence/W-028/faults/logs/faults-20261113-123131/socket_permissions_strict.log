@@ -1,0 +1,6 @@
+
+$ /tmp/opencode/wrone-faults-20261113-123131-5821b1/bin/wrone-default daemon --foreground --config /tmp/opencode/wrone-faults-20261113-123131-5821b1/socket_permissions_strict/config.toml --mock
+
+--- daemon daemon-0.log tail ---
+[2m2026-11-13T04:32:06.492497Z[0m [32m INFO[0m daemon loop stopped
+[2m2026-11-13T04:32:06.492667Z[0m [32m INFO[0m daemon stopped

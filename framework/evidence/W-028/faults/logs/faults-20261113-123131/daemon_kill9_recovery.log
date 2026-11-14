@@ -1,0 +1,8 @@
+
+$ /tmp/opencode/wrone-faults-20261113-123131-5821b1/bin/wrone-default daemon --foreground --config /tmp/opencode/wrone-faults-20261113-123131-5821b1/daemon_kill9_recovery/config.toml --mock
+
+$ /tmp/opencode/wrone-faults-20261113-123131-5821b1/bin/wrone-default daemon --foreground --config /tmp/opencode/wrone-faults-20261113-123131-5821b1/daemon_kill9_recovery/config.toml --mock
+
+--- daemon daemon-1.log tail ---
+[2m2026-11-13T04:32:06.630183Z[0m [32m INFO[0m daemon loop stopped
+[2m2026-11-13T04:32:06.630445Z[0m [32m INFO[0m daemon stopped

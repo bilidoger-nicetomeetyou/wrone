@@ -1,0 +1,22 @@
+== soak environment ==
+root:       /home/user/AndroidStudioProjects/wrone-project/wrone
+mode:       mock
+started:    2026-11-13T12:10:08+08:00
+duration:   2h
+cycles:     0
+interval:   30 s
+warmup:     5m s
+cycle gap:  1 s
+sandbox:    /tmp/wrone-soak.n94hNY
+wrone 0.2.0-preview.2
+daemon pid: 13093
+socket:     /tmp/wrone-soak.n94hNY/run/wrone/daemon.sock (mode 600)
+soak pass: 6188 cycles, 239 samples, 7200.6s
+
+== soak result ==
+json:      /home/user/AndroidStudioProjects/wrone-project/wrone/framework/evidence/W-028/soak-20261113-121008.json
+summary:   /home/user/AndroidStudioProjects/wrone-project/wrone/framework/evidence/W-028/soak-20261113-121008.md
+log:       /home/user/AndroidStudioProjects/wrone-project/wrone/framework/evidence/W-028/logs/soak-20261113-121008.log
+lifecycle: pass (residual=0, forced=0)
+pass
+PASS: soak completed within the configured thresholds
