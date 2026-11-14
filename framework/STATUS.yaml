@@ -3,8 +3,8 @@
 
 project: WRONE
 baseline: WRONE-000
-updated: 2026-11-12
-phase: M7 GA 验收（0.2.0-preview.2 已发布；ADR-013 已生效，W-023 真实验收、W-027 配置热更新、W-029 模型获取与 W-030 签名/可复现构建 PASS）
+updated: 2026-11-14
+phase: M7 GA 验收（0.2.0-preview.2 已发布；ADR-013 已生效；W-023 真实验收、W-027 配置热更新、W-028 2h soak/故障注入、W-029 模型获取、W-030 签名/可复现构建、W-031 HQ 预算证据均已完成；8h soak 与图形 VM 项仍 NOT_RUN）
 overall: IN_PROGRESS
 
 environment:
