@@ -1,0 +1,20 @@
+
+$ cargo test -p wrone-ime --test focus_dictation_dbus -- --test-threads=1
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running tests/focus_dictation_dbus.rs (target/debug/deps/focus_dictation_dbus-54330b8cc217f49c)
+
+running 10 tests
+test commit_is_dropped_when_focus_changes_during_the_context_query ... ok
+test commit_is_dropped_when_the_context_query_times_out ... ok
+test commit_is_dropped_when_the_daemon_reports_no_focused_context ... ok
+test commit_is_dropped_while_focus_is_still_synthetic ... ok
+test commit_requires_the_daemon_to_confirm_the_focused_context ... ok
+test context_capacity_is_enforced_across_engine_objects ... ok
+test id_less_focus_is_upgraded_without_cancel_or_restart ... ok
+test introspection_and_focus_id_match_the_ibus_contract ... ok
+test password_context_never_starts_and_its_cache_survives_focus_out ... ok
+test preedit_signals_follow_the_focus_epoch_and_stale_commits_are_dropped ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.06s
+
+exit=0

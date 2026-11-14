@@ -1,0 +1,6 @@
+[2m2026-11-13T04:31:57.748390Z[0m [32m INFO[0m streaming ASR model loaded [3mencoder[0m[2m=[0m/home/user/AndroidStudioProjects/naoacrtoc/models/asr/streaming-zipformer-bilingual-zh-en-2023-02-20/encoder-epoch-99-avg-1.int8.onnx [3mthreads[0m[2m=[0m2 [3mdecoding[0m[2m=[0mgreedy_search
+[2m2026-11-13T04:31:59.763998Z[0m [32m INFO[0m second-pass ASR model loaded [3mmodel[0m[2m=[0m/home/user/AndroidStudioProjects/naoacrtoc/models/asr/sensevoice/model.int8.onnx [3mlanguage[0m[2m=[0mauto [3mitn[0m[2m=[0mtrue
+/workspace/sherpa-onnx/csrc/lexicon.cc:ConvertTokensToIds:93 Unknown token: ❓
+[2m2026-11-13T04:32:01.989962Z[0m [32m INFO[0m warmup finished [3mengine[0m[2m=[0m"kokoro-tts" [3melapsed_ms[0m[2m=[0m765 [3mwall_ms[0m[2m=[0m765
+[2m2026-11-13T04:32:02.179729Z[0m [32m INFO[0m daemon loop stopped
+[2m2026-11-13T04:32:02.179865Z[0m [32m INFO[0m daemon stopped

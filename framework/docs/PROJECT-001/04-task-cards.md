@@ -1648,8 +1648,9 @@ bash framework/evidence/W-027/verify.sh
 ## W-028 长稳、故障注入与资源回归
 
 - owner：QA
-- 状态：IN_PROGRESS（headless 故障注入 PASS=21/25，4 项图形 VM 场景 NOT_RUN；
-  2 h soak 运行中；8 h GA soak 未运行）
+- 状态：IN_PROGRESS（2 h soak PASS：7 200.6 s / 6 188 cycles，RSS +0.11%，
+  fd/线程无增长，daemon 退出 0；headless 故障注入 PASS=21/25，4 项图形 VM
+  场景 NOT_RUN；8 h GA soak 未运行）
 - 依赖：W-014、W-015、W-019
 - 分支：`test/w-028-soak`
 - 实现提交：`fdf8fb8`（soak/IPC 驱动）、`2255a35`（pw-play 启动失败显式化）、
@@ -1700,8 +1701,15 @@ bash scripts/soak.sh --duration 8h --ga
 
 **证据**
 
-- `framework/evidence/W-028/README.md`：场景、阈值、结果。
-- `framework/evidence/W-028/soak-*.json`、`faults-*.log`、`summary.md`。
+- `framework/evidence/W-028/README.md`：场景、阈值、结果与残余。
+- `framework/evidence/W-028/soak-2h/soak-20261113-121008.{json,md}`：2 h
+  mock soak（7 200.6 s / 6 188 cycles / RSS +0.11% / lifecycle PASS）。
+- `framework/evidence/W-028/soak-20261113-120606.{json,md}`：200-cycle
+  资源回归（42.7 s，不是时长门禁）。
+- `framework/evidence/W-028/faults/faults-20261113-123131.{json,md}` 与
+  `logs/`：故障注入结果、失败样本与 daemon 日志。
+- `framework/evidence/W-028/check_soak.py`、`verify.sh`：产物阈值校验与
+  headless 门禁（短烟测不会被当成 2 h 门禁）。
 
 ---
 

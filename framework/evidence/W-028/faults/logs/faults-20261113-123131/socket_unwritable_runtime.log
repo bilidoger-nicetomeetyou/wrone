@@ -1,0 +1,5 @@
+
+$ /tmp/opencode/wrone-faults-20261113-123131-5821b1/bin/wrone-default daemon --foreground --mock --config /tmp/opencode/wrone-faults-20261113-123131-5821b1/socket_unwritable_runtime/config.toml
+exit=1
+Error: configuration error: cannot create /tmp/opencode/wrone-faults-20261113-123131-5821b1/socket_unwritable_runtime/run/wrone: Permission denied (os error 13)
+

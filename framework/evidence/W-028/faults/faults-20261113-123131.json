@@ -1,0 +1,189 @@
+{
+  "schema": "wrone.faults.v1",
+  "label": "wrone-faults-20261113-123131",
+  "started_at": "2026-11-13T04:31:31Z",
+  "duration_s": 38.2,
+  "summary": {
+    "status": "incomplete",
+    "pass": 21,
+    "fail": 0,
+    "not_run": 4
+  },
+  "cases": [
+    {
+      "name": "ipc_daemon_unavailable",
+      "status": "pass",
+      "detail": "explicit IPC connection error; no mock fallback",
+      "duration_s": 0.037,
+      "log": "logs/faults-20261113-123131/ipc_daemon_unavailable.log"
+    },
+    {
+      "name": "config_invalid",
+      "status": "pass",
+      "detail": "explicit config rejection (exit 1)",
+      "duration_s": 0.003,
+      "log": "logs/faults-20261113-123131/config_invalid.log"
+    },
+    {
+      "name": "model_missing",
+      "status": "pass",
+      "detail": "explicit model-missing error; no mock/cloud fallback",
+      "duration_s": 0.004,
+      "log": "logs/faults-20261113-123131/model_missing.log"
+    },
+    {
+      "name": "model_corrupt",
+      "status": "pass",
+      "detail": "structural ONNX/token validation reports an ASR error before sherpa",
+      "duration_s": 0.004,
+      "log": "logs/faults-20261113-123131/model_corrupt.log"
+    },
+    {
+      "name": "model_truncated",
+      "status": "pass",
+      "detail": "truncated ONNX is rejected before the C API can throw",
+      "duration_s": 0.006,
+      "log": "logs/faults-20261113-123131/model_truncated.log"
+    },
+    {
+      "name": "llama_server_crash",
+      "status": "pass",
+      "detail": "llama-server crash surfaces as an explicit LLM error",
+      "duration_s": 0.005,
+      "log": "logs/faults-20261113-123131/llama_server_crash.log"
+    },
+    {
+      "name": "llama_server_hang",
+      "status": "pass",
+      "detail": "explicit 10 s startup timeout in 10.0s; child reaped",
+      "duration_s": 10.006,
+      "log": "logs/faults-20261113-123131/llama_server_hang.log"
+    },
+    {
+      "name": "pw_record_missing",
+      "status": "pass",
+      "detail": "missing pw-record returns error code=audio and the daemon stays healthy",
+      "duration_s": 3.225,
+      "log": "logs/faults-20261113-123131/pw_record_missing.log"
+    },
+    {
+      "name": "pw_record_exit_failure",
+      "status": "pass",
+      "detail": "pw-record exit 5 surfaces as an explicit audio error",
+      "duration_s": 3.278,
+      "log": "logs/faults-20261113-123131/pw_record_exit_failure.log"
+    },
+    {
+      "name": "pw_play_exit_failure",
+      "status": "pass",
+      "detail": "pw-play exit 4 returns error code=audio and playback returns to idle",
+      "duration_s": 5.954,
+      "log": "logs/faults-20261113-123131/pw_play_exit_failure.log"
+    },
+    {
+      "name": "disk_full_playback",
+      "status": "pass",
+      "detail": "speak returns an explicit ENOSPC audio error; no silent success",
+      "duration_s": 5.759,
+      "log": "logs/faults-20261113-123131/disk_full_playback.log"
+    },
+    {
+      "name": "network_offline",
+      "status": "pass",
+      "detail": "real ASR dictation completes inside an isolated network namespace",
+      "duration_s": 3.988,
+      "log": "logs/faults-20261113-123131/network_offline.log"
+    },
+    {
+      "name": "socket_non_socket_path",
+      "status": "pass",
+      "detail": "daemon refuses to replace a non-socket file",
+      "duration_s": 0.005,
+      "log": "logs/faults-20261113-123131/socket_non_socket_path.log"
+    },
+    {
+      "name": "socket_unwritable_runtime",
+      "status": "pass",
+      "detail": "unwritable XDG_RUNTIME_DIR produces an explicit IPC error",
+      "duration_s": 0.002,
+      "log": "logs/faults-20261113-123131/socket_unwritable_runtime.log"
+    },
+    {
+      "name": "socket_permissions_strict",
+      "status": "pass",
+      "detail": "socket 0600 and runtime directory 0700 even when created permissively",
+      "duration_s": 0.083,
+      "log": "logs/faults-20261113-123131/socket_permissions_strict.log"
+    },
+    {
+      "name": "daemon_kill9_recovery",
+      "status": "pass",
+      "detail": "stale socket after kill -9 is removed on restart; IPC recovers",
+      "duration_s": 0.138,
+      "log": "logs/faults-20261113-123131/daemon_kill9_recovery.log"
+    },
+    {
+      "name": "focus_daemon_unavailable",
+      "status": "pass",
+      "detail": "3 focus regression tests passed",
+      "duration_s": 0.215,
+      "log": "logs/faults-20261113-123131/focus_daemon_unavailable.log"
+    },
+    {
+      "name": "focus_start_focusout_race",
+      "status": "pass",
+      "detail": "4 focus regression tests passed",
+      "duration_s": 0.0,
+      "log": "logs/faults-20261113-123131/focus_start_focusout_race.log"
+    },
+    {
+      "name": "focus_late_content_type",
+      "status": "pass",
+      "detail": "4 focus regression tests passed",
+      "duration_s": 0.0,
+      "log": "logs/faults-20261113-123131/focus_late_content_type.log"
+    },
+    {
+      "name": "focus_input_method_switch",
+      "status": "pass",
+      "detail": "5 focus regression tests passed",
+      "duration_s": 0.0,
+      "log": "logs/faults-20261113-123131/focus_input_method_switch.log"
+    },
+    {
+      "name": "focus_dictation_dbus",
+      "status": "pass",
+      "detail": "10 private-D-Bus focus tests passed",
+      "duration_s": 3.172,
+      "log": "logs/faults-20261113-123131/focus_dictation_dbus.log"
+    },
+    {
+      "name": "suspend_resume",
+      "status": "not_run",
+      "detail": "requires the graphical acceptance VM: suspend/resume is not controllable here",
+      "duration_s": 0.0,
+      "log": "logs/faults-20261113-123131/suspend_resume.log"
+    },
+    {
+      "name": "audio_hotplug",
+      "status": "not_run",
+      "detail": "requires the graphical acceptance VM with PipeWire device hotplug",
+      "duration_s": 0.0,
+      "log": "logs/faults-20261113-123131/audio_hotplug.log"
+    },
+    {
+      "name": "live_ibus_focus",
+      "status": "not_run",
+      "detail": "requires the graphical acceptance VM with a real IBus session; engine unit and private-D-Bus matrices ran instead",
+      "duration_s": 0.0,
+      "log": "logs/faults-20261113-123131/live_ibus_focus.log"
+    },
+    {
+      "name": "daemon_kill_live_dictation",
+      "status": "not_run",
+      "detail": "requires the graphical acceptance VM: kill the daemon during live IBus dictation",
+      "duration_s": 0.0,
+      "log": "logs/faults-20261113-123131/daemon_kill_live_dictation.log"
+    }
+  ]
+}

@@ -1,0 +1,184 @@
+{
+  "schema": "wrone.soak.v1",
+  "label": "wrone-mock-20261113-120606",
+  "mode": "mock",
+  "started_at": "2026-11-13T04:06:06+00:00",
+  "requested_duration_s": 0.0,
+  "duration_s": 42.736,
+  "interval_s": 5.0,
+  "warmup_s": 5.0,
+  "cycles": 200,
+  "samples": [
+    {
+      "t": 0.0,
+      "rss_kb": 14148,
+      "threads": 4,
+      "fds": 11,
+      "vram_mb": 0,
+      "children": [],
+      "state": {
+        "pipeline": "idle",
+        "playback": "idle"
+      }
+    },
+    {
+      "t": 5.097,
+      "rss_kb": 14916,
+      "threads": 4,
+      "fds": 11,
+      "vram_mb": 0,
+      "children": [],
+      "state": {
+        "pipeline": "idle",
+        "playback": "idle"
+      }
+    },
+    {
+      "t": 10.218,
+      "rss_kb": 14928,
+      "threads": 4,
+      "fds": 11,
+      "vram_mb": 0,
+      "children": [],
+      "state": {
+        "pipeline": "idle",
+        "playback": "idle"
+      }
+    },
+    {
+      "t": 15.341,
+      "rss_kb": 14948,
+      "threads": 4,
+      "fds": 11,
+      "vram_mb": 0,
+      "children": [],
+      "state": {
+        "pipeline": "idle",
+        "playback": "idle"
+      }
+    },
+    {
+      "t": 20.462,
+      "rss_kb": 14964,
+      "threads": 4,
+      "fds": 11,
+      "vram_mb": 0,
+      "children": [],
+      "state": {
+        "pipeline": "idle",
+        "playback": "idle"
+      }
+    },
+    {
+      "t": 25.599,
+      "rss_kb": 14976,
+      "threads": 5,
+      "fds": 11,
+      "vram_mb": 0,
+      "children": [],
+      "state": {
+        "pipeline": "idle",
+        "playback": "idle"
+      }
+    },
+    {
+      "t": 30.711,
+      "rss_kb": 14992,
+      "threads": 4,
+      "fds": 11,
+      "vram_mb": 0,
+      "children": [],
+      "state": {
+        "pipeline": "idle",
+        "playback": "idle"
+      }
+    },
+    {
+      "t": 35.828,
+      "rss_kb": 14996,
+      "threads": 4,
+      "fds": 11,
+      "vram_mb": 0,
+      "children": [],
+      "state": {
+        "pipeline": "idle",
+        "playback": "idle"
+      }
+    },
+    {
+      "t": 40.969,
+      "rss_kb": 15000,
+      "threads": 4,
+      "fds": 11,
+      "vram_mb": 0,
+      "children": [],
+      "state": {
+        "pipeline": "idle",
+        "playback": "idle"
+      }
+    },
+    {
+      "t": 42.736,
+      "rss_kb": 15000,
+      "threads": 4,
+      "fds": 11,
+      "vram_mb": 0,
+      "children": [],
+      "state": {
+        "pipeline": "idle",
+        "playback": "idle"
+      }
+    }
+  ],
+  "errors": [],
+  "summary": {
+    "status": "pass",
+    "warmup_complete": true,
+    "cycles": 200,
+    "events": {
+      "state_changed": 690,
+      "partial_text": 182,
+      "final_text": 182,
+      "speaks": 200,
+      "cancel_races": 29,
+      "config_updates": 20,
+      "cancels": 18
+    },
+    "baseline": {
+      "rss_kb": 14148.0,
+      "vram_mb": 0.0,
+      "fds": 11.0,
+      "threads": 4.0
+    },
+    "peak": {
+      "rss_kb": 15000,
+      "vram_mb": 0,
+      "fds": 11,
+      "threads": 5
+    },
+    "growth": {
+      "rss_pct": 6.0220525869380825,
+      "vram_pct": null,
+      "fd_delta": 0.0,
+      "thread_delta": 0.0
+    },
+    "vram_measured": false,
+    "vram_required": false,
+    "thresholds": {
+      "rss_growth_pct": 10.0,
+      "vram_growth_pct": 5.0,
+      "fd_delta": 8,
+      "thread_delta": 8
+    },
+    "failures": []
+  },
+  "lifecycle": {
+    "forced_kill": false,
+    "daemon_exit_status": 0,
+    "socket_removed": true,
+    "pidfile_removed": true,
+    "residual_children": [],
+    "daemon_log": "/home/user/AndroidStudioProjects/wrone-project/wrone/framework/evidence/W-028/logs/soak-20261113-120606.daemon.log",
+    "status": "pass"
+  }
+}

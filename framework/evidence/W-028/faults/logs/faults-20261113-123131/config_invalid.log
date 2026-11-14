@@ -1,0 +1,19 @@
+
+$ /tmp/opencode/wrone-faults-20261113-123131-5821b1/bin/wrone-default daemon --foreground --config /tmp/opencode/wrone-faults-20261113-123131-5821b1/config_invalid/config.toml
+exit=1
+Error: cannot load config /tmp/opencode/wrone-faults-20261113-123131-5821b1/config_invalid/config.toml
+
+Caused by:
+    0: TOML error: TOML parse error at line 2, column 11
+         |
+       2 | quality = 5
+         |           ^
+       wanted string or table
+       
+    1: TOML parse error at line 2, column 11
+         |
+       2 | quality = 5
+         |           ^
+       wanted string or table
+       
+

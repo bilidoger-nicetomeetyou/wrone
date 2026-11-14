@@ -1,0 +1,6 @@
+
+$ /tmp/opencode/wrone-faults-20261113-123131-5821b1/bin/wrone-default daemon --foreground --mock --config /tmp/opencode/wrone-faults-20261113-123131-5821b1/socket_non_socket_path/config.toml
+exit=1
+[2m2026-11-13T04:32:06.410522Z[0m [33m WARN[0m daemon loop failed [3merror[0m[2m=[0mIPC error: refusing to replace non-socket path /tmp/opencode/wrone-faults-20261113-123131-5821b1/socket_non_socket_path/run/wrone/daemon.sock
+Error: IPC error: refusing to replace non-socket path /tmp/opencode/wrone-faults-20261113-123131-5821b1/socket_non_socket_path/run/wrone/daemon.sock
+

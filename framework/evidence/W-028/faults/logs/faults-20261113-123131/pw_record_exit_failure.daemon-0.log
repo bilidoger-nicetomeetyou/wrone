@@ -1,0 +1,4 @@
+[2m2026-11-13T04:31:48.438124Z[0m [32m INFO[0m streaming ASR model loaded [3mencoder[0m[2m=[0m/home/user/AndroidStudioProjects/naoacrtoc/models/asr/streaming-zipformer-bilingual-zh-en-2023-02-20/encoder-epoch-99-avg-1.int8.onnx [3mthreads[0m[2m=[0m2 [3mdecoding[0m[2m=[0mgreedy_search
+[2m2026-11-13T04:31:50.556649Z[0m [32m INFO[0m second-pass ASR model loaded [3mmodel[0m[2m=[0m/home/user/AndroidStudioProjects/naoacrtoc/models/asr/sensevoice/model.int8.onnx [3mlanguage[0m[2m=[0mauto [3mitn[0m[2m=[0mtrue
+[2m2026-11-13T04:31:50.616110Z[0m [32m INFO[0m daemon loop stopped
+[2m2026-11-13T04:31:50.616325Z[0m [32m INFO[0m daemon stopped
