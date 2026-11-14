@@ -1,0 +1,231 @@
+card: W-031
+date: 2026-11-14T11:36:12+08:00
+toolchain: stable
+root: /home/user/.local/share/opencode/worktree/4d7d0f/w-031-hq-tts-budget
+using card-specific framework/evidence/W-031/verify.sh
+== unit: bench report parsing, tier/cache detection, HQ budgets
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.15s
+     Running unittests src/main.rs (target/debug/deps/wrone-c1ad92acfaacf346)
+
+running 9 tests
+test bench::tests::budget_boundary_is_inclusive ... ok
+test bench::tests::vram_without_a_gpu_stage_is_not_run_even_if_samples_exist ... ok
+test bench::tests::not_run_metric_never_passes ... ok
+test bench::tests::overall_status_prefers_fail_then_incomplete ... ok
+test bench::tests::parses_llm_summary ... ok
+test bench::tests::missing_values_are_none_not_zero ... ok
+test bench::tests::parses_asr_rtf_and_rss ... ok
+test bench::tests::parses_second_pass_and_both_tts_tiers ... ok
+test bench::tests::parses_tts_tier_and_cache_state ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/config_models.rs (target/debug/deps/config_models-f9f5d12017a408c3)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.00s
+
+     Running tests/selftest.rs (target/debug/deps/selftest-f90460f5250aff14)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+== unit: stop returns before a blocked HQ synthesis finishes
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/deps/wrone_core-7e75f96067dafe89)
+
+running 1 test
+test pipeline::tests::stop_returns_quickly_while_hq_synthesis_is_still_running ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 76 filtered out; finished in 0.01s
+
+== --require-all must not turn an unmeasured stage into a pass
+      "status": "not_run",
+      "status": "not_run",
+    "not_run": 4,
+bench: incomplete (measured=2 not_run=4 failed=0)
+  asr_rtf                not_run: no --wav
+  llm_p95_ms             not_run: no --llm-model
+  peak_vram_mb           not_run: no GPU-backed stage ran (pass --llm-model)
+  tts_first_packet_ms    not_run: no --tts-model-dir / WRONE_TTS_MODEL_DIR
+require-all not_run=4 measured=2 status=incomplete
+== real build: CLI with sherpa + llama features
+== high: a missing HQ model fails before Kokoro is touched
+hq_binary: /home/user/llama.cpp/App/llama-tts
+hq_model:  /tmp/wrone-w031.N1gvyi/missing.gguf
+hq_mmproj: /tmp/wrone-w031.N1gvyi/missing-mmproj.gguf
+hq_lang:   auto
+hq_timeout_ms: 60000
+preflight binary: PASS (/home/user/llama.cpp/App/llama-tts)
+preflight model: FAIL (missing /tmp/wrone-w031.N1gvyi/missing.gguf)
+preflight mmproj: FAIL (missing /tmp/wrone-w031.N1gvyi/missing-mmproj.gguf)
+preflight memory: PASS (available 9427 MiB >= 6800 MiB)
+Error: TTS error: high-quality TTS is unavailable: model: missing /tmp/wrone-w031.N1gvyi/missing.gguf; mmproj: missing /tmp/wrone-w031.N1gvyi/missing-mmproj.gguf
+== auto: an unavailable HQ tier downgrades visibly to Kokoro
+hq_binary: /home/user/llama.cpp/App/llama-tts
+hq_model:  /tmp/wrone-w031.N1gvyi/missing.gguf
+hq_mmproj: /tmp/wrone-w031.N1gvyi/missing-mmproj.gguf
+hq_lang:   auto
+hq_timeout_ms: 60000
+preflight binary: PASS (/home/user/llama.cpp/App/llama-tts)
+preflight model: FAIL (missing /tmp/wrone-w031.N1gvyi/missing.gguf)
+preflight mmproj: FAIL (missing /tmp/wrone-w031.N1gvyi/missing-mmproj.gguf)
+preflight memory: PASS (available 9426 MiB >= 6800 MiB)
+quality: tts quality auto downgraded to balanced: model: missing /tmp/wrone-w031.N1gvyi/missing.gguf; mmproj: missing /tmp/wrone-w031.N1gvyi/missing-mmproj.gguf
+[2m2026-11-14T03:36:13.699803Z[0m [33m WARN[0m TTS quality downgraded [3mnotice[0m[2m=[0mtts quality auto downgraded to balanced: model: missing /tmp/wrone-w031.N1gvyi/missing.gguf; mmproj: missing /tmp/wrone-w031.N1gvyi/missing-mmproj.gguf
+model:    /home/user/AndroidStudioProjects/naoacrtoc/models/tts/kokoro-multi-lang-v1_1/model.onnx
+sha256:   acc4adc175b9  /home/user/AndroidStudioProjects/naoacrtoc/models/tts/kokoro-multi-lang-v1_1/model.onnx
+/workspace/sherpa-onnx/csrc/lexicon.cc:ConvertTokensToIds:93 Unknown token: ❓
+load:     1218 ms
+sample_rate: 24000
+speakers: 103
+warmup:   498 ms
+/workspace/sherpa-onnx/csrc/piper-phonemize-lexicon.cc:PiperPhonemesToIdsKokoroOrKitten:261 Skip unknown phonemes. Unicode codepoint: \U+025a.
+cache:    miss
+segments: 1
+first_segment_ms: 960
+synth_total_ms: 960
+peak_rss_kb: 551336
+wav:      /tmp/wrone-w031.N1gvyi/auto.wav
+duration_ms: 2457
+== high: an insufficient-memory preflight fails closed
+hq_binary: /home/user/llama.cpp/App/llama-tts
+hq_model:  /home/user/qttts-spike/Qwen3TTS-0.6B-Q4_K_M.gguf
+hq_mmproj: /home/user/qttts-spike/mmproj-0.6B-f16.gguf
+hq_lang:   auto
+hq_timeout_ms: 60000
+preflight binary: PASS (/home/user/llama.cpp/App/llama-tts)
+preflight model: PASS (/home/user/qttts-spike/Qwen3TTS-0.6B-Q4_K_M.gguf)
+preflight mmproj: PASS (/home/user/qttts-spike/mmproj-0.6B-f16.gguf)
+preflight memory: FAIL (available 9398 MiB < 999999 MiB)
+Error: TTS error: high-quality TTS is unavailable: memory: available 9398 MiB < 999999 MiB
+== HQ bench: one-shot timings, RSS and VRAM
+{
+  "budgets": {
+    "asr_rtf": 0.5,
+    "asr_second_pass_ms": 800.0,
+    "llm_p95_ms": 900.0,
+    "peak_rss_mb": 10240.0,
+    "peak_vram_mb": 4096.0,
+    "stop_latency_ms": 200.0,
+    "tts_first_packet_ms": 2000.0
+  },
+  "host": {
+    "arch": "x86_64",
+    "cpus": 12,
+    "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "os": "linux"
+  },
+  "metrics": {
+    "asr_rtf": {
+      "actual": 0.047,
+      "budget": 0.5,
+      "detail": "streaming decode in 4316 ms",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "ratio"
+    },
+    "llm_p95_ms": {
+      "actual": 157.0,
+      "budget": 900.0,
+      "detail": "p50 125 ms, 2 LLM inputs, child 2514 ms",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "ms"
+    },
+    "peak_rss_mb": {
+      "actual": 6536.30859375,
+      "budget": 10240.0,
+      "detail": "max VmHWM across the bench process and measured stages",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "MB"
+    },
+    "peak_vram_mb": {
+      "actual": 993.0,
+      "budget": 4096.0,
+      "detail": "nvidia-smi baseline 13 MB, absolute peak 1006 MB",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "MB"
+    },
+    "stop_latency_ms": {
+      "actual": 0.7003419999999999,
+      "budget": 200.0,
+      "detail": "PwPlaySink::stop on a live silent pw-play child",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "ms"
+    },
+    "tts_first_packet_ms": {
+      "actual": 14668.0,
+      "budget": 2000.0,
+      "detail": "tier high, child 14679 ms",
+      "pass": false,
+      "source": "real",
+      "status": "measured",
+      "unit": "ms"
+    }
+  },
+  "overall": {
+    "budgets_met": false,
+    "failed": 1,
+    "measured": 6,
+    "not_run": 0,
+    "require_all": false,
+    "status": "fail"
+  },
+  "schema": "wrone.bench.v1",
+  "tts": {
+    "backend": "llama-tts",
+    "binary": "/home/user/llama.cpp/App/llama-tts",
+    "cache": "miss",
+    "child_peak_rss_mb": 6536.30859375,
+    "first_packet_source": "one-shot-total",
+    "hq_total_ms": 14668.0,
+    "mmproj": "/home/user/qttts-spike/mmproj-0.6B-f16.gguf",
+    "model": "/home/user/qttts-spike/Qwen3TTS-0.6B-Q4_K_M.gguf",
+    "requested_quality": "high",
+    "streaming": false,
+    "tier": "high"
+  },
+  "version": "0.2.0-preview.2"
+}
+bench: fail (measured=6 not_run=0 failed=1)
+  asr_rtf                    0.047 ratio budget 0.5
+  llm_p95_ms               157.000 ms    budget 900
+  peak_rss_mb             6536.309 MB    budget 10240
+  peak_vram_mb             993.000 MB    budget 4096
+  stop_latency_ms            0.700 ms    budget 200
+  tts_first_packet_ms    14668.000 ms    budget 2000  FAIL
+Error: 1 benchmark metric(s) are over budget
+measured: first_packet=14668 ms rss=6536 MB vram=993.0 MB stop=0.7 ms
+NOT_RUN: HQ first packet <= 2000 ms (measured 14668 ms; llama-tts is a one-shot CPU-only child, so first_packet_ms == hq_total_ms)
+== ten distinct HQ sentences: no orphan llama-tts child
+PASS: 10 HQ sentences, no llama-tts child survived (/tmp/wrone-w031.N1gvyi/ten-sentences.txt)
+sentence=1 exit=0 first_packet_ms=8556 peak_rss_kb=6689536 wav_bytes=73004 orphans=none
+sentence=2 exit=0 first_packet_ms=8759 peak_rss_kb=6690436 wav_bytes=84524 orphans=none
+sentence=3 exit=0 first_packet_ms=8334 peak_rss_kb=6690760 wav_bytes=80684 orphans=none
+sentence=4 exit=0 first_packet_ms=7891 peak_rss_kb=6690076 wav_bytes=65324 orphans=none
+sentence=5 exit=0 first_packet_ms=8605 peak_rss_kb=6690692 wav_bytes=92204 orphans=none
+sentence=6 exit=0 first_packet_ms=11224 peak_rss_kb=6690144 wav_bytes=172844 orphans=none
+sentence=7 exit=0 first_packet_ms=7639 peak_rss_kb=6690124 wav_bytes=57644 orphans=none
+sentence=8 exit=0 first_packet_ms=8508 peak_rss_kb=6690764 wav_bytes=84524 orphans=none
+sentence=9 exit=0 first_packet_ms=8658 peak_rss_kb=6690128 wav_bytes=92204 orphans=none
+sentence=10 exit=0 first_packet_ms=7854 peak_rss_kb=6689460 wav_bytes=65324 orphans=none
+sentences=10 failures=0 total_ms=86146
+== no llama-tts child survived the gate
+W-031 PASS (see the first-packet result above; NOT_RUN is never rewritten as PASS)
+PASS(116230ms): card-specific verify.sh
+
+total_elapsed_ms=116260
+summary: PASS=1 FAIL=0 NOT_RUN=1
+PASS     card-specific verify.sh 116230 ms
+NOT_RUN  NOT_RUN: HQ first packet <= 2000 ms (measured 14668 ms; llama-tts is a one-shot CPU-only child, so first_packet_ms == hq_total_ms) 

@@ -16,6 +16,11 @@ scope and known limitations.
   removed. Existing files with `[hotkeys]` still load; the table is ignored.
 - Packaging no longer installs `dev.wrone.Wrone.desktop`; the IBus component is
   the only desktop integration.
+- `wrone bench --tts-quality high` now reports the selected tier, backend,
+  cache state, HQ child RSS, and VRAM, and switches the RSS/VRAM budgets based
+  on the tier that actually ran. `high` no longer needs a Kokoro model
+  directory. HQ first packet remains the one-shot total and is not reported as
+  a streaming first packet.
 
 ## [0.2.0-preview.2] - 2026-11-05
 

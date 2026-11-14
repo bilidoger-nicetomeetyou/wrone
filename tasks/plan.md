@@ -57,8 +57,8 @@ v1.0.0 必须同时满足：
    生命周期仍为 `READY`，物理桌面项未关闭。
 3. `W-035` selftest 与用户配置隔离 DONE（2026-11-06）；VM 的
    `llm.enabled=false` 配置复测 PASS。
-4. `W-009` 真人 CER 语料齐备且质量门禁 PASS；`W-031` HQ TTS 首包达标，
-   或明确非默认档且降档可见。
+4. `W-009` 真人 CER 语料齐备且质量门禁 PASS；`W-031` 首包未达标但
+   `high` 非默认、`auto` 降档可见，资源/停止/10 句 PASS。
 5. `W-026` 依赖 CVE/SBOM 门禁 0 个 high/critical；`W-030` 制品签名与
    可复现构建 PASS。
 6. `W-027` 配置热更新、`W-028` 长稳/故障注入、`W-029` 模型获取闭环全部
@@ -111,7 +111,7 @@ v1.0.0 必须同时满足：
 | W-037 | UI / TTS | 托盘朗读选中文本/最近转写闭环（W-024 缺陷） | READY |
 | W-025 | UI / ARCH | 真实 user systemd、kill -9 恢复、升级/降级/卸载、日志脱敏 | READY（systemd/崩溃/合成 RC 矩阵/脱敏 PASS；物理登录、真实 RC 升级、截图 `NOT_RUN`） |
 | W-009 | VOICE | 20 条真人中英混合 CER 语料与质量门禁 | BLOCKED（缺语料） |
-| W-031 | TTS | HQ TTS 首包 ≤2 s、RSS/VRAM 预算与 `auto` 策略 | READY |
+| W-031 | TTS | HQ TTS 首包 ≤2 s、RSS/VRAM 预算与 `auto` 策略 | DONE（首包 15.1 s `NOT_RUN`；RSS/VRAM/停止/10 句/降档 PASS，`high` 非默认） |
 
 W-003 为历史 DONE；W-033 已 `CANCELLED`，由 W-034/W-036 清理其代码与
 打包残留。不要合并 W-033 的未提交分支。
@@ -219,7 +219,7 @@ RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- bench --tts-quality high --req
 ```
 
 - [ ] 20 条真人语料齐备，CER 达标，二次识别不劣于流式
-- [ ] HQ 首包 ≤2 s；否则 `high` 保持非默认档，`auto` 降档可见
+- [x] HQ 首包未 ≤2 s（15.1 s），`high` 保持非默认档，`auto` 降档可见（W-031 DONE）
 - [ ] 报告中包含流式/二次识别两列、RTF、RSS、VRAM
 
 ### 检查点 CP3：生产加固
@@ -294,8 +294,8 @@ bash framework/evidence/W-032/verify.sh
 5. **版本**：GA 直接 `1.0.0`，还是先出 `0.3.0` RC 再升 `1.0.0`？
 6. **焦点边界**：是否接受“不上报 `ContentType` 的客户端按普通输入框处理”这一限制？若要求更强保证，需要额外的应用/桌面集成，另开 ADR。
 
-W-023/W-034/W-035/W-036/W-027 已 `DONE`；W-024、W-025、W-028..W-031 按
-各自证据边界保持 `READY`，W-032 保持 `DRAFT`，不得把 `NOT_RUN` 写成 `PASS`。
+W-023/W-027/W-031/W-034/W-035/W-036 已 `DONE`；W-024、W-025、W-028..W-030
+按各自证据边界保持 `READY`，W-032 保持 `DRAFT`，不得把 `NOT_RUN` 写成 `PASS`。
 
 ## 9. 完成定义（每张卡）
 

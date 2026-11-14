@@ -1,0 +1,104 @@
+{
+  "budgets": {
+    "asr_rtf": 0.5,
+    "asr_second_pass_ms": 800.0,
+    "llm_p95_ms": 900.0,
+    "peak_rss_mb": 10240.0,
+    "peak_vram_mb": 4096.0,
+    "stop_latency_ms": 200.0,
+    "tts_first_packet_ms": 2000.0
+  },
+  "host": {
+    "arch": "x86_64",
+    "cpus": 12,
+    "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "os": "linux"
+  },
+  "metrics": {
+    "asr_rtf": {
+      "actual": 0.052,
+      "budget": 0.5,
+      "detail": "streaming decode in 4389 ms",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "ratio"
+    },
+    "llm_p95_ms": {
+      "actual": 157.0,
+      "budget": 900.0,
+      "detail": "p50 124 ms, 2 LLM inputs, child 2514 ms",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "ms"
+    },
+    "peak_rss_mb": {
+      "actual": 6531.01953125,
+      "budget": 10240.0,
+      "detail": "max VmHWM across the bench process and measured stages",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "MB"
+    },
+    "peak_vram_mb": {
+      "actual": 993.0,
+      "budget": 4096.0,
+      "detail": "nvidia-smi baseline 13 MB, absolute peak 1006 MB",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "MB"
+    },
+    "stop_latency_ms": {
+      "actual": 0.7960550000000001,
+      "budget": 200.0,
+      "detail": "PwPlaySink::stop on a live silent pw-play child",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "ms"
+    },
+    "tts_first_packet_ms": {
+      "actual": 15125.0,
+      "budget": 2000.0,
+      "detail": "tier high, child 15167 ms",
+      "pass": false,
+      "source": "real",
+      "status": "measured",
+      "unit": "ms"
+    }
+  },
+  "overall": {
+    "budgets_met": false,
+    "failed": 1,
+    "measured": 6,
+    "not_run": 0,
+    "require_all": false,
+    "status": "fail"
+  },
+  "schema": "wrone.bench.v1",
+  "tts": {
+    "backend": "llama-tts",
+    "binary": "/home/user/llama.cpp/App/llama-tts",
+    "cache": "miss",
+    "child_peak_rss_mb": 6531.01953125,
+    "first_packet_source": "one-shot-total",
+    "hq_total_ms": 15125.0,
+    "mmproj": "/home/user/qttts-spike/mmproj-0.6B-f16.gguf",
+    "model": "/home/user/qttts-spike/Qwen3TTS-0.6B-Q4_K_M.gguf",
+    "requested_quality": "high",
+    "streaming": false,
+    "tier": "high"
+  },
+  "version": "0.2.0-preview.2"
+}
+bench: fail (measured=6 not_run=0 failed=1)
+  asr_rtf                    0.052 ratio budget 0.5
+  llm_p95_ms               157.000 ms    budget 900
+  peak_rss_mb             6531.020 MB    budget 10240
+  peak_vram_mb             993.000 MB    budget 4096
+  stop_latency_ms            0.796 ms    budget 200
+  tts_first_packet_ms    15125.000 ms    budget 2000  FAIL
+Error: 1 benchmark metric(s) are over budget

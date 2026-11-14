@@ -1,0 +1,11 @@
+sentence=1 exit=0 first_packet_ms=8556 peak_rss_kb=6689536 wav_bytes=73004 orphans=none
+sentence=2 exit=0 first_packet_ms=8759 peak_rss_kb=6690436 wav_bytes=84524 orphans=none
+sentence=3 exit=0 first_packet_ms=8334 peak_rss_kb=6690760 wav_bytes=80684 orphans=none
+sentence=4 exit=0 first_packet_ms=7891 peak_rss_kb=6690076 wav_bytes=65324 orphans=none
+sentence=5 exit=0 first_packet_ms=8605 peak_rss_kb=6690692 wav_bytes=92204 orphans=none
+sentence=6 exit=0 first_packet_ms=11224 peak_rss_kb=6690144 wav_bytes=172844 orphans=none
+sentence=7 exit=0 first_packet_ms=7639 peak_rss_kb=6690124 wav_bytes=57644 orphans=none
+sentence=8 exit=0 first_packet_ms=8508 peak_rss_kb=6690764 wav_bytes=84524 orphans=none
+sentence=9 exit=0 first_packet_ms=8658 peak_rss_kb=6690128 wav_bytes=92204 orphans=none
+sentence=10 exit=0 first_packet_ms=7854 peak_rss_kb=6689460 wav_bytes=65324 orphans=none
+sentences=10 failures=0 total_ms=86146

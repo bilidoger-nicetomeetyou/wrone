@@ -1,0 +1,36 @@
+0.00.501.470 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.520.855 W load: special_eos_id is not in special_eog_ids - the tokenizer config may be incorrect
+0.00.543.728 W embeddings enabled: setting n_batch = n_ubatch = 512
+0.01.767.369 I cmn          init: llama threadpool init, n_threads = 6
+0.01.767.465 W init: embeddings required but some input tokens were not marked as outputs -> overriding
+0.02.608.882 W init_audio: audio input is in experimental stage and may have reduced quality:
+    https://github.com/ggml-org/llama.cpp/discussions/13759
+0.02.967.407 W init: embeddings required but some input tokens were not marked as outputs -> overriding
+0.05.152.486 I frames generated: 18, speed: 8.55 frames/s
+0.09.378.961 I generated 28 frames, 107564 bytes of WAV audio (24000 Hz)
+0.09.378.979 I timings: prompt eval 0.08s + generation 3.28s + vocoder 3.06s = total 6.41s
+0.09.378.979 I          output audio = 2.24s (audio time = 0.35x process time)
+0.09.379.155 I wrote /tmp/opencode/w031-run/direct-short.wav
+	Command being timed: "/home/user/llama.cpp/App/llama-tts -m /home/user/qttts-spike/Qwen3TTS-0.6B-Q4_K_M.gguf -mm /home/user/qttts-spike/mmproj-0.6B-f16.gguf -ngl 0 -mmdev none --tts-lang zh --perf -f /tmp/opencode/w031-run/prompt-short.txt -o /tmp/opencode/w031-run/direct-short.wav"
+	User time (seconds): 27.10
+	System time (seconds): 2.58
+	Percent of CPU this job got: 303%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:09.77
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 6689880
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 14
+	Minor (reclaiming a frame) page faults: 1703577
+	Voluntary context switches: 4609
+	Involuntary context switches: 618
+	Swaps: 0
+	File system inputs: 1202768
+	File system outputs: 0
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

@@ -1,0 +1,10 @@
+hq_binary: /home/user/llama.cpp/App/llama-tts
+hq_model:  /tmp/opencode/w031-run/missing.gguf
+hq_mmproj: /tmp/opencode/w031-run/missing-mmproj.gguf
+hq_lang:   auto
+hq_timeout_ms: 60000
+preflight binary: PASS (/home/user/llama.cpp/App/llama-tts)
+preflight model: FAIL (missing /tmp/opencode/w031-run/missing.gguf)
+preflight mmproj: FAIL (missing /tmp/opencode/w031-run/missing-mmproj.gguf)
+preflight memory: PASS (available 9087 MiB >= 6800 MiB)
+Error: TTS error: high-quality TTS is unavailable: model: missing /tmp/opencode/w031-run/missing.gguf; mmproj: missing /tmp/opencode/w031-run/missing-mmproj.gguf

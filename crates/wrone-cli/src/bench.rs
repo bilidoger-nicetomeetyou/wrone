@@ -33,6 +33,15 @@ const BUDGET_TTS_HQ_FIRST_PACKET_MS: f64 = 2_000.0;
 const BUDGET_STOP_MS: f64 = 200.0;
 /// N-06: lightweight tiers.
 const BUDGET_RSS_MB: f64 = 3_072.0;
+/// N-06: HQ TTS (Qwen3-TTS 0.6B) measured ~6.4 GiB peak RSS.
+const BUDGET_RSS_HQ_MB: f64 = 10_240.0;
+
+// W-013 measured 6.38 GiB peak RSS for the 0.6B model; the HQ budget must
+// stay above that and the HQ first-packet budget is fixed at 2 s by N-04.
+const _: () = {
+    assert!(BUDGET_RSS_HQ_MB >= 6_532.0);
+    assert!(BUDGET_TTS_HQ_FIRST_PACKET_MS == 2_000.0);
+};
 /// N-07: default tier and HQ tier VRAM.
 const BUDGET_VRAM_MB: f64 = 2_048.0;
 const BUDGET_VRAM_HQ_MB: f64 = 4_096.0;
@@ -105,6 +114,17 @@ impl Metric {
     }
 }
 
+/// Telemetry from the TTS stage, including the tier that actually ran after
+/// the `auto` policy. `streaming` stays false for the one-shot HQ backend so a
+/// total-duration number is never mistaken for a true first packet.
+#[derive(Debug, Default)]
+struct TtsReport {
+    tier: Option<String>,
+    cache: Option<String>,
+    hq_total_ms: Option<f64>,
+    hq_child_peak_rss_mb: Option<f64>,
+}
+
 #[derive(Debug)]
 struct StageResult {
     success: bool,
@@ -146,12 +166,26 @@ pub fn run(options: BenchOptions) -> Result<()> {
         &mut vram_peak_mb,
         &mut gpu_stage_ran,
     );
-    run_tts(&options, &mut metrics, &mut rss_peak_kb, &mut vram_peak_mb);
+    let tts_report = run_tts(
+        &options,
+        &mut metrics,
+        &mut rss_peak_kb,
+        &mut vram_peak_mb,
+        &mut gpu_stage_ran,
+    );
 
+    // `auto` can select HQ after the preflight; budgets must follow the tier
+    // that actually ran, not only the requested quality.
+    let selected_hq = hq || tts_report.tier.as_deref() == Some("high");
+    let rss_budget = if selected_hq {
+        BUDGET_RSS_HQ_MB
+    } else {
+        BUDGET_RSS_MB
+    };
     metrics.insert(
         "peak_rss_mb".into(),
         Metric::measured(
-            BUDGET_RSS_MB,
+            rss_budget,
             rss_peak_kb as f64 / 1024.0,
             "MB",
             "real",
@@ -159,7 +193,7 @@ pub fn run(options: BenchOptions) -> Result<()> {
         ),
     );
 
-    let vram_budget = if hq {
+    let vram_budget = if selected_hq {
         BUDGET_VRAM_HQ_MB
     } else {
         BUDGET_VRAM_MB
@@ -173,10 +207,34 @@ pub fn run(options: BenchOptions) -> Result<()> {
         "asr_rtf": BUDGET_ASR_RTF,
         "asr_second_pass_ms": BUDGET_SECOND_PASS_MS,
         "llm_p95_ms": BUDGET_LLM_P95_MS,
-        "tts_first_packet_ms": if hq { BUDGET_TTS_HQ_FIRST_PACKET_MS } else { BUDGET_TTS_FIRST_PACKET_MS },
+        "tts_first_packet_ms": if selected_hq { BUDGET_TTS_HQ_FIRST_PACKET_MS } else { BUDGET_TTS_FIRST_PACKET_MS },
         "stop_latency_ms": BUDGET_STOP_MS,
-        "peak_rss_mb": BUDGET_RSS_MB,
+        "peak_rss_mb": rss_budget,
         "peak_vram_mb": vram_budget,
+    });
+    let tts_model = if selected_hq {
+        wrone_tts::HqConfig::from_env()
+            .ok()
+            .map(|hq| (hq.binary, hq.model, hq.mmproj))
+    } else {
+        None
+    };
+    let tts = json!({
+        "requested_quality": options.tts_quality,
+        "tier": tts_report.tier,
+        "backend": if selected_hq { Some("llama-tts") } else { Some("kokoro") },
+        "streaming": false,
+        "first_packet_source": if selected_hq {
+            "one-shot-total"
+        } else {
+            "first-segment"
+        },
+        "cache": tts_report.cache,
+        "hq_total_ms": tts_report.hq_total_ms,
+        "child_peak_rss_mb": tts_report.hq_child_peak_rss_mb,
+        "binary": tts_model.as_ref().map(|(binary, _, _)| binary.display().to_string()),
+        "model": tts_model.as_ref().map(|(_, model, _)| model.display().to_string()),
+        "mmproj": tts_model.as_ref().map(|(_, _, mmproj)| mmproj.display().to_string()),
     });
     let metrics_json: serde_json::Map<String, Value> = metrics
         .iter()
@@ -191,6 +249,7 @@ pub fn run(options: BenchOptions) -> Result<()> {
         "schema": "wrone.bench.v1",
         "version": env!("CARGO_PKG_VERSION"),
         "host": host_json(),
+        "tts": tts,
         "budgets": budgets,
         "metrics": metrics_json,
         "overall": {
@@ -529,38 +588,37 @@ fn run_tts(
     metrics: &mut BTreeMap<String, Metric>,
     rss_peak_kb: &mut u64,
     vram_peak_mb: &mut Option<u64>,
-) {
-    let hq = options.tts_quality == "high";
-    let budget = if hq {
-        BUDGET_TTS_HQ_FIRST_PACKET_MS
-    } else {
-        BUDGET_TTS_FIRST_PACKET_MS
-    };
-    let Some(model_dir) = &options.tts_model_dir else {
+    gpu_stage_ran: &mut bool,
+) -> TtsReport {
+    let requested_hq = options.tts_quality == "high";
+    if options.tts_model_dir.is_none() && !requested_hq {
         metrics.insert(
             "tts_first_packet_ms".into(),
             Metric::not_run(
-                budget,
+                BUDGET_TTS_FIRST_PACKET_MS,
                 "ms",
                 "real",
                 "no --tts-model-dir / WRONE_TTS_MODEL_DIR",
             ),
         );
-        return;
-    };
+        return TtsReport::default();
+    }
 
     let output = std::env::temp_dir().join(format!("wrone-bench-{}.wav", std::process::id()));
     let mut args: Vec<OsString> = vec![
         "speak".into(),
         DEFAULT_TTS_TEXT.into(),
-        "--model-dir".into(),
-        model_dir.clone().into(),
         "--no-cache".into(),
         "--output".into(),
         output.clone().into(),
         "--quality".into(),
         options.tts_quality.clone().into(),
     ];
+    // HQ uses its own model paths and never needs the Kokoro directory.
+    if let Some(model_dir) = &options.tts_model_dir {
+        args.push("--model-dir".into());
+        args.push(model_dir.clone().into());
+    }
     if let Some(config) = &options.config {
         args.push("--config".into());
         args.push(config.clone().into());
@@ -568,10 +626,31 @@ fn run_tts(
 
     let stage = run_stage(args);
     let _ = std::fs::remove_file(&output);
+    let mut report = TtsReport::default();
+    if let Ok(stage) = &stage {
+        report.tier = parse_quality_tier(&stage.stdout);
+        report.cache = parse_cache(&stage.stdout);
+        report.hq_total_ms = parse_key_value_ms(&stage.stdout, "hq_total_ms");
+        report.hq_child_peak_rss_mb = parse_peak_rss_kb(&stage.stdout).map(|kb| kb as f64 / 1024.0);
+    }
+    let selected_hq =
+        report.tier.as_deref() == Some("high") || (report.tier.is_none() && requested_hq);
+    let budget = if selected_hq {
+        BUDGET_TTS_HQ_FIRST_PACKET_MS
+    } else {
+        BUDGET_TTS_FIRST_PACKET_MS
+    };
+
     let metric = match stage {
         Ok(stage) if stage.success => {
             *rss_peak_kb = (*rss_peak_kb).max(parse_peak_rss_kb(&stage.stdout).unwrap_or(0));
             *vram_peak_mb = (*vram_peak_mb).max(stage.peak_vram_mb);
+            if selected_hq {
+                // The HQ stage samples nvidia-smi even though llama-tts runs
+                // with -ngl 0; the delta proves the CPU-only design allocates
+                // no model VRAM.
+                *gpu_stage_ran = true;
+            }
             match parse_tts_first_packet_ms(&stage.stdout) {
                 Some(ms) => Metric::measured(
                     budget,
@@ -580,7 +659,8 @@ fn run_tts(
                     "real",
                     format!(
                         "tier {}, child {} ms",
-                        options.tts_quality, stage.elapsed_ms
+                        report.tier.as_deref().unwrap_or(&options.tts_quality),
+                        stage.elapsed_ms
                     ),
                 ),
                 None => Metric::not_run(
@@ -595,6 +675,31 @@ fn run_tts(
         Err(err) => Metric::not_run(budget, "ms", "real", err),
     };
     metrics.insert("tts_first_packet_ms".into(), metric);
+    report
+}
+
+/// Parse the `quality:` line printed by `wrone speak`. A downgrade notice
+/// (`tts quality auto downgraded to balanced: ...`) reports the tier that ran.
+fn parse_quality_tier(stdout: &str) -> Option<String> {
+    for line in stdout.lines() {
+        let Some(rest) = line.trim().strip_prefix("quality:") else {
+            continue;
+        };
+        let rest = rest.trim();
+        if let Some(notice) = rest.strip_prefix("tts quality ") {
+            let (_, tier) = notice.split_once(" downgraded to ")?;
+            return tier.split([':', ' ']).next().map(str::to_string);
+        }
+        return rest.split_whitespace().next().map(str::to_string);
+    }
+    None
+}
+
+fn parse_cache(stdout: &str) -> Option<String> {
+    stdout.lines().find_map(|line| {
+        let rest = line.trim().strip_prefix("cache:")?.trim();
+        (!rest.is_empty()).then(|| rest.to_string())
+    })
 }
 
 fn run_stage(args: Vec<OsString>) -> std::result::Result<StageResult, String> {
@@ -803,6 +908,24 @@ mod tests {
 
         let hq = "hq_total_ms: 8414\nfirst_packet_ms: 8414";
         assert_eq!(parse_tts_first_packet_ms(hq), Some(8414.0));
+    }
+
+    #[test]
+    fn parses_tts_tier_and_cache_state() {
+        assert_eq!(parse_quality_tier("quality:  high"), Some("high".into()));
+        assert_eq!(
+            parse_quality_tier("quality:  balanced"),
+            Some("balanced".into())
+        );
+        assert_eq!(
+            parse_quality_tier("quality: tts quality auto downgraded to balanced: model missing"),
+            Some("balanced".into())
+        );
+        assert_eq!(parse_quality_tier("wav: x"), None);
+
+        assert_eq!(parse_cache("cache:    miss"), Some("miss".into()));
+        assert_eq!(parse_cache("cache:    hit"), Some("hit".into()));
+        assert_eq!(parse_cache("wav: x"), None);
     }
 
     #[test]
