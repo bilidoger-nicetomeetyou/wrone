@@ -2151,4 +2151,51 @@ mod tests {
 
         pipeline.stop_speaking().unwrap();
     }
+
+    #[test]
+    fn stop_returns_quickly_while_hq_synthesis_is_still_running() {
+        let (entered_tx, entered_rx) = std::sync::mpsc::channel();
+        let (release_tx, release_rx) = std::sync::mpsc::channel();
+        let sink = Arc::new(CountingSink::default());
+        let pipeline = Arc::new(Pipeline::new(
+            WroneConfig::default(),
+            PipelineDeps {
+                asr: Arc::new(MockAsr::new("你好世界", "你好")),
+                rewriter: Arc::new(MockRewriter::success("unused")),
+                tts: Arc::new(FirstGatedTts {
+                    texts: parking_lot::Mutex::new(Vec::new()),
+                    entered: entered_tx,
+                    release: parking_lot::Mutex::new(release_rx),
+                }),
+                sink: Arc::clone(&sink) as Arc<dyn AudioSink>,
+                finalizer: None,
+                tts_factory: None,
+            },
+        ));
+
+        let speaker = {
+            let pipeline = Arc::clone(&pipeline);
+            std::thread::spawn(move || pipeline.speak_text("slow hq"))
+        };
+        entered_rx
+            .recv_timeout(Duration::from_secs(2))
+            .expect("synthesis did not start");
+
+        // The HQ backend is a blocking one-shot child (~10 s). Cancelling
+        // must return immediately instead of waiting for that decode.
+        let started = Instant::now();
+        pipeline.stop_speaking().unwrap();
+        let elapsed = started.elapsed();
+        assert!(
+            elapsed < Duration::from_millis(200),
+            "stop_speaking waited {elapsed:?} for a blocked synthesis"
+        );
+        assert_eq!(pipeline.state(), PipelineState::Idle);
+        assert_eq!(sink.plays.load(Ordering::SeqCst), 0);
+
+        release_tx.send(()).unwrap();
+        let err = speaker.join().unwrap().unwrap_err();
+        assert!(matches!(err, WroneError::Cancelled(_)), "{err:?}");
+        assert_eq!(sink.plays.load(Ordering::SeqCst), 0);
+    }
 }

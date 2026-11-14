@@ -1,0 +1,5 @@
+label prompt_eval_s generation_s vocoder_s model_total_s wall rss_kb
+bench-sentence 0.08 7.60 2.96 10.65 0:13.52 6693988
+short-sentence 0.08 3.28 3.06 6.41 0:09.77 6689880
+short-sentence-cpu-repeat 0.07 3.38 3.19 6.64 0:09.86 6689576
+short-sentence-gpu-ngl99 0.04 2.24 3.08 5.35 0:07.33 2826524

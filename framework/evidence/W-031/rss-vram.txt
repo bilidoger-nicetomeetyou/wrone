@@ -1,0 +1,10 @@
+bench-hq.json (2026-11-13)
+  peak_rss_mb: 6531.01953125 (budget 10240)
+  hq child peak RSS: 6531.01953125 MB (budget 10240)
+  peak_vram_mb: 993 (budget 4096; same run includes LLM)
+  stop_latency_ms: 0.796055
+GPU offload direct run (-ngl 99):
+  baseline: 13 MiB
+  peak: 4626 MiB (budget 4096)
+CPU-only direct run:
+  spawns no model VRAM; see raw/direct-cpu-vram-samples.txt

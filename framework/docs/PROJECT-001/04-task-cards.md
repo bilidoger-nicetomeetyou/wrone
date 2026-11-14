@@ -1867,7 +1867,8 @@ bash scripts/verify-release.sh <deb> \
 ## W-031 HQ TTS 首包与资源预算
 
 - owner：TTS
-- 状态：READY
+- 状态：DONE（2026-11-13；HQ 首包 15 125 ms 未达 2 s，按 `NOT_RUN` 保留；
+  RSS/VRAM/停止延迟/10 句无孤儿/`auto` 可见降档 PASS；`high` 保持非默认）
 - 依赖：W-013、W-019
 - 分支：`feat/w-031-hq-tts-budget`
 
@@ -1907,17 +1908,43 @@ bash scripts/verify-release.sh <deb> \
 **验证命令**
 
 ```bash
-RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- bench \
-  --tts-model-dir "$WRONE_TTS_MODEL_DIR" --tts-quality high \
+export WRONE_TTS_HQ_BINARY=$HOME/llama.cpp/App/llama-tts
+export WRONE_TTS_HQ_MODEL=$HOME/qttts-spike/Qwen3TTS-0.6B-Q4_K_M.gguf
+export WRONE_TTS_HQ_MMPROJ=$HOME/qttts-spike/mmproj-0.6B-f16.gguf
+RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli --features sherpa,llama -- bench \
+  --tts-quality high \
   --json-out framework/evidence/W-031/bench-hq.json
 bash framework/evidence/W-031/verify.sh
 ```
 
 **证据**
 
-- `framework/evidence/W-031/README.md`：硬件、后端、优化前后对比、结论。
-- `framework/evidence/W-031/bench-hq.json`、`timings.txt`、`rss-vram.txt`。
-- `framework/evidence/W-031/failure/`：不达标样本与降档日志（如有）。
+- `framework/evidence/W-031/README.md`：硬件、后端、直接 `--perf` 分解、
+  GPU/CUDA 对比、结论。
+- `framework/evidence/W-031/bench-hq.json`、`bench-hq.stdout`。
+- `framework/evidence/W-031/ten-sentences.txt`、`ten-sentences.sh`。
+- `framework/evidence/W-031/raw/`：直接 `llama-tts` 计时、显存采样、
+  `high` 失败与 `auto` 降档日志。
+- `framework/evidence/W-031/verify.sh`：卡专属门禁；HQ 首包超预算时输出
+  行首 `NOT_RUN:`，资源缺失/内存不足也不伪造 PASS。
+- `framework/evidence/W-031/verify-20261114-113612.log`：卡片门禁日志
+  （`PASS=1 FAIL=0 NOT_RUN=1`）。
+
+**结果**
+
+- `bench --tts-quality high`：首包 15 125 ms（预算 2 000 ms，**NOT_RUN**）；
+  HQ 子进程峰值 RSS 6 531 MB（预算 10 240 MB，PASS）；同轮 VRAM 993 MB
+  （预算 4 096 MB，PASS）；停止 0.80 ms（预算 200 ms，PASS）。
+- 直接 `llama-tts --perf` 短句：模型 6.41 s（prompt 0.08 + generation 3.28
+  + vocoder 3.06），wall 9.77 s；即使常驻预热也无法 ≤2 s。
+- `-ngl 99` GPU 路：峰值显存 4 626 MiB，超过 4 096 MB；短句 wall 7.33 s，
+  仍不达标，故保持 CPU-only。
+- 连续 10 句（`ten-sentences.txt`）：10/10 exit 0、无孤儿 `llama-tts`，
+  总墙钟 86.1 s，首包 7 639–11 224 ms、RSS 约 6.69 GB；`verify.sh` 门禁
+  复测首包 14 668 ms / RSS 6 536 MB / VRAM 993 MB / 停止 0.7 ms。
+- 卡片门禁 `PASS=1 FAIL=0 NOT_RUN=1`；唯一 `NOT_RUN` 是 HQ 首包超 2 s。
+- `high` 缺模型显式失败、不触碰 Kokoro；`auto` 输出可见降档并成功用
+  Kokoro 合成（首段 807 ms）。
 
 ---
 

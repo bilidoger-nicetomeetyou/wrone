@@ -57,7 +57,8 @@ enum Command {
         /// GGUF model used for the llama-server p50/p95 measurement.
         #[arg(long)]
         llm_model: Option<PathBuf>,
-        /// Kokoro or Qwen3-TTS model directory for the first-packet metric.
+        /// Kokoro model directory for the first-packet metric. Not needed for
+        /// `--tts-quality high`; HQ paths come from WRONE_TTS_HQ_*.
         #[arg(long)]
         tts_model_dir: Option<PathBuf>,
         /// TTS tier: fast, balanced, high or auto.

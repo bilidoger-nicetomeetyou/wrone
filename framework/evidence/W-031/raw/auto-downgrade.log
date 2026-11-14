@@ -1,0 +1,26 @@
+hq_binary: /home/user/llama.cpp/App/llama-tts
+hq_model:  /tmp/opencode/w031-run/missing.gguf
+hq_mmproj: /tmp/opencode/w031-run/missing-mmproj.gguf
+hq_lang:   auto
+hq_timeout_ms: 60000
+preflight binary: PASS (/home/user/llama.cpp/App/llama-tts)
+preflight model: FAIL (missing /tmp/opencode/w031-run/missing.gguf)
+preflight mmproj: FAIL (missing /tmp/opencode/w031-run/missing-mmproj.gguf)
+preflight memory: PASS (available 9084 MiB >= 6800 MiB)
+quality: tts quality auto downgraded to balanced: model: missing /tmp/opencode/w031-run/missing.gguf; mmproj: missing /tmp/opencode/w031-run/missing-mmproj.gguf
+[2m2026-11-13T05:11:04.491440Z[0m [33m WARN[0m TTS quality downgraded [3mnotice[0m[2m=[0mtts quality auto downgraded to balanced: model: missing /tmp/opencode/w031-run/missing.gguf; mmproj: missing /tmp/opencode/w031-run/missing-mmproj.gguf
+model:    /home/user/AndroidStudioProjects/naoacrtoc/models/tts/kokoro-multi-lang-v1_1/model.onnx
+sha256:   acc4adc175b9  /home/user/AndroidStudioProjects/naoacrtoc/models/tts/kokoro-multi-lang-v1_1/model.onnx
+/workspace/sherpa-onnx/csrc/lexicon.cc:ConvertTokensToIds:93 Unknown token: ❓
+load:     1311 ms
+sample_rate: 24000
+speakers: 103
+warmup:   513 ms
+/workspace/sherpa-onnx/csrc/piper-phonemize-lexicon.cc:PiperPhonemesToIdsKokoroOrKitten:261 Skip unknown phonemes. Unicode codepoint: \U+025a.
+cache:    miss
+segments: 1
+first_segment_ms: 807
+synth_total_ms: 807
+peak_rss_kb: 532672
+wav:      /tmp/opencode/w031-run/auto.wav
+duration_ms: 1842

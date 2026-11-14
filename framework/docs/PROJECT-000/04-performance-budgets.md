@@ -11,13 +11,18 @@
 | N-02 | 二次识别延迟 | `asr_second_pass_ms` | ≤ 800 ms | balanced；high ≤ 1200 ms（未单独测量） |
 | N-03 | LLM 润色 p95 | `llm_p95_ms` | ≤ 900 ms | ADR-010 修订值（原 500 ms） |
 | N-04 | Kokoro 首包 | `tts_first_packet_ms` | ≤ 800 ms | fast/balanced |
-| N-04 | HQ 首包 | `tts_first_packet_ms` | ≤ 2 s | high；当前 W-013 未达标，见下文 |
+| N-04 | HQ 首包 | `tts_first_packet_ms` | ≤ 2 s | high；W-013/W-031 均未达标，见下文 |
 | N-05 | 停止朗读 | `stop_latency_ms` | ≤ 200 ms | 真实 `pw-play` 子进程 |
 | N-06 | 峰值 RSS | `peak_rss_mb` | < 3 072 MB | 轻量档；HQ 档 <10 GB |
 | N-07 | 峰值显存 | `peak_vram_mb` | < 2 048 MB | 默认档；HQ 档 <4 096 MB |
 
-`N-02` 的 high 档与 `N-06` 的 HQ RSS 目标尚未进入自动 bench；在补测前保持
-`NOT_RUN`，不得据此判定发布通过。
+`N-02` 的 high 档尚未单独测量；`N-06`/`N-07` 的 HQ 档已由 W-031 纳入
+`bench --tts-quality high`，超预算仍必须让门禁失败或显式记 `NOT_RUN`。
+
+HQ 档的预算切换按**实际选中的档位**生效：`auto` 预检通过并选中 HQ 时使用
+10 240 MB / 4 096 MB，降级到 Kokoro 时回到 3 072 MB / 2 048 MB。HQ 首包
+是 one-shot 总时长（`first_packet_source = one-shot-total`），不得当成
+“首个可播放包”而写 PASS。
 
 ## 运行方式
 
@@ -79,10 +84,31 @@ target/debug/wrone bench \
 `[llm]` 增加 `ctx_size`（默认 4096）并传给 sidecar；润色 prompt 很短，4096 足够。
 修复后同一基线显存降到 993 MB。
 
+### W-031 HQ 档基线（2026-11-13）
+
+同一环境、`llama-tts` 0.8.0-dev（build 12020，CPU-only `-ngl 0`），
+Qwen3-TTS 0.6B Q4_K_M。完整 JSON 见
+`framework/evidence/W-031/bench-hq.json`。
+
+| 指标 | 实测 | 预算 | 结果 |
+|---|---|---|---|
+| HQ 首包（29 字符句） | 15 125 ms（复测 14 668 ms） | 2 000 ms | **NOT_RUN（超预算）** |
+| HQ 子进程峰值 RSS | 6 531 MB | 10 240 MB | PASS |
+| 同轮峰值 VRAM（含 LLM） | 993 MB | 4 096 MB | PASS |
+| 停止朗读 | 0.80 ms | 200 ms | PASS |
+
+直接 `llama-tts --perf` 分解（6 字符短句 `你好，世界。`）：prompt 0.08 s +
+generation 3.28 s + vocoder 3.06 s = 6.41 s；进程 wall 9.77 s（约 3.4 s 为
+模型加载）。即使常驻进程把加载降为 0，模型计算仍 >2 s。
+
+`-ngl 99` 的 GPU 路径峰值显存 4 626 MiB（超过 HQ 4 096 MB 预算），短句
+wall 7.33 s，仍不达标；因此默认保持 CPU-only，GPU 档需另开 ADR。
+
 ### 已知未达标 / 未测项
 
-- **HQ TTS（W-013，B-004）**：Qwen3-TTS one-shot CPU-only 首包实测 8.4–10.4 s，
-  超过 `high` 档 2 s 预算；`high` 保持非默认档，`auto` 降档必须可见。
+- **HQ TTS（W-013/W-031，B-004）**：Qwen3-TTS one-shot CPU-only 首包实测
+  8.4–15.1 s（随句长变化），超过 `high` 档 2 s 预算；`high` 保持非默认档，
+  `auto` 降档必须可见。W-031 已把 HQ RSS/VRAM 纳入自动 bench。
 - **W-009**：真人中英混合语料的 CER 未测，不影响本页的时延/资源预算。
-- HQ 档 VRAM/RSS 未纳入自动 bench；`--tts-quality high` 的预算切换已实现，
-  但真实 HQ 测量仍受 W-013 阻塞。
+- HQ 档仍未实现流式/分块或常驻后端；该优化需要新 ADR，不得把 one-shot 总时长
+  当作首包写 PASS。
