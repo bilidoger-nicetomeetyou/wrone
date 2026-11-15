@@ -141,15 +141,36 @@ async fn handle_action(ipc: &TrayIpc, action: MenuAction) {
         Ok(Response::Ok) => tracing::info!(action = action.label(), "tray action accepted"),
         Ok(Response::Error { code, .. }) => {
             // Never log the daemon message verbatim: future errors may embed
-            // transcript or prompt content (F-03).
+            // transcript or prompt content (F-03). The user still gets a
+            // visible, content-free notification (W-037).
             tracing::warn!(action = action.label(), code, "tray action rejected");
+            notify_user(action_failure_message(action, true));
         }
         Ok(_) => {
             tracing::warn!(action = action.label(), "unexpected tray action response");
+            notify_user(action_failure_message(action, true));
         }
         Err(err) => {
             tracing::warn!(action = action.label(), error = %err, "tray action failed");
+            notify_user(action_failure_message(action, false));
         }
+    }
+}
+
+/// User-facing text for a rejected action. It never echoes the daemon message,
+/// which may contain transcript or prompt content (F-03).
+fn action_failure_message(action: MenuAction, daemon_reachable: bool) -> &'static str {
+    if !daemon_reachable {
+        return "Wrone daemon is not reachable. Start it with: systemctl --user start wrone-daemon";
+    }
+    match action {
+        MenuAction::SpeakLastTranscript => {
+            "No committed transcript is available yet. Finish a dictation, then try again."
+        }
+        MenuAction::StopSpeaking => {
+            "Playback could not be stopped. Check the Wrone log for details."
+        }
+        MenuAction::Settings | MenuAction::Quit => "Wrone could not complete that action.",
     }
 }
 
@@ -217,8 +238,14 @@ fn notify_settings_unavailable(config_path: &Path, reason: &str) {
         "The settings window could not open ({reason}). Edit {} instead.",
         config_path.display()
     );
+    notify_user(&message);
+}
+
+/// Show a short, content-free notification. Failures stay at debug level so a
+/// missing notification daemon never turns into a tray crash.
+fn notify_user(message: &str) {
     match tokio::process::Command::new("notify-send")
-        .args(["Wrone", &message])
+        .args(["Wrone", message])
         .spawn()
     {
         Ok(mut child) => {
@@ -248,9 +275,29 @@ mod tests {
 
     #[test]
     fn every_remote_action_has_a_request() {
-        for action in [MenuAction::SpeakSelection, MenuAction::StopSpeaking] {
+        for action in [MenuAction::SpeakLastTranscript, MenuAction::StopSpeaking] {
             assert!(action.request().is_some(), "{action:?}");
         }
+    }
+
+    #[test]
+    fn rejected_actions_have_visible_content_free_messages() {
+        for reachable in [true, false] {
+            for action in [MenuAction::SpeakLastTranscript, MenuAction::StopSpeaking] {
+                assert!(
+                    !action_failure_message(action, reachable).is_empty(),
+                    "{action:?}"
+                );
+            }
+        }
+        assert!(
+            action_failure_message(MenuAction::SpeakLastTranscript, false)
+                .contains("not reachable")
+        );
+        assert!(
+            action_failure_message(MenuAction::SpeakLastTranscript, true).contains("transcript")
+        );
+        assert!(!action_failure_message(MenuAction::StopSpeaking, true).contains("transcript"));
     }
 
     #[test]

@@ -1,0 +1,23 @@
+== before transcript ==
+sni: org.kde.StatusNotifierItem-39789-1
+event id=1 sent
+done
+notify_before=1
+== mock dictation ==
+response ok
+event final_text text_len=4
+== after transcript ==
+sni: org.kde.StatusNotifierItem-39789-1
+event id=1 sent
+event id=2 sent
+event id=4 sent
+done
+notify_after=1
+== notifications ==
+Wrone No committed transcript is available yet. Finish a dictation, then try again.
+== tray log ==
+2026-11-15T00:53:06.834910Z  WARN tray action rejected action="Read latest transcript" code="ipc"
+2026-11-15T00:53:09.006851Z  INFO tray action accepted action="Read latest transcript"
+2026-11-15T00:53:10.507546Z  INFO tray action accepted action="Stop speaking"
+2026-11-15T00:53:12.008115Z  INFO tray quit requested
+== daemon log tail ==

@@ -1,0 +1,12 @@
+== actions ==
+sni: org.kde.StatusNotifierItem-39625-1
+event id=1 sent
+event id=2 sent
+event id=4 sent
+done
+== notifications ==
+Wrone No committed transcript is available yet. Finish a dictation, then try again.
+== tray log ==
+2026-11-15T00:53:00.844667Z  WARN tray action rejected action="Read latest transcript" code="ipc"
+2026-11-15T00:53:02.345721Z  INFO tray action accepted action="Stop speaking"
+2026-11-15T00:53:03.846128Z  INFO tray quit requested

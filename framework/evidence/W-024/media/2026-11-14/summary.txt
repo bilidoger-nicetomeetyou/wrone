@@ -1,0 +1,30 @@
+case=light geometry=1920x1080 theme=light requested_scale=1 mode=settings
+display_before=scale=1
+display_after=scale=1
+settings_alive=yes
+screencast=(true, '/tmp/w024-media/light.webm')
+webm_bytes=23090
+case=dark geometry=1920x1080 theme=dark requested_scale=1 mode=settings
+display_before=scale=1
+display_after=scale=1
+settings_alive=yes
+screencast=(true, '/tmp/w024-media/dark.webm')
+webm_bytes=33158
+case=scale2 geometry=2880x1800 theme=light requested_scale=2 mode=settings
+display_before=scale=1
+display_after=scale=2
+settings_alive=yes
+screencast=(true, '/tmp/w024-media/scale2.webm')
+webm_bytes=52388
+case=dark2 geometry=2880x1800 theme=dark requested_scale=2 mode=settings
+display_before=scale=1
+display_after=scale=2
+settings_alive=yes
+screencast=(true, '/tmp/w024-media/dark2.webm')
+webm_bytes=76956
+case=error geometry=1920x1080 theme=light requested_scale=1 mode=error
+display_before=scale=1
+display_after=scale=1
+settings_alive=yes
+screencast=(true, '/tmp/w024-media/error.webm')
+webm_bytes=14474

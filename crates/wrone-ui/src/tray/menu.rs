@@ -18,7 +18,7 @@ pub const SEPARATOR_ID: i32 = 5;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MenuAction {
-    SpeakSelection,
+    SpeakLastTranscript,
     StopSpeaking,
     Settings,
     Quit,
@@ -26,7 +26,7 @@ pub enum MenuAction {
 
 impl MenuAction {
     pub const ALL: [Self; 4] = [
-        Self::SpeakSelection,
+        Self::SpeakLastTranscript,
         Self::StopSpeaking,
         Self::Settings,
         Self::Quit,
@@ -34,7 +34,7 @@ impl MenuAction {
 
     pub fn id(self) -> i32 {
         match self {
-            Self::SpeakSelection => 1,
+            Self::SpeakLastTranscript => 1,
             Self::StopSpeaking => 2,
             Self::Settings => 3,
             Self::Quit => 4,
@@ -43,7 +43,7 @@ impl MenuAction {
 
     pub fn from_id(id: i32) -> Option<Self> {
         match id {
-            1 => Some(Self::SpeakSelection),
+            1 => Some(Self::SpeakLastTranscript),
             2 => Some(Self::StopSpeaking),
             3 => Some(Self::Settings),
             4 => Some(Self::Quit),
@@ -53,7 +53,7 @@ impl MenuAction {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::SpeakSelection => "Read selection aloud",
+            Self::SpeakLastTranscript => "Read latest transcript",
             Self::StopSpeaking => "Stop speaking",
             Self::Settings => "Settings",
             Self::Quit => "Quit tray",
@@ -61,11 +61,15 @@ impl MenuAction {
     }
 
     /// The daemon request for this menu item. Local actions return `None`.
+    ///
+    /// W-037 removed the always-failing selection item: GNOME Wayland offers
+    /// no reliable, offline selection capture, so the tray speaks the last
+    /// committed transcript instead. IBus remains the only text commit path.
     pub fn request(self) -> Option<Request> {
         match self {
-            Self::SpeakSelection => Some(Request::Speak {
+            Self::SpeakLastTranscript => Some(Request::Speak {
                 text: None,
-                source: SpeakSource::Selection,
+                source: SpeakSource::LastTranscript,
             }),
             Self::StopSpeaking => Some(Request::StopSpeaking),
             Self::Settings | Self::Quit => None,
@@ -140,7 +144,7 @@ impl LayoutNode {
 /// clients never see a menu item disappear while the pointer is over it.
 pub fn layout() -> LayoutNode {
     let children = vec![
-        LayoutNode::action(MenuAction::SpeakSelection).into_value(),
+        LayoutNode::action(MenuAction::SpeakLastTranscript).into_value(),
         LayoutNode::action(MenuAction::StopSpeaking).into_value(),
         LayoutNode::separator().into_value(),
         LayoutNode::action(MenuAction::Settings).into_value(),
@@ -306,10 +310,10 @@ mod tests {
     #[test]
     fn menu_items_trigger_the_expected_ipc_requests() {
         assert_eq!(
-            MenuAction::SpeakSelection.request(),
+            MenuAction::SpeakLastTranscript.request(),
             Some(Request::Speak {
                 text: None,
-                source: SpeakSource::Selection
+                source: SpeakSource::LastTranscript
             })
         );
         assert_eq!(
@@ -323,11 +327,11 @@ mod tests {
     #[test]
     fn only_click_events_dispatch_actions() {
         assert_eq!(
-            action_for_event(MenuAction::SpeakSelection.id(), "clicked"),
-            Some(MenuAction::SpeakSelection)
+            action_for_event(MenuAction::SpeakLastTranscript.id(), "clicked"),
+            Some(MenuAction::SpeakLastTranscript)
         );
         assert_eq!(
-            action_for_event(MenuAction::SpeakSelection.id(), "hovered"),
+            action_for_event(MenuAction::SpeakLastTranscript.id(), "hovered"),
             None
         );
         assert_eq!(action_for_event(999, "clicked"), None);
@@ -367,7 +371,10 @@ mod tests {
         assert_eq!(props[2].0, SEPARATOR_ID);
 
         menu.event(1, "clicked".into(), Value::from(0i32), 0);
-        assert_eq!(received.try_recv().unwrap(), MenuAction::SpeakSelection);
+        assert_eq!(
+            received.try_recv().unwrap(),
+            MenuAction::SpeakLastTranscript
+        );
         menu.event(1, "hovered".into(), Value::from(0i32), 0);
         assert!(received.try_recv().is_err());
         assert!(menu.get_property(1, "label".into()).is_ok());

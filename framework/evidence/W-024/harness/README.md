@@ -6,10 +6,9 @@
 - `gnome-shell` 50.1 与 nested headless Wayland
 - `ibus`、`wrone` 包（`/usr/bin/wrone-settings`、`/usr/bin/wrone-tray`）
 - `dbus-run-session`、`gsettings`、`dpkg-deb`
-- 截图尝试另需 `webkit2gtk-driver` / `python3-selenium`，但本卡截图仍为
-  `NOT_RUN`
+- 录屏/帧提取：`org.gnome.Shell.Screencast`、`ffmpeg`（主机侧）
 
-脚本把中间文件写到 `/tmp/w024/`，不会修改
+脚本把中间文件写到 `/tmp/w024/`（媒体写到 `/tmp/w024-media/`），不会修改
 `/home/ubuntu/.config/wrone/config.toml`；`a11y-test.sh`、`hidden-test.sh`、
 `error-test.sh` 和错误窗口测试都先复制到 `/tmp` 的独立目录。
 
@@ -24,6 +23,8 @@
 7. `smoke-test.sh`、`scale-test.sh`
 8. `shell-tray-atspi.sh`、`shell-menu-test.sh`（会临时启用
    `ubuntu-appindicators@ubuntu.com`，结束时恢复原设置）
+9. `run-all.sh`（明/暗/200%/错误页五个场景；依次调用 `screencast.sh`，
+   输出写入 `/tmp/w024-media/`）
 
 ## 说明
 
@@ -34,5 +35,8 @@
   `shell-menu-test.sh` 直接复制用户配置到独立目录。
 - 所有脚本使用 `wayland-wrone` 显示名；不要并行运行，否则会争用同一个
   Wayland socket。
-- nested shell 没有真实登录焦点，RemoteDesktop 注入不会到达窗口；
-  键盘/Orca/物理会话仍按 `NOT_RUN` 处理。
+- `screencast.sh` 通过 `org.gnome.Mutter.DisplayConfig.ApplyMonitorsConfig`
+  （method 3）真实应用 200% 缩放，并通过 `org.gnome.Mutter.RemoteDesktop`
+  注入 Escape 退出启动 overview；`GDK_SCALE` 不再使用。
+- nested shell 没有真实登录焦点，RemoteDesktop 的字符/指针注入不会到达
+  `wrone-settings` 窗口；仅键盘保存/Orca/物理会话仍按 `NOT_RUN` 处理。

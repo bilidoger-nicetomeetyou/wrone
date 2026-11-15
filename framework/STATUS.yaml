@@ -3,8 +3,8 @@
 
 project: WRONE
 baseline: WRONE-000
-updated: 2026-11-14
-phase: M7 GA 验收（0.2.0-preview.2 已发布；ADR-013 已生效；W-023 真实验收、W-027 配置热更新、W-028 2h soak/故障注入、W-029 模型获取、W-030 签名/可复现构建、W-031 HQ 预算证据均已完成；8h soak 与图形 VM 项仍 NOT_RUN）
+updated: 2026-11-15
+phase: M7 GA 验收（0.2.0-preview.2 已发布；ADR-013 已生效；W-023 真实验收、W-027 配置热更新、W-028 2h soak/故障注入、W-029 模型获取、W-030 签名/可复现构建、W-031 HQ 预算证据、W-024 视觉/录屏、W-037 托盘朗读闭环均已完成；8h soak 与图形 VM 项仍 NOT_RUN）
 overall: IN_PROGRESS
 
 environment:
@@ -53,7 +53,7 @@ cards:
   W-021: { title: 发布候选打包与验收, owner: QA, status: DONE }
   W-022: { title: GTK4/Adwaita 设置窗口, owner: UI, status: DONE, note: 真实 GNOME Wayland 视觉复核 NOT_RUN }
   W-023: { title: 真实 Wayland 输入框聚焦自动听写与 IBus 提交验收, owner: QA, status: DONE, note: "KVM GNOME Wayland PASS；140 次切换、0 次观察到的跨应用插入（非绝对零）、5 次提交信号被客户端丢弃；虚拟 PipeWire 声源，W-009 人工 CER 仍 BLOCKED", evidence: framework/evidence/W-023/ }
-  W-024: { title: 真实 Wayland 设置/托盘/可访问性验收, owner: UI, status: READY, note: "可访问性/保存/托盘 D-Bus 已通过；键盘/视觉/物理 Wayland 仍 NOT_RUN；托盘朗读缺陷见 W-037" }
+  W-024: { title: 真实 Wayland 设置/托盘/可访问性验收, owner: UI, status: READY, note: "可访问性/保存/托盘 D-Bus/明暗 200% 截图与录屏已通过；物理 Wayland 登录、Orca、仅键盘保存、托盘截图仍 NOT_RUN；朗读入口由 W-037 闭环" }
   W-025: { title: 真实 user systemd 与升级回滚, owner: UI, status: READY, note: "systemd/崩溃/升级矩阵与 journal 脱敏 PASS；物理登录、真实 v1.0.0 RC 升级与截图仍 NOT_RUN" }
   W-026: { title: 依赖 CVE、SBOM 与供应链门禁, owner: QA, status: DONE, note: "0 CVE、151 包许可证 PASS、154 组件 SBOM、F-07 与 VM 渗透 23/23 PASS；总指挥复核合并" }
   W-027: { title: 运行时配置热更新, owner: ARCH, status: DONE, note: "6 字段热更新、事务化写盘、try_lock busy、ConfigApplied 响应、错误码映射与设置窗口异步保存 PASS；非作者复核 C1-C3/R1-R9 已在 709e4c0 + affe49f + bf4138f 修复（含朗读代际隔离）；真实 GTK 点击/真实模型 TTS 重建/跨进程端到端 OUT_OF_SCOPE 由 W-024/W-031/W-032 负责", evidence: framework/evidence/W-027/ }
@@ -66,7 +66,7 @@ cards:
   W-034: { title: 输入框聚焦自动听写与焦点安全（移除 portal 触发）, owner: IME, status: DONE, evidence: framework/evidence/W-034/ }
   W-035: { title: selftest 与用户配置隔离, owner: QA, status: DONE, evidence: framework/evidence/W-035/ }
   W-036: { title: 移除热键配置、托盘手动听写、设置 UI 与打包残留, owner: ARCH, status: DONE, depends: W-034, evidence: framework/evidence/W-036/ }
-  W-037: { title: 托盘朗读选中文本/最近转写闭环（缺陷卡）, owner: UI, status: READY, depends: W-017/W-024 }
+  W-037: { title: 托盘朗读选中文本/最近转写闭环（缺陷卡）, owner: UI, status: DONE, depends: W-017/W-024, note: "删除始终失败的 Read selection aloud，替换为 Read latest transcript；无数据通知、提交后朗读、Stop speaking 与隐私边界 PASS；可听播放/物理点击/原始选中文本断言 NOT_RUN", evidence: framework/evidence/W-037/ }
 
 releases:
   current: 0.2.0-preview.2
@@ -91,7 +91,7 @@ releases:
       reason: wrone-ibus 发送裸字符串 CommitText/UpdatePreeditText，ibus-daemon 丢弃，DICTATION_COMMIT=FAIL
   ga_not_run:
     - W-009 真人中英混合 CER（BLOCKED，缺语料）
-    - W-024 真实 Wayland 设置窗口/托盘/可访问性
+    - W-024 物理 Wayland 登录、Orca、仅键盘保存与托盘截图（视觉/录屏、AT-SPI、托盘动作已 PASS）
     - W-025 物理注销/登录自动启动、真实 v1.0.0 RC 跨版本升级、托盘/设置截图（user systemd 与合成 RC 矩阵已 PASS）
     - W-027 范围外证据：真实 GTK 点击（W-024）、真实模型 TTS 热重建（W-031/W-032）、跨进程端到端（W-032）
     - W-028 长稳、故障注入与资源回归

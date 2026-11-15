@@ -1,24 +1,42 @@
-# W-024 media — `NOT_RUN`
+# W-024 media — 2026-11-14
 
-本目录没有截图或录屏。不是遗漏，而是当前 VM 环境无法取得可信图像：
+本目录是 `wrone-vm` 内 nested headless GNOME Shell 50.1 的真实录屏与帧截图，
+使用 `0.2.0-preview.2-w024-local3` 安装包中的 `/usr/bin/wrone-settings`。
 
-- GNOME Shell 50.1 的 `org.gnome.Shell.Screenshot` 返回
-  `AccessDenied: Screenshot is not allowed`。
-- Xwayland 启动尝试挂起，未得到可用的 X11 根窗口。
-- Broadway 后端 + WebKitWebDriver 在 nested shell 下超时，未能加载设置页。
-- Mutter RemoteDesktop 的 `CreateSession` / `Start` 成功，但键盘和指针事件
-  没有到达未聚焦的 `wrone-settings` 窗口，不能用注入键触发截图或 UI 操作。
-- `GDK_SCALE=2` 在 nested Wayland 下没有改变帧尺寸（仍为 560×760），
-  因此不能用它伪造 200% 截图。
+## 文件
 
-可替代的客观证据在 `../logs/`：
+| 文件 | 场景 | 帧尺寸 |
+|---|---|---|
+| `2026-11-14/light.webm` / `.png` | 100%，明色 | 1920×1080 |
+| `2026-11-14/dark.webm` / `.png` | 100%，暗色 | 1920×1080 |
+| `2026-11-14/scale2.webm` / `.png` | 200%（合成器 scale 2），明色 | 2880×1800 |
+| `2026-11-14/dark2.webm` / `.png` | 200%（合成器 scale 2），暗色 | 2880×1800 |
+| `2026-11-14/error.webm` / `.png` | 非法 TOML 错误页 | 1920×1080 |
 
-- `10-scale-normal.log`、`10-scale-dark.log`、`10-scale-scale200.log`、
-  `10-scale-dark200.log`：AT-SPI 帧尺寸、6 组和关键控件存在。
-- `06-tray-visible-atspi.log`、`06-tray-menu-atspi.log`：托盘 `menu: 'Wrone'`
-  在 GNOME Shell AT-SPI 树中可见。
-- `05-load-error-window.log`：错误页文本与 Close 行为。
-- `02-a11y-green.log`、`02-a11y-reopen.log`：可访问性读写与重开值。
+同目录的 `summary.txt` 是机器可读捕获记录；`*-shell.log`、`*-settings.log`、
+`*-escape.log`、`*-scale.log` 是各场景日志；`displayconfig.js`、`rd.js`
+是 200% 应用与 overview 退出脚本；`error-invalid.toml` 是错误页输入。
 
-W-024 断言 7 只能记 PARTIAL；真实明/暗/200% 截图、托盘截图和录屏必须
-在具备物理图形登录的机器上补做，不能在本目录放置模拟图。
+## 捕获方法
+
+1. 私有 D-Bus 会话内启动
+   `gnome-shell --headless --virtual-monitor <WxH> --wayland-display=wayland-wrone`。
+2. 200% 场景调用 `org.gnome.Mutter.DisplayConfig.ApplyMonitorsConfig`，
+   method `3` 持久化，逻辑缩放 `1 → 2`。`summary.txt` 记录
+   `display_before=scale=1` / `display_after=scale=2`。这不是 `GDK_SCALE`。
+3. `gsettings` 设置 `color-scheme prefer-dark` 并以 `GTK_THEME=Adwaita:dark`
+   启动设置窗口。
+4. 通过 `org.gnome.Mutter.RemoteDesktop` 注入 Escape 键码 `1`，退出无头
+   shell 的启动 overview。
+5. 用 `org.gnome.Shell.Screencast.Screencast` 录制约 3 s，再
+   `StopScreencast`；主机侧用 ffmpeg 提取第 0 帧为 PNG。
+
+## 边界
+
+- `org.gnome.Shell.Screenshot` 在无头会话返回 `AccessDenied`，因此使用
+  Screencast + 帧提取，而不是伪造静态图。
+- webm 在无头软件渲染下通常只含一帧；PNG 与 webm 都保留，尺寸由
+  `../verify.sh` 直接解析 PNG IHDR 校验。
+- 没有顶栏托盘截图，也没有物理鼠标点击；托盘由 AT-SPI 与 D-BusMenu
+  `Event` 验证（见 `../logs/06-*` 与 `framework/evidence/W-037/logs/`）。
+- 这些不是物理 Wayland 登录会话的截图；`wrone-vm` 没有图形登录。

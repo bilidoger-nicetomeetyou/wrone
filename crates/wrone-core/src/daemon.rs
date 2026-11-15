@@ -416,8 +416,15 @@ async fn handle_request(
                     "no committed transcript is available yet".into(),
                 )),
             },
-            (None, _) => Err(WroneError::Ipc(
-                "speak requires explicit text until selection capture lands (W-017)".into(),
+            // W-037 decision: GNOME Wayland has no reliable offline selection
+            // capture, so the tray no longer exposes this source. Keep the
+            // rejection explicit for third-party IPC clients.
+            (None, SpeakSource::Selection) => Err(WroneError::Unsupported(
+                "selection capture is not supported; use last_transcript or explicit text (W-037)"
+                    .into(),
+            )),
+            (None, SpeakSource::Explicit) => Err(WroneError::Ipc(
+                "explicit speak requests require non-empty text".into(),
             )),
         },
         Request::StopSpeaking => match dictation {
@@ -621,6 +628,45 @@ mod tests {
         let response = request_once(&path, Request::GetState).await.unwrap();
         match response {
             Response::State { state, .. } => assert_eq!(state, PipelineState::Idle),
+            other => panic!("unexpected response: {other:?}"),
+        }
+    }
+
+    #[tokio::test]
+    async fn speak_without_data_returns_explicit_errors() {
+        let pipeline = pipeline();
+        let response = handle_request(
+            &pipeline,
+            None,
+            &[],
+            None,
+            Request::Speak {
+                text: None,
+                source: SpeakSource::LastTranscript,
+            },
+        )
+        .await;
+        match response {
+            Response::Error { code, message } => {
+                assert_eq!(code, "ipc");
+                assert!(message.contains("no committed transcript"), "{message}");
+            }
+            other => panic!("unexpected response: {other:?}"),
+        }
+
+        let response = handle_request(
+            &pipeline,
+            None,
+            &[],
+            None,
+            Request::Speak {
+                text: None,
+                source: SpeakSource::Selection,
+            },
+        )
+        .await;
+        match response {
+            Response::Error { code, .. } => assert_eq!(code, "unsupported"),
             other => panic!("unexpected response: {other:?}"),
         }
     }

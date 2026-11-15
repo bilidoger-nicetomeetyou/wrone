@@ -12,10 +12,13 @@ cd "$ROOT"
 export RUSTUP_TOOLCHAIN="${RUSTUP_TOOLCHAIN:-stable}"
 
 EVIDENCE="framework/evidence/W-024"
-PACKAGE="dist/wrone_0.2.0-preview.2-w024-local_amd64.deb"
-EXPECTED_PACKAGE_SHA="664a2a26603a3f58fd47f6f1a92d43a258001c232994cb9bc247394f07523e9b"
+MEDIA_PACKAGE="dist/wrone_0.2.0-preview.2-w024-local3_amd64.deb"
+EXPECTED_MEDIA_SHA="71ffd8741c2029563b92a7acdfb03de706813acbc78d3e424b6833dbfd9c2fb4"
+MEDIA_VERSION="0.2.0-preview.2-w024-local3"
+LOG_PACKAGE="dist/wrone_0.2.0-preview.2-w024-local_amd64.deb"
+EXPECTED_LOG_SHA="664a2a26603a3f58fd47f6f1a92d43a258001c232994cb9bc247394f07523e9b"
 RELEASE_PACKAGE="dist/wrone_0.2.0-preview.2_amd64.deb"
-EXPECTED_RELEASE_SHA="f9b6ccc38c968b5626582694086d29c8d9ddf23cc3b2fbadb057c4ef42162d9b"
+EXPECTED_RELEASE_SHA="cfeea47c8e48f271e4c0f353ea02513beef1ea9a03f2132e6235c278c98f0350"
 
 fail=0
 check_file() {
@@ -34,17 +37,30 @@ check_marker() {
   fi
 }
 
-echo "== artifact identity =="
-if [[ ! -f "$PACKAGE" ]]; then
-  echo "FAIL missing $PACKAGE"
+echo "== media artifact identity (2026-11-14 capture) =="
+if [[ ! -f "$MEDIA_PACKAGE" ]]; then
+  echo "FAIL missing $MEDIA_PACKAGE"
   fail=1
 else
-  actual="$(sha256sum "$PACKAGE" | awk '{print $1}')"
-  echo "$PACKAGE sha256=$actual"
-  [[ "$actual" == "$EXPECTED_PACKAGE_SHA" ]] || { echo "FAIL package hash mismatch"; fail=1; }
-  version="$(dpkg-deb -f "$PACKAGE" Version)"
-  echo "package version=$version"
-  [[ "$version" == "0.2.0-preview.2" ]] || { echo "FAIL unexpected version"; fail=1; }
+  actual="$(sha256sum "$MEDIA_PACKAGE" | awk '{print $1}')"
+  echo "$MEDIA_PACKAGE sha256=$actual"
+  [[ "$actual" == "$EXPECTED_MEDIA_SHA" ]] || { echo "FAIL media package hash mismatch"; fail=1; }
+  version="$(dpkg-deb -f "$MEDIA_PACKAGE" Version)"
+  echo "media package version=$version"
+  [[ "$version" == "$MEDIA_VERSION" ]] || { echo "FAIL unexpected media package version"; fail=1; }
+fi
+
+echo "== a11y/AT-SPI log artifact identity (2026-11-10 capture) =="
+if [[ ! -f "$LOG_PACKAGE" ]]; then
+  echo "FAIL missing $LOG_PACKAGE"
+  fail=1
+else
+  actual="$(sha256sum "$LOG_PACKAGE" | awk '{print $1}')"
+  echo "$LOG_PACKAGE sha256=$actual"
+  [[ "$actual" == "$EXPECTED_LOG_SHA" ]] || { echo "FAIL a11y package hash mismatch"; fail=1; }
+  version="$(dpkg-deb -f "$LOG_PACKAGE" Version)"
+  echo "a11y package version=$version"
+  [[ "$version" == "0.2.0-preview.2" ]] || { echo "FAIL unexpected a11y package version"; fail=1; }
 fi
 
 echo "== distributable preview.2 unchanged =="
@@ -69,6 +85,55 @@ for name in \
   check_file "$EVIDENCE/logs/$name"
 done
 
+echo "== 2026-11-14 screenshots and recordings =="
+MEDIA="$EVIDENCE/media/2026-11-14"
+for name in light dark scale2 dark2 error; do
+  check_file "$MEDIA/$name.webm"
+  check_file "$MEDIA/$name.png"
+done
+check_file "$MEDIA/summary.txt"
+check_marker "$MEDIA/summary.txt" "case=light geometry=1920x1080 theme=light requested_scale=1"
+check_marker "$MEDIA/summary.txt" "case=dark geometry=1920x1080 theme=dark requested_scale=1"
+check_marker "$MEDIA/summary.txt" "case=scale2 geometry=2880x1800 theme=light requested_scale=2"
+check_marker "$MEDIA/summary.txt" "case=dark2 geometry=2880x1800 theme=dark requested_scale=2"
+check_marker "$MEDIA/summary.txt" "case=error geometry=1920x1080 theme=light requested_scale=1"
+check_marker "$MEDIA/summary.txt" "display_before=scale=1"
+python3 - "$MEDIA" <<'PY'
+import struct
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+expected = {
+    "light": (1920, 1080),
+    "dark": (1920, 1080),
+    "error": (1920, 1080),
+    "scale2": (2880, 1800),
+    "dark2": (2880, 1800),
+}
+for name, (width, height) in expected.items():
+    data = (root / f"{name}.png").read_bytes()
+    assert data[:8] == b"\x89PNG\r\n\x1a\n", name
+    got = struct.unpack(">II", data[16:24])
+    assert got == (width, height), (name, got)
+    assert len(data) > 20_000, (name, len(data))
+    assert (root / f"{name}.webm").stat().st_size > 10_000, name
+print("PASS 5 PNG frames at native compositor resolution and 5 non-empty recordings")
+PY
+# The two scaled captures must show a real compositor scale change, not GDK_SCALE.
+[[ "$(grep -c 'display_after=scale=2' "$MEDIA/summary.txt")" -eq 2 ]] || {
+  echo "FAIL 200% captures did not apply a real DisplayConfig scale"
+  fail=1
+}
+[[ "$(grep -c 'settings_alive=yes' "$MEDIA/summary.txt")" -eq 5 ]] || {
+  echo "FAIL a settings process died during capture"
+  fail=1
+}
+[[ "$(grep -c 'screencast=(true' "$MEDIA/summary.txt")" -eq 5 ]] || {
+  echo "FAIL a screencast did not start"
+  fail=1
+}
+
 echo "== acceptance markers =="
 check_marker "$EVIDENCE/logs/01-a11y-red.log" "FAIL missing/unusable controls: 8"
 check_marker "$EVIDENCE/logs/02-a11y-green.log" "PASS accessible controls editable and save clicked"
@@ -87,11 +152,19 @@ if ! cmp -s "$EVIDENCE/logs/04-readonly-before.sha" "$EVIDENCE/logs/04-readonly-
 fi
 check_marker "$EVIDENCE/logs/05-load-error-window.log" "PASS load error page readable and closable"
 check_marker "$EVIDENCE/logs/06-tray-actions.log" 'tray action accepted action="Stop speaking"'
+check_marker "$EVIDENCE/logs/06-tray-actions.log" 'tray quit requested'
+check_marker "$EVIDENCE/logs/06-tray-settings-process.log" "/usr/bin/wrone-settings --config"
+# Historical defect record: the 2026-11-10 log shows the old selection item
+# was always rejected. W-037 then removed it and replaced it with the last
+# transcript action, whose acceptance is evidenced by the W-037 live run.
 check_marker "$EVIDENCE/logs/06-tray-actions.log" 'tray action rejected action="Read selection aloud" code="ipc"'
+check_marker "framework/evidence/W-037/logs/02-live-mock-accept.log" 'tray action accepted action="Read latest transcript"'
+check_marker "framework/evidence/W-037/logs/02-live-mock-accept.log" 'tray action accepted action="Stop speaking"'
 check_marker "$EVIDENCE/logs/06-tray-visible-atspi.log" "hit: ('gnome-shell', 'menu', 'Wrone', '')"
 check_marker "$EVIDENCE/logs/06-tray-menu-atspi.log" "menu: 'Wrone'"
 check_marker "$EVIDENCE/logs/07-tray-states.log" "PASS all seven tray states plus recovery to Idle"
 check_marker "$EVIDENCE/logs/08-selection-ipc.log" "speak requires explicit text until selection capture lands (W-017)"
+# ^ historical daemon behavior; W-037 now returns `unsupported` for Selection.
 check_marker "$EVIDENCE/logs/09-smoke.log" "settings window presented"
 for mode in normal dark scale200 dark200; do
   check_marker "$EVIDENCE/logs/10-scale-$mode.log" "PASS all groups and key controls present"
@@ -120,10 +193,8 @@ fi
 
 # Honest boundaries. These are not PASS and must stay visible to the gate.
 echo "NOT_RUN: keyboard-only save in a physical session (nested RemoteDesktop key/pointer injection did not reach the unfocused window)"
-echo "NOT_RUN: visual clipping / light-dark screenshots (GNOME Screenshot denied; Broadway and WebKitWebDriver timed out)"
-echo "NOT_RUN: 200% scaling clip check (nested Wayland ignored GDK_SCALE; frame stayed 560x760)"
+echo "NOT_RUN: tray screenshot and physical tray icon click (tray is verified through AT-SPI and DBusMenu Event injection; no compositor screenshot of the top bar)"
 echo "NOT_RUN: physical Wayland login, Orca and real IBus focus acceptance (wrone-vm has no graphical login)"
-echo "NOT_RUN: W-024 assertion 4 is partial because tray 'Read selection aloud' always fails (defect W-037)"
 
 if [[ "$fail" -ne 0 ]]; then
   echo "W-024 evidence verification FAILED"

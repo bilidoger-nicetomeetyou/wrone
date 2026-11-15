@@ -121,6 +121,10 @@ pub struct Pipeline {
     history: Mutex<VecDeque<HistoryEntry>>,
     /// Effective in-memory history limit; zero disables retention.
     history_limit: AtomicUsize,
+    /// Last committed text, kept for the explicit tray "Read latest
+    /// transcript" action even when history retention is disabled. It lives
+    /// only in this process, is never logged and is dropped on restart.
+    last_transcript: Mutex<Option<String>>,
 }
 
 fn configured_history_limit(config: &WroneConfig) -> usize {
@@ -175,6 +179,7 @@ impl Pipeline {
             speech_generation: AtomicU64::new(0),
             history: Mutex::new(VecDeque::with_capacity(history_limit)),
             history_limit: AtomicUsize::new(history_limit),
+            last_transcript: Mutex::new(None),
         }
     }
 
@@ -271,8 +276,12 @@ impl Pipeline {
     }
 
     /// Text of the most recently committed transcript, if any.
+    ///
+    /// This is independent of `privacy.retain_history`: the explicit tray
+    /// action may read one utterance from memory, but no history list is kept
+    /// and nothing is logged or persisted (F-03, W-037).
     pub fn latest_transcript(&self) -> Option<String> {
-        self.history.lock().front().map(|entry| entry.text.clone())
+        self.last_transcript.lock().clone()
     }
 
     /// Publish a user-visible error without changing the pipeline state.
@@ -303,6 +312,7 @@ impl Pipeline {
     }
 
     fn record_history(&self, text: &str, used_llm: bool) {
+        *self.last_transcript.lock() = Some(text.to_string());
         let limit = self.history_limit.load(Ordering::Acquire);
         if limit == 0 {
             return;
@@ -1689,7 +1699,9 @@ mod tests {
 
         commit_transcript(&pipeline, "第二句").await;
         assert!(pipeline.history().is_empty());
-        assert!(pipeline.latest_transcript().is_none());
+        // The explicit tray action may read the single most recent utterance
+        // even with retention disabled; no list is kept and nothing persists.
+        assert_eq!(pipeline.latest_transcript().as_deref(), Some("第二句"));
     }
 
     #[tokio::test]

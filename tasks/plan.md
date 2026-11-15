@@ -2,7 +2,7 @@
 
 - 基线：`WRONE-000`
 - 当前制品：`0.2.0-preview.2`
-- 更新：2026-11-10
+- 更新：2026-11-15
 - 总指挥：ARCH
 - 任务追踪：`framework/docs/PROJECT-001/04-task-cards.md`
 - 状态：`framework/STATUS.yaml`
@@ -107,8 +107,8 @@ v1.0.0 必须同时满足：
 | W-035 | QA / CLI | `selftest` 与用户 `llm/tts` 配置隔离，VM 失败修复 | DONE |
 | W-036 | ARCH / UI | 删除热键配置、托盘手动听写、设置 UI、打包 `.desktop` 与文档残留 | DONE（2026-11-12） |
 | W-023 | QA / IME / ARCH | 真实 GNOME Wayland：聚焦 → 自动开麦 → preedit → commit；无全局快捷键；焦点/密码/终端安全 | DONE（KVM Wayland；虚拟 PipeWire 声源；物理麦克风/CER 仍 `NOT_RUN`） |
-| W-024 | UI | 真实 Wayland 设置窗口（6 组）、托盘状态、键盘/Orca/缩放/主题 | READY（可访问性/保存/托盘 PASS；键盘/视觉/物理会话 `NOT_RUN`） |
-| W-037 | UI / TTS | 托盘朗读选中文本/最近转写闭环（W-024 缺陷） | READY |
+| W-024 | UI | 真实 Wayland 设置窗口（6 组）、托盘状态、键盘/Orca/缩放/主题 | READY（可访问性/保存/托盘/明暗 200% 截图与录屏 PASS；物理登录、Orca、仅键盘、托盘截图 `NOT_RUN`） |
+| W-037 | UI / TTS | 托盘朗读选中文本/最近转写闭环（W-024 缺陷） | DONE（`Read latest transcript` 与失败通知 PASS；可听播放/物理点击/原始选中文本 `NOT_RUN`） |
 | W-025 | UI / ARCH | 真实 user systemd、kill -9 恢复、升级/降级/卸载、日志脱敏 | READY（systemd/崩溃/合成 RC 矩阵/脱敏 PASS；物理登录、真实 RC 升级、截图 `NOT_RUN`） |
 | W-009 | VOICE | 20 条真人中英混合 CER 语料与质量门禁 | BLOCKED（缺语料） |
 | W-031 | TTS | HQ TTS 首包 ≤2 s、RSS/VRAM 预算与 `auto` 策略 | DONE（首包 15.1 s `NOT_RUN`；RSS/VRAM/停止/10 句/降档 PASS，`high` 非默认） |
@@ -294,8 +294,9 @@ bash framework/evidence/W-032/verify.sh
 5. **版本**：GA 直接 `1.0.0`，还是先出 `0.3.0` RC 再升 `1.0.0`？
 6. **焦点边界**：是否接受“不上报 `ContentType` 的客户端按普通输入框处理”这一限制？若要求更强保证，需要额外的应用/桌面集成，另开 ADR。
 
-W-023/W-027/W-031/W-034/W-035/W-036 已 `DONE`；W-024、W-025、W-028..W-030
-按各自证据边界保持 `READY`，W-032 保持 `DRAFT`，不得把 `NOT_RUN` 写成 `PASS`。
+W-023/W-027/W-029/W-030/W-031/W-034/W-035/W-036/W-037 已 `DONE`；
+W-024、W-025 按各自证据边界保持 `READY`，W-028 保持 `IN_PROGRESS`，
+W-032 保持 `DRAFT`，不得把 `NOT_RUN` 写成 `PASS`。
 
 ## 9. 完成定义（每张卡）
 

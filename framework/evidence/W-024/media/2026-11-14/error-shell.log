@@ -1,0 +1,20 @@
+libmutter-Message: 12:20:17.474: Running GNOME Shell (using mutter 50.1) as a Wayland display server
+libmutter-Message: 12:20:17.520: Created surfaceless renderer without GPU
+libmutter-Message: 12:20:17.543: Added virtual monitor Meta-0
+libmutter-Message: 12:20:17.558: Using Wayland display name 'wayland-wrone'
+GNOME Shell-Message: 12:20:17.835: Will monitor session 139
+GNOME Shell-Message: 12:20:17.915: Registering session with GDM
+GNOME Shell-Message: 12:20:17.928: Error registering session with GDM: GDBus.Error:org.freedesktop.DBus.Error.AccessDenied: No display available
+GNOME Shell-Message: 12:20:18.130: Error looking up permission: GDBus.Error:org.freedesktop.portal.Error.NotFound: No entry for geolocation
+GNOME Shell-Message: 12:20:18.150: Unable to mount volume cidata: Gio.IOErrorEnum: Not authorized to perform operation
+GNOME Shell-Message: 12:20:18.254: GNOME Shell started at Sat Nov 14 2026 12:20:17 GMT+0800 (China Standard Time)
+GNOME Shell-Message: 12:20:18.254: Registering display with GDM
+GNOME Shell-Message: 12:20:18.258: Error registering display with GDM: GDBus.Error:org.freedesktop.DBus.Error.AccessDenied: No display available
+
+(gnome-shell:35756): libmutter-WARNING **: 12:20:24.780: D-Bus client with active sessions vanished
+
+(gnome-shell:35756): libmutter-WARNING **: 12:20:25.939: pipewire remote error: id:2 no more input formats
+
+(gnome-shell:35756): GNOME Shell-CRITICAL **: 12:20:26.005: Screencast failed during phase RECORDING: GLib.Error shell-screencast-error: GDBus.Error:org.gnome.Shell.Screencast.Error.RecorderError: Sender has vanished
+** Message: 12:20:30.087: Shutting down GNOME Shell
+libmutter-Message: 12:20:30.162: Removed virtual monitor Meta-0

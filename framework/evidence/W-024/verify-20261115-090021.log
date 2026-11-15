@@ -1,0 +1,77 @@
+card: W-024
+date: 2026-11-15T09:00:21+08:00
+toolchain: stable
+root: /home/user/AndroidStudioProjects/wrone-project/wrone
+using card-specific framework/evidence/W-024/verify.sh
+== media artifact identity (2026-11-14 capture) ==
+dist/wrone_0.2.0-preview.2-w024-local3_amd64.deb sha256=71ffd8741c2029563b92a7acdfb03de706813acbc78d3e424b6833dbfd9c2fb4
+media package version=0.2.0-preview.2-w024-local3
+== a11y/AT-SPI log artifact identity (2026-11-10 capture) ==
+dist/wrone_0.2.0-preview.2-w024-local_amd64.deb sha256=664a2a26603a3f58fd47f6f1a92d43a258001c232994cb9bc247394f07523e9b
+a11y package version=0.2.0-preview.2
+== distributable preview.2 unchanged ==
+dist/wrone_0.2.0-preview.2_amd64.deb sha256=cfeea47c8e48f271e4c0f353ea02513beef1ea9a03f2132e6235c278c98f0350
+== evidence files ==
+== 2026-11-14 screenshots and recordings ==
+PASS 5 PNG frames at native compositor resolution and 5 non-empty recordings
+== acceptance markers ==
+== fast UI test subset ==
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/deps/wrone_ui-fd5963ce5eed91fe)
+
+running 37 tests
+test settings::form::tests::empty_optional_text_becomes_none ... ok
+test settings::form::tests::quality_helpers_cover_every_variant ... ok
+test settings::form::tests::round_trips_editable_fields_and_preserves_hidden_ones ... ok
+test settings::form::tests::rejects_non_numeric_and_out_of_range_values ... ok
+test settings::form::tests::settings_groups_are_six_and_have_no_hotkeys_group ... ok
+test settings::tests::headless_settings_run_explains_the_missing_gui ... ok
+test tests::gui_feature_flag_matches_the_build_configuration ... ok
+test settings::form::tests::loads_defaults_when_the_file_is_absent_and_refuses_broken_toml ... ok
+test tests::headless_frontend_explains_the_gtk_gap ... ok
+test settings::form::tests::save_with_daemon_never_writes_when_the_socket_is_stale ... ok
+test settings::form::tests::save_with_daemon_refuses_to_write_when_a_live_daemon_rejects ... ok
+test settings::form::tests::save_with_daemon_reports_applied_and_restart_required_fields ... ok
+test tray::menu::tests::all_actions_have_unique_ids_and_labels ... ok
+test tray::ipc::tests::request_once_reports_a_missing_daemon ... ok
+test tray::menu::tests::menu_items_trigger_the_expected_ipc_requests ... ok
+test tray::menu::tests::only_click_events_dispatch_actions ... ok
+test tray::service::tests::every_remote_action_has_a_request ... ok
+test tray::ipc::tests::request_once_returns_the_matching_response ... ok
+test tray::service::tests::rejected_actions_have_visible_content_free_messages ... ok
+test tray::service::tests::missing_settings_sibling_falls_back_to_path ... ok
+test tray::service::tests::settings_and_quit_are_local_actions ... ok
+test tray::menu::tests::layout_contains_all_actions_and_a_separator ... ok
+test tray::sni::tests::bus_name_matches_the_status_notifier_convention ... ok
+test tray::service::tests::settings_binary_prefers_the_tray_sibling ... ok
+test tray::sni::tests::state_is_shared_and_updated ... ok
+test tray::sni::tests::tooltip_follows_the_status ... ok
+test tray::status::tests::busy_states_exclude_idle_and_error ... ok
+test tray::ipc::tests::transcript_events_do_not_cross_the_tray_channel ... ok
+test tray::menu::tests::properties_and_events_are_exposed_for_known_items ... ok
+test tray::status::tests::every_pipeline_state_has_a_distinct_visual_status ... ok
+test tray::status::tests::only_error_needs_attention ... ok
+test settings::form::tests::save_writes_a_loadable_private_config ... ok
+test settings::form::tests::custom_config_without_a_socket_writes_that_file ... ok
+test settings::form::tests::save_with_daemon_writes_directly_only_when_the_socket_is_absent ... ok
+test tray::ipc::tests::config_request_deadline_covers_the_whole_exchange ... ok
+test tray::ipc::tests::event_loop_reports_state_and_reconnects ... ok
+test tray::ipc::tests::set_config_waits_longer_than_the_general_request_timeout ... ok
+
+test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.21s
+
+== GUI rebuild ==
+warning: wrone-ui@0.2.0-preview.2: GTK4/libadwaita headers detected; building the W-022 GTK settings window
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.06s
+NOT_RUN: keyboard-only save in a physical session (nested RemoteDesktop key/pointer injection did not reach the unfocused window)
+NOT_RUN: tray screenshot and physical tray icon click (tray is verified through AT-SPI and DBusMenu Event injection; no compositor screenshot of the top bar)
+NOT_RUN: physical Wayland login, Orca and real IBus focus acceptance (wrone-vm has no graphical login)
+W-024 automated evidence verification PASSED (bounded assertions only)
+PASS(3460ms): card-specific verify.sh
+
+total_elapsed_ms=3490
+summary: PASS=1 FAIL=0 NOT_RUN=3
+PASS     card-specific verify.sh 3460 ms
+NOT_RUN  NOT_RUN: keyboard-only save in a physical session (nested RemoteDesktop key/pointer injection did not reach the unfocused window) 
+NOT_RUN  NOT_RUN: tray screenshot and physical tray icon click (tray is verified through AT-SPI and DBusMenu Event injection; no compositor screenshot of the top bar) 
+NOT_RUN  NOT_RUN: physical Wayland login, Orca and real IBus focus acceptance (wrone-vm has no graphical login) 

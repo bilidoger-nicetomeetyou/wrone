@@ -1297,7 +1297,7 @@ bash framework/evidence/W-023/verify.sh
 ## W-024 真实 Wayland 设置窗口、托盘与可访问性验收
 
 - owner：UI
-- 状态：READY
+- 状态：READY（视觉/托盘证据完成；物理登录、Orca、仅键盘保存与托盘截图仍 `NOT_RUN`）
 - 依赖：W-017、W-022、W-036
 - 分支：`test/w-024-ui-acceptance`
 
@@ -1352,7 +1352,8 @@ bash framework/evidence/W-024/verify.sh
 **证据**
 
 - `framework/evidence/W-024/README.md`：交互矩阵、可访问性结果、`NOT_RUN` 边界。
-- `framework/evidence/W-024/media/`：截图/录屏 `NOT_RUN` 的原因与替代客观证据说明。
+- `framework/evidence/W-024/media/2026-11-14/`：明/暗/200% 截图、错误页截图、
+  5 段 webm 与捕获日志（真实 `DisplayConfig` scale 2，非 `GDK_SCALE`）。
 - `framework/evidence/W-024/logs/`：`--smoke-test`、配置哈希、权限、托盘/daemon 日志。
 - `framework/evidence/W-024/harness/`：AT-SPI、托盘、错误路径、缩放与安装复现脚本。
 
@@ -1373,14 +1374,18 @@ bash framework/evidence/W-024/verify.sh
   非法 `sample_rate=100` 加载显示可读错误并可关闭。
 - 托盘：SNI 在 GNOME Shell AT-SPI 中可见为 `menu: 'Wrone'`；
   Stop/Settings/Quit 可执行，无手动听写；7 个状态与图标/状态一致。
-- 已知缺陷：`Read selection aloud` 固定返回
-  `speak requires explicit text until selection capture lands (W-017)`，
-  已开 **W-037**；W-024 断言 4 只记 PARTIAL，不记 PASS。
-- 门禁：`cargo test --workspace` 248 passed；`verify-all.sh`
+- W-037 已闭环：删除 `Read selection aloud`，替换为
+  `Read latest transcript`；提交前拒绝并显示通知，提交后接受。W-024 断言 4
+  改判 PASS，证据见 `framework/evidence/W-037/`。
+- 视觉/录屏（2026-11-14）：用 `wrone_0.2.0-preview.2-w024-local3` 在 nested
+  GNOME Shell 录制 light/dark（1920×1080）与 scale2/dark2（2880×1800）及错误页；
+  200% 通过 `org.gnome.Mutter.DisplayConfig.ApplyMonitorsConfig` 真实生效
+  （`display_before=scale=1` → `display_after=scale=2`），明/暗均无截断。
+- 门禁：`cargo test --workspace` 通过；`verify-all.sh`
   `PASS=14 FAIL=0 NOT_RUN=0`；`verify-card.sh W-024`
-  `PASS=1 FAIL=0 NOT_RUN=5`（5 条为键盘、截图、200%、物理会话与 W-037）。
-- 仍为 `NOT_RUN`：真实 Wayland 登录、Orca、仅键盘保存、明/暗/200% 截图与
-  视觉截断、录屏。本卡保持 READY，不进入 DONE。
+  `PASS=1 FAIL=0 NOT_RUN=3`。
+- 仍为 `NOT_RUN`：真实 Wayland 登录、Orca、仅键盘保存、托盘截图/物理点击。
+  这些边界需要物理图形会话，本卡保持 READY，不进入 DONE。
 
 ---
 
@@ -2398,9 +2403,9 @@ dpkg-deb --contents dist/wrone_0.2.0-preview.2-w036-local_amd64.deb | grep -E 'd
 ## W-037 托盘朗读选中文本/最近转写闭环（缺陷卡）
 
 - owner：UI（TTS 协助）
-- 状态：READY
+- 状态：DONE（有界断言；可听播放、物理托盘点击与原始断言 1 为 `NOT_RUN`）
 - 依赖：W-017、W-024
-- 分支：待定（建议 `fix/w-037-tray-speech-selection`）
+- 分支：`fix/w-037-tray-speech-selection`
 - 发现于：W-024 托盘动作验收（2026-11-10）
 
 **缺陷**
@@ -2448,6 +2453,8 @@ IPC error: speak requires explicit text until selection capture lands (W-017)
 
 1. 有选中文本时，托盘 `Read selection aloud` 使本地 TTS 播放该文本；
    daemon/托盘日志不含文本全文。
+   **（已被产品决定取代）**：GNOME Wayland 无可靠离线选中文本源，该入口删除，
+   改为 `Read latest transcript`；断言 1 按原文记 `NOT_RUN`，不伪造 PASS。
 2. 无选中文本或捕获不可用时，托盘显示可读通知；不得静默失败。
 3. 最近转写存在时 `Read latest transcript`（或等价入口）可朗读；不存在时
    显示明确提示。
@@ -2468,6 +2475,31 @@ bash scripts/verify-card.sh W-037
 - `framework/evidence/W-037/README.md`：缺陷复现、选定方案、隐私边界。
 - `framework/evidence/W-037/logs/`：托盘动作、daemon 响应、TTS 播放与无数据
   通知日志。
+
+**实现结果（2026-11-15）**
+
+- 产品决定：GNOME 50 Wayland 没有可靠、离线、无需授权的选中文本捕获路径。
+  按本卡范围中的备选条款删除 `Read selection aloud`，菜单项改为
+  `Read latest transcript`（`MenuAction::SpeakLastTranscript`，
+  `SpeakSource::LastTranscript`）；SNI 双击同步更新。
+- daemon：`source=Selection` 显式返回 `unsupported`；`source=Explicit` 无文本
+  返回 `ipc`；`source=LastTranscript` 有数据时调用本地 TTS，无数据时返回
+  `ipc: no committed transcript is available yet`。
+- 托盘：daemon 拒绝、响应异常或 socket 不可达时调用 `notify-send` 显示固定
+  提示；daemon message 不写日志、不透传。`Stop speaking` 成功时不发失败通知。
+- 隐私：`Pipeline.last_transcript` 仅在进程内存中保存最近一条，
+  `privacy.retain_history=false` 时历史列表仍为空；文本不写日志、不落盘、
+  不进入事件，daemon 重启即丢失（F-03）。
+- 测试包：`dist/wrone_0.2.0-preview.2-w024-local3_amd64.deb`
+  （`0.2.0-preview.2-w024-local3`，SHA-256 `71ffd874...`）。
+- 假 daemon：`Read latest transcript` 被拒绝并产生 1 条通知，
+  `Stop speaking` 接受且无额外通知。
+- 真实 mock daemon：提交前 `notify_before=1` 且拒绝；提交后
+  `notify_after=1` 且接受；`Stop speaking` 接受。
+- 门禁：`cargo test -p wrone-ui` 37 passed、`cargo test -p wrone-core` 78 passed；
+  `verify-card.sh W-037` 为 `PASS=1 FAIL=0 NOT_RUN=3`。
+- 仍为 `NOT_RUN`：可听 TTS 播放、物理托盘点击/真实通知气泡、原始断言 1
+  （选中文本朗读，已被产品决定取代）。
 
 ---
 
@@ -2511,4 +2543,4 @@ bash scripts/verify-card.sh W-037
 | W-034 | IME | DONE |
 | W-035 | QA | DONE |
 | W-036 | ARCH | DONE |
-| W-037 | UI | READY（W-024 发现的托盘朗读缺陷） |
+| W-037 | UI | DONE（有界断言；原始选中文本断言 NOT_RUN） |

@@ -208,7 +208,7 @@ impl StatusNotifierItem {
 
     #[zbus(name = "SecondaryActivate")]
     fn secondary_activate(&self, _x: i32, _y: i32) {
-        let _ = self.actions.send(MenuAction::SpeakSelection);
+        let _ = self.actions.send(MenuAction::SpeakLastTranscript);
     }
 
     #[zbus(name = "ContextMenu")]
