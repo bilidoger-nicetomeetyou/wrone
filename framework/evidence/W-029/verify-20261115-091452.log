@@ -1,0 +1,93 @@
+card: W-029
+date: 2026-11-15T09:14:52+08:00
+toolchain: stable
+root: /home/user/AndroidStudioProjects/wrone-project/wrone
+using card-specific framework/evidence/W-029/verify.sh
+
+== environment ==
+root: /home/user/AndroidStudioProjects/wrone-project/wrone
+date: 2026-11-15T09:14:52+08:00
+offline: 0 (CARGO_NET_OFFLINE=true)
+rustc 1.99.0 (b940084d7 2026-09-28)
+cargo 1.99.0 (5f94df478 2026-08-27)
+curl 8.18.0 (x86_64-pc-linux-gnu) libcurl/8.18.0 OpenSSL/3.5.5 zlib/1.3.1 brotli/1.2.0 zstd/1.5.7 libidn2/2.3.8 libpsl/0.21.2 libssh2/1.11.1 nghttp2/1.68.0 librtmp/2.3 mit-krb5/1.22.1 OpenLDAP/2.6.10
+
+== transport is a controlled curl subprocess ==
+PASS    curl argv is fixed, shell-free and resume-capable
+
+== bundle and URL unit tests ==
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/deps/wrone_foundation-173c416b478f9ed0)
+
+running 3 tests
+test bundle::tests::bundle_refuses_to_overwrite_an_existing_output ... ok
+test bundle::tests::bundle_rejects_symlinked_files ... ok
+test bundle::tests::bundle_roundtrip_and_tamper_detection ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 37 filtered out; finished in 0.00s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running unittests src/lib.rs (target/debug/deps/wrone_foundation-173c416b478f9ed0)
+
+running 1 test
+test models::tests::resolves_modelscope_download_bases_and_encodes_paths ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 39 filtered out; finished in 0.00s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running unittests src/lib.rs (target/debug/deps/wrone_foundation-173c416b478f9ed0)
+
+running 1 test
+test models::tests::rejects_insecure_or_ambiguous_download_bases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 39 filtered out; finished in 0.00s
+
+PASS    foundation bundle and download-base tests
+
+== CLI model tests (loopback fixture, no external network) ==
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.08s
+     Running tests/config_models.rs (target/debug/deps/config_models-f9f5d12017a408c3)
+
+running 14 tests
+test models_import_does_not_create_a_link_for_an_unknown_profile ... ok
+test models_list_reports_missing_profiles_and_the_manifest_path ... ok
+test models_import_rejects_a_bad_checksum_without_linking ... ok
+test models_download_rejects_a_plaintext_remote_base_before_running_curl ... ok
+test models_import_refuses_to_replace_a_real_directory ... ok
+test models_import_is_idempotent_for_the_same_source ... ok
+test models_manifest_can_come_from_the_environment ... ok
+test models_import_links_a_verified_directory_and_verifies_it ... ok
+test models_bundle_verify_rejects_tampering_and_symlinks ... ok
+test models_verify_detects_content_corruption ... ok
+test models_download_verifies_and_installs_a_complete_directory ... ok
+test models_download_resumes_a_partial_file_with_an_http_range ... ok
+test models_download_rejects_a_bad_hash_and_cleans_staging ... ok
+test models_bundle_create_verify_and_import_roundtrip ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.02s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running tests/config_models.rs (target/debug/deps/config_models-f9f5d12017a408c3)
+
+running 1 test
+test doctor_reports_model_guidance_and_the_download_helper ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.00s
+
+PASS    models download/bundle/import and doctor guidance tests
+
+== documentation and packaging ==
+PASS    install paths and runtime dependency are documented
+
+== CLI surface ==
+PASS    models download/bundle create|verify|import are wired
+
+== recorded real ModelScope transfer ==
+PASS    real ModelScope transfer: 4 files, 189.1 MiB, hashes and license match
+
+PASS: W-029 model provisioning (offline fixture + recorded real transfer)
+PASS(770ms): card-specific verify.sh
+
+total_elapsed_ms=790
+summary: PASS=1 FAIL=0 NOT_RUN=0
+PASS     card-specific verify.sh 770 ms

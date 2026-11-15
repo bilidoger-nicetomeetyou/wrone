@@ -2,8 +2,8 @@
 # W-029 model provisioning gate.
 #
 # Default mode is offline: every download test uses a loopback HTTP fixture
-# with Range support, so no external network is required. The real ModelScope
-# transfer is intentionally not part of the gate.
+# with Range support, so no external network is required. The recorded real
+# ModelScope transfer is checked from its log; this gate never goes online.
 set -euo pipefail
 umask 077
 
@@ -94,5 +94,26 @@ cargo run -q -p wrone-cli -- models bundle --help | grep -Fq 'verify'
 cargo run -q -p wrone-cli -- models bundle --help | grep -Fq 'import'
 pass "models download/bundle create|verify|import are wired"
 
+section "recorded real ModelScope transfer"
+REAL="framework/evidence/W-029/logs/real-modelscope-download.log"
+test -s "$REAL" || fail "real ModelScope transfer log is missing"
+grep -Fq 'result: PASS asr-streaming-zipformer-bilingual-zh-en (4 files, 189.1 MiB)' "$REAL" \
+  || fail "real transfer did not report a complete profile"
+[[ "$(grep -c 'http=200' "$REAL")" -eq 4 ]] \
+  || fail "real transfer does not record four HTTP 200 responses"
+for path in encoder-epoch-99-avg-1.int8.onnx decoder-epoch-99-avg-1.int8.onnx \
+  joiner-epoch-99-avg-1.int8.onnx tokens.txt; do
+  grep -Fq "MATCH $path sha256=" "$REAL" \
+    || fail "real transfer hash mismatch for $path"
+done
+grep -Fq 'MATCH license=Apache-2.0 report=download.json' "$REAL" \
+  || fail "real transfer did not record the Apache-2.0 license"
+test -s framework/evidence/W-029/logs/real-modelscope-download.json \
+  || fail "real download.json is missing"
+grep -Fq '"schema": "wrone.model-download.v1"' \
+  framework/evidence/W-029/logs/real-modelscope-download.json \
+  || fail "real download.json has the wrong schema"
+pass "real ModelScope transfer: 4 files, 189.1 MiB, hashes and license match"
+
 echo
-echo "PASS: W-029 model provisioning (offline fixture)"
+echo "PASS: W-029 model provisioning (offline fixture + recorded real transfer)"

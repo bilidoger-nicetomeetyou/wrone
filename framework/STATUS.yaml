@@ -58,7 +58,7 @@ cards:
   W-026: { title: 依赖 CVE、SBOM 与供应链门禁, owner: QA, status: DONE, note: "0 CVE、151 包许可证 PASS、154 组件 SBOM、F-07 与 VM 渗透 23/23 PASS；总指挥复核合并" }
   W-027: { title: 运行时配置热更新, owner: ARCH, status: DONE, note: "6 字段热更新、事务化写盘、try_lock busy、ConfigApplied 响应、错误码映射与设置窗口异步保存 PASS；非作者复核 C1-C3/R1-R9 已在 709e4c0 + affe49f + bf4138f 修复（含朗读代际隔离）；真实 GTK 点击/真实模型 TTS 重建/跨进程端到端 OUT_OF_SCOPE 由 W-024/W-031/W-032 负责", evidence: framework/evidence/W-027/ }
   W-028: { title: 长稳与故障注入, owner: QA, status: IN_PROGRESS, note: "2 h mock soak PASS（7200.6 s/6188 cycles，RSS +0.11%，fd/线程无增长，lifecycle PASS）；headless 故障注入 PASS=21/25（4 项图形 VM NOT_RUN）；8 h GA soak 与 suspend/resume/热插拔/实时 IBus 场景未运行", evidence: framework/evidence/W-028/ }
-  W-029: { title: 模型获取与离线 bundle, owner: UI, status: DONE, note: "受控 curl 下载/断点续传/SHA-256/原子落盘、离线 bundle create|verify|import、doctor 指引 PASS；真实 ModelScope 大文件与内网镜像 NOT_RUN", evidence: framework/evidence/W-029/ }
+  W-029: { title: 模型获取与离线 bundle, owner: UI, status: DONE, note: "受控 curl 下载/断点续传/SHA-256/原子落盘、离线 bundle create|verify|import、doctor 指引 PASS；真实 ModelScope 189.1 MiB 传输 PASS；真实内网镜像 NOT_RUN", evidence: framework/evidence/W-029/ }
   W-030: { title: 制品签名与可复现构建, owner: QA, status: DONE, note: "两次干净构建 SHA-256 一致；签名/provenance/SBOM/篡改测试 PASS；签名密钥为本地预览密钥，GA 密钥仪式见 B-009", evidence: framework/evidence/W-030/ }
   W-031: { title: HQ TTS 首包与资源预算, owner: TTS, status: DONE, note: "HQ 首包 15.1 s 未达 2 s，按 NOT_RUN；RSS 6.38 GiB、VRAM 993 MB、停止 0.8 ms、10 句无孤儿、auto 可见降档 PASS；high 非默认；GPU 4.6 GB 超预算", evidence: framework/evidence/W-031/ }
   W-032: { title: v1.0.0 GA 发布门禁, owner: QA, status: DRAFT }
@@ -95,7 +95,7 @@ releases:
     - W-025 物理注销/登录自动启动、GA 1.0.0 升级路径、托盘/设置截图（user systemd、崩溃恢复与真实 1.0.0~rc1 矩阵已 PASS）
     - W-027 范围外证据：真实 GTK 点击（W-024）、真实模型 TTS 热重建（W-031/W-032）、跨进程端到端（W-032）
     - W-028 长稳、故障注入与资源回归
-    - W-029 残余：真实 ModelScope 大文件传输与真实内网镜像未实测（离线 fixture、URL 派生与 bundle PASS）
+    - W-029 残余：真实内网镜像未实测（离线 fixture、URL 派生、真实 ModelScope 189.1 MiB 传输与 bundle PASS）
     - W-030 可复现性门禁需在包含 W-029 的 v1.0.0 构建上重跑
     - W-031 HQ TTS 首包 15.1 s 未达 2 s（NOT_RUN；high 非默认、auto 降档可见，RSS/VRAM/停止/10 句已 PASS）
     - 独立 SEC 复阅（ADR-013 为 acting SEC 签署；GA 前建议第三方复阅）

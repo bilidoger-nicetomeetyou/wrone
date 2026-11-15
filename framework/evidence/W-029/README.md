@@ -1,10 +1,11 @@
 # W-029 模型获取、离线 bundle 与首次安装闭环
 
-- 状态：`DONE`（2026-11-12）
+- 状态：`DONE`（2026-11-12；真实 ModelScope 传输 2026-11-15 补证）
 - 实现提交：`7842da1`（`feat(models): add controlled downloads and offline bundles`）
 - 决策：`framework/docs/adr/ADR-014-model-provisioning-transport.md`
 - 卡片门禁：`bash scripts/verify-card.sh W-029` → `PASS=1 FAIL=0 NOT_RUN=0`
-- 最新日志：`framework/evidence/W-029/verify-20261112-135424.log`
+- 最新日志：`framework/evidence/W-029/verify-20261115-*.log`
+- 真实传输证据：`logs/real-modelscope-download.log`、`logs/real-modelscope-download.json`
 
 ## 1. 交付内容
 
@@ -103,15 +104,35 @@ bash framework/evidence/W-029/verify.sh --offline
 构建、`Depends` 含 `curl`、隔离安装/重装/卸载/doctor/selftest 全部 PASS，
 日志见 `package-dependency.log`。
 
-## 4. 残余与 NOT_RUN
+## 4. 真实 ModelScope 传输（2026-11-15）
 
-- **真实 ModelScope 大文件传输：`NOT_RUN`。** 默认门禁只验证 URL 派生、
-  断点续传、校验与原子落盘；没有在证据中下载 9 GB 真实模型。发布前应在
-  有网环境对一个小文件做一次真实源 smoke test，并记录 HTTP 状态与最终
-  SHA-256。
+`logs/real-modelscope-download.log` 记录了一次真实源传输：
+
+```text
+downloading asr-streaming-zipformer-bilingual-zh-en
+  source:  https://modelscope.cn/models/pkufool/sherpa-onnx-streaming-zipformer-bilingual-zh-en-2023-02-20/resolve/master
+  license: Apache-2.0
+PASS asr-streaming-zipformer-bilingual-zh-en (4 files, 189.1 MiB)
+```
+
+- 4 个文件全部 HTTP 200，落盘尺寸与 `framework/models.toml` 一致：
+  encoder 181 895 032 B、decoder 13 091 040 B、joiner 3 228 404 B、
+  tokens 56 317 B。
+- 每个文件的 SHA-256 与 manifest、`download.json` 一致；
+  `download.json` 的 schema 为 `wrone.model-download.v1`，许可证为
+  Apache-2.0。
+- 观察：ModelScope 返回 chunked body，HEAD 无 `Content-Length`；校验依赖
+  manifest 尺寸与下载后 SHA-256，不依赖响应头。
+- 该次传输通过 `WRONE_MODELS_DIR=<tmp>` 写入临时目录，未进入 Git，也未
+  替换现有模型资产。`verify.sh --offline` 只复核记录与哈希，不访问网络。
+
+## 5. 残余与 NOT_RUN
+
 - **内网镜像：`NOT_RUN`。** `--base-url` 路径由 loopback fixture 覆盖；没有
   真实企业镜像可用。
 - bundle 无发布签名；完整性校验不能防恶意重写。GA 发布签名只覆盖 Wrone
   制品（W-030），不覆盖第三方模型。
 - 改动触及 `scripts/package-deb.sh` 与 Rust 源码，W-030 的两次干净构建
   证据仍对应 `12ebbdf`；v1.0.0 GA 构建必须重新执行 W-030 可复现性门禁。
+- 真实传输只覆盖一个 ASR profile（189.1 MiB），不是 9 GB 全量模型；其他
+  profile 的源可用性仍由各自 manifest 记录，不在本卡重复下载。

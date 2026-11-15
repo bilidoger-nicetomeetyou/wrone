@@ -1,0 +1,32 @@
+date: 2026-11-15T09:14:10+08:00
+host: Linux 7.0.0-43-generic x86_64
+command: WRONE_MODELS_DIR=<tmp> cargo run -q -p wrone-cli -- models download --manifest framework/models.toml asr-streaming-zipformer-bilingual-zh-en
+source: https://modelscope.cn/models/pkufool/sherpa-onnx-streaming-zipformer-bilingual-zh-en-2023-02-20/resolve/master
+license: Apache-2.0
+result: PASS asr-streaming-zipformer-bilingual-zh-en (4 files, 189.1 MiB)
+
+== HTTP status (HEAD, captured after the transfer; ModelScope sends chunked bodies) ==
+encoder-epoch-99-avg-1.int8.onnx http=200
+decoder-epoch-99-avg-1.int8.onnx http=200
+joiner-epoch-99-avg-1.int8.onnx http=200
+tokens.txt http=200
+
+== downloaded files ==
+8fa764187a261844f859d7143ebaa563af5d10adfece4c18a8f414c88cba2a9b  encoder-epoch-99-avg-1.int8.onnx
+1a70c593d71e53f023f5f55b0b4cfff5055abb786ee3992e5f63dc2e273cc4fa  decoder-epoch-99-avg-1.int8.onnx
+1ed689c5ed19dbaa725d9d191bb4822b5f4855a39e1ffd28cbc1f340d25b2ee0  joiner-epoch-99-avg-1.int8.onnx
+a8e0e4ec53810e433789b54a5c0134a7eaa2ffca595a6334d54c00da858841d3  tokens.txt
+
+== sizes ==
+13091040 decoder-epoch-99-avg-1.int8.onnx
+1079 download.json
+181895032 encoder-epoch-99-avg-1.int8.onnx
+3228404 joiner-epoch-99-avg-1.int8.onnx
+56317 tokens.txt
+
+== manifest cross-check ==
+MATCH decoder-epoch-99-avg-1.int8.onnx sha256=1a70c593d71e53f023f5f55b0b4cfff5055abb786ee3992e5f63dc2e273cc4fa size=13091040
+MATCH encoder-epoch-99-avg-1.int8.onnx sha256=8fa764187a261844f859d7143ebaa563af5d10adfece4c18a8f414c88cba2a9b size=181895032
+MATCH joiner-epoch-99-avg-1.int8.onnx sha256=1ed689c5ed19dbaa725d9d191bb4822b5f4855a39e1ffd28cbc1f340d25b2ee0 size=3228404
+MATCH tokens.txt sha256=a8e0e4ec53810e433789b54a5c0134a7eaa2ffca595a6334d54c00da858841d3 size=56317
+MATCH license=Apache-2.0 report=download.json

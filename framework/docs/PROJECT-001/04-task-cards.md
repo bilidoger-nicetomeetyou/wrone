@@ -1726,8 +1726,8 @@ bash scripts/soak.sh --duration 8h --ga
 
 - owner：UI（ARCH 协助）
 - 状态：DONE（2026-11-12；受控 curl 下载/续传/校验/原子落盘、离线 bundle、
-  doctor 指引与三条安装路径 PASS；真实 ModelScope 大文件传输与内网镜像为
-  `NOT_RUN`，见证据残余）
+  doctor 指引与三条安装路径 PASS；真实 ModelScope 189.1 MiB 传输于
+  2026-11-15 补证 PASS；内网镜像仍 `NOT_RUN`，见证据残余）
 - 依赖：W-016、W-018
 - 分支：`feat/w-029-model-provisioning`
 - 实现提交：`7842da1`（`feat(models): add controlled downloads and offline bundles`）
@@ -1788,8 +1788,11 @@ bash framework/evidence/W-029/verify.sh --offline
   （`PASS=1 FAIL=0 NOT_RUN=0`）。
 - 下载报告写入 `$WRONE_MODELS_DIR/<profile>/download.json`；bundle 的
   `bundle.toml` + `LICENSE.txt` + `SHA256SUMS` 记录许可证与校验和。
-- 残余：真实 ModelScope 大文件传输、真实内网镜像为 `NOT_RUN`；bundle
-  校验和不提供来源真实性；W-030 可复现性门禁需在 GA 构建重跑。
+- 真实 ModelScope 传输（2026-11-15）：`logs/real-modelscope-download.log`
+  记录 4 个文件、189.1 MiB、全部 HTTP 200，SHA-256/尺寸与 manifest 及
+  `download.json` 一致，许可证 Apache-2.0；临时目录未入 Git。
+- 残余：真实内网镜像为 `NOT_RUN`；bundle 校验和不提供来源真实性；
+  W-030 可复现性门禁需在 GA 构建重跑。
 
 ---
 
