@@ -60,8 +60,9 @@
   - 版本 `0.2.0-preview.2`
   - `/usr/bin/wrone` SHA-256 `4dd856290a086aa90fc97a4ad7eaa9053756e938e3f31d4db302de44ed063d19`
   - native：sherpa-onnx `e50ae8bc…23d4`，onnxruntime `4b3607ae…e566e`
-- 发布预览未被替换：`dist/wrone_0.2.0-preview.2_amd64.deb`
-  SHA-256 仍为 `f9b6ccc38c968b5626582694086d29c8d9ddf23cc3b2fbadb057c4ef42162d9b`。
+- 发布预览未被本卡替换：`dist/wrone_0.2.0-preview.2_amd64.deb` 当前为
+  `cfeea47c8e48f271e4c0f353ea02513beef1ea9a03f2132e6235c278c98f0350`
+  （2026-11-11 重切；W-026 日志中的 `f9b6ccc3…` 是重切前历史值）。
   该制品早于 W-026，**不含** native 许可证文本；保留它是为了遵守
   “preview.2 是唯一可分发预览”的约束，GA 必须重新构建（见 R-10）。
 - `llama.cpp` 是用户提供的外部 sidecar，不随 `.deb` 分发；SBOM 将其标记为
@@ -131,8 +132,8 @@ multipass exec wrone-vm -- bash /home/ubuntu/vm-pentest.sh
 - `bash scripts/verify-card.sh W-026`：PASS=1 FAIL=0 NOT_RUN=0
   （`verify-20261110-173735.log`）。
 - 供应链门禁：PASS=12 FAIL=0 NOT_RUN=0（commit `9302dbf`）。
-- 制品：W-026 本地包 `f7e5df32…b63d1`；受保护的 preview.2
-  `f9b6ccc3…62d9b` 未变。
+- 制品：W-026 本地包 `f7e5df32…b63d1`；preview.2 于 2026-11-11 重切为
+  `cfeea47c…f0350`，本卡未改动重切后的字节。
 
 ## 复核
 

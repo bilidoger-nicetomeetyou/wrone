@@ -56,8 +56,9 @@
   - `/usr/bin/wrone` SHA-256：
     `b71479612d975daf85cb2b7659167e5e054b25e422bce3db79660318d8c96567`
   - 该包在 W-024 包基础上只增加了缺模型错误提示与单元测试。
-- 发布制品未被替换：`dist/wrone_0.2.0-preview.2_amd64.deb` 仍为
-  `f9b6ccc38c968b5626582694086d29c8d9ddf23cc3b2fbadb057c4ef42162d9b`。
+- 发布制品未被本卡替换：`dist/wrone_0.2.0-preview.2_amd64.deb` 为
+  `cfeea47c8e48f271e4c0f353ea02513beef1ea9a03f2132e6235c278c98f0350`
+  （2026-11-11 重切后的分发件；本卡日志中的 `f9b6ccc3…` 是重切前历史值）。
 - 用户配置保持原样：`/home/ubuntu/.config/wrone/config.toml`，
   SHA-256 `06d861957956fbf751b0618b604a463144be468af1111db4901ab16351eeb450`，
   mode `0664`；测试哨兵只写入临时副本，矩阵结束后恢复原文件。
