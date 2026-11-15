@@ -17,6 +17,8 @@ EXPECTED_PACKAGE_SHA="64e18eee811e8ef5a1d17b1b1c0204b0383bf88be0b65138dc7901bdca
 EXPECTED_WRONE_SHA="b71479612d975daf85cb2b7659167e5e054b25e422bce3db79660318d8c96567"
 RELEASE_PACKAGE="dist/wrone_0.2.0-preview.2_amd64.deb"
 EXPECTED_RELEASE_SHA="cfeea47c8e48f271e4c0f353ea02513beef1ea9a03f2132e6235c278c98f0350"
+RC_PACKAGE="dist/wrone_1.0.0~rc1_amd64.deb"
+EXPECTED_RC_SHA="fcad84b3254011ce4ae55788ff897309022a930be75baa179db58235270b9289"
 EXPECTED_CONFIG_SHA="06d861957956fbf751b0618b604a463144be468af1111db4901ab16351eeb450"
 
 fail=0
@@ -64,13 +66,26 @@ if [[ -f "$RELEASE_PACKAGE" ]]; then
 else
   echo "NOT_RUN: dist/wrone_0.2.0-preview.2_amd64.deb is absent; release hash not rechecked"
 fi
+echo "== real 1.0.0~rc1 artifact identity =="
+if [[ ! -f "$RC_PACKAGE" ]]; then
+  echo "FAIL missing $RC_PACKAGE"
+  fail=1
+else
+  actual="$(sha256sum "$RC_PACKAGE" | awk '{print $1}')"
+  echo "$RC_PACKAGE sha256=$actual"
+  [[ "$actual" == "$EXPECTED_RC_SHA" ]] || { echo "FAIL RC package hash mismatch"; fail=1; }
+  version="$(dpkg-deb -f "$RC_PACKAGE" Version)"
+  echo "RC package version=$version"
+  [[ "$version" == "1.0.0~rc1" ]] || { echo "FAIL unexpected RC version"; fail=1; }
+fi
 
 echo "== evidence files =="
 for name in \
   environment.log systemd.log journal-redaction.log journal-after-dictation.log \
   journal-bad-model.log dictation-ipc.log upgrade-rollback.log \
   upgrade-install.log downgrade-install.log uninstall.log reinstall.log \
-  rc-build.log rc-version.txt uninstalled-enabled.log package.sha256 \
+  rc-package.txt rc-version.txt rc-wrone-version.log package-under-test.txt \
+  uninstalled-enabled.log package.sha256 \
   package-query.log binaries.sha256 config-before.sha256 config-injected.sha256 \
   config-restored.sha256 models-file-count.txt models-targets.txt; do
   check_file "$EVIDENCE/logs/$name"
@@ -125,6 +140,16 @@ check_absent "$EVIDENCE/logs/dictation-ipc.log" "你好世界"
 
 echo "== upgrade / downgrade / uninstall =="
 check_marker "$EVIDENCE/logs/rc-version.txt" "1.0.0~rc1"
+check_marker "$EVIDENCE/logs/package-under-test.txt" "$EXPECTED_RELEASE_SHA"
+check_marker "$EVIDENCE/logs/package-under-test.txt" "Version: 0.2.0-preview.2"
+check_marker "$EVIDENCE/logs/rc-package.txt" "$EXPECTED_RC_SHA"
+check_marker "$EVIDENCE/logs/rc-package.txt" "Version: 1.0.0~rc1"
+check_marker "$EVIDENCE/logs/rc-wrone-version.log" "wrone 1.0.0-rc.1"
+check_marker "$EVIDENCE/logs/upgrade-rollback.log" "PASS base artifact is the canonical preview.2"
+check_marker "$EVIDENCE/logs/upgrade-rollback.log" "PASS RC artifact metadata is 1.0.0~rc1"
+check_marker "$EVIDENCE/logs/upgrade-rollback.log" "PASS RC binary reports the 1.0.0-rc.1 source version"
+check_absent "$EVIDENCE/logs/upgrade-rollback.log" "build synthetic"
+check_absent "$EVIDENCE/logs/upgrade-rollback.log" "rc-build.log"
 check_marker "$EVIDENCE/logs/upgrade-rollback.log" "PASS upgrade version is 1.0.0~rc1"
 check_marker "$EVIDENCE/logs/upgrade-rollback.log" "PASS downgrade version is 0.2.0-preview.2"
 check_marker "$EVIDENCE/logs/upgrade-rollback.log" "PASS package removed"
@@ -135,7 +160,7 @@ for stage in after-upgrade after-downgrade after-uninstall after-reinstall; do
   check_marker "$EVIDENCE/logs/$stage.models.log" "model_files=388"
 done
 check_marker "$EVIDENCE/logs/upgrade-rollback.log" "PASS original config bytes restored"
-check_marker "$EVIDENCE/logs/upgrade-rollback.log" "RESULT PASS=24 FAIL=0 NOT_RUN=2"
+check_marker "$EVIDENCE/logs/upgrade-rollback.log" "RESULT PASS=27 FAIL=0 NOT_RUN=2"
 
 echo "== missing-model regression test =="
 if ! RUSTUP_TOOLCHAIN="$RUSTUP_TOOLCHAIN" cargo test -p wrone-foundation \
@@ -153,7 +178,6 @@ fi
 # Honest boundaries. These are not PASS and must stay visible to the gate.
 echo "NOT_RUN: physical logout/login and graphical-session.target auto-start (VM has no graphical login)"
 echo "NOT_RUN: real IBus focus-triggered dictation commit after recovery (belongs to W-023)"
-echo "NOT_RUN: true v1.0.0 RC artifact upgrade (version was rewritten on the preview.2 payload)"
 echo "NOT_RUN: screenshots or recording of the tray/settings and crash recovery (no physical session)"
 echo "NOT_RUN: system journal audit (only journalctl --user was inspected)"
 

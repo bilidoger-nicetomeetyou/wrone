@@ -1394,7 +1394,8 @@ bash framework/evidence/W-024/verify.sh
 - owner：UI（ARCH 协助）
 - 状态：READY（自动证据完成；物理登录/真实 IBus 提交/截图仍 `NOT_RUN`）
 - 依赖：W-018、W-021
-- 分支：`test/w-025-session-lifecycle`（基于 W-024 `227439f`）
+- 分支：`test/w-025-session-lifecycle`（基于 W-024 `227439f`）；
+  RC 制品分支 `release/w-025-rc1`
 
 **范围**
 
@@ -1446,19 +1447,22 @@ bash framework/evidence/W-025/verify.sh
 - `framework/evidence/W-025/media/`：登录后托盘/设置、崩溃恢复录屏。
 - `framework/evidence/W-025/harness/`：systemd、journal、升级矩阵复现脚本。
 
-**实现结果（2026-11-10）**
+**实现结果（2026-11-15）**
 
-- 制品：`dist/wrone_0.2.0-preview.2-w025-local_amd64.deb`，
-  SHA-256 `64e18eee...`；发布制品 `dist/wrone_0.2.0-preview.2_amd64.deb`
-  保持 `f9b6ccc3...` 未被替换。
+- 会话/崩溃/journald 证据制品：
+  `dist/wrone_0.2.0-preview.2-w025-local_amd64.deb`，
+  SHA-256 `64e18eee...`；canonical 分发件
+  `dist/wrone_0.2.0-preview.2_amd64.deb` 为 `cfeea47c...` 且未被替换。
 - 服务：真实 user systemd 259 上 `enable --now` 成功，两个 unit 均
   `enabled`/`active`；uid 1000，运行目录 0700，socket/pid 0600；重复 start
   不产生第二实例；停止后 0.21 s 内退出。
 - 崩溃恢复：`kill -9` daemon 后 2.08 s 拉起，`wrone status` 9.11 s 可用
   （模型加载，单独记录）；tray 3.10 s 恢复。
-- 升级/回滚：preview.2 载荷重写为合成 `1.0.0~rc1`，升级/降级/卸载/重装
-  全通过；配置字节、API key 哨兵、388 个模型文件保持；真实 v1.0.0 RC
-  制品尚不存在，记 `NOT_RUN`。
+- 升级/回滚：从 `release/w-025-rc1` `736332b` 源码构建真实
+  `dist/wrone_1.0.0~rc1_amd64.deb`（SHA-256 `fcad84b3...`，Cargo 源码版本
+  `1.0.0-rc.1`，二进制作 `wrone --version` 输出 `wrone 1.0.0-rc.1`）。
+  canonical preview.2 → RC → preview.2 → 卸载 → 重装全通过；配置字节、
+  API key 哨兵、388 个模型文件保持。断言 4 的跨版本升级部分改判 PASS。
 - journald：mock 听写后无 partial/final/rewritten 文本、无测试 API key；
   缺模型错误原先无恢复命令，已改为追加
   `wrone models list` / `wrone models import <profile> <source>`，先写失败
@@ -1467,9 +1471,9 @@ bash framework/evidence/W-025/verify.sh
   is-enabled` 在 unit 缺失时返回 `not-found`，重装后链接继续有效。
 - 门禁：`verify-card.sh W-025` 结果见 `framework/evidence/W-025/verify-*.log`；
   `cargo test --workspace` 与 `verify-all.sh` 结果记入主机门禁日志。
-- 仍为 `NOT_RUN`：物理注销/登录自动启动、真实 IBus 焦点听写提交、真实
-  v1.0.0 RC 跨版本升级、托盘/设置截图或录屏、系统 journal。本卡保持
-  READY，不进入 DONE。
+- 仍为 `NOT_RUN`：物理注销/登录自动启动、真实 IBus 焦点听写提交、GA
+  `1.0.0` 升级路径（本卡只到 RC）、托盘/设置截图或录屏、系统 journal。
+  本卡保持 READY，不进入 DONE。
 
 ---
 

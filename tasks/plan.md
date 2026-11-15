@@ -109,7 +109,7 @@ v1.0.0 必须同时满足：
 | W-023 | QA / IME / ARCH | 真实 GNOME Wayland：聚焦 → 自动开麦 → preedit → commit；无全局快捷键；焦点/密码/终端安全 | DONE（KVM Wayland；虚拟 PipeWire 声源；物理麦克风/CER 仍 `NOT_RUN`） |
 | W-024 | UI | 真实 Wayland 设置窗口（6 组）、托盘状态、键盘/Orca/缩放/主题 | READY（可访问性/保存/托盘/明暗 200% 截图与录屏 PASS；物理登录、Orca、仅键盘、托盘截图 `NOT_RUN`） |
 | W-037 | UI / TTS | 托盘朗读选中文本/最近转写闭环（W-024 缺陷） | DONE（`Read latest transcript` 与失败通知 PASS；可听播放/物理点击/原始选中文本 `NOT_RUN`） |
-| W-025 | UI / ARCH | 真实 user systemd、kill -9 恢复、升级/降级/卸载、日志脱敏 | READY（systemd/崩溃/合成 RC 矩阵/脱敏 PASS；物理登录、真实 RC 升级、截图 `NOT_RUN`） |
+| W-025 | UI / ARCH | 真实 user systemd、kill -9 恢复、升级/降级/卸载、日志脱敏 | READY（systemd/崩溃/真实 `1.0.0~rc1` 矩阵/脱敏 PASS；物理登录、GA 升级路径、截图 `NOT_RUN`） |
 | W-009 | VOICE | 20 条真人中英混合 CER 语料与质量门禁 | BLOCKED（缺语料） |
 | W-031 | TTS | HQ TTS 首包 ≤2 s、RSS/VRAM 预算与 `auto` 策略 | DONE（首包 15.1 s `NOT_RUN`；RSS/VRAM/停止/10 句/降档 PASS，`high` 非默认） |
 

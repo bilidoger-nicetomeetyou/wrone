@@ -1,0 +1,4 @@
+fcad84b3254011ce4ae55788ff897309022a930be75baa179db58235270b9289  /home/ubuntu/wrone-1.0.0-rc1.deb
+Package: wrone
+Version: 1.0.0~rc1
+Architecture: amd64

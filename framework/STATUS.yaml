@@ -54,7 +54,7 @@ cards:
   W-022: { title: GTK4/Adwaita 设置窗口, owner: UI, status: DONE, note: 真实 GNOME Wayland 视觉复核 NOT_RUN }
   W-023: { title: 真实 Wayland 输入框聚焦自动听写与 IBus 提交验收, owner: QA, status: DONE, note: "KVM GNOME Wayland PASS；140 次切换、0 次观察到的跨应用插入（非绝对零）、5 次提交信号被客户端丢弃；虚拟 PipeWire 声源，W-009 人工 CER 仍 BLOCKED", evidence: framework/evidence/W-023/ }
   W-024: { title: 真实 Wayland 设置/托盘/可访问性验收, owner: UI, status: READY, note: "可访问性/保存/托盘 D-Bus/明暗 200% 截图与录屏已通过；物理 Wayland 登录、Orca、仅键盘保存、托盘截图仍 NOT_RUN；朗读入口由 W-037 闭环" }
-  W-025: { title: 真实 user systemd 与升级回滚, owner: UI, status: READY, note: "systemd/崩溃/升级矩阵与 journal 脱敏 PASS；物理登录、真实 v1.0.0 RC 升级与截图仍 NOT_RUN" }
+  W-025: { title: 真实 user systemd 与升级回滚, owner: UI, status: READY, note: "systemd/崩溃/真实 1.0.0~rc1 升级降级与 journal 脱敏 PASS；物理登录、GA 1.0.0 路径与截图仍 NOT_RUN" }
   W-026: { title: 依赖 CVE、SBOM 与供应链门禁, owner: QA, status: DONE, note: "0 CVE、151 包许可证 PASS、154 组件 SBOM、F-07 与 VM 渗透 23/23 PASS；总指挥复核合并" }
   W-027: { title: 运行时配置热更新, owner: ARCH, status: DONE, note: "6 字段热更新、事务化写盘、try_lock busy、ConfigApplied 响应、错误码映射与设置窗口异步保存 PASS；非作者复核 C1-C3/R1-R9 已在 709e4c0 + affe49f + bf4138f 修复（含朗读代际隔离）；真实 GTK 点击/真实模型 TTS 重建/跨进程端到端 OUT_OF_SCOPE 由 W-024/W-031/W-032 负责", evidence: framework/evidence/W-027/ }
   W-028: { title: 长稳与故障注入, owner: QA, status: IN_PROGRESS, note: "2 h mock soak PASS（7200.6 s/6188 cycles，RSS +0.11%，fd/线程无增长，lifecycle PASS）；headless 故障注入 PASS=21/25（4 项图形 VM NOT_RUN）；8 h GA soak 与 suspend/resume/热插拔/实时 IBus 场景未运行", evidence: framework/evidence/W-028/ }
@@ -92,7 +92,7 @@ releases:
   ga_not_run:
     - W-009 真人中英混合 CER（BLOCKED，缺语料）
     - W-024 物理 Wayland 登录、Orca、仅键盘保存与托盘截图（视觉/录屏、AT-SPI、托盘动作已 PASS）
-    - W-025 物理注销/登录自动启动、真实 v1.0.0 RC 跨版本升级、托盘/设置截图（user systemd 与合成 RC 矩阵已 PASS）
+    - W-025 物理注销/登录自动启动、GA 1.0.0 升级路径、托盘/设置截图（user systemd、崩溃恢复与真实 1.0.0~rc1 矩阵已 PASS）
     - W-027 范围外证据：真实 GTK 点击（W-024）、真实模型 TTS 热重建（W-031/W-032）、跨进程端到端（W-032）
     - W-028 长稳、故障注入与资源回归
     - W-029 残余：真实 ModelScope 大文件传输与真实内网镜像未实测（离线 fixture、URL 派生与 bundle PASS）

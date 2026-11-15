@@ -1,7 +1,21 @@
-date: 2026-11-10T16:31:55+08:00
-package under test: /tmp/wrone-w025.deb
-sha256: 64e18eee811e8ef5a1d17b1b1c0204b0383bf88be0b65138dc7901bdca5e665f
+date: 2026-11-15T09:09:32+08:00
+base package: /home/ubuntu/wrone-preview2.deb
+base sha256: cfeea47c8e48f271e4c0f353ea02513beef1ea9a03f2132e6235c278c98f0350
+base version: 0.2.0-preview.2
+RC package: /home/ubuntu/wrone-1.0.0-rc1.deb
+RC sha256: fcad84b3254011ce4ae55788ff897309022a930be75baa179db58235270b9289
 config original mode: 664
+cfeea47c8e48f271e4c0f353ea02513beef1ea9a03f2132e6235c278c98f0350  /home/ubuntu/wrone-preview2.deb
+Package: wrone
+Version: 0.2.0-preview.2
+Architecture: amd64
+PASS base artifact is the canonical preview.2
+fcad84b3254011ce4ae55788ff897309022a930be75baa179db58235270b9289  /home/ubuntu/wrone-1.0.0-rc1.deb
+Package: wrone
+Version: 1.0.0~rc1
+Architecture: amd64
+1.0.0~rc1
+PASS RC artifact metadata is 1.0.0~rc1
 
 == before ==
 wrone 0.2.0-preview.2 install ok installed
@@ -12,19 +26,19 @@ sentinel_lines=1
 /mnt/models/asr/sensevoice
 /mnt/models/asr/streaming-zipformer-bilingual-zh-en-2023-02-20
 /mnt/models/tts/kokoro-multi-lang-v1_1
-
-== build synthetic 1.0.0~rc1 from the preview.2 payload ==
-dpkg-deb: building package 'wrone' in '/tmp/w025/run/wrone_1.0.0~rc1_amd64.deb'.
-1.0.0~rc1
+Warning: The unit file, source configuration file or drop-ins of wrone-tray.service changed on disk. Run 'systemctl --user daemon-reload' to reload units.
+Warning: The unit file, source configuration file or drop-ins of wrone-daemon.service changed on disk. Run 'systemctl --user daemon-reload' to reload units.
 
 == upgrade to 1.0.0~rc1 ==
 PASS dpkg installed 1.0.0~rc1
-(Reading database ... 154542 files and directories currently installed.)
-Preparing to unpack .../run/wrone_1.0.0~rc1_amd64.deb ...
+(Reading database ... 154561 files and directories currently installed.)
+Preparing to unpack .../ubuntu/wrone-1.0.0-rc1.deb ...
 Unpacking wrone (1.0.0~rc1) over (0.2.0-preview.2) ...
 Setting up wrone (1.0.0~rc1) ...
 version=1.0.0~rc1
 PASS upgrade version is 1.0.0~rc1
+wrone 1.0.0-rc.1
+PASS RC binary reports the 1.0.0-rc.1 source version
 156daea39036aca2064b7af2f97ee634669f1bce0fd2106e529d31f54d9b6643  /home/ubuntu/.config/wrone/config.toml
 sentinel_count=1
 model_files=388
@@ -35,8 +49,8 @@ PASS after-upgrade kept the config bytes unchanged
 == downgrade to preview.2 ==
 PASS dpkg installed preview.2 again
 dpkg: warning: downgrading wrone (1.0.0~rc1) to (0.2.0-preview.2)
-(Reading database ... 154542 files and directories currently installed.)
-Preparing to unpack /tmp/wrone-w025.deb ...
+(Reading database ... 154563 files and directories currently installed.)
+Preparing to unpack .../home/ubuntu/wrone-preview2.deb ...
 Unpacking wrone (0.2.0-preview.2) over (1.0.0~rc1) ...
 Setting up wrone (0.2.0-preview.2) ...
 version=0.2.0-preview.2
@@ -49,7 +63,7 @@ PASS after-downgrade preserved all model files
 PASS after-downgrade kept the config bytes unchanged
 
 == uninstall ==
-(Reading database ... 154540 files and directories currently installed.)
+(Reading database ... 154559 files and directories currently installed.)
 Removing wrone (0.2.0-preview.2) ...
 PASS package removed
 PASS installed binary removed
@@ -68,8 +82,8 @@ note: the user enable symlink remains (dangling) after package removal
 == reinstall preview.2 ==
 PASS dpkg reinstalled preview.2
 Selecting previously unselected package wrone.
-(Reading database ... 154521 files and directories currently installed.)
-Preparing to unpack /tmp/wrone-w025.deb ...
+(Reading database ... 154540 files and directories currently installed.)
+Preparing to unpack .../home/ubuntu/wrone-preview2.deb ...
 Unpacking wrone (0.2.0-preview.2) ...
 Setting up wrone (0.2.0-preview.2) ...
 version=0.2.0-preview.2
@@ -86,6 +100,6 @@ active
 == restore original config ==
 06d861957956fbf751b0618b604a463144be468af1111db4901ab16351eeb450  /home/ubuntu/.config/wrone/config.toml
 PASS original config bytes restored
-NOT_RUN true v1.0.0 RC artifact upgrade (no RC package exists; version was rewritten on the preview.2 payload)
+NOT_RUN GA 1.0.0 upgrade path (the tested artifact is the RC, not the final GA package)
 NOT_RUN IBus dictation commit after upgrade/downgrade (belongs to W-023)
-RESULT PASS=24 FAIL=0 NOT_RUN=2
+RESULT PASS=27 FAIL=0 NOT_RUN=2

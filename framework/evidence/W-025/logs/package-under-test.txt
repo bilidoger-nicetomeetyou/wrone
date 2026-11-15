@@ -1,0 +1,4 @@
+cfeea47c8e48f271e4c0f353ea02513beef1ea9a03f2132e6235c278c98f0350  /home/ubuntu/wrone-preview2.deb
+Package: wrone
+Version: 0.2.0-preview.2
+Architecture: amd64

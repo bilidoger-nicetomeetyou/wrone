@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# W-025: packaged upgrade/downgrade/uninstall matrix with a synthetic RC
-# version. The payload is preview.2 (no v1.0.0 RC artifact exists yet), so the
-# version number is rewritten to exercise dpkg ordering and file preservation.
+# W-025: packaged upgrade/downgrade/uninstall matrix using a genuine v1.0.0
+# RC artifact built from the release/w-025-rc1 branch. The base package is the
+# canonical distributable preview.2 (cfeea47c...), not a card-local rebuild.
 set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -9,11 +9,11 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$HERE/lib.sh"
 start_log upgrade-rollback
 
-PKG="${1:-$OUT/wrone_0.2.0-preview.2-w025-local_amd64.deb}"
+PKG="${1:-$OUT/wrone_0.2.0-preview.2_amd64.deb}"
+RC_PKG="${2:-$OUT/wrone_1.0.0~rc1_amd64.deb}"
+BASE_VERSION="$(dpkg-deb -f "$PKG" Version 2>/dev/null || echo unknown)"
 CONFIG="$HOME/.config/wrone/config.toml"
 BACKUP="$OUT/config-before.toml"
-RC_DIR="$OUT/rc"
-RC_PKG="$OUT/wrone_1.0.0~rc1_amd64.deb"
 CONFIG_ORIGINAL_MODE="$(file_mode "$CONFIG")"
 
 restore() {
@@ -21,8 +21,9 @@ restore() {
     cp "$BACKUP" "$CONFIG"
     chmod "$CONFIG_ORIGINAL_MODE" "$CONFIG" 2>/dev/null || true
   fi
-  if ! dpkg-query -W -f='${Status}' wrone 2>/dev/null | grep -q 'install ok installed'; then
-    sudo dpkg -i "$PKG" >/dev/null 2>&1 || true
+  current="$(dpkg-query -W -f='${Version}' wrone 2>/dev/null || true)"
+  if [[ "$current" != "$BASE_VERSION" ]]; then
+    sudo dpkg -i --force-downgrade "$PKG" >/dev/null 2>&1 || true
   fi
   systemctl --user daemon-reload >/dev/null 2>&1 || true
   systemctl --user start wrone-daemon.service wrone-tray.service >/dev/null 2>&1 || true
@@ -31,9 +32,33 @@ restore() {
 trap restore EXIT
 
 info "date: $(date -Is)"
-info "package under test: $PKG"
-info "sha256: $(sha256sum "$PKG" | awk '{print $1}')"
+info "base package: $PKG"
+info "base sha256: $(sha256sum "$PKG" | awk '{print $1}')"
+info "base version: $BASE_VERSION"
+info "RC package: $RC_PKG"
+info "RC sha256: $(sha256sum "$RC_PKG" | awk '{print $1}')"
 info "config original mode: $CONFIG_ORIGINAL_MODE"
+
+{
+  sha256sum "$PKG"
+  dpkg-deb -f "$PKG" Package Version Architecture
+} | tee "$OUT/package-under-test.txt"
+[[ "$BASE_VERSION" == "0.2.0-preview.2" ]] \
+  && ok "base artifact is the canonical preview.2" \
+  || bad "base artifact version is $BASE_VERSION"
+if [[ -f "$RC_PKG" ]]; then
+  {
+    sha256sum "$RC_PKG"
+    dpkg-deb -f "$RC_PKG" Package Version Architecture
+  } | tee "$OUT/rc-package.txt"
+  RC_VERSION="$(dpkg-deb -f "$RC_PKG" Version)"
+  echo "$RC_VERSION" | tee "$OUT/rc-version.txt"
+  [[ "$RC_VERSION" == "1.0.0~rc1" ]] \
+    && ok "RC artifact metadata is 1.0.0~rc1" \
+    || bad "RC artifact metadata is $RC_VERSION"
+else
+  bad "missing RC package: $RC_PKG"
+fi
 
 info
 info "== before =="
@@ -68,16 +93,6 @@ readlink -f "$HOME/.local/share/wrone/models"/* | sort | tee "$OUT/models-target
 systemctl --user stop wrone-tray.service wrone-daemon.service
 sleep 1
 
-info
-info "== build synthetic 1.0.0~rc1 from the preview.2 payload =="
-rm -rf "$RC_DIR"
-mkdir -p "$RC_DIR"
-dpkg-deb -R "$PKG" "$RC_DIR"
-sed -i 's/^Version: .*/Version: 1.0.0~rc1/' "$RC_DIR/DEBIAN/control"
-dpkg-deb --root-owner-group -b "$RC_DIR" "$RC_PKG" >"$OUT/rc-build.log" 2>&1
-cat "$OUT/rc-build.log"
-dpkg-deb -f "$RC_PKG" Version | tee "$OUT/rc-version.txt"
-
 check_config() {
   local stage="$1"
   sha256sum "$CONFIG" | tee "$OUT/$stage.config.sha256"
@@ -109,11 +124,15 @@ cat "$OUT/upgrade-install.log"
 version="$(dpkg-query -W -f='${Version}' wrone)"
 info "version=$version"
 [[ "$version" == "1.0.0~rc1" ]] && ok "upgrade version is 1.0.0~rc1" || bad "upgrade version=$version"
+/usr/bin/wrone --version 2>&1 | tee "$OUT/rc-wrone-version.log"
+grep -q '1.0.0-rc.1' "$OUT/rc-wrone-version.log" \
+  && ok "RC binary reports the 1.0.0-rc.1 source version" \
+  || bad "RC binary does not report 1.0.0-rc.1"
 check_config after-upgrade
 
 info
 info "== downgrade to preview.2 =="
-if sudo dpkg -i "$PKG" >"$OUT/downgrade-install.log" 2>&1; then
+if sudo dpkg -i --force-downgrade "$PKG" >"$OUT/downgrade-install.log" 2>&1; then
   ok "dpkg installed preview.2 again"
 else
   bad "dpkg failed to downgrade"
@@ -121,7 +140,7 @@ fi
 cat "$OUT/downgrade-install.log"
 version="$(dpkg-query -W -f='${Version}' wrone)"
 info "version=$version"
-[[ "$version" == "0.2.0-preview.2" ]] && ok "downgrade version is 0.2.0-preview.2" || bad "downgrade version=$version"
+[[ "$version" == "$BASE_VERSION" ]] && ok "downgrade version is $BASE_VERSION" || bad "downgrade version=$version"
 check_config after-downgrade
 
 info
@@ -158,7 +177,7 @@ fi
 cat "$OUT/reinstall.log"
 version="$(dpkg-query -W -f='${Version}' wrone)"
 info "version=$version"
-[[ "$version" == "0.2.0-preview.2" ]] && ok "reinstall version is 0.2.0-preview.2" || bad "reinstall version=$version"
+[[ "$version" == "$BASE_VERSION" ]] && ok "reinstall version is $BASE_VERSION" || bad "reinstall version=$version"
 check_config after-reinstall
 systemctl --user daemon-reload
 systemctl --user start wrone-daemon.service wrone-tray.service
@@ -177,6 +196,6 @@ else
   bad "original config bytes were not restored"
 fi
 
-notrun "true v1.0.0 RC artifact upgrade (no RC package exists; version was rewritten on the preview.2 payload)"
+notrun "GA 1.0.0 upgrade path (the tested artifact is the RC, not the final GA package)"
 notrun "IBus dictation commit after upgrade/downgrade (belongs to W-023)"
 summary
