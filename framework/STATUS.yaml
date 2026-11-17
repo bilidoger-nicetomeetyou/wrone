@@ -93,7 +93,7 @@ releases:
     - W-009 真人中英混合 CER（BLOCKED，缺语料）
     - W-025 残余：GA 1.0.0 升级路径（真实 1.0.0~rc1 与物理登录/自启/journal 已 PASS；W-032 需在 GA 制品复跑）
     - W-027 范围外证据：真实模型 TTS 热重建（W-031/W-032）、跨进程端到端（W-032）
-    - W-028 长稳、故障注入与资源回归
+    - W-028 残余：8 h GA soak、suspend/resume、音频热插拔、实时 IBus 焦点切换、听写中 kill daemon（2 h soak 与 headless 故障注入已 PASS）
     - W-029 残余：真实内网镜像未实测（离线 fixture、URL 派生、真实 ModelScope 189.1 MiB 传输与 bundle PASS）
     - W-030 可复现性门禁需在包含 W-029 的 v1.0.0 构建上重跑
     - W-031 HQ TTS 首包 15.1 s 未达 2 s（NOT_RUN；high 非默认、auto 降档可见，RSS/VRAM/停止/10 句已 PASS）
