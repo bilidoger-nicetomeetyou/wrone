@@ -210,6 +210,13 @@ impl PlaybackHandle for PwPlayHandle {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::Mutex;
+
+    // These tests write a fake `pw-play` and execute it immediately. Running
+    // them concurrently can make another test's `spawn` inherit the writer's
+    // temporary file handle and fail with ETXTBSY on tmpfs, so serialize the
+    // tests that use `fake_player`.
+    static FAKE_PLAYER_LOCK: Mutex<()> = Mutex::new(());
 
     #[test]
     fn null_sink_reports_not_playing() {
@@ -258,6 +265,9 @@ mod tests {
 
     #[test]
     fn failing_pw_play_is_reported_instead_of_silent_playback() {
+        let _guard = FAKE_PLAYER_LOCK
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         let (_dir, sink) = fake_player("#!/bin/sh\necho 'no such device' >&2\nexit 4\n");
         let err = match sink.play(&buffer()) {
             Ok(_) => panic!("a failing pw-play was reported as successful playback"),
@@ -270,6 +280,9 @@ mod tests {
 
     #[test]
     fn successful_short_pw_play_is_not_an_error() {
+        let _guard = FAKE_PLAYER_LOCK
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         let (_dir, sink) = fake_player("#!/bin/sh\nexit 0\n");
         let handle = sink.play(&buffer()).unwrap();
         assert!(!handle.is_playing());
@@ -277,6 +290,9 @@ mod tests {
 
     #[test]
     fn running_pw_play_is_returned_and_can_be_stopped() {
+        let _guard = FAKE_PLAYER_LOCK
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         let (_dir, sink) = fake_player("#!/bin/sh\nexec sleep 30\n");
         let mut handle = sink.play(&buffer()).unwrap();
         assert!(handle.is_playing());
