@@ -1,0 +1,124 @@
+date: 2026-11-16T05:35:20+01:00
+uid: 1000
+package: wrone 0.2.0-preview.2 install ok installed
+systemd: systemd 259 (259.5-0ubuntu3.4)
+unit hashes:
+f1d966b454b0d723010af0c509c18bf48f5fc2bf9d57ab3b7175a0ce3c686844  /usr/lib/systemd/user/wrone-daemon.service
+62f90391f72af25c8292b00da6aed007e002afbfc51eb237217b535bdcee16cb  /usr/lib/systemd/user/wrone-tray.service
+
+== enable and start ==
+PASS enable --now returned success
+
+== enabled / active contract ==
+wrone-daemon.service is-enabled=enabled is-active=active
+PASS wrone-daemon.service is-enabled
+PASS wrone-daemon.service is-active
+wrone-tray.service is-enabled=enabled is-active=active
+PASS wrone-tray.service is-enabled
+PASS wrone-tray.service is-active
+
+== ownership, socket and instance count ==
+daemon MainPID=11660 tray MainPID=11661
+PASS daemon runs as uid 1000
+PASS tray runs as uid 1000
+/run/user/1000/wrone mode=700
+/run/user/1000/wrone/daemon.sock mode=600
+/run/user/1000/wrone/daemon.pid mode=600
+PASS runtime dir is 0700
+PASS socket is 0600
+PASS pid file is 0600
+daemon_count=1 tray_count=1
+PASS one daemon instance
+PASS one tray instance
+
+== duplicate start is a no-op ==
+before_daemon=11660 after_daemon=11660
+before_tray=11661 after_tray=11661
+PASS repeated start kept the same MainPIDs
+
+== stop and start ==
+PASS daemon stopped
+daemon_exit_seconds=0.09
+PASS no daemon process after stop
+PASS one daemon after start
+PASS one tray after start
+
+== kill -9 daemon ==
+old_pid=12452 new_pid=12574
+process_restart_seconds=2.09
+ipc_ready_seconds=5.39
+NRestarts=1
+PASS systemd restarted the daemon after kill -9
+PASS daemon process restarted within 5 s (2.09 s)
+PASS wrone status answered after restart (5.39 s)
+PASS runtime dir still 0700 after restart
+PASS socket still 0600 after restart
+
+== kill -9 tray ==
+old_tray=12453 new_tray=12809 restart_seconds=3.06
+tray_NRestarts=1
+PASS systemd restarted the tray after kill -9
+PASS tray restarted within 5 s (3.06 s)
+
+== final contract ==
+active
+active
+pid: 12574
+daemon: wrone-daemon (protocol v1)
+state: Idle
+playback: Idle
+PASS final daemon count is 1
+PASS final tray count is 1
+
+== physical session identity ==
+session_id=11
+Id=11
+Seat=seat0
+TTY=tty2
+Type=wayland
+Class=user
+Active=yes
+State=active
+PASS session type is wayland
+PASS session is active
+PASS session class is user
+XDG_SESSION_TYPE=wayland gnome_shell_pid=11302
+PASS collector sees XDG_SESSION_TYPE=wayland
+PASS live gnome-shell and Wayland socket are present
+
+== logout / login autostart ==
+before logout: session=11 daemon=12574 tray=12809
+logout requested at 2026-11-16T05:35:34+01:00
+greeter_session=c2 input_bridge=10.0.2.2:8877
+PASS GDM greeter is active after logout
+sent ['shift']
+sent ['esc']
+sent ['ret']
+sent ['<redacted-test-password>']
+sent ['ret']
+PASS QMP keyboard typed the greeter password
+after login: session=15 login_seconds=6
+PASS GDM autologin created a new graphical session (6 s)
+Id=15
+Seat=seat0
+TTY=tty2
+Type=wayland
+Class=user
+Active=yes
+State=active
+PASS new session type is wayland
+after login: daemon=14319 tray=14326 autostart_seconds=10
+graphical-session.target=active
+PASS graphical-session.target is active after login
+PASS new daemon PID differs from the pre-logout PID
+PASS new tray PID differs from the pre-logout PID
+PASS exactly one daemon after login
+PASS exactly one tray after login
+wrone-daemon.service is-enabled=enabled
+PASS wrone-daemon.service stayed enabled
+wrone-tray.service is-enabled=enabled
+PASS wrone-tray.service stayed enabled
+PASS runtime dir is 0700 after login
+PASS socket is 0600 after login
+NOT_RUN real IBus focus-triggered dictation commit after recovery (belongs to W-023)
+RESULT PASS=44 FAIL=0 NOT_RUN=1

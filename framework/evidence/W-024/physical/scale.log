@@ -1,0 +1,7 @@
+== before: physical 1920x1080 ==
+  mode=1920x1080@60.000 1920x1080 refresh=60 preferred=1,1.25,1.3333333730697632,1.5,1.6666666269302368,2 current=undefined
+logical=0,0 scale=1 transform=0 primary=true monitors=[["Virtual-1","RHT","QEMU Monitor","0x00000000"]]
+== apply real compositor scale 2 at 3840x2160 ==
+logical=0,0 scale=2 transform=0 primary=true monitors=[["Virtual-1","RHT","QEMU Monitor","0x00000000"]]
+== restore 1920x1080 scale 1 ==
+logical=0,0 scale=1 transform=0 primary=true monitors=[["Virtual-1","RHT","QEMU Monitor","0x00000000"]]

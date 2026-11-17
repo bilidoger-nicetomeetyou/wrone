@@ -1,0 +1,5 @@
+Orca version 50.3, AT-SPI2 version: 2.60.4, Session: wayland
+ActiveState=active
+MainPID=25584
+ExecStart={ path=orca ; argv[]=orca --replace --debug --debug-file /tmp/w024-physical/orca-debug.log ; ignore_errors=no ; start_time=[Mon 2026-11-16 06:06:36 CET] ; stop_time=[n/a] ; pid=25584 ; code=(null) ; status=0/0 }
+25584 orca

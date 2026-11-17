@@ -1,0 +1,31 @@
+app='wrone-settings' window='Wrone Settings' role='frame'
+CONTROL role='text' name='Microphone device' text='wrone-vm-mic' states=showing,sensitive
+CONTROL role='spin button' name='Sample rate (Hz)' text='17000' value=17000.0 states=focused,showing,sensitive
+CONTROL role='spin button' name='Maximum recording time (s)' text='61' value=61.0 states=showing,sensitive
+CONTROL role='switch' name='Voice activity detection' states=showing,sensitive
+CONTROL role='switch' name='Voice activity detection' states=showing,sensitive
+CONTROL role='combo box' name='Quality' selected=1 states=showing,sensitive
+CONTROL role='toggle button' name='' states=showing,sensitive
+CONTROL role='text' name='Language (auto, zh, en)' text='auto' states=showing,sensitive
+CONTROL role='spin button' name='Recognition threads' text='3' value=3.0 states=showing,sensitive
+CONTROL role='spin button' name='End-of-speech silence (ms)' text='650' value=650.0 states=showing,sensitive
+CONTROL role='switch' name='Read text aloud' states=showing,sensitive
+CONTROL role='switch' name='Read text aloud' states=showing,sensitive
+CONTROL role='combo box' name='Quality' selected=1 states=showing,sensitive
+CONTROL role='toggle button' name='' states=showing,sensitive
+CONTROL role='text' name='Voice (empty uses the backend default)' text='' states=showing,sensitive
+CONTROL role='spin button' name='Speed' text='1.05' value=1.05 states=showing,sensitive
+CONTROL role='switch' name='Cache generated speech' states=showing,sensitive
+CONTROL role='switch' name='Cache generated speech' states=showing,sensitive
+CONTROL role='switch' name='Polish with the local model' states=showing,sensitive
+CONTROL role='switch' name='Polish with the local model' states=showing,sensitive
+CONTROL role='switch' name='Log transcripts (not recommended)' states=showing,sensitive
+CONTROL role='switch' name='Log transcripts (not recommended)' states=showing,sensitive
+CONTROL role='switch' name='Retain dictation history' states=showing,sensitive
+CONTROL role='switch' name='Retain dictation history' states=showing,sensitive
+CONTROL role='spin button' name='History limit' text='110' value=110.0 states=showing,sensitive
+CONTROL role='button' name='Save' states=showing,sensitive
+CONTROL role='button' name='Minimize' states=showing,sensitive
+CONTROL role='button' name='Maximize' states=showing,sensitive
+CONTROL role='button' name='Close' states=showing,sensitive
+save_button_seen=True

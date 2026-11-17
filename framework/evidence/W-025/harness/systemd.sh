@@ -1,6 +1,20 @@
 #!/usr/bin/env bash
 # W-025: user systemd enable/start, single-instance, permissions and kill -9.
+#
+# --physical additionally proves logout/login autostart in a real graphical
+# session. It must run inside that session (WAYLAND_DISPLAY + session bus).
+# After logout the GDM greeter is driven through the QMP input bridge documented
+# in framework/evidence/W-023/harness/input-bridge.py. The test-VM password is
+# supplied as WRONE_VM_PASSWORD and is never written to the evidence log.
 set -uo pipefail
+
+PHYSICAL=0
+for arg in "$@"; do
+  case "$arg" in
+    --physical) PHYSICAL=1 ;;
+    *) echo "unknown argument: $arg" >&2; exit 2 ;;
+  esac
+done
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib.sh
@@ -186,6 +200,209 @@ systemctl --user is-active wrone-daemon.service wrone-tray.service
   && ok "final tray count is 1" \
   || bad "final tray count is not 1"
 
-notrun "physical logout/login and graphical-session.target auto-start (VM has no graphical login)"
-notrun "real IBus focus-triggered dictation commit after recovery (belongs to W-023)"
+if [[ "$PHYSICAL" == "1" ]]; then
+  info
+  info "== physical session identity =="
+  session_id="$(loginctl list-sessions --no-legend | awk -v u="$(id -un)" '$3==u && $4=="seat0" {print $1; exit}')"
+  info "session_id=${session_id:-none}"
+  if [[ -z "$session_id" ]]; then
+    bad "no graphical seat0 session for $(id -un)"
+  else
+    loginctl show-session "$session_id" --no-pager | grep -E '^(Id|Type|Class|Active|State|Seat|TTY|Display)=' | tee "$OUT/session-before.txt"
+    grep -q '^Type=wayland$' "$OUT/session-before.txt" && ok "session type is wayland" || bad "session is not wayland"
+    grep -q '^Active=yes$' "$OUT/session-before.txt" && ok "session is active" || bad "session is not active"
+    grep -q '^Class=user$' "$OUT/session-before.txt" && ok "session class is user" || bad "session class is not user"
+  fi
+  shell_pid="$(pgrep -u "$(id -u)" -f '^/usr/bin/gnome-shell --mode=ubuntu$' | head -1)"
+  info "XDG_SESSION_TYPE=${XDG_SESSION_TYPE:-unset} gnome_shell_pid=${shell_pid:-none}"
+  [[ "${XDG_SESSION_TYPE:-}" == "wayland" ]] && ok "collector sees XDG_SESSION_TYPE=wayland" || bad "collector is not in the wayland session"
+  if [[ -n "$shell_pid" && -S "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/wayland-0" ]]; then
+    ok "live gnome-shell and Wayland socket are present"
+  else
+    bad "no live gnome-shell or Wayland socket"
+  fi
+
+  info
+  info "== logout / login autostart =="
+  old_daemon="$(main_pid wrone-daemon.service)"
+  old_tray="$(main_pid wrone-tray.service)"
+  info "before logout: session=${session_id:-none} daemon=$old_daemon tray=$old_tray"
+  before_since="$(date -Is)"
+  before_epoch="$(date +%s)"
+  if ! command -v gnome-session-quit >/dev/null 2>&1; then
+    bad "gnome-session-quit is not installed"
+  else
+    ( gnome-session-quit --logout --no-prompt >"$OUT/logout-command.log" 2>&1 & ) || true
+    info "logout requested at $before_since"
+  fi
+  # Wait for the greeter, then type the test-VM password through QMP. This is a
+  # physical greeter login: the keyboard events go through the emulated PS/2
+  # keyboard, not through the guest session.
+  bridge="${WRONE_INPUT_BRIDGE:-10.0.2.2:8877}"
+  if [[ -z "${WRONE_VM_PASSWORD:-}" ]]; then
+    bad "WRONE_VM_PASSWORD is not set; cannot drive the GDM greeter"
+  else
+    greeter=""
+    for _ in $(seq 1 120); do
+      greeter="$(loginctl list-sessions --no-legend 2>/dev/null | awk '$3=="gdm-greeter" && $6=="greeter" {print $1; exit}')"
+      if [[ -n "$greeter" ]] && [[ "$(loginctl show-session "$greeter" -p Active --value 2>/dev/null)" == "yes" ]]; then
+        break
+      fi
+      greeter=""
+      sleep 0.5
+    done
+    info "greeter_session=${greeter:-none} input_bridge=$bridge"
+    if [[ -n "$greeter" ]]; then
+      ok "GDM greeter is active after logout"
+      python3 - "$bridge" "$WRONE_VM_PASSWORD" >"$OUT/greeter-login.log" 2>&1 <<'PY'
+import json
+import socket
+import sys
+import time
+
+host, port = sys.argv[1].rsplit(":", 1)
+
+
+def send(keys, redact=False):
+    with socket.create_connection((host, int(port)), timeout=10) as sock:
+        sock.sendall((json.dumps({"cmd": "keys", "keys": keys}) + "\n").encode())
+        reply = json.loads(sock.makefile("rb").readline())
+    if not reply.get("ok"):
+        detail = "<redacted-test-password>" if redact else keys
+        raise SystemExit(f"input bridge rejected {detail}: {reply}")
+    print("sent ['<redacted-test-password>']" if redact else f"sent {keys}", flush=True)
+
+
+send(["shift"])
+time.sleep(1.0)
+send(["esc"])
+time.sleep(0.5)
+send(["ret"])
+time.sleep(2.5)
+send(list(sys.argv[2]), redact=True)
+time.sleep(0.5)
+send(["ret"])
+PY
+      cat "$OUT/greeter-login.log"
+      if ! grep -q '^sent ' "$OUT/greeter-login.log"; then
+        bad "QMP login injection failed"
+      else
+        ok "QMP keyboard typed the greeter password"
+      fi
+    else
+      bad "GDM greeter did not appear after logout"
+    fi
+  fi
+  new_session=""
+  login_seconds="none"
+  wait_for_login() {
+    local i candidate state class
+    for i in $(seq 1 120); do
+      candidate="$(loginctl list-sessions --no-legend 2>/dev/null | awk -v u="$(id -un)" '$3==u && $4=="seat0" {print $1; exit}')"
+      if [[ -n "$candidate" && "$candidate" != "${session_id:-none}" ]]; then
+        state="$(loginctl show-session "$candidate" -p State --value 2>/dev/null || true)"
+        class="$(loginctl show-session "$candidate" -p Class --value 2>/dev/null || true)"
+        if [[ "$state" == "active" && "$class" == "user" ]]; then
+          new_session="$candidate"
+          login_seconds="$(awk -v s="$before_epoch" -v e="$(date +%s)" 'BEGIN{printf "%.0f", e-s}')"
+          return 0
+        fi
+      fi
+      sleep 0.5
+    done
+    return 1
+  }
+  if ! wait_for_login; then
+    info "first greeter login attempt did not start a session; retrying"
+    if [[ -n "${WRONE_VM_PASSWORD:-}" ]]; then
+      python3 - "$bridge" "$WRONE_VM_PASSWORD" >"$OUT/greeter-login-retry.log" 2>&1 <<'PY'
+import json
+import socket
+import sys
+import time
+
+host, port = sys.argv[1].rsplit(":", 1)
+
+
+def send(keys, redact=False):
+    with socket.create_connection((host, int(port)), timeout=10) as sock:
+        sock.sendall((json.dumps({"cmd": "keys", "keys": keys}) + "\n").encode())
+        reply = json.loads(sock.makefile("rb").readline())
+    if not reply.get("ok"):
+        detail = "<redacted-test-password>" if redact else keys
+        raise SystemExit(f"input bridge rejected {detail}: {reply}")
+    print("sent ['<redacted-test-password>']" if redact else f"sent {keys}", flush=True)
+
+send(["esc", "esc"])
+time.sleep(1.0)
+send(["ret"])
+time.sleep(2.5)
+send(list(sys.argv[2]), redact=True)
+time.sleep(0.5)
+send(["ret"])
+PY
+      cat "$OUT/greeter-login-retry.log"
+      wait_for_login || true
+    fi
+  fi
+  info "after login: session=${new_session:-none} login_seconds=$login_seconds"
+  if [[ -n "$new_session" ]]; then
+    ok "GDM autologin created a new graphical session ($login_seconds s)"
+    loginctl show-session "$new_session" --no-pager | grep -E '^(Id|Type|Class|Active|State|Seat|TTY|Display)=' | tee "$OUT/session-after.txt"
+    grep -q '^Type=wayland$' "$OUT/session-after.txt" && ok "new session type is wayland" || bad "new session is not wayland"
+  else
+    bad "no new graphical session appeared after logout"
+  fi
+  new_daemon=""
+  autostart_seconds="none"
+  for _ in $(seq 1 240); do
+    if systemctl --user is-active --quiet wrone-daemon.service \
+      && systemctl --user is-active --quiet wrone-tray.service \
+      && /usr/bin/wrone status >/dev/null 2>&1; then
+      new_daemon="$(main_pid wrone-daemon.service)"
+      if [[ -n "$new_daemon" && "$new_daemon" != "0" && "$new_daemon" != "$old_daemon" ]]; then
+        autostart_seconds="$(awk -v s="$before_epoch" -v e="$(date +%s)" 'BEGIN{printf "%.0f", e-s}')"
+        break
+      fi
+    fi
+    sleep 0.5
+  done
+  new_tray="$(main_pid wrone-tray.service)"
+  info "after login: daemon=${new_daemon:-none} tray=${new_tray:-none} autostart_seconds=$autostart_seconds"
+  info "graphical-session.target=$(systemctl --user is-active graphical-session.target 2>&1 || true)"
+  systemctl --user is-active graphical-session.target >/dev/null 2>&1 \
+    && ok "graphical-session.target is active after login" \
+    || bad "graphical-session.target is inactive after login"
+  if [[ -n "$new_daemon" && "$new_daemon" != "$old_daemon" ]]; then
+    ok "new daemon PID differs from the pre-logout PID"
+  else
+    bad "daemon PID did not change across logout/login"
+  fi
+  if [[ -n "$new_tray" && "$new_tray" != "0" && "$new_tray" != "$old_tray" ]]; then
+    ok "new tray PID differs from the pre-logout PID"
+  else
+    bad "tray PID did not change across logout/login"
+  fi
+  [[ "$(proc_count '^/usr/bin/wrone daemon --foreground$')" == "1" ]] \
+    && ok "exactly one daemon after login" \
+    || bad "daemon instance count after login is not 1"
+  [[ "$(proc_count '^/usr/bin/wrone-tray$')" == "1" ]] \
+    && ok "exactly one tray after login" \
+    || bad "tray instance count after login is not 1"
+  for unit in wrone-daemon.service wrone-tray.service; do
+    enabled="$(systemctl --user is-enabled "$unit" 2>&1 || true)"
+    info "$unit is-enabled=$enabled"
+    [[ "$enabled" == "enabled" ]] && ok "$unit stayed enabled" || bad "$unit is-enabled=$enabled"
+  done
+  [[ "$(file_mode /run/user/1000/wrone)" == "700" ]] \
+    && ok "runtime dir is 0700 after login" \
+    || bad "runtime dir mode changed after login"
+  [[ "$(file_mode /run/user/1000/wrone/daemon.sock)" == "600" ]] \
+    && ok "socket is 0600 after login" \
+    || bad "socket mode changed after login"
+  notrun "real IBus focus-triggered dictation commit after recovery (belongs to W-023)"
+else
+  notrun "physical logout/login and graphical-session.target auto-start (VM has no graphical login)"
+  notrun "real IBus focus-triggered dictation commit after recovery (belongs to W-023)"
+fi
 summary

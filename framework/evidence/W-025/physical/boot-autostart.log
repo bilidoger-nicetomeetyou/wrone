@@ -1,0 +1,39 @@
+date: 2026-11-16T05:30:19+01:00
+boot_id: 5b2cc2ec-fa99-436d-94cd-c7e700eaf3b3
+booted_at: 2026-11-16 05:29:35
+uptime: up 0 minutes
+
+== graphical session ==
+session_id=1
+Id=1
+Seat=seat0
+TTY=tty2
+Type=wayland
+Class=user
+Active=yes
+State=active
+
+== graphical-session.target ==
+active
+ActiveState=active
+SubState=active
+
+== units ==
+wrone-daemon.service is-enabled=enabled is-active=active MainPID=6791
+wrone-tray.service is-enabled=enabled is-active=active MainPID=6792
+
+== processes ==
+6444 /usr/bin/gnome-shell --mode=ubuntu
+6791 /usr/bin/wrone daemon --foreground
+6792 /usr/bin/wrone-tray
+
+== permissions ==
+700 /run/user/1000/wrone
+600 /run/user/1000/wrone/daemon.sock
+600 /run/user/1000/wrone/daemon.pid
+
+== status ==
+pid: 6791
+daemon: wrone-daemon (protocol v1)
+state: Idle
+playback: Idle

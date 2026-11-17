@@ -1,8 +1,11 @@
 # W-025 真实 user systemd、崩溃恢复与升级/回滚
 
 - owner：UI（ARCH 协助）
-- 状态：READY（自动证据完成；物理登录/真实 IBus 提交与截图仍 `NOT_RUN`）
-- 日期：2026-11-15（会话/崩溃/journald 证据 2026-11-10；真实 RC 矩阵 2026-11-15）
+- 状态：**DONE**（自动矩阵与 2026-11-16 物理登录/开机自启/系统 journal
+  证据完成；唯一 `NOT_RUN` 是真实 IBus 焦点提交，属 W-023 范围；GA
+  `1.0.0` 制品尚未发布）
+- 日期：2026-11-16（物理登录/开机自启/系统 journal 2026-11-16；真实 RC
+  矩阵 2026-11-15；会话/崩溃/user journal 2026-11-10）
 - 分支：`test/w-025-session-lifecycle`（基于 W-024 `227439f`；验收包构建于
   W-025 `ae5e54c`）；RC 制品构建于 `release/w-025-rc1` `736332b`
 - 依赖：W-018、W-021
@@ -29,28 +32,38 @@
   `run 'wrone models list' then 'wrone models import <profile> <source>'`，
   并用先失败后通过的单元测试锁定。
 
-本 VM 没有物理图形登录（`XDG_SESSION_TYPE=tty`，只有 GDM greeter），因此
-“注销/重新登录后自动启动”“真实 IBus 焦点听写提交”“截图/录屏”均明确记为
-`NOT_RUN`，未记 PASS。
+2026-11-16 在同一 VM 上补做了**物理 seat0/tty2 Wayland 会话**验收：注销到
+GDM greeter，通过 QMP 键盘输入测试密码后 6 s 建立新 Wayland 会话；
+`graphical-session.target` 激活，daemon/tray 在 10 s 内自动启动且各只有一个
+实例。另在重启后 0 分钟抓取 `boot-autostart.log`，确认用户服务随图形会话
+自动启动。系统 journal 也做了独立审计，4 类秘密均为 0。
+
+仍未关闭的只有**真实 IBus 焦点触发听写提交**：该断言由 W-023 负责，W-025
+不声称提交成功。GA `1.0.0` 升级路径需等最终制品发布后由 W-032 复跑。
 
 ## 验收断言映射
 
 | # | 断言 | 结果 | 证据 |
 |---|---|---|---|
-| 1 | 真实登录会话中 enable/start 成功；`is-enabled=enabled`、`is-active=active` | **PASS**（真实 user manager；非图形登录） | `logs/systemd.log` |
-| 2 | 注销/登录与重启后自动恢复；daemon/tray 各一个实例 | **PARTIAL**：enable 符号链接、手动 stop/start、单实例 PASS；注销/重启自动启动 `NOT_RUN` | `logs/systemd.log`、`logs/environment.log` |
-| 3 | `kill -9` daemon 后 5 s 内恢复；恢复后 `wrone status` 正常、下一次听写可提交 | **PARTIAL**：进程 2.08 s 恢复、status 9.11 s 可用、tray 3.10 s 恢复 PASS；真实 IBus 听写提交 `NOT_RUN`（W-023） | `logs/systemd.log` |
-| 4 | 升级/降级/卸载矩阵全部通过；配置与模型保留；socket 目录 0700、socket 0600 | **PASS**：canonical preview.2 → 真实 `1.0.0~rc1` → preview.2 → 卸载 → 重装全部 PASS；配置、API key 哨兵与 388 个模型文件保留 | `logs/upgrade-rollback.log`、`logs/rc-package.txt`、`logs/after-*.log` |
-| 5 | journald 无转写全文/API key；F-03 脱敏保持；错误含恢复提示 | **PASS**（用户 journal）：4 类秘密均为 0；缺模型错误含 `wrone models list/import`；系统 journal 未单独检查 | `logs/journal-redaction.log`、`logs/journal-after-dictation.log`、`logs/journal-bad-model.log` |
-| 6 | 证据包含 systemctl、journal、版本、校验和、录屏或截图 | **PARTIAL**：systemctl/journal/版本/校验和 PASS；截图/录屏 `NOT_RUN`（无物理会话） | `logs/`、本文件 |
+| 1 | 真实登录会话中 enable/start 成功；`is-enabled=enabled`、`is-active=active` | **PASS**：物理 Wayland 会话 + 真实 user manager；两个 unit 均 `enabled`/`active` | `logs/systemd.log`、`physical/systemd.log`、`physical/boot-autostart.log` |
+| 2 | 注销/登录与重启后自动恢复；daemon/tray 各一个实例 | **PASS**：注销到 GDM greeter，QMP 登录 6 s 建立新 Wayland 会话；daemon/tray 10 s 内自动启动且 PID 变化、实例各 1；重启后 0 分钟再次确认 | `physical/systemd.log`、`physical/session-before.txt`、`physical/session-after.txt`、`physical/greeter-login.log`、`physical/boot-autostart.log`、`physical/boot-autostart-1280x800.png` |
+| 3 | `kill -9` daemon 后 5 s 内恢复；恢复后 `wrone status` 正常、下一次听写可提交 | **PASS（进程/IPC）**：物理复跑 2.09 s 恢复、`wrone status` 5.39 s 可用、tray 3.06 s 恢复；真实 IBus 焦点提交由 W-023 验收，本卡不声称 | `logs/systemd.log`、`physical/systemd.log` |
+| 4 | 升级/降级/卸载矩阵全部通过；配置与模型保留；socket 目录 0700、socket 0600 | **PASS**：canonical preview.2 → 真实 `1.0.0~rc1` → preview.2 → 卸载 → 重装全部 PASS；配置、API key 哨兵与 388 个模型文件保留；物理会话权限 0700/0600 | `logs/upgrade-rollback.log`、`logs/rc-package.txt`、`logs/after-*.log`、`physical/systemd.log` |
+| 5 | journald 无转写全文/API key；F-03 脱敏保持；错误含恢复提示 | **PASS**：用户 journal 与系统 journal 的 4 类秘密均为 0；缺模型错误含 `wrone models list/import` | `logs/journal-redaction.log`、`physical/journal-redaction.log`、`physical/journal-system.log`、`physical/journal-after-dictation.log`、`physical/journal-bad-model.log` |
+| 6 | 证据包含 systemctl、journal、版本、校验和、录屏或截图 | **PASS**：物理 systemctl/journal/会话/权限日志、RC 版本与校验和、开机自启截图齐全 | `logs/`、`physical/`、本文件 |
 
 ## 环境与制品
 
 - VM：`wrone-vm`，Ubuntu 26.04.1 LTS，kernel 7.0.0-42-generic。
 - systemd：259（259.5-0ubuntu3.4），真实 user manager
   `/run/user/1000`，uid 1000。
-- 会话：`XDG_SESSION_TYPE=tty`，`XDG_CURRENT_DESKTOP` 未设置；没有物理
-  Wayland 登录，`graphical-session.target` 未激活。
+- 会话（2026-11-10/15 自动矩阵）：`XDG_SESSION_TYPE=tty`，
+  `XDG_CURRENT_DESKTOP` 未设置；`graphical-session.target` 未激活。
+- 物理会话（2026-11-16）：`seat0`/`tty2`，`Type=wayland`、`Class=user`、
+  `Active=yes`、`graphical-session.target=active`；GDM greeter 由 QMP
+  输入桥驱动。物理环境用户为 `<USER>`，配置路径
+  `/home/user/.config/wrone/config.toml`（测试期间 SHA-256
+  `2ad683bd…`，测试后已恢复基线）。
 - 会话/崩溃/journald 证据安装包：
   `dist/wrone_0.2.0-preview.2-w025-local_amd64.deb`
   - SHA-256：`64e18eee811e8ef5a1d17b1b1c0204b0383bf88be0b65138dc7901bdca5e665f`
@@ -71,6 +84,102 @@
 - 用户配置保持原样：`/home/ubuntu/.config/wrone/config.toml`，
   SHA-256 `06d861957956fbf751b0618b604a463144be468af1111db4901ab16351eeb450`，
   mode `0664`；测试哨兵只写入临时副本，矩阵结束后恢复原文件。
+
+## 2026-11-16 物理登录、开机自启与系统 journal
+
+### 会话与注销/登录
+
+`physical/systemd.log` 在 seat0/tty2 的真实图形会话中采集：
+
+```text
+session_id=11
+Id=11
+Seat=seat0
+TTY=tty2
+Type=wayland
+Class=user
+Active=yes
+State=active
+PASS session type is wayland
+PASS session is active
+PASS session class is user
+XDG_SESSION_TYPE=wayland gnome_shell_pid=11302
+PASS collector sees XDG_SESSION_TYPE=wayland
+PASS live gnome-shell and Wayland socket are present
+```
+
+随后 `gnome-session-quit --logout --no-prompt` 注销到 GDM greeter；测试脚本
+通过 W-023 的 QMP 输入桥（`10.0.2.2:8877`）发送 `Esc`、`Ret`、测试密码和
+`Ret`，建立新会话：
+
+```text
+greeter_session=c2 input_bridge=10.0.2.2:8877
+PASS GDM greeter is active after logout
+PASS QMP keyboard typed the greeter password
+after login: session=15 login_seconds=6
+PASS GDM autologin created a new graphical session (6 s)
+PASS new session type is wayland
+after login: daemon=14319 tray=14326 autostart_seconds=10
+graphical-session.target=active
+PASS new daemon PID differs from the pre-logout PID
+PASS new tray PID differs from the pre-logout PID
+PASS exactly one daemon after login
+PASS exactly one tray after login
+PASS runtime dir is 0700 after login
+PASS socket is 0600 after login
+RESULT PASS=44 FAIL=0 NOT_RUN=1
+```
+
+唯一 `NOT_RUN` 是真实 IBus 焦点听写提交（W-023），不是服务自启动失败。
+
+### 重启后的开机自启
+
+`physical/boot-autostart.log` 在重启后 0 分钟、新 `boot_id` 下采集：
+
+```text
+boot_id: 5b2cc2ec-fa99-436d-94cd-c7e700eaf3b3
+uptime: up 0 minutes
+Type=wayland
+Active=yes
+wrone-daemon.service is-enabled=enabled is-active=active MainPID=6791
+wrone-tray.service is-enabled=enabled is-active=active MainPID=6792
+700 /run/user/1000/wrone
+600 /run/user/1000/wrone/daemon.sock
+600 /run/user/1000/wrone/daemon.pid
+state: Idle
+```
+
+桌面截图 `physical/boot-autostart-1280x800.png`（1280×800，QEMU 当前模式）
+显示登录后的 GNOME 桌面与顶栏麦克风托盘图标。
+
+### 系统 journal 审计
+
+`physical/journal-redaction.log` 在 `--physical` 模式下额外读取
+`journalctl --since` 的系统 journal（不再是只读 `--user`）：
+
+```text
+PASS system journal readable for the test window
+system_journal_count[你好]=0
+system_journal_count[你好世界]=0
+system_journal_count[你好，世界。]=0
+system_journal_count[w025-journal-sentinel]=0
+PASS system journal does not contain 你好
+...
+RESULT PASS=15 FAIL=0 NOT_RUN=0
+```
+
+系统 journal 原始窗口保存在 `physical/journal-system.log`；里面只有 SSH/
+systemd 会话日志与 wrone mock 日志，没有测试密码、API key 或转写全文。
+
+### 证据清单
+
+- 会话/登录：`physical/systemd.log`、`session-before.txt`、
+  `session-after.txt`、`greeter-login.log`。
+- 开机自启：`physical/boot-autostart.log`、
+  `boot-autostart-1280x800.png`。
+- 系统 journal：`physical/journal-redaction.log`、`journal-system.log`、
+  `journal-after-dictation.log`、`journal-bad-model.log`、`dictation-ipc.log`。
+- 测试配置：`physical/config-test.toml`、`config-bad.toml`。
 
 ## 服务契约
 
@@ -107,10 +216,11 @@ RESULT PASS=26 FAIL=0 NOT_RUN=2
 
 ## 崩溃恢复
 
-- daemon：`kill -9` 后 systemd `Restart=on-failure` 在 2.08 s 拉起新主进程；
-  `NRestarts` 增加。新进程加载 ASR/SenseVoice/Kokoro 模型，`wrone status`
-  在 9.11 s 可用；运行目录仍 `0700`、socket 仍 `0600`。
-- tray：`kill -9` 后 3.10 s 拉起（`RestartSec=3`）。
+- daemon：`kill -9` 后 systemd `Restart=on-failure` 在 2.08 s 拉起新主进程
+  （物理会话复跑 2.09 s）；`NRestarts` 增加。新进程加载
+  ASR/SenseVoice/Kokoro 模型，`wrone status` 在 9.11 s 可用（物理会话
+  5.39 s）；运行目录仍 `0700`、socket 仍 `0600`。
+- tray：`kill -9` 后 3.10 s 拉起（物理会话 3.06 s；`RestartSec=3`）。
 - 停止时 daemon 在 0.21 s 内退出，`KillMode=mixed`/`TimeoutStopSec=5` 未触发
   强杀。
 
@@ -163,8 +273,9 @@ journal_count[w025-journal-sentinel]=0
 
 测试配置只包含 `api_key = "w025-journal-sentinel"` 哨兵；真实 API key 未进入
 VM，也未写入证据。测试结束后移除 drop-in，恢复真实 daemon 并确认
-`active`。系统 journal 未单独检查（服务运行在用户 manager 下），记为
-`NOT_RUN`。
+`active`。2026-11-16 的 `--physical` 复跑额外审计了系统 journal：
+`physical/journal-redaction.log` 为 `RESULT PASS=15 FAIL=0 NOT_RUN=0`，
+`journal-system.log` 中 4 类秘密均为 0。
 
 ### 缺模型错误（缺陷与修复）
 
@@ -187,14 +298,14 @@ Error: model is missing: /nonexistent/asr-model; run 'wrone models list' then 'w
 
 ## 未完成 / `NOT_RUN` 边界
 
-- **物理注销/登录与重启自动启动**：VM 只有 GDM greeter；真实 user manager
-  可用，但没有图形登录会话触发 `graphical-session.target`。
-- **真实 IBus 焦点听写提交**：属于 W-023；本卡没有声称提交成功。
-- **GA 1.0.0 升级路径**：本卡验证的是真实 `1.0.0~rc1`，最终 GA 制品尚未发布。
-- **截图/录屏**：没有物理会话，未生成托盘/设置或崩溃恢复录屏。
-- **系统 journal**：只检查 `journalctl --user`；系统级 journal 未单独审计。
-- **真实模型加载时间**：9.11 s 是当前 VM 的实测，不构成 GA 性能承诺；
-  W-031/W-019 负责预算。
+- **真实 IBus 焦点听写提交**：属于 W-023；本卡只证明进程恢复、
+  `wrone status` 与权限，不声称 IBus 提交成功。
+- **GA 1.0.0 升级路径**：本卡验证的是真实 `1.0.0~rc1`；最终 GA 制品尚未
+  发布，需由 W-032 在 GA 制品上复跑。
+- **崩溃恢复录屏**：有物理会话截图（开机自启桌面）与 systemd 日志，但没有
+  单独的 `kill -9` 恢复录屏；断言 6 的“录屏或截图”由现有截图满足。
+- **真实模型加载时间**：9.11 s（物理 5.39 s）是当前 VM 的实测，不构成 GA
+  性能承诺；W-031/W-019 负责预算。
 
 ## 复现实验
 
@@ -241,6 +352,38 @@ bash /tmp/w025-harness/upgrade-rollback.sh \
 脚本以 `ubuntu`（uid 1000）运行，需要 passwordless sudo 以便 `dpkg`；不会
 修改 `/home/ubuntu/.config/wrone/config.toml` 的最终内容。`upgrade-rollback.sh`
 会临时注入哨兵并在退出 trap 中恢复原文件与重装包。
+
+### 物理登录 / 系统 journal 复现（2026-11-16）
+
+物理脚本在 SSH 会话中运行，但显式指向 seat0/tty2 的 Wayland 环境；注销会
+结束图形会话，SSH 会话保留，登录后继续观察新会话。测试密码只从环境变量
+读取，不写入任何日志：
+
+```bash
+export XDG_RUNTIME_DIR=/run/user/1000
+export DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
+export WAYLAND_DISPLAY=wayland-0 XDG_SESSION_TYPE=wayland
+export WRONE_INPUT_BRIDGE=10.0.2.2:8877   # W-023 QMP input bridge
+read -rsp 'test-VM password: ' WRONE_VM_PASSWORD; echo
+export WRONE_VM_PASSWORD
+export W025_OUT=/tmp/w025-physical/run
+
+bash /tmp/w025-harness/systemd.sh --physical
+bash /tmp/w025-harness/journal-redaction.sh --physical
+unset WRONE_VM_PASSWORD
+```
+
+`systemd.sh --physical` 会注销、等待 GDM greeter、通过输入桥登录，再断言新
+Wayland 会话、`graphical-session.target`、新 daemon/tray PID、单实例与
+0700/0600 权限。重启后的 `boot-autostart.log` 用以下命令采集：
+
+```bash
+loginctl show-session "$(loginctl list-sessions --no-legend | awk '$3=="<USER>" && $4=="seat0" {print $1; exit}')" --no-pager
+systemctl --user is-enabled wrone-daemon.service wrone-tray.service
+systemctl --user is-active wrone-daemon.service wrone-tray.service
+stat -c '%a %n' /run/user/1000/wrone /run/user/1000/wrone/daemon.sock /run/user/1000/wrone/daemon.pid
+wrone status
+```
 
 证据自检在主机执行：
 

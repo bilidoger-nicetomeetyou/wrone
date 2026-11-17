@@ -1,0 +1,36 @@
+--- config-before.toml	2026-11-16 05:59:54.111028671 +0100
++++ config-after.toml	2026-11-16 06:13:46.734324427 +0100
+@@ -1,16 +1,16 @@
+ [audio]
+ capture_command = "pw-record"
+ device = "wrone-vm-mic"
+-sample_rate = 16000
+-max_recording_seconds = 60
++sample_rate = 17000
++max_recording_seconds = 61
+ vad_enabled = true
+ 
+ [asr]
+ backend = "sherpa"
+ profile = "asr-zh-en-streaming"
+ language = "auto"
+-num_threads = 2
+-endpoint_silence_ms = 600
++num_threads = 3
++endpoint_silence_ms = 650
+ quality = "balanced"
+ 
+ [llm]
+@@ -29,10 +29,10 @@
+ backend = "sherpa-kokoro"
+ profile = "tts-kokoro-zh-en"
+ quality = "balanced"
+-speed = 1.0
++speed = 1.0499999523162842
+ cache_enabled = true
+ 
+ [privacy]
+ log_transcripts = false
+ retain_history = true
+-history_limit = 100
++history_limit = 110

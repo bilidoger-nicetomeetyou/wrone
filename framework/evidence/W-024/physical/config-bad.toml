@@ -1,0 +1,38 @@
+[audio]
+capture_command = "pw-record"
+device = "wrone-vm-mic"
+sample_rate = 100
+max_recording_seconds = 61
+vad_enabled = true
+
+[asr]
+backend = "sherpa"
+profile = "asr-zh-en-streaming"
+language = "auto"
+num_threads = 3
+endpoint_silence_ms = 650
+quality = "balanced"
+
+[llm]
+enabled = false
+server_binary = "llama-server"
+host = "127.0.0.1"
+port = 0
+timeout_ms = 1500
+max_tokens = 256
+gpu_layers = 99
+ctx_size = 4096
+extra_args = []
+
+[tts]
+enabled = false
+backend = "sherpa-kokoro"
+profile = "tts-kokoro-zh-en"
+quality = "balanced"
+speed = 1.0499999523162842
+cache_enabled = true
+
+[privacy]
+log_transcripts = false
+retain_history = true
+history_limit = 110

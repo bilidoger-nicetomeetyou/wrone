@@ -1,0 +1,58 @@
+Nov 16 05:38:22 wrone-wayland sshd-session[16703]: Received disconnect from 10.0.2.2 port 37296:11: disconnected by user
+Nov 16 05:38:22 wrone-wayland sshd-session[16703]: Disconnected from user <USER> 10.0.2.2 port 37296
+Nov 16 05:38:22 wrone-wayland sshd-session[16652]: pam_unix(sshd:session): session closed for user <USER>
+Nov 16 05:38:22 wrone-wayland systemd[1]: session-32.scope: Deactivated successfully.
+Nov 16 05:38:22 wrone-wayland systemd[1]: session-32.scope: Consumed 515ms CPU time over 7.093s wall clock time, 140.8M memory peak.
+Nov 16 05:38:22 wrone-wayland systemd-logind[5838]: Session 32 logged out. Waiting for processes to exit.
+Nov 16 05:38:22 wrone-wayland systemd-logind[5838]: Removed session 32.
+Nov 16 05:38:22 wrone-wayland sshd-session[16758]: Accepted publickey for <USER> from 10.0.2.2 port 35700 ssh2: <SSH-FINGERPRINT-REDACTED>
+Nov 16 05:38:22 wrone-wayland sshd-session[16758]: pam_unix(sshd:session): session opened for user <USER>(uid=1000) by <USER>(uid=0)
+Nov 16 05:38:22 wrone-wayland systemd-logind[5838]: New session '33' of user '<USER>' with class 'user' and type 'tty'.
+Nov 16 05:38:22 wrone-wayland systemd[1]: Started session-33.scope - Session 33 of User <USER>.
+Nov 16 05:38:22 wrone-wayland kernel: audit: type=1400 audit(1794803902.482:311): apparmor="DENIED" operation="open" class="file" profile="who" name="/etc/nsswitch.conf" pid=16778 comm="who" requested_mask="r" denied_mask="r" fsuid=0 ouid=0
+Nov 16 05:38:22 wrone-wayland kernel: audit: type=1400 audit(1794803902.482:312): apparmor="DENIED" operation="open" class="file" profile="who" name="/etc/passwd" pid=16778 comm="who" requested_mask="r" denied_mask="r" fsuid=0 ouid=0
+Nov 16 05:38:22 wrone-wayland kernel: audit: type=1400 audit(1794803902.482:313): apparmor="DENIED" operation="open" class="file" profile="who" name="/etc/nsswitch.conf" pid=16778 comm="who" requested_mask="r" denied_mask="r" fsuid=0 ouid=0
+Nov 16 05:38:22 wrone-wayland kernel: audit: type=1400 audit(1794803902.482:314): apparmor="DENIED" operation="open" class="file" profile="who" name="/etc/passwd" pid=16778 comm="who" requested_mask="r" denied_mask="r" fsuid=0 ouid=0
+Nov 16 05:38:22 wrone-wayland kernel: audit: type=1400 audit(1794803902.482:315): apparmor="DENIED" operation="open" class="file" profile="who" name="/etc/nsswitch.conf" pid=16778 comm="who" requested_mask="r" denied_mask="r" fsuid=0 ouid=0
+Nov 16 05:38:22 wrone-wayland kernel: audit: type=1400 audit(1794803902.482:316): apparmor="DENIED" operation="open" class="file" profile="who" name="/etc/passwd" pid=16778 comm="who" requested_mask="r" denied_mask="r" fsuid=0 ouid=0
+Nov 16 05:38:22 wrone-wayland systemd[6226]: Reload requested from client PID 16834 ('systemctl')...
+Nov 16 05:38:22 wrone-wayland systemd[6226]: Reloading...
+Nov 16 05:38:22 wrone-wayland systemd[6226]: /usr/lib/systemd/user/spice-vdagent.service:23: Unknown key 'StandardError' in section [Install], ignoring.
+Nov 16 05:38:22 wrone-wayland systemd[6226]: Reloading finished in 107 ms.
+Nov 16 05:38:22 wrone-wayland wrone[16747]: 2026-11-16T04:38:22.757877Z  INFO shutdown signal received
+Nov 16 05:38:22 wrone-wayland systemd[6226]: Stopping wrone-daemon.service - Wrone offline voice input daemon...
+Nov 16 05:38:22 wrone-wayland wrone-tray[16739]: 2026-11-16T04:38:22.758041Z  WARN wrone daemon is unreachable reason=daemon closed the event connection
+Nov 16 05:38:22 wrone-wayland wrone[16747]: 2026-11-16T04:38:22.758050Z  INFO socket server stopped
+Nov 16 05:38:22 wrone-wayland wrone[16747]: 2026-11-16T04:38:22.758082Z  INFO daemon stopped
+Nov 16 05:38:22 wrone-wayland systemd[6226]: Stopped wrone-daemon.service - Wrone offline voice input daemon.
+Nov 16 05:38:22 wrone-wayland systemd[6226]: wrone-daemon.service: Consumed 3.486s CPU time over 6.632s wall clock time, 587.9M memory peak.
+Nov 16 05:38:22 wrone-wayland systemd[6226]: Started wrone-daemon.service - Wrone offline voice input daemon.
+Nov 16 05:38:22 wrone-wayland wrone[16844]: 2026-11-16T04:38:22.841748Z DEBUG daemon starting mock=true
+Nov 16 05:38:24 wrone-wayland wrone[16844]: 2026-11-16T04:38:24.274180Z  INFO final text is ready for commit event="final_text_ready" chars=4 used_llm=false
+Nov 16 05:38:25 wrone-wayland systemd[6226]: Started w025-bad.service - [systemd-run] /usr/bin/wrone daemon --foreground --config /tmp/w025-journal-physical/run/config-bad.toml.
+Nov 16 05:38:25 wrone-wayland wrone[16880]: Error: model is missing: /nonexistent/asr-model; run 'wrone models list' then 'wrone models import <profile> <source>'
+Nov 16 05:38:25 wrone-wayland systemd[6226]: w025-bad.service: Main process exited, code=exited, status=1/FAILURE
+Nov 16 05:38:25 wrone-wayland systemd[6226]: w025-bad.service: Failed with result 'exit-code'.
+Nov 16 05:38:28 wrone-wayland systemd[6226]: Reload requested from client PID 16891 ('systemctl')...
+Nov 16 05:38:28 wrone-wayland systemd[6226]: Reloading...
+Nov 16 05:38:28 wrone-wayland systemd[6226]: /usr/lib/systemd/user/spice-vdagent.service:23: Unknown key 'StandardError' in section [Install], ignoring.
+Nov 16 05:38:28 wrone-wayland systemd[6226]: Reloading finished in 103 ms.
+Nov 16 05:38:28 wrone-wayland systemd[6226]: Stopping wrone-daemon.service - Wrone offline voice input daemon...
+Nov 16 05:38:28 wrone-wayland wrone[16844]: 2026-11-16T04:38:28.482195Z  INFO shutdown signal received
+Nov 16 05:38:28 wrone-wayland wrone[16844]: 2026-11-16T04:38:28.482451Z  INFO socket server stopped
+Nov 16 05:38:28 wrone-wayland wrone[16844]: 2026-11-16T04:38:28.482487Z  INFO daemon stopped
+Nov 16 05:38:28 wrone-wayland wrone-tray[16739]: 2026-11-16T04:38:28.482378Z  WARN wrone daemon is unreachable reason=daemon closed the event connection
+Nov 16 05:38:28 wrone-wayland systemd[6226]: Stopped wrone-daemon.service - Wrone offline voice input daemon.
+Nov 16 05:38:28 wrone-wayland systemd[6226]: Started wrone-daemon.service - Wrone offline voice input daemon.
+Nov 16 05:38:28 wrone-wayland wrone-tray[16739]: 2026-11-16T04:38:28.683626Z  WARN tray lost the daemon event stream socket=/run/user/1000/wrone/daemon.sock error=cannot connect to /run/user/1000/wrone/daemon.sock
+Nov 16 05:38:28 wrone-wayland wrone-tray[16739]: 2026-11-16T04:38:28.683828Z  WARN wrone daemon is unreachable reason=cannot connect to /run/user/1000/wrone/daemon.sock
+Nov 16 05:38:29 wrone-wayland wrone-tray[16739]: 2026-11-16T04:38:29.084320Z  WARN tray lost the daemon event stream socket=/run/user/1000/wrone/daemon.sock error=cannot connect to /run/user/1000/wrone/daemon.sock
+Nov 16 05:38:29 wrone-wayland wrone-tray[16739]: 2026-11-16T04:38:29.084456Z  WARN wrone daemon is unreachable reason=cannot connect to /run/user/1000/wrone/daemon.sock
+Nov 16 05:38:29 wrone-wayland wrone[16901]: 2026-11-16T04:38:29.594592Z  INFO streaming ASR model loaded encoder=/home/user/.local/share/wrone/models/asr-streaming-zipformer-bilingual-zh-en/encoder-epoch-99-avg-1.int8.onnx threads=2 decoding=greedy_search
+Nov 16 05:38:29 wrone-wayland wrone-tray[16739]: 2026-11-16T04:38:29.885322Z  WARN tray lost the daemon event stream socket=/run/user/1000/wrone/daemon.sock error=cannot connect to /run/user/1000/wrone/daemon.sock
+Nov 16 05:38:29 wrone-wayland wrone-tray[16739]: 2026-11-16T04:38:29.885452Z  WARN wrone daemon is unreachable reason=cannot connect to /run/user/1000/wrone/daemon.sock
+Nov 16 05:38:31 wrone-wayland wrone-tray[16739]: 2026-11-16T04:38:31.487184Z  WARN tray lost the daemon event stream socket=/run/user/1000/wrone/daemon.sock error=cannot connect to /run/user/1000/wrone/daemon.sock
+Nov 16 05:38:31 wrone-wayland wrone-tray[16739]: 2026-11-16T04:38:31.487250Z  WARN wrone daemon is unreachable reason=cannot connect to /run/user/1000/wrone/daemon.sock
+Nov 16 05:38:31 wrone-wayland wrone[16901]: 2026-11-16T04:38:31.784018Z  INFO second-pass ASR model loaded model=/home/user/.local/share/wrone/models/asr-sensevoice-small-int8/model.int8.onnx language=auto itn=true
+Nov 16 05:38:31 wrone-wayland sudo[16947]: pam_unix(sudo:session): session opened for user root(uid=0) by <USER>(uid=1000)
+Nov 16 05:38:31 wrone-wayland sudo[16947]: <USER> :  PWD=/home/user ; USER=root ; COMMAND=/usr/bin/journalctl --since 2026-11-16T05:38:22+01:00 --no-pager

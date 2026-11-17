@@ -1,0 +1,9 @@
+Nov 16 05:38:22 wrone-wayland wrone[16747]: 2026-11-16T04:38:22.757877Z  INFO shutdown signal received
+Nov 16 05:38:22 wrone-wayland systemd[6226]: Stopping wrone-daemon.service - Wrone offline voice input daemon...
+Nov 16 05:38:22 wrone-wayland wrone[16747]: 2026-11-16T04:38:22.758050Z  INFO socket server stopped
+Nov 16 05:38:22 wrone-wayland wrone[16747]: 2026-11-16T04:38:22.758082Z  INFO daemon stopped
+Nov 16 05:38:22 wrone-wayland systemd[6226]: Stopped wrone-daemon.service - Wrone offline voice input daemon.
+Nov 16 05:38:22 wrone-wayland systemd[6226]: wrone-daemon.service: Consumed 3.486s CPU time over 6.632s wall clock time, 587.9M memory peak.
+Nov 16 05:38:22 wrone-wayland systemd[6226]: Started wrone-daemon.service - Wrone offline voice input daemon.
+Nov 16 05:38:22 wrone-wayland wrone[16844]: 2026-11-16T04:38:22.841748Z DEBUG daemon starting mock=true
+Nov 16 05:38:24 wrone-wayland wrone[16844]: 2026-11-16T04:38:24.274180Z  INFO final text is ready for commit event="final_text_ready" chars=4 used_llm=false

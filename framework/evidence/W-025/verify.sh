@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # W-025 evidence verifier.
 #
-# Re-checks the packaged artifact identity, the committed VM logs and the
-# regression test for the missing-model hint. It cannot create a physical
-# graphical login, a real IBus commit or screenshots, so those boundaries are
-# printed as line-leading NOT_RUN: entries and are never counted as PASS.
+# Re-checks the packaged artifact identities, the automatic VM logs, the
+# 2026-11-16 physical seat0/tty2 logout/login and boot-autostart evidence, the
+# system-journal redaction audit, and the missing-model regression test. Real
+# IBus focus-triggered commit remains W-023 scope and stays a NOT_RUN: line.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
@@ -138,6 +138,60 @@ check_marker "$EVIDENCE/logs/journal-after-dictation.log" "DEBUG daemon starting
 check_marker "$EVIDENCE/logs/journal-bad-model.log" "wrone models import"
 check_absent "$EVIDENCE/logs/dictation-ipc.log" "你好世界"
 
+echo "== physical seat0/tty2 session and autostart (2026-11-16) =="
+PHYSICAL="$EVIDENCE/physical"
+for name in \
+  systemd.log session-before.txt session-after.txt greeter-login.log \
+  journal-redaction.log journal-system.log journal-after-dictation.log \
+  journal-bad-model.log dictation-ipc.log config-test.toml config-bad.toml \
+  boot-autostart.log boot-autostart-1280x800.png; do
+  check_file "$PHYSICAL/$name"
+done
+check_marker "$PHYSICAL/systemd.log" "session_id=11"
+check_marker "$PHYSICAL/systemd.log" "Type=wayland"
+check_marker "$PHYSICAL/systemd.log" "PASS collector sees XDG_SESSION_TYPE=wayland"
+check_marker "$PHYSICAL/systemd.log" "PASS GDM greeter is active after logout"
+check_marker "$PHYSICAL/systemd.log" "PASS QMP keyboard typed the greeter password"
+check_marker "$PHYSICAL/systemd.log" "PASS GDM autologin created a new graphical session (6 s)"
+check_marker "$PHYSICAL/systemd.log" "after login: daemon=14319 tray=14326 autostart_seconds=10"
+check_marker "$PHYSICAL/systemd.log" "PASS graphical-session.target is active after login"
+check_marker "$PHYSICAL/systemd.log" "PASS new daemon PID differs from the pre-logout PID"
+check_marker "$PHYSICAL/systemd.log" "PASS new tray PID differs from the pre-logout PID"
+check_marker "$PHYSICAL/systemd.log" "PASS exactly one daemon after login"
+check_marker "$PHYSICAL/systemd.log" "PASS exactly one tray after login"
+check_marker "$PHYSICAL/systemd.log" "PASS runtime dir is 0700 after login"
+check_marker "$PHYSICAL/systemd.log" "PASS socket is 0600 after login"
+check_marker "$PHYSICAL/systemd.log" "RESULT PASS=44 FAIL=0 NOT_RUN=1"
+check_marker "$PHYSICAL/systemd.log" "NOT_RUN real IBus focus-triggered dictation commit after recovery (belongs to W-023)"
+check_marker "$PHYSICAL/session-after.txt" "Id=15"
+check_marker "$PHYSICAL/session-after.txt" "Type=wayland"
+check_marker "$PHYSICAL/greeter-login.log" "sent ['<redacted-test-password>']"
+check_absent "$PHYSICAL/greeter-login.log" "'w', 'r', 'o', 'n', 'e'"
+check_marker "$PHYSICAL/boot-autostart.log" "boot_id: 5b2cc2ec-fa99-436d-94cd-c7e700eaf3b3"
+check_marker "$PHYSICAL/boot-autostart.log" "wrone-daemon.service is-enabled=enabled is-active=active MainPID=6791"
+check_marker "$PHYSICAL/boot-autostart.log" "wrone-tray.service is-enabled=enabled is-active=active MainPID=6792"
+check_marker "$PHYSICAL/boot-autostart.log" "700 /run/user/1000/wrone"
+check_marker "$PHYSICAL/boot-autostart.log" "600 /run/user/1000/wrone/daemon.sock"
+check_marker "$PHYSICAL/boot-autostart.log" "state: Idle"
+check_marker "$PHYSICAL/journal-redaction.log" "RESULT PASS=15 FAIL=0 NOT_RUN=0"
+check_marker "$PHYSICAL/journal-redaction.log" "system_journal_count[你好]=0"
+check_marker "$PHYSICAL/journal-redaction.log" "system_journal_count[你好世界]=0"
+check_marker "$PHYSICAL/journal-redaction.log" "system_journal_count[你好，世界。]=0"
+check_marker "$PHYSICAL/journal-redaction.log" "system_journal_count[w025-journal-sentinel]=0"
+check_absent "$PHYSICAL/journal-system.log" "w025-journal-sentinel"
+check_absent "$PHYSICAL/journal-system.log" "你好世界"
+python3 - "$PHYSICAL" <<'PY'
+import struct
+import sys
+from pathlib import Path
+
+data = (Path(sys.argv[1]) / "boot-autostart-1280x800.png").read_bytes()
+assert data[:8] == b"\x89PNG\r\n\x1a\n"
+assert struct.unpack(">II", data[16:24]) == (1280, 800)
+assert len(data) > 10_000
+print("PASS boot-autostart screenshot is 1280x800")
+PY
+
 echo "== upgrade / downgrade / uninstall =="
 check_marker "$EVIDENCE/logs/rc-version.txt" "1.0.0~rc1"
 check_marker "$EVIDENCE/logs/package-under-test.txt" "$EXPECTED_RELEASE_SHA"
@@ -176,10 +230,8 @@ if grep -RIn -- 'api_key = "w025' "$EVIDENCE/logs" >/dev/null 2>&1; then
 fi
 
 # Honest boundaries. These are not PASS and must stay visible to the gate.
-echo "NOT_RUN: physical logout/login and graphical-session.target auto-start (VM has no graphical login)"
 echo "NOT_RUN: real IBus focus-triggered dictation commit after recovery (belongs to W-023)"
-echo "NOT_RUN: screenshots or recording of the tray/settings and crash recovery (no physical session)"
-echo "NOT_RUN: system journal audit (only journalctl --user was inspected)"
+echo "NOT_RUN: GA 1.0.0 upgrade path (no GA artifact yet; W-032 must rerun it)"
 
 if [[ "$fail" -ne 0 ]]; then
   echo "W-025 evidence verification FAILED"

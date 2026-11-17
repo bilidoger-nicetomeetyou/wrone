@@ -1297,7 +1297,9 @@ bash framework/evidence/W-023/verify.sh
 ## W-024 真实 Wayland 设置窗口、托盘与可访问性验收
 
 - owner：UI
-- 状态：READY（视觉/托盘证据完成；物理登录、Orca、仅键盘保存与托盘截图仍 `NOT_RUN`）
+- 状态：**DONE**（2026-11-16 物理 seat0/tty2 Wayland 会话在真实
+  `1.0.0~rc1` 上完成截图、Orca/AT-SPI、仅键盘保存、托盘菜单与 200% 缩放；
+  `verify-card.sh W-024` 为 `PASS=1 FAIL=0 NOT_RUN=0`）
 - 依赖：W-017、W-022、W-036
 - 分支：`test/w-024-ui-acceptance`
 
@@ -1351,11 +1353,16 @@ bash framework/evidence/W-024/verify.sh
 
 **证据**
 
-- `framework/evidence/W-024/README.md`：交互矩阵、可访问性结果、`NOT_RUN` 边界。
-- `framework/evidence/W-024/media/2026-11-14/`：明/暗/200% 截图、错误页截图、
-  5 段 webm 与捕获日志（真实 `DisplayConfig` scale 2，非 `GDK_SCALE`）。
+- `framework/evidence/W-024/README.md`：交互矩阵、可访问性结果、物理证据与
+  边界说明。
+- `framework/evidence/W-024/physical/`：2026-11-16 物理 RC 证据——明/暗/
+  200% 截图、错误页、托盘菜单、键盘保存 toast、重开持久化，以及
+  `keyboard-save.log`、`atspi-readout.log`、`orca-focus.log`、`scale.log`、
+  `tray-dbusmenu.log`、配置哈希与 `SHA256SUMS`。
 - `framework/evidence/W-024/logs/`：`--smoke-test`、配置哈希、权限、托盘/daemon 日志。
-- `framework/evidence/W-024/harness/`：AT-SPI、托盘、错误路径、缩放与安装复现脚本。
+- `framework/evidence/W-024/harness/`：AT-SPI、托盘、错误路径、缩放与安装复现脚本；
+  `harness/physical/` 为物理会话的显示模式、指针点击、AT-SPI/D-BusMenu 与
+  Orca 摘录探针。
 
 **实现结果（2026-11-10）**
 
@@ -1381,18 +1388,48 @@ bash framework/evidence/W-024/verify.sh
   GNOME Shell 录制 light/dark（1920×1080）与 scale2/dark2（2880×1800）及错误页；
   200% 通过 `org.gnome.Mutter.DisplayConfig.ApplyMonitorsConfig` 真实生效
   （`display_before=scale=1` → `display_after=scale=2`），明/暗均无截断。
-- 门禁：`cargo test --workspace` 通过；`verify-all.sh`
-  `PASS=14 FAIL=0 NOT_RUN=0`；`verify-card.sh W-024`
-  `PASS=1 FAIL=0 NOT_RUN=3`。
-- 仍为 `NOT_RUN`：真实 Wayland 登录、Orca、仅键盘保存、托盘截图/物理点击。
-  这些边界需要物理图形会话，本卡保持 READY，不进入 DONE。
+- 门禁（nested 证据）：`cargo test --workspace` 通过；`verify-all.sh`
+  `PASS=14 FAIL=0 NOT_RUN=0`。
+
+**物理验收（2026-11-16，RC `1.0.0~rc1`）**
+
+- 会话：`wrone-vm` 的真实 `seat0`/`tty2` Wayland 会话
+  （`Type=wayland`、`Class=user`、`Active=yes`）；安装
+  `dist/wrone_1.0.0~rc1_amd64.deb`（SHA-256 `fcad84b3...`），
+  `wrone --version` 输出 `wrone 1.0.0-rc.1`。
+- 视觉：明色/暗色 1920×1080、真实 200%（native 3840×2160 + Mutter
+  `DisplayConfig.ApplyMonitorsConfig` scale 2）、错误页、托盘菜单、键盘
+  保存 toast、重开持久化共 7 张 PNG；无文本截断/控件重叠。200% 不是
+  `GDK_SCALE`，`scale.log` 记录 1→2→1。
+- 仅键盘保存：26 次 `Shift+Tab` 到麦克风字段，`Tab`/`Up` 修改
+  `sample_rate=17000`、`max_recording_seconds=61`、`num_threads=3`、
+  `endpoint_silence_ms=650`、`speed=1.05`、`history_limit=110`；`Space`
+  不保存（哈希不变 `2ad683bd...`），`Enter` 保存（`be3a6868...`，mode
+  600），toast 显示 `Applied now: ... Saved for the next ...`。
+- 可访问性：Orca 50.3 / AT-SPI2 2.60.4 在 Wayland 下聚焦
+  `Sample rate (Hz)`；`atspi-readout.log` 读全所有键控件与 `Save`。
+  Orca 的可听控制语音未录音，按卡片允许的 accessibility inspector
+  判定断言 5 为 PASS。
+- 托盘：D-BusMenu 实际标签为 `Read latest transcript`、`Stop speaking`、
+  `Settings`、`Quit tray`；物理点击用 Mutter RemoteDesktop
+  `NotifyPointerButton`（BTN_LEFT，evdev 272）打开菜单；无手动开始/停止
+  听写。
+- 错误路径：`Cannot load configuration` +
+  `configuration error: audio.sample_rate must be between 8000 and 48000`，
+  可访问 `Close` 按钮；坏配置哈希保持 `4fb114ac...`。
+- 门禁：`verify-card.sh W-024` 为 `PASS=1 FAIL=0 NOT_RUN=0`。
+- 制品归档：guest `w024-physical-evidence.tar.gz` SHA-256
+  `2092af4e...`；提交子集在 `framework/evidence/W-024/physical/`，
+  `SHA256SUMS` 可复核。
 
 ---
 
 ## W-025 真实 user systemd、崩溃恢复与升级/回滚
 
 - owner：UI（ARCH 协助）
-- 状态：READY（自动证据完成；物理登录/真实 IBus 提交/截图仍 `NOT_RUN`）
+- 状态：**DONE**（2026-11-16 物理 seat0/tty2 注销/登录、重启自启与系统
+  journal 证据完成；真实 IBus 提交属 W-023，GA `1.0.0` 路径由 W-032 复跑；
+  `verify-card.sh W-025` 为 `PASS=1 FAIL=0 NOT_RUN=2`）
 - 依赖：W-018、W-021
 - 分支：`test/w-025-session-lifecycle`（基于 W-024 `227439f`）；
   RC 制品分支 `release/w-025-rc1`
@@ -1442,10 +1479,13 @@ bash framework/evidence/W-025/verify.sh
 
 **证据**
 
-- `framework/evidence/W-025/README.md`：会话、崩溃、升级/回滚矩阵。
+- `framework/evidence/W-025/README.md`：会话、崩溃、升级/回滚矩阵与物理边界。
 - `framework/evidence/W-025/logs/`：systemctl、journal、版本、权限、哈希。
-- `framework/evidence/W-025/media/`：登录后托盘/设置、崩溃恢复录屏。
-- `framework/evidence/W-025/harness/`：systemd、journal、升级矩阵复现脚本。
+- `framework/evidence/W-025/physical/`：2026-11-16 物理 seat0/tty2
+  注销/GDM 登录、重启后开机自启、系统 journal 审计、开机桌面截图与
+  `SHA256SUMS`。
+- `framework/evidence/W-025/harness/`：systemd、journal、升级矩阵复现脚本；
+  `systemd.sh --physical` 与 `journal-redaction.sh --physical` 为物理流程。
 
 **实现结果（2026-11-15）**
 
@@ -1471,9 +1511,32 @@ bash framework/evidence/W-025/verify.sh
   is-enabled` 在 unit 缺失时返回 `not-found`，重装后链接继续有效。
 - 门禁：`verify-card.sh W-025` 结果见 `framework/evidence/W-025/verify-*.log`；
   `cargo test --workspace` 与 `verify-all.sh` 结果记入主机门禁日志。
-- 仍为 `NOT_RUN`：物理注销/登录自动启动、真实 IBus 焦点听写提交、GA
-  `1.0.0` 升级路径（本卡只到 RC）、托盘/设置截图或录屏、系统 journal。
-  本卡保持 READY，不进入 DONE。
+
+**物理验收（2026-11-16，canonical preview.2）**
+
+- 会话：真实 `seat0`/`tty2` Wayland 会话（`Id=11`）；运行
+  `gnome-session-quit --logout --no-prompt` 注销到 GDM greeter，通过
+  W-023 QMP 输入桥发送测试密码后 6 s 建立新会话（`Id=15`，仍为
+  wayland）；新 daemon/tray PID 为 14319/14326，10 s 内自动启动，
+  `graphical-session.target=active`，各只有一个实例，运行目录 0700、
+  socket/pid 0600。
+- `systemd.sh --physical`：`RESULT PASS=44 FAIL=0 NOT_RUN=1`，唯一
+  `NOT_RUN` 是真实 IBus 焦点听写提交（W-023）。
+- 崩溃恢复（物理复跑）：daemon 2.09 s 恢复，`wrone status` 5.39 s
+  可用，tray 3.06 s 恢复。
+- 重启自启：新 `boot_id 5b2cc2ec...`、`uptime: up 0 minutes`；
+  `wrone-daemon`/`wrone-tray` 均 `enabled`/`active`，MainPID
+  6791/6792；`state: Idle`；桌面截图
+  `physical/boot-autostart-1280x800.png`。
+- 系统 journal：`journal-redaction.sh --physical` 为
+  `RESULT PASS=15 FAIL=0 NOT_RUN=0`；用户 journal 与系统 journal 中
+  `你好`/`你好世界`/`你好，世界。`/`w025-journal-sentinel` 计数均为 0。
+- 测试密码只从 `WRONE_VM_PASSWORD` 读取，日志统一脱敏为
+  `sent ['<redacted-test-password>']`。
+- 真实 RC 升级矩阵（2026-11-15）保持 PASS；GA `1.0.0` 升级路径尚未
+  发布，需由 W-032 在 GA 制品上复跑。断言 1/2/4/5/6 全部 PASS，断言 3
+  的进程/IPC 部分 PASS、真实 IBus 提交归 W-023。
+- 证据归档：`framework/evidence/W-025/physical/`，含 `SHA256SUMS`。
 
 ---
 
@@ -2537,14 +2600,14 @@ bash scripts/verify-card.sh W-037
 | W-021 | QA | DONE |
 | W-022 | UI | DONE |
 | W-023 | QA | DONE |
-| W-024 | UI | READY |
-| W-025 | UI | READY |
+| W-024 | UI | DONE（物理 Wayland RC 验收；`NOT_RUN=0`） |
+| W-025 | UI | DONE（物理登录/自启/journal；IBus 提交归 W-023） |
 | W-026 | QA | DONE |
 | W-027 | ARCH | DONE |
-| W-028 | QA | READY |
-| W-029 | UI | READY |
+| W-028 | QA | IN_PROGRESS（等待 GA 制品 8 h soak） |
+| W-029 | UI | DONE |
 | W-030 | QA | DONE |
-| W-031 | TTS | READY |
+| W-031 | TTS | DONE（首包 `NOT_RUN`；`high` 非默认） |
 | W-032 | QA | DRAFT |
 | W-033 | ARCH | CANCELLED（被 ADR-013 取代） |
 | W-034 | IME | DONE |

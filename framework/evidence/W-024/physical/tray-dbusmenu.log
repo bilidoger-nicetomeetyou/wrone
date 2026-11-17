@@ -1,0 +1,5 @@
+service=org.kde.StatusNotifierItem-16739-1 menu=/MenuBar revision=1
+  id=1 label='Read latest transcript' enabled=True visible=True
+  id=2 label='Stop speaking' enabled=True visible=True
+  id=3 label='Settings' enabled=True visible=True
+  id=4 label='Quit tray' enabled=True visible=True

@@ -1,0 +1,7 @@
+Id=15
+Seat=seat0
+TTY=tty2
+Type=wayland
+Class=user
+Active=yes
+State=active

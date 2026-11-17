@@ -1,0 +1,4 @@
+Nov 16 05:38:25 wrone-wayland systemd[6226]: Started w025-bad.service - [systemd-run] /usr/bin/wrone daemon --foreground --config /tmp/w025-journal-physical/run/config-bad.toml.
+Nov 16 05:38:25 wrone-wayland wrone[16880]: Error: model is missing: /nonexistent/asr-model; run 'wrone models list' then 'wrone models import <profile> <source>'
+Nov 16 05:38:25 wrone-wayland systemd[6226]: w025-bad.service: Main process exited, code=exited, status=1/FAILURE
+Nov 16 05:38:25 wrone-wayland systemd[6226]: w025-bad.service: Failed with result 'exit-code'.

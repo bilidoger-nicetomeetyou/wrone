@@ -1,7 +1,16 @@
 #!/usr/bin/env bash
 # W-025: journald redaction during a supervised mock dictation, plus the
-# actionable missing-model diagnostic.
+# actionable missing-model diagnostic. --physical also audits the system
+# journal in a real graphical session.
 set -uo pipefail
+
+PHYSICAL=0
+for arg in "$@"; do
+  case "$arg" in
+    --physical) PHYSICAL=1 ;;
+    *) echo "unknown argument: $arg" >&2; exit 2 ;;
+  esac
+done
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib.sh
@@ -101,14 +110,39 @@ done
 info
 info "== missing-model diagnostic under journald =="
 cp "$CONFIG_REAL" "$BAD_CONFIG"
-sed -i 's|^model_dir = .*|model_dir = "/nonexistent/asr-model"|' "$BAD_CONFIG"
+python3 - "$BAD_CONFIG" <<'PY'
+import pathlib
+import sys
+
+path = pathlib.Path(sys.argv[1])
+lines = path.read_text().splitlines()
+out = []
+in_asr = False
+inserted = False
+for line in lines:
+    stripped = line.strip()
+    if stripped.startswith("["):
+        if in_asr and not inserted:
+            out.append('model_dir = "/nonexistent/asr-model"')
+            inserted = True
+        in_asr = stripped == "[asr]"
+        inserted = False
+    if in_asr and stripped.startswith("model_dir"):
+        continue
+    out.append(line)
+if in_asr and not inserted:
+    out.append('model_dir = "/nonexistent/asr-model"')
+path.write_text("\n".join(out) + "\n")
+PY
 chmod 600 "$BAD_CONFIG"
+grep -A2 '^\[asr\]$' "$BAD_CONFIG" | head -3
+systemctl --user stop w025-bad.service >/dev/null 2>&1 || true
 systemctl --user reset-failed w025-bad.service >/dev/null 2>&1 || true
-systemd-run --user --unit=w025-bad --property=Type=simple --property=Restart=no \
+systemd-run --user --collect --unit=w025-bad --property=Type=simple --property=Restart=no \
   /usr/bin/wrone daemon --foreground --config "$BAD_CONFIG" \
   >"$OUT/systemd-run-bad.log" 2>&1 || true
-sleep 2
-journalctl --user -u w025-bad.service --no-pager >"$OUT/journal-bad-model.log" 2>&1 || true
+sleep 3
+journalctl --user -u w025-bad.service --since "$since" --no-pager >"$OUT/journal-bad-model.log" 2>&1 || true
 cat "$OUT/journal-bad-model.log"
 grep -Fq 'model is missing: /nonexistent/asr-model' "$OUT/journal-bad-model.log" \
   && ok "missing model is reported with its path" \
@@ -116,6 +150,7 @@ grep -Fq 'model is missing: /nonexistent/asr-model' "$OUT/journal-bad-model.log"
 grep -Fq "wrone models import" "$OUT/journal-bad-model.log" \
   && ok "missing-model error names the recovery command" \
   || bad "missing-model error has no actionable recovery command"
+systemctl --user stop w025-bad.service >/dev/null 2>&1 || true
 systemctl --user reset-failed w025-bad.service >/dev/null 2>&1 || true
 
 info
@@ -134,5 +169,20 @@ grep -Fq 'daemon starting' "$OUT/journal-after-dictation.log" \
   && ok "debug logging was active in journald" \
   || bad "debug logging was not active"
 
-notrun "system journal (only the per-user journal is inspected; the service runs as the user)"
+if [[ "$PHYSICAL" == "1" ]]; then
+  info
+  info "== system journal audit =="
+  if sudo -n journalctl --since "$since" --no-pager >"$OUT/journal-system.log" 2>&1; then
+    ok "system journal readable for the test window"
+    for secret in '你好' '你好世界' '你好，世界。' 'w025-journal-sentinel'; do
+      count="$(grep -Fc -- "$secret" "$OUT/journal-system.log" 2>/dev/null || true)"
+      info "system_journal_count[$secret]=$count"
+      [[ "$count" == "0" ]] && ok "system journal does not contain $secret" || bad "system journal leaked $secret"
+    done
+  else
+    bad "system journal could not be read for the test window"
+  fi
+else
+  notrun "system journal (only the per-user journal is inspected; the service runs as the user)"
+fi
 summary

@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # W-024 evidence verifier.
 #
-# This script re-checks the artifact identity, the committed evidence markers
-# and the fast UI test subset. It cannot re-create a physical GNOME session in
-# this repository checkout, so the unmeasured assertions are printed as
-# line-leading NOT_RUN: entries and must never be counted as PASS.
+# Re-checks the artifact identities, the committed nested and physical GNOME
+# Wayland evidence, and the fast UI test subset. The 2026-11-16 physical run
+# used the real 1.0.0~rc1 package in a seat0/tty2 Wayland session: keyboard-only
+# save, Orca/AT-SPI, real DisplayConfig scale 2, error page and the top-bar tray
+# menu. The script still refuses to mark anything PASS that is not present.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
@@ -19,6 +20,8 @@ LOG_PACKAGE="dist/wrone_0.2.0-preview.2-w024-local_amd64.deb"
 EXPECTED_LOG_SHA="664a2a26603a3f58fd47f6f1a92d43a258001c232994cb9bc247394f07523e9b"
 RELEASE_PACKAGE="dist/wrone_0.2.0-preview.2_amd64.deb"
 EXPECTED_RELEASE_SHA="cfeea47c8e48f271e4c0f353ea02513beef1ea9a03f2132e6235c278c98f0350"
+RC_PACKAGE="dist/wrone_1.0.0~rc1_amd64.deb"
+EXPECTED_RC_SHA="fcad84b3254011ce4ae55788ff897309022a930be75baa179db58235270b9289"
 
 fail=0
 check_file() {
@@ -70,6 +73,19 @@ if [[ -f "$RELEASE_PACKAGE" ]]; then
   [[ "$actual" == "$EXPECTED_RELEASE_SHA" ]] || { echo "FAIL release artifact changed"; fail=1; }
 else
   echo "NOT_RUN: dist/wrone_0.2.0-preview.2_amd64.deb is absent; release hash not rechecked"
+fi
+
+echo "== physical RC artifact identity (2026-11-16 capture) =="
+if [[ ! -f "$RC_PACKAGE" ]]; then
+  echo "FAIL missing $RC_PACKAGE"
+  fail=1
+else
+  actual="$(sha256sum "$RC_PACKAGE" | awk '{print $1}')"
+  echo "$RC_PACKAGE sha256=$actual"
+  [[ "$actual" == "$EXPECTED_RC_SHA" ]] || { echo "FAIL RC package hash mismatch"; fail=1; }
+  version="$(dpkg-deb -f "$RC_PACKAGE" Version)"
+  echo "RC package version=$version"
+  [[ "$version" == "1.0.0~rc1" ]] || { echo "FAIL unexpected RC package version"; fail=1; }
 fi
 
 echo "== evidence files =="
@@ -134,6 +150,75 @@ PY
   fail=1
 }
 
+echo "== physical Wayland RC evidence (2026-11-16) =="
+PHYSICAL="$EVIDENCE/physical"
+for name in \
+  settings-light-1920x1080.png settings-dark-1920x1080.png \
+  settings-scale200-3840x2160.png settings-error-1920x1080.png \
+  tray-menu-1920x1080.png keyboard-save-toast-1920x1080.png \
+  settings-reopen-1920x1080.png config-before.toml config-after.toml \
+  config-diff.txt config-before.sha config-after.sha config-mode.txt \
+  keyboard-save.log atspi-readout.log error-readout.log scale.log \
+  tray-dbusmenu.log orca-version.log orca-focus.log bad-before.sha \
+  bad-after.sha config-bad.toml; do
+  check_file "$PHYSICAL/$name"
+done
+python3 - "$PHYSICAL" <<'PY'
+import struct
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+expected = {
+    "settings-light-1920x1080.png": (1920, 1080),
+    "settings-dark-1920x1080.png": (1920, 1080),
+    "settings-scale200-3840x2160.png": (3840, 2160),
+    "settings-error-1920x1080.png": (1920, 1080),
+    "tray-menu-1920x1080.png": (1920, 1080),
+    "keyboard-save-toast-1920x1080.png": (1920, 1080),
+    "settings-reopen-1920x1080.png": (1920, 1080),
+}
+for name, (width, height) in expected.items():
+    data = (root / name).read_bytes()
+    assert data[:8] == b"\x89PNG\r\n\x1a\n", name
+    got = struct.unpack(">II", data[16:24])
+    assert got == (width, height), (name, got)
+    assert len(data) > 10_000, (name, len(data))
+print("PASS 7 physical PNG frames at native compositor resolution")
+PY
+check_marker "$PHYSICAL/scale.log" "== apply real compositor scale 2 at 3840x2160 =="
+check_marker "$PHYSICAL/scale.log" "logical=0,0 scale=2"
+check_marker "$PHYSICAL/scale.log" "logical=0,0 scale=1"
+check_marker "$PHYSICAL/tray-dbusmenu.log" "id=1 label='Read latest transcript' enabled=True visible=True"
+check_marker "$PHYSICAL/tray-dbusmenu.log" "id=2 label='Stop speaking' enabled=True visible=True"
+check_marker "$PHYSICAL/tray-dbusmenu.log" "id=3 label='Settings' enabled=True visible=True"
+check_marker "$PHYSICAL/tray-dbusmenu.log" "id=4 label='Quit tray' enabled=True visible=True"
+check_marker "$PHYSICAL/keyboard-save.log" "input=QMP sendkey only; mouse was not used after the window was focused"
+check_marker "$PHYSICAL/keyboard-save.log" "config_before_sha=2ad683bdef03e2063b1005f7d9efb40a032c482d8adbf98dead653bba1438791"
+check_marker "$PHYSICAL/keyboard-save.log" "key=space config_sha=2ad683bdef03e2063b1005f7d9efb40a032c482d8adbf98dead653bba1438791 result=unchanged"
+check_marker "$PHYSICAL/keyboard-save.log" "key=Enter config_sha=be3a6868a0b7ff8d32247107f16fa726694c21ea67cc0111e87416e8fbdb8103 result=saved"
+check_marker "$PHYSICAL/keyboard-save.log" "config_mode=600 <USER>:<USER>"
+check_marker "$PHYSICAL/keyboard-save.log" "toast=Applied now: asr.endpoint_silence_ms, tts.speed."
+check_marker "$PHYSICAL/keyboard-save.log" "reopen_values=17000,61,3,650,1.05,110"
+check_marker "$PHYSICAL/config-after.sha" "be3a6868a0b7ff8d32247107f16fa726694c21ea67cc0111e87416e8fbdb8103"
+check_marker "$PHYSICAL/config-diff.txt" "+sample_rate = 17000"
+check_marker "$PHYSICAL/config-diff.txt" "+endpoint_silence_ms = 650"
+check_marker "$PHYSICAL/config-diff.txt" "+history_limit = 110"
+check_marker "$PHYSICAL/atspi-readout.log" "CONTROL role='spin button' name='Sample rate (Hz)' text='17000'"
+check_marker "$PHYSICAL/atspi-readout.log" "CONTROL role='combo box' name='Quality' selected=1"
+check_marker "$PHYSICAL/atspi-readout.log" "save_button_seen=True"
+check_marker "$PHYSICAL/orca-version.log" "Orca version 50.3, AT-SPI2 version: 2.60.4, Session: wayland"
+check_marker "$PHYSICAL/orca-focus.log" "ORCA: Accessibility enabled: true"
+check_marker "$PHYSICAL/orca-focus.log" "SPEECH OUTPUT: 'tab'"
+check_marker "$PHYSICAL/orca-focus.log" "Sample rate (Hz)"
+check_marker "$PHYSICAL/error-readout.log" "label: 'Cannot load configuration'"
+check_marker "$PHYSICAL/error-readout.log" "label: 'configuration error: audio.sample_rate must be between 8000 and 48000'"
+check_marker "$PHYSICAL/error-readout.log" "button: 'Close'"
+if ! cmp -s "$PHYSICAL/bad-before.sha" "$PHYSICAL/bad-after.sha"; then
+  echo "FAIL invalid config hash changed after opening the error page"
+  fail=1
+fi
+
 echo "== acceptance markers =="
 check_marker "$EVIDENCE/logs/01-a11y-red.log" "FAIL missing/unusable controls: 8"
 check_marker "$EVIDENCE/logs/02-a11y-green.log" "PASS accessible controls editable and save clicked"
@@ -191,13 +276,13 @@ else
   echo "NOT_RUN: GTK4/libadwaita development headers unavailable; packaged wrone-settings was not rebuilt"
 fi
 
-# Honest boundaries. These are not PASS and must stay visible to the gate.
-echo "NOT_RUN: keyboard-only save in a physical session (nested RemoteDesktop key/pointer injection did not reach the unfocused window)"
-echo "NOT_RUN: tray screenshot and physical tray icon click (tray is verified through AT-SPI and DBusMenu Event injection; no compositor screenshot of the top bar)"
-echo "NOT_RUN: physical Wayland login, Orca and real IBus focus acceptance (wrone-vm has no graphical login)"
+# The 2026-11-16 physical run closed the three earlier NOT_RUN boundaries:
+# keyboard-only save, a compositor screenshot plus real top-bar tray click, and
+# a physical seat0/tty2 Wayland session with Orca/AT-SPI. Real IBus focus-triggered
+# dictation remains W-023 scope and is not claimed here.
 
 if [[ "$fail" -ne 0 ]]; then
   echo "W-024 evidence verification FAILED"
   exit 1
 fi
-echo "W-024 automated evidence verification PASSED (bounded assertions only)"
+echo "W-024 automated evidence verification PASSED"

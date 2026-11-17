@@ -1,0 +1,20 @@
+date=2026-11-16T06:01:00+01:00
+session=wayland seat0 tty2, wrone 1.0.0-rc.1
+package=wrone_1.0.0~rc1_amd64.deb sha256=fcad84b3254011ce4ae55788ff897309022a930be75baa179db58235270b9289
+window=Wrone Settings (packaged wrone-settings)
+input=QMP sendkey only; mouse was not used after the window was focused
+initial_focus=text Microphone device
+config_before_sha=2ad683bdef03e2063b1005f7d9efb40a032c482d8adbf98dead653bba1438791
+step=tab2 focus=spin button name=Sample rate (Hz) key=Up value=17000
+step=tab2 focus=spin button name=Maximum recording time (s) key=Up value=61
+step=tab6 focus=spin button name=Recognition threads key=Up value=3
+step=tab2 focus=spin button name=End-of-speech silence (ms) key=Up value=650
+step=tab6 focus=spin button name=Speed key=Up value=1.05
+step=tab6 focus=spin button name=History limit key=Up value=110
+step=tab2 focus=button name=Save
+key=space config_sha=2ad683bdef03e2063b1005f7d9efb40a032c482d8adbf98dead653bba1438791 result=unchanged
+key=Enter config_sha=be3a6868a0b7ff8d32247107f16fa726694c21ea67cc0111e87416e8fbdb8103 result=saved
+config_mode=600 <USER>:<USER>
+toast=Applied now: asr.endpoint_silence_ms, tts.speed. Saved for the n...
+reopen_focus=text Microphone device
+reopen_values=17000,61,3,650,1.05,110

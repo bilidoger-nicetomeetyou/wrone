@@ -1,0 +1,13 @@
+== accessible error page ==
+frame: 'Wrone Settings'
+label: 'Cannot load configuration'
+label: 'configuration error: audio.sample_rate must be between 8000 and 48000'
+button: 'Close'
+label: 'Close'
+label: 'Wrone Settings'
+button: 'Minimize'
+button: 'Maximize'
+button: 'Close'
+== bad config before close ==
+4fb114ac798fccf5b80434063a9c9531d4ef40acfb48501962097bd775773dde  /tmp/w024-physical/config-bad.toml
+4fb114ac798fccf5b80434063a9c9531d4ef40acfb48501962097bd775773dde  /tmp/w024-physical/config-bad.toml
