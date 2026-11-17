@@ -31,12 +31,12 @@
 理由：
 
 - 自动化门禁覆盖代码质量、打包、默认档性能、安全审计和安装/卸载。
-- 真实 GNOME Wayland 聚焦自动听写、应用内 IBus 提交、GTK 设置窗口真实
-  桌面视觉复核、托盘截图等人工桌面项目仍为 `NOT_RUN`（VM 的 X11 路径
-  已通过）。
-  > W-023 已在 KVM guest 的 GNOME Wayland 会话验证**当前源码**的聚焦自动
-  > 听写与焦点安全；该行为不在 preview.2 制品中，因此不改变本检查表对
-  > preview.2 的判定。证据见 `framework/evidence/W-023/`。
+- preview.2 制品本身的人工桌面项未复验（VM 的 X11 路径已通过）。
+  > **当前源码**已在真实 Wayland 会话补齐：W-023 聚焦自动听写与焦点安全、
+  > W-024 设置/托盘/可访问性/200% 截图、W-025 物理注销/登录/自启/系统
+  > journal。上述行为不在 preview.2 制品中，因此不改变本检查表对
+  > preview.2 的判定。证据见 `framework/evidence/W-023/`、
+  > `framework/evidence/W-024/`、`framework/evidence/W-025/`。
 - W-009 的真人中英混合 CER 证据仍缺失（`BLOCKED`）。
 - W-013 的 HQ TTS 首包在 CPU-only one-shot 下为 8.4–10.4 s，超过 2 s 预算；
   `high` 保持非默认档。
@@ -63,16 +63,16 @@
 | 打包 | 真实 `.deb` 元数据、内容、无模型/音频资产 | 自动化门禁 | W-018 |
 | 打包 | 包含 `wrone-settings`，运行时依赖 `libgtk-4-1` / `libadwaita-1-0 (>= 1.4.0)` | 自动化门禁 | W-018、W-022 |
 | 打包 | 隔离 `HOME` 安装、幂等重装、`doctor`、卸载保留状态 | 自动化门禁 | W-018 |
-| 打包 | 真实 user systemd enable/start | 部分 | 隔离 `HOME` 用 stub 验证参数；未在真实会话执行 |
+| 打包 | 真实 user systemd enable/start | `PASS`（当前源码 W-025 物理 Wayland；preview.2 未复验） | 隔离 `HOME` stub、物理登录/自启/权限与崩溃恢复见 `framework/evidence/W-025/` |
 | 发布 | 制品签名、provenance/SBOM、篡改失败关闭 | `PASS`（当前源码 W-030） | `framework/evidence/W-030/`；签名密钥为本地预览密钥，GA 密钥仪式仍待确认 |
 | 发布 | 可复现 `.deb`（同一源码两次干净构建） | `PASS`（当前源码 W-030；preview.2 未使用） | 两次构建 SHA-256 一致；见 `framework/evidence/W-030/build-1.sha256`、`build-2.sha256` |
 | 文档 | README、CHANGELOG、发布说明、任务卡 | 自动化检查 | W-021 检查文件存在且版本一致 |
-| 可访问性 | GTK 设置窗口键盘/屏幕阅读器 | `NOT_RUN` | W-022：仅 Xvfb 映射冒烟，真实 GNOME Wayland 交互未验收 |
+| 可访问性 | GTK 设置窗口键盘/屏幕阅读器 | `PASS`（当前源码 W-024 物理 RC；preview.2 未复验） | 仅键盘保存、Orca/AT-SPI、明/暗/200% 见 `framework/evidence/W-024/physical/` |
 | 可观测性 | daemon 日志、IPC `status`、托盘状态 | 已实现 | 无遥测、无云端上报，符合离线约束 |
 | 回滚 | 卸载/降级不破坏配置和模型 | 自动化门禁 | W-018；安装器 manifest 驱动 |
 | 人工桌面 | Wrone 输入法下焦点输入框自动开麦 | `NOT_RUN`（preview.2 不含该行为）/ `PASS`（当前源码 W-023） | W-023：KVM GNOME Wayland，虚拟 PipeWire 声源 |
 | 人工桌面 | 真实应用光标处提交 | `PASS`（VM X11；当前源码 Wayland W-023）/ `NOT_RUN`（preview.2 Wayland） | W-005、W-023；`framework/evidence/W-022/vm-usage/` |
-| 人工桌面 | 托盘顶栏可见、截图 | `NOT_RUN` | W-017；GNOME 拒绝自动截图 |
+| 人工桌面 | 托盘顶栏可见、截图 | `PASS`（当前源码 W-024 物理 RC；preview.2 未复验） | 顶栏麦克风图标、D-BusMenu 四项与点击截图见 `framework/evidence/W-024/physical/` |
 
 ## 3. 自动化门禁组成
 
