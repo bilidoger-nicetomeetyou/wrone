@@ -75,6 +75,11 @@ fd/线程无增长，daemon 退出 0，socket/pidfile 清理，residual children
 另有 `963c3ef`（IME daemon 故障恢复回归）、`d8b9dfa` + `dfe8541`
 （故障驱动、IPC 测试与可移植临时沙箱）。
 
+2026-11-17 门禁复跑发现 `failing_pw_play_is_reported_instead_of_silent_playback`
+在并行测试下偶发 `ETXTBSY`（假 `pw-play` 刚写入就执行，另一个测试的
+`spawn` 继承了写句柄）。`c0f07fe` 用测试内互斥锁串行化三个使用
+`fake_player` 的用例；连续 100 次 4 用例复跑 0 失败，生产路径未改变。
+
 ## 复现
 
 ```bash

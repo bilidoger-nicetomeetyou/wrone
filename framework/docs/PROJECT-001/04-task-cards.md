@@ -1727,7 +1727,8 @@ bash framework/evidence/W-027/verify.sh
 - 分支：`test/w-028-soak`
 - 实现提交：`fdf8fb8`（soak/IPC 驱动）、`2255a35`（pw-play 启动失败显式化）、
   `943352d`（ONNX/token 结构校验）、`b56c0bf`（daemon 生命周期与 socket 清理）、
-  `963c3ef`（IME daemon 故障恢复回归）、`d8b9dfa` + `dfe8541`（故障注入驱动与 IPC 测试）
+  `963c3ef`（IME daemon 故障恢复回归）、`d8b9dfa` + `dfe8541`（故障注入驱动与 IPC 测试）、
+  `c0f07fe`（假 `pw-play` 测试串行化，修复并行 `ETXTBSY` 偶发）
 
 **范围**
 
