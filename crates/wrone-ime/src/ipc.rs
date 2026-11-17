@@ -9,9 +9,8 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 use crate::{EngineCore, EngineEffect};
-use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncWriteExt, BufReader};
+use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncWrite, AsyncWriteExt, BufReader};
 use tokio::net::UnixStream;
-use tokio::net::unix::OwnedWriteHalf;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
 use tokio::time::{Instant, sleep};
 use uuid::Uuid;
@@ -73,6 +72,16 @@ fn decode_utf8_line(bytes: Vec<u8>) -> std::io::Result<String> {
         .map_err(|err| std::io::Error::new(std::io::ErrorKind::InvalidData, err))
 }
 
+/// Why a daemon connection ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ServeOutcome {
+    /// The engine command channel closed, so the process is shutting down.
+    Shutdown,
+    /// The daemon closed its side of the socket (crash, restart or shutdown).
+    /// Keep running and reconnect: the daemon may come back.
+    ConnectionLost,
+}
+
 pub async fn run(
     socket: PathBuf,
     core: std::sync::Arc<Mutex<EngineCore>>,
@@ -86,18 +95,20 @@ pub async fn run(
         match UnixStream::connect(&socket).await {
             Ok(stream) => {
                 connected_once = true;
-                let result = serve(stream, &core, &mut commands, &effects).await;
-                match result {
-                    Ok(()) => return,
+                match serve(stream, &core, &mut commands, &effects).await {
+                    Ok(ServeOutcome::Shutdown) => return,
+                    Ok(ServeOutcome::ConnectionLost) => {
+                        tracing::warn!("wrone daemon closed the connection; reconnecting");
+                    }
                     Err(err) => {
                         tracing::warn!(error = %err, "wrone daemon connection lost");
-                        let updates = core
-                            .lock()
-                            .map(|mut core| core.daemon_error("wrone 守护进程连接中断，正在重连…"))
-                            .unwrap_or_default();
-                        send_effects(&effects, updates);
                     }
                 }
+                let updates = core
+                    .lock()
+                    .map(|mut core| core.daemon_error("wrone 守护进程连接中断，正在重连…"))
+                    .unwrap_or_default();
+                send_effects(&effects, updates);
             }
             Err(err) => {
                 // Silent while waiting for a daemon that never started; only
@@ -132,13 +143,16 @@ pub async fn run(
     }
 }
 
-async fn serve(
-    stream: UnixStream,
+async fn serve<S>(
+    stream: S,
     core: &std::sync::Arc<Mutex<EngineCore>>,
     commands: &mut UnboundedReceiver<Request>,
     effects: &UnboundedSender<EngineEffect>,
-) -> std::io::Result<()> {
-    let (reader, mut writer) = stream.into_split();
+) -> std::io::Result<ServeOutcome>
+where
+    S: AsyncRead + AsyncWrite + Unpin,
+{
+    let (reader, mut writer) = tokio::io::split(stream);
     let mut lines = LimitedLines::new(reader);
 
     send_request(
@@ -154,7 +168,7 @@ async fn serve(
         tokio::select! {
             command = commands.recv() => match command {
                 Some(request) => send_request(&mut writer, request).await?,
-                None => return Ok(()),
+                None => return Ok(ServeOutcome::Shutdown),
             },
             line = lines.next_line() => match line? {
                 Some(line) => {
@@ -164,13 +178,16 @@ async fn serve(
                         send_request(&mut writer, request).await?;
                     }
                 }
-                None => return Ok(()),
+                None => return Ok(ServeOutcome::ConnectionLost),
             },
         }
     }
 }
 
-async fn send_request(writer: &mut OwnedWriteHalf, request: Request) -> std::io::Result<()> {
+async fn send_request<W>(writer: &mut W, request: Request) -> std::io::Result<()>
+where
+    W: AsyncWrite + Unpin,
+{
     let envelope = Envelope::request(Uuid::new_v4(), request);
     let line = encode_line(&envelope)
         .map_err(|err| std::io::Error::new(std::io::ErrorKind::InvalidData, err.to_string()))?;
@@ -305,6 +322,69 @@ mod tests {
         });
         assert!(handle_line(&json.to_string(), &core, &tx).is_none());
         assert!(core.lock().unwrap().is_active());
+    }
+
+    #[tokio::test]
+    async fn daemon_eof_is_a_connection_loss() {
+        // A SIGKILLed daemon closes the socket without an error. The engine
+        // must treat that as a reconnectable loss, not as a shutdown.
+        let (mut client, server) = tokio::io::duplex(4096);
+        client.shutdown().await.unwrap();
+        let core = std::sync::Arc::new(Mutex::new(EngineCore::new()));
+        let (_tx, mut commands) = tokio::sync::mpsc::unbounded_channel();
+        let (effects, _effects_rx) = tokio::sync::mpsc::unbounded_channel();
+        let outcome = serve(server, &core, &mut commands, &effects)
+            .await
+            .expect("a closed peer is not an I/O error");
+        assert_eq!(outcome, ServeOutcome::ConnectionLost);
+    }
+
+    #[tokio::test]
+    async fn closed_command_channel_is_a_shutdown() {
+        let (_client, server) = tokio::io::duplex(4096);
+        let core = std::sync::Arc::new(Mutex::new(EngineCore::new()));
+        let (tx, mut commands) = tokio::sync::mpsc::unbounded_channel();
+        let (effects, _effects_rx) = tokio::sync::mpsc::unbounded_channel();
+        drop(tx);
+        let outcome = serve(server, &core, &mut commands, &effects).await.unwrap();
+        assert_eq!(outcome, ServeOutcome::Shutdown);
+    }
+
+    #[tokio::test]
+    async fn run_reconnects_after_the_daemon_closes_the_socket() {
+        let dir = tempfile::tempdir().unwrap();
+        let socket = dir.path().join("daemon.sock");
+        let listener = tokio::net::UnixListener::bind(&socket).unwrap();
+        let core = std::sync::Arc::new(Mutex::new(EngineCore::new()));
+        let (commands_tx, commands) = tokio::sync::mpsc::unbounded_channel();
+        let (effects, mut effects_rx) = tokio::sync::mpsc::unbounded_channel();
+        let handle = tokio::spawn(run(socket, std::sync::Arc::clone(&core), commands, effects));
+
+        // First connection: consume the greeting, then drop it like a daemon
+        // that was killed.
+        let (first, _) = listener.accept().await.unwrap();
+        let mut lines = BufReader::new(first);
+        for _ in 0..2 {
+            let mut line = String::new();
+            lines.read_line(&mut line).await.unwrap();
+            assert!(!line.is_empty(), "expected Hello and GetState");
+        }
+        drop(lines);
+
+        // The engine must reconnect instead of exiting with the daemon.
+        let (second, _) = tokio::time::timeout(Duration::from_secs(3), listener.accept())
+            .await
+            .expect("the IPC task exited instead of reconnecting")
+            .unwrap();
+        drop(second);
+
+        let notice = effects_rx.recv().await.expect("connection-loss notice");
+        assert!(matches!(notice.effect, crate::Effect::Notify(_)));
+        assert!(!handle.is_finished());
+
+        // Closing the command channel still stops the task normally.
+        drop(commands_tx);
+        handle.await.unwrap();
     }
 
     #[tokio::test]
