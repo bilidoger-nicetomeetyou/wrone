@@ -89,5 +89,9 @@ bash framework/evidence/W-028/verify.sh
 ## 残余
 
 - 8 h GA soak 未执行；必须在 v1.0.0 GA 构建上重跑。
-- 4 个图形 VM 场景未执行；W-024/W-025 的真实 Wayland 验收负责补齐。
+- 4 个图形 VM 场景仍未执行。W-024/W-025 已在物理 Wayland 会话完成
+  设置/托盘/可访问性与登录/自启/升级验收，但**不覆盖**
+  `suspend_resume`、`audio_hotplug`、`live_ibus_focus`、
+  `daemon_kill_live_dictation`；这四项需要在最终 GA 构建的图形 VM 上单独
+  执行并落盘。
 - mock soak 未测真实 VRAM；真实 GPU 资源见 W-031 的 HQ bench。
