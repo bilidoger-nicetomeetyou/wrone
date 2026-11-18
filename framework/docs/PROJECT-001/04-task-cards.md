@@ -1789,7 +1789,7 @@ bash scripts/soak.sh --duration 8h --ga
   `graphical-20261118-140337.{json,md}`、`run.log`、`logs/`、`final-screen.png`；
   4/4 场景、34 个 check、真实 S3 5.41 s；报告记录 IME 二进制 SHA-256、
   内核与显示设备。
-- `framework/evidence/W-028/verify-20261118-141015.log`：卡片门禁
+- `framework/evidence/W-028/verify-20261118-141551.log`：卡片门禁
   （`PASS=1 FAIL=0 NOT_RUN=2`，headless 故障 25/25 PASS）。
 - `framework/evidence/W-028/check_soak.py`、`verify.sh`：产物阈值校验与
   门禁（2 h 产物、25/25 故障用例、最新图形 JSON 复验；短烟测不会被当成

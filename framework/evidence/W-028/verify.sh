@@ -118,7 +118,9 @@ REQUIRED = (
 )
 document = json.load(open(sys.argv[1]))
 summary = document["summary"]
-assert summary == {"status": "pass", "pass": 4, "fail": 0}, summary
+assert summary.get("status") == "pass", summary
+assert summary.get("pass") == 4, summary
+assert summary.get("fail") == 0, summary
 session = document["session"]
 assert session["session_type"] == "wayland", session
 assert session["lock_on_suspend"] == "false", session

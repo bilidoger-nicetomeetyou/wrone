@@ -8,7 +8,7 @@
 - 工具链：`RUSTUP_TOOLCHAIN=stable`（rustc 1.99.0），`CARGO_NET_OFFLINE=true`
 - 分支：`main`
 - 卡片门禁：`bash scripts/verify-card.sh W-028` → `PASS=1 FAIL=0 NOT_RUN=2`
-  （日志 `verify-20261118-141015.log`，headless 故障 25/25 PASS；2 项为
+  （日志 `verify-20261118-141551.log`，headless 故障 25/25 PASS；2 项为
   8 h GA soak 与真实 GPU 长期 VRAM 增长，均显式标注，不计 PASS）
 
 ## 范围与结论

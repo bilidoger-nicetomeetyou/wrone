@@ -1,12 +1,12 @@
 card: W-028
-date: 2026-11-18T14:10:15+08:00
+date: 2026-11-18T14:15:51+08:00
 toolchain: stable
 root: /home/user/AndroidStudioProjects/wrone-project/wrone
 using card-specific framework/evidence/W-028/verify.sh
 
 == environment ==
 root: /home/user/AndroidStudioProjects/wrone-project/wrone
-date: 2026-11-18T14:10:15+08:00
+date: 2026-11-18T14:15:51+08:00
 offline: true
 rustc 1.99.0 (b940084d7 2026-09-28)
 Python 3.14.7
@@ -44,34 +44,34 @@ PASS: soak and IPC helper unit tests
 
 == short smoke (explicitly not the 2 h gate) ==
 == build (default features) ==
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.38s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.07s
 == soak environment ==
 root:       /home/user/AndroidStudioProjects/wrone-project/wrone
 mode:       mock
-started:    2026-11-18T14:10:18+08:00
+started:    2026-11-18T14:15:54+08:00
 duration:   <none>
 cycles:     5
 interval:   1 s
 warmup:     0s s
 cycle gap:  0.2 s
-sandbox:    /tmp/wrone-soak.15087i
+sandbox:    /tmp/wrone-soak.NozkkC
 wrone 0.2.0-preview.2
-daemon pid: 15867
-socket:     /tmp/wrone-soak.15087i/run/wrone/daemon.sock (mode 600)
+daemon pid: 19400
+socket:     /tmp/wrone-soak.NozkkC/run/wrone/daemon.sock (mode 600)
 soak pass: 5 cycles, 3 samples, 1.9s
 
 == soak result ==
-json:      /tmp/wrone-w028-verify.boV3Gg/smoke/soak-20261118-141018.json
-summary:   /tmp/wrone-w028-verify.boV3Gg/smoke/soak-20261118-141018.md
-log:       /tmp/wrone-w028-verify.boV3Gg/smoke/logs/soak-20261118-141018.log
+json:      /tmp/wrone-w028-verify.E5It75/smoke/soak-20261118-141554.json
+summary:   /tmp/wrone-w028-verify.E5It75/smoke/soak-20261118-141554.md
+log:       /tmp/wrone-w028-verify.E5It75/smoke/logs/soak-20261118-141554.log
 lifecycle: pass (residual=0, forced=0)
 pass
 PASS: soak completed within the configured thresholds
 short smoke: 5 cycles, 1.9s, PASS (not a duration gate)
 
 == fault injection (headless cases + graphical VM artifact) ==
-fault injection: /tmp/wrone-w028-verify.boV3Gg/faults
-sandbox:         /tmp/wrone-faults-20261118-141020-65eb30
+fault injection: /tmp/wrone-w028-verify.E5It75/faults
+sandbox:         /tmp/wrone-faults-20261118-141556-84c582
 models:          /home/user/AndroidStudioProjects/naoacrtoc/models
 graphical:       20261118-140337 (framework/evidence/W-028/graphical/runs/20261118-140337/graphical-20261118-140337.json)
 PASS     ipc_daemon_unavailable: explicit IPC connection error; no mock fallback
@@ -102,8 +102,8 @@ PASS     daemon_kill_live_dictation: graphical VM run 20261118-140337: 9/9 check
 
 summary: PASS=25 FAIL=0 NOT_RUN=0
 status:  pass
-json:    /tmp/wrone-w028-verify.boV3Gg/faults/faults-20261118-141020.json
-markdown:/tmp/wrone-w028-verify.boV3Gg/faults/faults-20261118-141020.md
+json:    /tmp/wrone-w028-verify.E5It75/faults/faults-20261118-141556.json
+markdown:/tmp/wrone-w028-verify.E5It75/faults/faults-20261118-141556.md
 fault cases: PASS=25 FAIL=0 NOT_RUN=0
 
 == graphical VM scenarios ==
@@ -140,10 +140,10 @@ NOT_RUN: 8 h GA soak has not been executed on the GA build
 NOT_RUN: real-GPU VRAM growth over a long soak is not sampled by the mock soak (absolute HQ VRAM is recorded in W-031)
 
 PASS: W-028 gate (2 h soak + 25/25 fault cases + 4/4 graphical VM scenarios)
-PASS(41630ms): card-specific verify.sh
+PASS(39570ms): card-specific verify.sh
 
-total_elapsed_ms=41650
+total_elapsed_ms=39600
 summary: PASS=1 FAIL=0 NOT_RUN=2
-PASS     card-specific verify.sh 41630 ms
+PASS     card-specific verify.sh 39570 ms
 NOT_RUN  NOT_RUN: 8 h GA soak has not been executed on the GA build 
 NOT_RUN  NOT_RUN: real-GPU VRAM growth over a long soak is not sampled by the mock soak (absolute HQ VRAM is recorded in W-031) 
