@@ -235,8 +235,9 @@ bash framework/evidence/W-030/verify.sh
 
 - [x] 0 个 high/critical CVE；许可证 allowlist 通过；SBOM 生成（W-026，`framework/evidence/W-026/`）
 - [x] 配置热更新事务化，失败不落盘、不半生效（W-027，`framework/evidence/W-027/`；GTK/模型重建/端到端 OUT_OF_SCOPE）
-- [ ] 2 h soak PASS；故障注入 headless 21/25 PASS（4 项图形 VM `NOT_RUN`）；
-  8 h soak 在 GA 前补跑
+- [ ] 2 h soak PASS；故障注入 25/25 PASS（21 headless + 4 图形 VM
+  `suspend_resume`/`audio_hotplug`/`live_ibus_focus`/`daemon_kill_live_dictation`；
+  W-028 `graphical/runs/20261118-140337/`）；8 h soak 在 GA 前补跑
 - [x] 模型下载/离线 bundle 在断网环境可复现（W-029，`framework/evidence/W-029/`；真实 ModelScope/内网镜像仍 NOT_RUN）
 - [x] 两次构建 SHA-256 一致；签名与校验和可验证（W-030，`framework/evidence/W-030/`；本地预览密钥，GA 密钥仪式见 B-009）
 
