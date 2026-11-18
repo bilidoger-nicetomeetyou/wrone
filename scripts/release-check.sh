@@ -1,5 +1,10 @@
 #!/usr/bin/env bash
-# W-021 release-candidate gate, with the W-030 signature stage.
+# W-021 release gate (preview or GA), with the W-030 signature stage.
+#
+# The W-021 card script derives the channel from the workspace version:
+# preview/rc versions retain the preview release-note contract, while a bare
+# 1.0.0 requires the GA channel marker and writes channel: ga into the
+# manifest. W-032 still owns the full GA acceptance gate.
 #
 # Runs the full automated gate (which builds the real .deb), then checks the
 # freshly built artifact with the W-026 supply-chain gate. The supply-chain

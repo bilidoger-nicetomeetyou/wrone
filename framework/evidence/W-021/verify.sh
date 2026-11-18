@@ -51,6 +51,13 @@ pass "source commit $COMMIT ($COMMIT_DATE)"
 section "version and release documents"
 VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
 [[ -n "$VERSION" ]] || fail "cannot read the workspace version from Cargo.toml"
+# Derive the channel from the workspace version. GA releases have no preview
+# or rc qualifier; everything else keeps the preview contract below.
+if [[ "$VERSION" == *preview* || "$VERSION" == *-rc* || "$VERSION" == *~rc* ]]; then
+  CHANNEL=preview
+else
+  CHANNEL=ga
+fi
 for file in CHANGELOG.md RELEASE-NOTES.md \
   framework/docs/PROJECT-000/05-release-readiness.md; do
   [[ -s "$file" ]] || fail "missing release document: $file"
@@ -59,17 +66,25 @@ grep -Fq "## [$VERSION]" CHANGELOG.md \
   || fail "CHANGELOG.md has no entry for $VERSION"
 grep -Fq "$VERSION" RELEASE-NOTES.md \
   || fail "RELEASE-NOTES.md does not mention $VERSION"
-grep -Fq "preview" RELEASE-NOTES.md \
-  || fail "RELEASE-NOTES.md does not declare the preview channel"
-grep -Fq "不是 GA 发布" RELEASE-NOTES.md \
-  || fail "RELEASE-NOTES.md must explicitly say this is not a GA release"
 grep -Fq "已知限制" RELEASE-NOTES.md \
   || fail "RELEASE-NOTES.md has no known-limitations section"
-for id in W-003 W-005 W-009 W-013 W-016 W-017 W-020 W-022; do
-  grep -Fq "$id" RELEASE-NOTES.md \
-    || fail "RELEASE-NOTES.md does not record the $id limitation"
-done
-pass "version $VERSION and preview release notes are consistent"
+if [[ "$CHANNEL" == preview ]]; then
+  grep -Fq "preview" RELEASE-NOTES.md \
+    || fail "RELEASE-NOTES.md does not declare the preview channel"
+  grep -Fq "不是 GA 发布" RELEASE-NOTES.md \
+    || fail "RELEASE-NOTES.md must explicitly say this is not a GA release"
+  for id in W-003 W-005 W-009 W-013 W-016 W-017 W-020 W-022; do
+    grep -Fq "$id" RELEASE-NOTES.md \
+      || fail "RELEASE-NOTES.md does not record the $id limitation"
+  done
+else
+  grep -Fq '<!-- wrone-release-channel: ga -->' RELEASE-NOTES.md \
+    || fail "RELEASE-NOTES.md is missing the GA channel marker"
+  if grep -Fq "不是 GA 发布" RELEASE-NOTES.md; then
+    fail "RELEASE-NOTES.md still says this is not a GA release"
+  fi
+fi
+pass "version $VERSION and $CHANNEL release notes are consistent"
 
 section "full workspace gate"
 if ! bash scripts/verify-all.sh 2>&1 | tee "$WORK/verify-all.log"; then
@@ -166,7 +181,7 @@ MANIFEST="dist/wrone-${VERSION}-release-manifest.txt"
 {
   echo "schema: wrone.release.v1"
   echo "version: $VERSION"
-  echo "channel: preview"
+  echo "channel: $CHANNEL"
   echo "architecture: $ARCH"
   echo "commit: $COMMIT"
   echo "commit_date: $COMMIT_DATE"
@@ -192,7 +207,8 @@ cp "$WORK/deb-files.txt" "$EVIDENCE/deb-files-$VERSION.txt"
 pass "checksums, manifest, package metadata and file list copied to $EVIDENCE"
 
 section "GA blockers (out of scope for this automated gate)"
-cat <<'EOF'
+if [[ "$CHANNEL" == preview ]]; then
+  cat <<'EOF'
 GA_BLOCKER W-003 physical portal hotkey has not been replayed on the real desktop
 GA_BLOCKER W-005 real-application IBus commit has not been manually confirmed
 GA_BLOCKER W-009 real human CER corpus is missing
@@ -201,7 +217,15 @@ GA_BLOCKER W-022 GTK settings window has no real GNOME Wayland visual/interactio
 GA_BLOCKER W-017 tray screenshot is unavailable under GNOME restrictions
 GA_BLOCKER W-020 dependency CVE scan and penetration test are not part of the audit
 EOF
+else
+  echo "GA residual risk and approved NOT_RUN items are owned by W-032"
+  echo "W-032 must pass before the v1.0.0 tag; this stage does not attest GA."
+fi
 
 echo
-echo "release_channel=preview"
-echo "W-021 release check: PASS (preview release candidate, not GA)"
+echo "release_channel=$CHANNEL"
+if [[ "$CHANNEL" == preview ]]; then
+  echo "W-021 release check: PASS (preview release candidate, not GA)"
+else
+  echo "W-021 release check: PASS (GA release build; W-032 still owns the GA gate)"
+fi

@@ -99,6 +99,20 @@ bash scripts/verify-release.sh <deb> \
 | 删除 provenance | PASS（缺文件） |
 | 使用错误的期望指纹 | PASS（指纹不匹配） |
 
+## 3.1 GA 模式（2026-11-18 补充）
+
+当工作区版本是裸 `1.0.0`（不含 `preview`/`rc` 限定）时，`verify.sh` 进入
+GA 模式：
+
+- 两次干净构建都使用 `1.0.0` 包版本，并要求
+  `dist/wrone_1.0.0_amd64.deb` 与构建结果逐字节一致；不一致或缺失即失败，
+  避免把手工构建的产物签成“可复现”。
+- manifest/provenance 写入 `channel: ga`。
+- 拒绝本地预览密钥（UID 含 `local preview` / `wrone@example.invalid`），
+  GA 密钥仪式见 B-009。
+- 该路径尚未执行：当前没有 GA 签名密钥，也没有 `1.0.0` 制品。W-032 负责
+  在 GA 构建上复跑并落盘。
+
 ## 4. SBOM 与 provenance
 
 - SBOM：复用 W-026 当前审计的 CycloneDX 1.5

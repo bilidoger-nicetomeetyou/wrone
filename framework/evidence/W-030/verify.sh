@@ -79,6 +79,13 @@ mkdir -p "$EVIDENCE" "$WORK"
 VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
 [[ -n "$VERSION" ]] || fail "cannot read the workspace version"
 
+# Match W-021: a bare version is GA, a preview/rc qualifier is not.
+if [[ "$VERSION" == *preview* || "$VERSION" == *-rc* || "$VERSION" == *~rc* ]]; then
+  CHANNEL=preview
+else
+  CHANNEL=ga
+fi
+
 # Pick the W-030 preview key unless the caller supplied one. The private key is
 # never read or copied by this script; gpg only reports the fingerprint.
 KEY="${WRONE_SIGNING_KEY:-}"
@@ -91,12 +98,23 @@ if [[ -z "$KEY" ]]; then
     }' || true)"
 fi
 
+# The local preview key is not a GA trust anchor (B-009). Refuse it rather
+# than producing a v1.0.0 artifact whose provenance claims GA with a preview
+# identity.
+if [[ "$CHANNEL" == ga && -n "$KEY" ]]; then
+  KEY_UID="$(gpg --batch --with-colons --list-keys "$KEY" 2>/dev/null \
+    | awk -F: '$1 == "uid" { print $10; exit }')"
+  if [[ "$KEY_UID" == *"local preview"* || "$KEY_UID" == *"wrone@example.invalid"* ]]; then
+    fail "GA signing requires a non-preview key (B-009); refusing: $KEY_UID"
+  fi
+fi
+
 sign_bundle() {
   local deb="$1"
   local dist
   local -a args verify_args
   dist="$(dirname "$deb")"
-  args=(--deb "$deb" --key "$KEY" --channel preview)
+  args=(--deb "$deb" --key "$KEY" --channel "$CHANNEL")
   [[ -z "$SBOM" ]] || args+=(--sbom "$SBOM")
   if [[ "$SIGN_REPRODUCIBLE" -eq 1 ]]; then
     args+=(--reproducible)
@@ -124,7 +142,7 @@ prepare_manifest() {
   cat >"$dist/wrone-${version}-release-manifest.txt" <<EOF
 schema: wrone.release.v1
 version: $version
-channel: preview
+channel: $CHANNEL
 architecture: $(dpkg --print-architecture)
 commit: $commit
 commit_date: $commit_date
@@ -245,7 +263,7 @@ if [[ "$MODE" == "artifact" ]]; then
     if [[ "$REQUIRE_SIGNATURE" -eq 1 ]]; then
       fail "no signing key and no existing signatures"
     fi
-    echo "NOT_RUN: release signatures (unsigned preview artifact; set WRONE_SIGNING_KEY or use --require-signature for GA)"
+    echo "NOT_RUN: release signatures (unsigned artifact; set WRONE_SIGNING_KEY or use --require-signature for GA)"
     exit 0
   fi
   sign_bundle "$DEB"
@@ -255,6 +273,11 @@ if [[ "$MODE" == "artifact" ]]; then
 fi
 
 PKG_VERSION="${WRONE_VERSION:-${VERSION}-w030-local}"
+if [[ "$CHANNEL" == ga ]]; then
+  # In GA mode the two clean builds must use the release version so their
+  # bytes can be compared with the artifact that release-check will sign.
+  PKG_VERSION="$VERSION"
+fi
 SOURCE_DATE_EPOCH_VALUE="$(git log -1 --format=%ct)"
 export SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH_VALUE"
 SIGN_REPRODUCIBLE=1
@@ -298,6 +321,16 @@ printf '%s  wrone_%s_amd64.deb\n' "$SHA2" "$PKG_VERSION" \
 cmp -s "$WORK/build1.deb" "$WORK/build2.deb" || fail "build1 and build2 differ"
 pass "two clean builds are byte-identical ($SHA1)"
 
+if [[ "$CHANNEL" == ga ]]; then
+  RELEASE_DEB="$ROOT/dist/wrone_${VERSION}_amd64.deb"
+  [[ -f "$RELEASE_DEB" ]] || fail \
+    "GA release artifact is missing: $RELEASE_DEB (build it with scripts/package-deb.sh --reproducible --force)"
+  RELEASE_SHA="$(sha256sum "$RELEASE_DEB" | awk '{print $1}')"
+  [[ "$RELEASE_SHA" == "$SHA1" ]] || fail \
+    "release artifact $RELEASE_DEB ($RELEASE_SHA) is not the reproducible build ($SHA1); rebuild it with --reproducible"
+  pass "release artifact matches the reproducible build ($RELEASE_SHA)"
+fi
+
 echo "== sign and verify bundle =="
 mkdir -p "$WORK/bundle"
 cp "$WORK/build1.deb" "$WORK/bundle/wrone_${PKG_VERSION}_amd64.deb"
@@ -311,7 +344,7 @@ if [[ -z "$KEY" ]]; then
   if [[ "$REQUIRE_SIGNATURE" -eq 1 ]]; then
     fail "no signing key; set WRONE_SIGNING_KEY"
   fi
-  echo "NOT_RUN: release signatures (no preview signing key in this GnuPG home)"
+  echo "NOT_RUN: release signatures (no signing key in this GnuPG home)"
 else
   sign_bundle "$DEB"
   run_tamper_tests | tee "$WORK/tamper.log"

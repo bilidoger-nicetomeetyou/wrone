@@ -223,14 +223,10 @@ echo
 echo "== SBOM =="
 DEB="${WRONE_SUPPLY_DEB:-}"
 if [[ -z "$DEB" ]]; then
-  for candidate in \
-    "dist/wrone_${VERSION}_${ARCH}.deb" \
-    "dist/wrone_0.2.0-preview.2_${ARCH}.deb"; do
-    if [[ -f "$candidate" ]]; then
-      DEB="$candidate"
-      break
-    fi
-  done
+  candidate="dist/wrone_${VERSION}_${ARCH}.deb"
+  if [[ -f "$candidate" ]]; then
+    DEB="$candidate"
+  fi
 fi
 DEB_ROOT=""
 NATIVE_DIR=""
