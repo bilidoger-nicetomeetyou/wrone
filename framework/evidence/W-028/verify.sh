@@ -2,9 +2,10 @@
 # W-028 soak, fault-injection and resource-regression gate.
 #
 # This script runs the script unit tests, a clearly labelled short smoke, the
-# full headless fault-injection suite, and validates the committed 2 h soak
-# artifact. The short smoke is NEVER reported as the 2 h gate; the 8 h GA soak
-# and the graphical-VM scenarios are reported as NOT_RUN until they are run.
+# full headless fault-injection suite, validates the committed 2 h soak
+# artifact and the committed graphical-VM report, and revalidates the
+# graphical run before the four VM cases can count as PASS. The short smoke is
+# NEVER reported as the 2 h gate; the 8 h GA soak is NOT_RUN until it runs.
 set -uo pipefail
 umask 077
 
@@ -18,6 +19,11 @@ export CARGO_TERM_COLOR=never
 EVIDENCE="framework/evidence/W-028"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/wrone-w028-verify.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
+
+# Latest graphical-VM run; the fault driver validates it before counting the
+# four VM cases as PASS.
+GRAPHICAL_JSON="$(find "$EVIDENCE/graphical/runs" -maxdepth 2 \
+  -name 'graphical-*.json' -print 2>/dev/null | sort | tail -1)"
 
 STATUS=0
 fail() {
@@ -67,8 +73,12 @@ else
   fail "short smoke failed"
 fi
 
-section "fault injection (headless cases)"
-if bash scripts/fault-inject.sh --out-dir "$TMP/faults"; then
+section "fault injection (headless cases + graphical VM artifact)"
+FAULT_ARGS=(--out-dir "$TMP/faults")
+if [[ -n "$GRAPHICAL_JSON" ]]; then
+  FAULT_ARGS+=(--graphical-evidence "$GRAPHICAL_JSON")
+fi
+if bash scripts/fault-inject.sh "${FAULT_ARGS[@]}"; then
   FAULT_JSON="$(find "$TMP/faults" -maxdepth 1 -name 'faults-*.json' -print | sort | tail -1)"
   if [[ -n "$FAULT_JSON" ]] && python3 - "$FAULT_JSON" <<'PY'
 import json
@@ -77,7 +87,8 @@ import sys
 document = json.load(open(sys.argv[1]))
 summary = document["summary"]
 assert summary["fail"] == 0, summary
-assert summary["pass"] >= 21, summary
+assert summary["pass"] >= 25, summary
+assert summary["not_run"] == 0, summary
 print(f"fault cases: PASS={summary['pass']} FAIL={summary['fail']} "
       f"NOT_RUN={summary['not_run']}")
 PY
@@ -88,6 +99,45 @@ PY
   fi
 else
   fail "fault-injection suite reported a failure"
+fi
+
+section "graphical VM scenarios"
+if [[ -z "$GRAPHICAL_JSON" ]]; then
+  fail "no graphical VM report in $EVIDENCE/graphical/runs"
+else
+  echo "artifact: $GRAPHICAL_JSON"
+  if python3 - "$GRAPHICAL_JSON" <<'PY'
+import json
+import sys
+
+REQUIRED = (
+    "live_ibus_focus",
+    "audio_hotplug",
+    "daemon_kill_live_dictation",
+    "suspend_resume",
+)
+document = json.load(open(sys.argv[1]))
+summary = document["summary"]
+assert summary == {"status": "pass", "pass": 4, "fail": 0}, summary
+session = document["session"]
+assert session["session_type"] == "wayland", session
+assert session["lock_on_suspend"] == "false", session
+for name in REQUIRED:
+    scenario = document["scenarios"][name]
+    assert scenario["status"] == "pass", (name, scenario["status"])
+    checks = scenario["checks"]
+    assert checks and all(item["ok"] is True for item in checks), name
+    print(f"PASS: {name} ({len(checks)} checks)")
+susp = document["scenarios"]["suspend_resume"]["detail"]
+assert susp["sleep_s"] >= 2.0, susp["sleep_s"]
+print(f"PASS: real S3 sleep {susp['sleep_s']:.2f}s")
+print("PASS: graphical VM scenarios (4/4)")
+PY
+  then
+    :
+  else
+    fail "the graphical VM artifact does not satisfy the gate"
+  fi
 fi
 
 section "200-cycle resource regression"
@@ -110,12 +160,12 @@ fi
 
 section "not run"
 echo "NOT_RUN: 8 h GA soak has not been executed on the GA build"
-echo "NOT_RUN: real-mode VRAM sampling is not part of the headless mock artifact"
+echo "NOT_RUN: real-GPU VRAM growth over a long soak is not sampled by the mock soak (absolute HQ VRAM is recorded in W-031)"
 
 echo
 if [[ "$STATUS" -eq 0 ]]; then
-  echo "PASS: W-028 headless soak/fault gate (2 h artifact + fault suite)"
+  echo "PASS: W-028 gate (2 h soak + 25/25 fault cases + 4/4 graphical VM scenarios)"
 else
-  echo "FAIL: W-028 headless soak/fault gate"
+  echo "FAIL: W-028 gate"
 fi
 exit "$STATUS"

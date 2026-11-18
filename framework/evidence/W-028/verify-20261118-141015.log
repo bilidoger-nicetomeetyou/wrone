@@ -1,0 +1,149 @@
+card: W-028
+date: 2026-11-18T14:10:15+08:00
+toolchain: stable
+root: /home/user/AndroidStudioProjects/wrone-project/wrone
+using card-specific framework/evidence/W-028/verify.sh
+
+== environment ==
+root: /home/user/AndroidStudioProjects/wrone-project/wrone
+date: 2026-11-18T14:10:15+08:00
+offline: true
+rustc 1.99.0 (b940084d7 2026-09-28)
+Python 3.14.7
+bwrap: /usr/bin/bwrap
+
+== script unit tests ==
+test_json_is_private_and_leaves_no_temporary_file (scripts.test_soak.EvidenceTest.test_json_is_private_and_leaves_no_temporary_file) ... ok
+test_summary_has_no_event_text (scripts.test_soak.EvidenceTest.test_summary_has_no_event_text) ... ok
+test_invalid_values_are_rejected (scripts.test_soak.ParseDurationTest.test_invalid_values_are_rejected) ... ok
+test_plain_seconds (scripts.test_soak.ParseDurationTest.test_plain_seconds) ... ok
+test_units (scripts.test_soak.ParseDurationTest.test_units) ... ok
+test_zero_is_allowed_for_warmup (scripts.test_soak.ParseDurationTest.test_zero_is_allowed_for_warmup) ... ok
+test_errors_and_dead_daemon_fail (scripts.test_soak.SummarizeTest.test_errors_and_dead_daemon_fail) ... ok
+test_fd_and_thread_growth_fail (scripts.test_soak.SummarizeTest.test_fd_and_thread_growth_fail) ... ok
+test_flat_series_passes (scripts.test_soak.SummarizeTest.test_flat_series_passes) ... ok
+test_missing_metrics_fail_instead_of_being_ignored (scripts.test_soak.SummarizeTest.test_missing_metrics_fail_instead_of_being_ignored) ... ok
+test_required_vram_must_be_measured (scripts.test_soak.SummarizeTest.test_required_vram_must_be_measured) ... ok
+test_rss_growth_over_limit_fails (scripts.test_soak.SummarizeTest.test_rss_growth_over_limit_fails) ... ok
+test_short_run_with_warmup_fails (scripts.test_soak.SummarizeTest.test_short_run_with_warmup_fails) ... ok
+test_vram_growth_over_limit_fails (scripts.test_soak.SummarizeTest.test_vram_growth_over_limit_fails) ... ok
+test_vram_is_optional_in_mock_mode (scripts.test_soak.SummarizeTest.test_vram_is_optional_in_mock_mode) ... ok
+test_warmup_window_uses_the_baseline_samples (scripts.test_soak.SummarizeTest.test_warmup_window_uses_the_baseline_samples) ... ok
+test_wait_for_event_skips_unrelated_events (scripts.test_wrone_ipc.EventTest.test_wait_for_event_skips_unrelated_events) ... ok
+test_wait_for_event_times_out (scripts.test_wrone_ipc.EventTest.test_wait_for_event_times_out) ... ok
+test_error_response_is_returned_and_request_ok_raises (scripts.test_wrone_ipc.RequestTest.test_error_response_is_returned_and_request_ok_raises) ... ok
+test_wait_final_accepts_event_then_response (scripts.test_wrone_ipc.RequestTest.test_wait_final_accepts_event_then_response) ... ok
+test_wait_final_accepts_response_then_event (scripts.test_wrone_ipc.RequestTest.test_wait_final_accepts_response_then_event) ... ok
+test_wait_final_times_out_without_final_text (scripts.test_wrone_ipc.RequestTest.test_wait_final_times_out_without_final_text) ... ok
+
+----------------------------------------------------------------------
+Ran 22 tests in 2.506s
+
+OK
+PASS: soak and IPC helper unit tests
+
+== short smoke (explicitly not the 2 h gate) ==
+== build (default features) ==
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.38s
+== soak environment ==
+root:       /home/user/AndroidStudioProjects/wrone-project/wrone
+mode:       mock
+started:    2026-11-18T14:10:18+08:00
+duration:   <none>
+cycles:     5
+interval:   1 s
+warmup:     0s s
+cycle gap:  0.2 s
+sandbox:    /tmp/wrone-soak.15087i
+wrone 0.2.0-preview.2
+daemon pid: 15867
+socket:     /tmp/wrone-soak.15087i/run/wrone/daemon.sock (mode 600)
+soak pass: 5 cycles, 3 samples, 1.9s
+
+== soak result ==
+json:      /tmp/wrone-w028-verify.boV3Gg/smoke/soak-20261118-141018.json
+summary:   /tmp/wrone-w028-verify.boV3Gg/smoke/soak-20261118-141018.md
+log:       /tmp/wrone-w028-verify.boV3Gg/smoke/logs/soak-20261118-141018.log
+lifecycle: pass (residual=0, forced=0)
+pass
+PASS: soak completed within the configured thresholds
+short smoke: 5 cycles, 1.9s, PASS (not a duration gate)
+
+== fault injection (headless cases + graphical VM artifact) ==
+fault injection: /tmp/wrone-w028-verify.boV3Gg/faults
+sandbox:         /tmp/wrone-faults-20261118-141020-65eb30
+models:          /home/user/AndroidStudioProjects/naoacrtoc/models
+graphical:       20261118-140337 (framework/evidence/W-028/graphical/runs/20261118-140337/graphical-20261118-140337.json)
+PASS     ipc_daemon_unavailable: explicit IPC connection error; no mock fallback
+PASS     config_invalid: explicit config rejection (exit 1)
+PASS     model_missing: explicit model-missing error; no mock/cloud fallback
+PASS     model_corrupt: structural ONNX/token validation reports an ASR error before sherpa
+PASS     model_truncated: truncated ONNX is rejected before the C API can throw
+PASS     llama_server_crash: llama-server crash surfaces as an explicit LLM error
+PASS     llama_server_hang: explicit 10 s startup timeout in 10.0s; child reaped
+PASS     pw_record_missing: missing pw-record returns error code=audio and the daemon stays healthy
+PASS     pw_record_exit_failure: pw-record exit 5 surfaces as an explicit audio error
+PASS     pw_play_exit_failure: pw-play exit 4 returns error code=audio and playback returns to idle
+PASS     disk_full_playback: speak returns an explicit ENOSPC audio error; no silent success
+PASS     network_offline: real ASR dictation completes inside an isolated network namespace
+PASS     socket_non_socket_path: daemon refuses to replace a non-socket file
+PASS     socket_unwritable_runtime: unwritable XDG_RUNTIME_DIR produces an explicit IPC error
+PASS     socket_permissions_strict: socket 0600 and runtime directory 0700 even when created permissively
+PASS     daemon_kill9_recovery: stale socket after kill -9 is removed on restart; IPC recovers
+PASS     focus_daemon_unavailable: 3 focus regression tests passed
+PASS     focus_start_focusout_race: 4 focus regression tests passed
+PASS     focus_late_content_type: 4 focus regression tests passed
+PASS     focus_input_method_switch: 5 focus regression tests passed
+PASS     focus_dictation_dbus: 10 private-D-Bus focus tests passed
+PASS     suspend_resume: graphical VM run 20261118-140337: 11/11 checks passed
+PASS     audio_hotplug: graphical VM run 20261118-140337: 8/8 checks passed
+PASS     live_ibus_focus: graphical VM run 20261118-140337: 6/6 checks passed
+PASS     daemon_kill_live_dictation: graphical VM run 20261118-140337: 9/9 checks passed
+
+summary: PASS=25 FAIL=0 NOT_RUN=0
+status:  pass
+json:    /tmp/wrone-w028-verify.boV3Gg/faults/faults-20261118-141020.json
+markdown:/tmp/wrone-w028-verify.boV3Gg/faults/faults-20261118-141020.md
+fault cases: PASS=25 FAIL=0 NOT_RUN=0
+
+== graphical VM scenarios ==
+artifact: framework/evidence/W-028/graphical/runs/20261118-140337/graphical-20261118-140337.json
+PASS: live_ibus_focus (6 checks)
+PASS: audio_hotplug (8 checks)
+PASS: daemon_kill_live_dictation (9 checks)
+PASS: suspend_resume (11 checks)
+PASS: real S3 sleep 5.41s
+PASS: graphical VM scenarios (4/4)
+
+== 200-cycle resource regression ==
+artifact:   framework/evidence/W-028/soak-20261113-120606.json
+mode:       mock
+duration:   42.7s (requested 0s)
+cycles:     200
+RSS growth: 6.0220525869380825%
+VRAM:       not measured
+lifecycle:  exit=0 residual=0
+PASS: soak artifact satisfies the W-028 thresholds
+
+== 2 h CI soak artifact ==
+artifact:   framework/evidence/W-028/soak-2h/soak-20261113-121008.json
+mode:       mock
+duration:   7200.6s (requested 7200s)
+cycles:     6188
+RSS growth: 0.10770059235325795%
+VRAM:       not measured
+lifecycle:  exit=0 residual=0
+PASS: soak artifact satisfies the W-028 thresholds
+
+== not run ==
+NOT_RUN: 8 h GA soak has not been executed on the GA build
+NOT_RUN: real-GPU VRAM growth over a long soak is not sampled by the mock soak (absolute HQ VRAM is recorded in W-031)
+
+PASS: W-028 gate (2 h soak + 25/25 fault cases + 4/4 graphical VM scenarios)
+PASS(41630ms): card-specific verify.sh
+
+total_elapsed_ms=41650
+summary: PASS=1 FAIL=0 NOT_RUN=2
+PASS     card-specific verify.sh 41630 ms
+NOT_RUN  NOT_RUN: 8 h GA soak has not been executed on the GA build 
+NOT_RUN  NOT_RUN: real-GPU VRAM growth over a long soak is not sampled by the mock soak (absolute HQ VRAM is recorded in W-031) 

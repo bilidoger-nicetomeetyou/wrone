@@ -1,0 +1,61 @@
+{"kind": "started", "window": "A", "ts": 1794981846.0797377, "mono": 24.001053613}
+{"kind": "started", "window": "B", "ts": 1794981846.087723, "mono": 24.009039282}
+{"kind": "active", "window": "A", "active": true, "ts": 1794981846.4801133, "mono": 24.40142912}
+{"kind": "active", "window": "B", "active": true, "ts": 1794981846.480485, "mono": 24.401800085}
+{"kind": "active", "window": "B", "active": false, "ts": 1794981846.480748, "mono": 24.402062086}
+{"kind": "active", "window": "A", "active": false, "ts": 1794981850.1222074, "mono": 28.043521988}
+{"kind": "active", "window": "B", "active": true, "ts": 1794981850.1437967, "mono": 28.06511192}
+{"kind": "active", "window": "B", "active": false, "ts": 1794981850.4140494, "mono": 28.335363787}
+{"kind": "active", "window": "A", "active": true, "ts": 1794981850.4580638, "mono": 28.379378452}
+{"kind": "active", "window": "A", "active": false, "ts": 1794981851.5452557, "mono": 29.466570119}
+{"kind": "active", "window": "B", "active": true, "ts": 1794981851.571529, "mono": 29.492843696}
+{"kind": "active", "window": "B", "active": false, "ts": 1794981851.8493757, "mono": 29.770690931}
+{"kind": "active", "window": "A", "active": true, "ts": 1794981851.873743, "mono": 29.795058143}
+{"kind": "active", "window": "A", "active": false, "ts": 1794981852.809103, "mono": 30.730417864}
+{"kind": "active", "window": "B", "active": true, "ts": 1794981852.8348112, "mono": 30.756126035}
+{"kind": "active", "window": "B", "active": false, "ts": 1794981860.1031892, "mono": 38.024504287}
+{"kind": "active", "window": "A", "active": true, "ts": 1794981860.1394725, "mono": 38.060786946}
+{"kind": "active", "window": "A", "active": false, "ts": 1794981860.1565292, "mono": 38.077843946}
+{"kind": "active", "window": "B", "active": true, "ts": 1794981860.178244, "mono": 38.099559797}
+{"kind": "active", "window": "B", "active": false, "ts": 1794981860.4534836, "mono": 38.374798279}
+{"kind": "active", "window": "A", "active": true, "ts": 1794981860.4817276, "mono": 38.403042476}
+{"kind": "active", "window": "A", "active": false, "ts": 1794981861.42636, "mono": 39.347674487}
+{"kind": "active", "window": "B", "active": true, "ts": 1794981861.4568765, "mono": 39.3781916}
+{"kind": "active", "window": "B", "active": false, "ts": 1794981868.7097294, "mono": 46.631044373}
+{"kind": "active", "window": "A", "active": true, "ts": 1794981868.7357602, "mono": 46.657074831}
+{"kind": "active", "window": "A", "active": false, "ts": 1794981868.7739117, "mono": 46.695226383}
+{"kind": "active", "window": "B", "active": true, "ts": 1794981868.7957416, "mono": 46.717057203}
+{"kind": "active", "window": "B", "active": false, "ts": 1794981869.0651062, "mono": 46.98642081}
+{"kind": "active", "window": "A", "active": true, "ts": 1794981869.095789, "mono": 47.01710433}
+{"kind": "active", "window": "A", "active": false, "ts": 1794981870.0436194, "mono": 47.964934249}
+{"kind": "active", "window": "B", "active": true, "ts": 1794981870.0762146, "mono": 47.997529743}
+{"kind": "active", "window": "B", "active": false, "ts": 1794981877.3222115, "mono": 55.243526296}
+{"kind": "active", "window": "A", "active": true, "ts": 1794981877.350754, "mono": 55.272068731}
+{"kind": "active", "window": "A", "active": false, "ts": 1794981877.3803062, "mono": 55.301621138}
+{"kind": "active", "window": "B", "active": true, "ts": 1794981877.402312, "mono": 55.323626623}
+{"kind": "active", "window": "B", "active": false, "ts": 1794981877.6776838, "mono": 55.59900799}
+{"kind": "active", "window": "A", "active": true, "ts": 1794981877.7035613, "mono": 55.624875762}
+{"kind": "insert", "window": "A", "text": "这是第一种。第二种叫呃与OS always什么意思啊？", "ts": 1794981883.5793452, "mono": 61.500659996}
+{"kind": "active", "window": "A", "active": false, "ts": 1794981885.3317244, "mono": 63.253038966}
+{"kind": "active", "window": "B", "active": true, "ts": 1794981885.3670032, "mono": 63.288317557}
+{"kind": "active", "window": "B", "active": false, "ts": 1794981885.6841433, "mono": 63.605458158}
+{"kind": "active", "window": "A", "active": true, "ts": 1794981885.7116036, "mono": 63.632918188}
+{"kind": "active", "window": "A", "active": false, "ts": 1794981892.3300443, "mono": 70.251358974}
+{"kind": "active", "window": "B", "active": true, "ts": 1794981892.3580296, "mono": 70.27934477}
+{"kind": "active", "window": "B", "active": false, "ts": 1794981892.6267369, "mono": 70.548051762}
+{"kind": "active", "window": "A", "active": true, "ts": 1794981892.6588218, "mono": 70.580137095}
+{"kind": "insert", "window": "A", "text": "这是第一种。第二种叫呃与OS always什么意思啊？", "ts": 1794981898.5666819, "mono": 76.488012065}
+{"kind": "active", "window": "A", "active": false, "ts": 1794981899.6926727, "mono": 77.613987617}
+{"kind": "active", "window": "B", "active": true, "ts": 1794981899.7264915, "mono": 77.647806551}
+{"kind": "active", "window": "B", "active": false, "ts": 1794981899.996309, "mono": 77.917623826}
+{"kind": "active", "window": "A", "active": true, "ts": 1794981900.0201447, "mono": 77.941459359}
+{"kind": "active", "window": "A", "active": false, "ts": 1794981908.5963593, "mono": 86.517674256}
+{"kind": "active", "window": "B", "active": true, "ts": 1794981908.6202574, "mono": 86.541572287}
+{"kind": "active", "window": "B", "active": false, "ts": 1794981908.8981066, "mono": 86.819421552}
+{"kind": "active", "window": "A", "active": true, "ts": 1794981908.928715, "mono": 86.850030142}
+{"kind": "insert", "window": "A", "text": "这是第一种。第二种叫呃与OS always什么意思啊？", "ts": 1794981914.8158982, "mono": 92.737212996}
+{"kind": "active", "window": "A", "active": false, "ts": 1794981926.3137891, "mono": 98.82807941}
+{"kind": "active", "window": "B", "active": true, "ts": 1794981926.338884, "mono": 98.853175245}
+{"kind": "active", "window": "B", "active": false, "ts": 1794981926.6158173, "mono": 99.130108086}
+{"kind": "active", "window": "A", "active": true, "ts": 1794981926.6425314, "mono": 99.156821771}
+{"kind": "insert", "window": "A", "text": "这是第一种。第二种叫呃与OS always什么意思啊？", "ts": 1794981932.5166621, "mono": 105.030952878}

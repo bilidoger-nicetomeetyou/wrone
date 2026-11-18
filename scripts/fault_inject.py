@@ -56,6 +56,55 @@ class NotRun(Exception):
     """The environment cannot exercise this case; never reported as PASS."""
 
 
+#: Cases that only a real graphical Wayland VM can exercise.
+GRAPHICAL_CASES = (
+    "suspend_resume",
+    "audio_hotplug",
+    "live_ibus_focus",
+    "daemon_kill_live_dictation",
+)
+
+
+def load_graphical_evidence(path_str: str) -> dict:
+    """Validate a W-028 graphical run before it can satisfy a case.
+
+    A JSON file on disk is not evidence by itself: every required scenario
+    must be present, marked pass, and have at least one passing check. Any
+    deviation is fatal, so a stale or partial artifact can never turn a
+    NOT_RUN case into PASS.
+    """
+    path = Path(path_str)
+    try:
+        document = json.loads(path.read_text())
+    except (OSError, json.JSONDecodeError) as err:
+        raise SystemExit(f"cannot read --graphical-evidence {path}: {err}")
+    summary = document.get("summary") or {}
+    problems = []
+    if summary.get("status") != "pass":
+        problems.append(f"summary.status={summary.get('status')!r}")
+    if summary.get("fail") != 0:
+        problems.append(f"summary.fail={summary.get('fail')!r}")
+    scenarios = document.get("scenarios") or {}
+    for name in GRAPHICAL_CASES:
+        scenario = scenarios.get(name) or {}
+        if scenario.get("status") != "pass":
+            problems.append(f"{name}.status={scenario.get('status')!r}")
+        checks = scenario.get("checks") or []
+        if not checks:
+            problems.append(f"{name}.checks=empty")
+        elif not all(item.get("ok") is True for item in checks):
+            problems.append(f"{name}: failed check")
+    if problems:
+        raise SystemExit(
+            "graphical evidence is not a full pass (" + "; ".join(problems) + ")"
+        )
+    return {
+        "path": str(path),
+        "run_id": document.get("run_id") or path.stem,
+        "scenarios": scenarios,
+    }
+
+
 def utc_stamp() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -354,6 +403,11 @@ class Runner:
         self.ime_dbus: subprocess.CompletedProcess | None = None
         self.ime_dbus_log = self.log_root / "ime-dbus.log"
         self.cases: list[dict] = []
+        self.graphical = (
+            load_graphical_evidence(args.graphical_evidence)
+            if args.graphical_evidence
+            else None
+        )
         self.started_at = utc_stamp()
         self.started_monotonic = time.monotonic()
         self._real_build_error = ""
@@ -415,6 +469,18 @@ class Runner:
         self.cargo(["build", "-p", "wrone-cli"], build_log, 1800)
 
     # ------------------------------------------------------------------ cases
+    def graphical_case(self, name: str) -> str:
+        if self.graphical is None:
+            raise NotRun(
+                "requires the graphical acceptance VM; "
+                "pass --graphical-evidence <graphical-run.json> to count it"
+            )
+        checks = self.graphical["scenarios"][name]["checks"]
+        return (
+            f"graphical VM run {self.graphical['run_id']}: "
+            f"{len(checks)}/{len(checks)} checks passed"
+        )
+
     def run_case(self, name: str, fn) -> None:
         case = Case(self, name)
         started = time.monotonic()
@@ -1068,22 +1134,19 @@ def case_focus_dictation_dbus(case: Case) -> str:
 
 
 def case_suspend_resume(case: Case) -> str:
-    raise NotRun("requires the graphical acceptance VM: suspend/resume is not controllable here")
+    return case.runner.graphical_case("suspend_resume")
 
 
 def case_audio_hotplug(case: Case) -> str:
-    raise NotRun("requires the graphical acceptance VM with PipeWire device hotplug")
+    return case.runner.graphical_case("audio_hotplug")
 
 
 def case_live_ibus_focus(case: Case) -> str:
-    raise NotRun(
-        "requires the graphical acceptance VM with a real IBus session; "
-        "engine unit and private-D-Bus matrices ran instead"
-    )
+    return case.runner.graphical_case("live_ibus_focus")
 
 
 def case_daemon_kill_live_dictation(case: Case) -> str:
-    raise NotRun("requires the graphical acceptance VM: kill the daemon during live IBus dictation")
+    return case.runner.graphical_case("daemon_kill_live_dictation")
 
 
 CASES = [
@@ -1175,6 +1238,11 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--keep-work", action="store_true")
     parser.add_argument("--work-dir", default="")
     parser.add_argument("--only", default="", help="comma-separated case names")
+    parser.add_argument(
+        "--graphical-evidence",
+        default="",
+        help="validated W-028 graphical-VM JSON report; covers the four VM cases",
+    )
     args = parser.parse_args(argv)
 
     os.umask(0o077)
@@ -1183,6 +1251,8 @@ def main(argv: list[str]) -> int:
     print(f"fault injection: {runner.out_dir}")
     print(f"sandbox:         {runner.work_root}")
     print(f"models:          {runner.models_root}")
+    if runner.graphical:
+        print(f"graphical:       {runner.graphical['run_id']} ({runner.graphical['path']})")
     if runner._real_build_error:
         print(f"real build:      {runner._real_build_error}")
 
@@ -1218,6 +1288,14 @@ def main(argv: list[str]) -> int:
             "fail": failed,
             "not_run": not_run,
         },
+        "graphical": (
+            {
+                "run_id": runner.graphical["run_id"],
+                "path": runner.graphical["path"],
+            }
+            if runner.graphical
+            else None
+        ),
         "cases": runner.cases,
     }
     json_path = runner.out_dir / f"faults-{runner.stamp}.json"
