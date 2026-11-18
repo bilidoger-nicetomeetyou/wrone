@@ -1,27 +1,30 @@
 # W-028 长稳、故障注入与资源回归
 
-- 结论：headless 门禁 PASS；2 h mock soak 与 21/25 故障注入用例 PASS；
-  4 个图形 VM 场景和 8 h GA soak 为 `NOT_RUN`，不写成 PASS。卡保持
-  `IN_PROGRESS`，直到 8 h GA soak 在 v1.0.0 构建上完成。
-- 日期：2026-11-13
+- 结论：2 h mock soak、21 个 headless 故障用例与 4 个图形 VM 场景全部
+  PASS；25/25 故障用例均有明确结果。8 h GA soak 与真实 GPU 的长时间
+  VRAM 增长采样仍为 `NOT_RUN`，不写成 PASS。卡保持 `IN_PROGRESS`，直到
+  8 h GA soak 在 v1.0.0 构建上完成。
+- 日期：2026-11-13（soak/headless）；2026-11-18（图形 VM）
 - 工具链：`RUSTUP_TOOLCHAIN=stable`（rustc 1.99.0），`CARGO_NET_OFFLINE=true`
-- 分支：`test/w-028-soak`
-- 卡片门禁：`bash scripts/verify-card.sh W-028` → `PASS=1 FAIL=0 NOT_RUN=6`
-  （日志 `verify-20261114-113440.log`；6 项为 4 个图形 VM 场景、8 h GA soak
-  与真实 VRAM 采样，均显式标注，不计 PASS）
+- 分支：`main`
+- 卡片门禁：`bash scripts/verify-card.sh W-028` → `PASS=1 FAIL=0 NOT_RUN=2`
+  （日志 `verify-20261118-141015.log`，headless 故障 25/25 PASS；2 项为
+  8 h GA soak 与真实 GPU 长期 VRAM 增长，均显式标注，不计 PASS）
 
 ## 范围与结论
 
 | 断言 | 证据 | 结果 |
 |---|---|---|
 | 2 h soak 无崩溃/挂起/状态机卡死 | `soak-2h/soak-*.json`、`.md` | PASS |
-| 资源增长在阈值内 | 同左：RSS ≤10%、VRAM ≤5%、fd/线程 ≤+8 | PASS |
+| 资源增长在阈值内 | 同左：RSS ≤10%、VRAM ≤5%、fd/线程 ≤+8 | PASS（mock） |
 | 200 次听写后无残留子进程 | `soak-20261113-120606.json` + lifecycle | PASS |
 | 故障注入有明确错误/恢复 | `faults/faults-20261113-123131.{json,md}` | PASS=21/25 |
-| suspend/resume、音频热插拔、真实 IBus 焦点、听写中 kill daemon | 需要图形 VM | `NOT_RUN` |
+| suspend/resume、音频热插拔、真实 IBus 焦点、听写中 kill daemon | `graphical/runs/20261118-140337/` | PASS 4/4 |
 | 8 h GA soak | 未执行 | `NOT_RUN` |
+| 真实 GPU 长稳 VRAM 增长 | mock soak 不采样 | `NOT_RUN` |
 
 ## 2 h mock soak
+
 
 命令：
 
@@ -55,11 +58,15 @@ fd/线程无增长，daemon 退出 0，socket/pidfile 清理，residual children
 
 `scripts/fault-inject.sh` 共 25 个用例：
 
-- PASS 21：模型缺失/损坏/截断、llama-server 崩溃/挂起、pw-record/pw-play
-  失败、磁盘满、网络关闭（bwrap 网络命名空间）、socket 权限/非 socket 路径、
-  daemon kill -9 恢复、5 组焦点故障回归。
-- `NOT_RUN` 4：`suspend_resume`、`audio_hotplug`、`live_ibus_focus`、
-  `daemon_kill_live_dictation`，均需要图形验收 VM；不是代码失败。
+- PASS 21（headless）：模型缺失/损坏/截断、llama-server 崩溃/挂起、
+  pw-record/pw-play 失败、磁盘满、网络关闭（bwrap 网络命名空间）、
+  socket 权限/非 socket 路径、daemon kill -9 恢复、5 组焦点故障回归。
+- PASS 4（图形 VM）：`suspend_resume`、`audio_hotplug`、`live_ibus_focus`、
+  `daemon_kill_live_dictation`。headless 套件本身不能控制 S3 或真实
+  IBus/PipeWire，因此默认仍报 `NOT_RUN`；`verify.sh` 把已提交的图形
+  JSON 传给 `--graphical-evidence`，驱动会先校验四个场景均为 PASS、
+  每个 check 均为 true，才把这些用例计为 PASS。过期或残缺的 JSON 会
+  直接让门禁失败，不会把 `NOT_RUN` 变成 PASS。
 - 网络关闭与磁盘满使用 `bwrap` 私有命名空间，不修改宿主防火墙/挂载；
   `unshare` 在本机不可用。
 
@@ -80,23 +87,67 @@ fd/线程无增长，daemon 退出 0，socket/pidfile 清理，residual children
 `spawn` 继承了写句柄）。`c0f07fe` 用测试内互斥锁串行化三个使用
 `fake_player` 的用例；连续 100 次 4 用例复跑 0 失败，生产路径未改变。
 
+## 图形 VM 场景（2026-11-18）
+
+运行产物：`graphical/runs/20261118-140337/`（`graphical-*.json`、`.md`、
+`run.log`、`logs/`、`suspend-marker`、`final-screen.png`）。
+
+```bash
+WRONE_VM_REBOOT=1 bash framework/evidence/W-028/graphical/run-graphical.sh
+```
+
+- `scenario.py` 在 guest 内跑四个场景；`run-graphical.sh` 负责重启、
+  同步 W-023 harness、在 guest 外只通过 QMP 检测 S3 并发送一次
+  `system_wakeup`、回收证据。实现提交：`01171c7`（harness 与首次证据）、
+  `00246af`（IME 重连修复）。
+- 被测环境：Ubuntu 26.04 / GNOME Wayland / kernel 7.0.0-43；安装包
+  `wrone 1.0.0~rc1`，`/usr/bin/wrone-ibus` 替换为当前源码构建
+  （sha256 `c6912dee…`，含 `00246af` 的 IPC 重连修复；RC1 原包不含该修复）。
+  报告中的 `ibus_binary_sha256` 记录该值。
+- 自动化前置：测试 VM 必须用 `-vga std` 启动，并在套件前干净重启。
+  `virtio-vga` 的 guest 驱动在本内核 resume 后卡在 D 状态
+  （`virtio_gpu_queue_ctrl_sgs`），SSH 仍通但 GNOME 不再渲染。一次干净
+  启动也清掉之前武装的 QMP wake 请求；否则下一次 S3 会立即返回。
+- S3 期间 host **不轮询 SSH**（入包会唤醒 guest 网卡），只看 QMP
+  `query-status`；guest 醒来后不再补发 `system_wakeup`，否则请求会残留
+  并让后续 suspend 立即返回。
+- `ubuntu-lock-on-suspend=false` 只为自动化能在 resume 后继续驱动会话，
+  不是产品行为；报告记录该值，断言只要求“会话可驱动、daemon/IPC/音频
+  恢复”，不声称锁屏策略。
+
+| 场景 | 关键断言 | 结果 |
+|---|---|---|
+| `live_ibus_focus` | 听写中切到密码窗口 3/3 不提交；再回文本窗口后提交语音片段；engine 保持选中 | PASS 6/6 |
+| `audio_hotplug` | 停掉虚拟采集设备后不进入 Listening、不提交，弹出显式音频错误；恢复后下一次听写提交 | PASS 8/8 |
+| `daemon_kill_live_dictation` | Listening 中 SIGKILL daemon；systemd 重启；无半截提交、无孤儿 `pw-record`；IME 存活；下一次焦点提交 | PASS 9/9 |
+| `suspend_resume` | 真实 S3 睡眠 **5.41 s**（`CLOCK_BOOTTIME` 跳变 + kernel `PM: suspend entry/exit`）；resume 后会话可驱动，daemon/PipeWire/IBus/QMP 桥恢复，下一次听写提交 | PASS 11/11 |
+
+- 本轮发现并修复真实缺陷：daemon 被 SIGKILL 时 socket EOF 被 `serve()`
+  当成正常 shutdown，IME 的 IPC task 永久退出，之后所有焦点请求进入无人
+  读取的 channel。`00246af` 改为 `ServeOutcome::ConnectionLost` 并重连，
+  新增 3 个测试；VM 内验证 daemon 重启后下一次焦点正常提交。
+- 证据完整性：`systemctl suspend` 可能在 kernel 真正 suspend 前就返回。
+  早期一次运行因此在 suspend 前采样了 “after” 状态而误判 PASS；该产物已
+  删除。现在的 harness 等到 `CLOCK_BOOTTIME - CLOCK_MONOTONIC` 的差值
+  ≥2 s 才继续，保证所有 resume 断言都在唤醒之后执行。
+
 ## 复现
 
 ```bash
 bash scripts/soak.sh --duration 2h --interval 30 --warmup 5m --cycle-gap 1
 bash scripts/fault-inject.sh
+WRONE_VM_REBOOT=1 bash framework/evidence/W-028/graphical/run-graphical.sh
 bash framework/evidence/W-028/verify.sh
 ```
 
-`verify.sh` 会跑脚本单测、5-cycle 短烟测、完整 headless 故障套件，并校验
-`soak-2h/` 的时长/cycle/资源/lifecycle；短烟测不会被当成 2 h 门禁。
+`verify.sh` 会跑脚本单测、5-cycle 短烟测、完整 headless 故障套件，校验
+`soak-2h/` 的时长/cycle/资源/lifecycle，并校验最新的图形 JSON（4 个场景
+全 PASS、每个 check 为 true、真实 S3 睡眠 ≥2 s）后把它传给
+`fault-inject.sh --graphical-evidence`；短烟测不会被当成 2 h 门禁。
 
 ## 残余
 
 - 8 h GA soak 未执行；必须在 v1.0.0 GA 构建上重跑。
-- 4 个图形 VM 场景仍未执行。W-024/W-025 已在物理 Wayland 会话完成
-  设置/托盘/可访问性与登录/自启/升级验收，但**不覆盖**
-  `suspend_resume`、`audio_hotplug`、`live_ibus_focus`、
-  `daemon_kill_live_dictation`；这四项需要在最终 GA 构建的图形 VM 上单独
-  执行并落盘。
-- mock soak 未测真实 VRAM；真实 GPU 资源见 W-031 的 HQ bench。
+- 图形套件在 RC1 包元数据 + 当前源码 IME 二进制上完成；GA 包生成后应随
+  8 h soak 一起在 GA 包上复跑，确保包内容与源码一致。
+- mock soak 未测真实 GPU 的长时间 VRAM 增长；绝对 HQ VRAM 见 W-031。

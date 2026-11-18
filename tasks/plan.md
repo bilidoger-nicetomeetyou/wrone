@@ -122,7 +122,7 @@ W-003 为历史 DONE；W-033 已 `CANCELLED`，由 W-034/W-036 清理其代码�
 |---|---|---|---|
 | W-026 | QA | `cargo audit`/license/SBOM + 渗透测试清单，接入发布门禁 | DONE（0 CVE、151 包许可证、154 组件 SBOM、F-07 + VM 渗透 PASS；总指挥复核合并） |
 | W-027 | ARCH / UI | `SetConfig` 事务化热更新；设置窗口区分“已生效/需重启” | DONE（6 字段热更新、事务化、try_lock busy、设置窗口异步语义 PASS；复核 C1-C3/R1-R9 已修复，含朗读代际隔离；GTK/模型重建/端到端 OUT_OF_SCOPE） |
-| W-028 | QA | 2 h/8 h soak、故障注入、suspend/resume、资源泄漏阈值 | IN_PROGRESS（2 h soak PASS：7200.6 s/6188 cycles、RSS +0.11%；故障注入 PASS=21/25，4 项图形 VM `NOT_RUN`；8 h 未运行） |
+| W-028 | QA | 2 h/8 h soak、故障注入、suspend/resume、资源泄漏阈值 | IN_PROGRESS（2 h soak PASS：7200.6 s/6188 cycles、RSS +0.11%；故障注入 25/25 PASS，含 4 个图形 VM 场景；8 h 与 GA 包复跑未运行） |
 | W-029 | UI / ARCH | ModelScope 下载、断点续传、SHA-256、许可证、离线 bundle | DONE（受控 curl + 离线 bundle PASS；真实 ModelScope/内网镜像 NOT_RUN） |
 | W-030 | QA / UI | 可复现 `.deb`、SHA256SUMS/manifest 签名、`verify-release.sh` | DONE（两次干净构建一致、签名/篡改测试 PASS；本地预览密钥，GA 密钥仪式见 B-009） |
 
@@ -295,8 +295,8 @@ bash framework/evidence/W-032/verify.sh
 6. **焦点边界**：是否接受“不上报 `ContentType` 的客户端按普通输入框处理”这一限制？若要求更强保证，需要额外的应用/桌面集成，另开 ADR。
 
 W-023/W-024/W-025/W-027/W-029/W-030/W-031/W-034/W-035/W-036/W-037 已
-`DONE`；W-028 保持 `IN_PROGRESS`（等待 GA 制品 8 h soak 与图形 VM 故障
-场景），W-032 保持 `DRAFT`，不得把 `NOT_RUN` 写成 `PASS`。
+`DONE`；W-028 保持 `IN_PROGRESS`（等待 GA 制品 8 h soak 与 GA 包图形场景
+复跑），W-032 保持 `DRAFT`，不得把 `NOT_RUN` 写成 `PASS`。
 
 ## 9. 完成定义（每张卡）
 

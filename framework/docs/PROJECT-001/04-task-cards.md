@@ -1721,14 +1721,16 @@ bash framework/evidence/W-027/verify.sh
 
 - owner：QA
 - 状态：IN_PROGRESS（2 h soak PASS：7 200.6 s / 6 188 cycles，RSS +0.11%，
-  fd/线程无增长，daemon 退出 0；headless 故障注入 PASS=21/25，4 项图形 VM
-  场景 NOT_RUN；8 h GA soak 未运行）
+  fd/线程无增长，daemon 退出 0；故障注入 PASS=25/25（21 headless + 4 图形
+  VM）；图形 VM 4/4 PASS：真实 S3 睡眠 5.41 s、音频热插拔、实时 IBus 焦点、
+  听写中 kill daemon；8 h GA soak 未运行）
 - 依赖：W-014、W-015、W-019
-- 分支：`test/w-028-soak`
+- 分支：`main`
 - 实现提交：`fdf8fb8`（soak/IPC 驱动）、`2255a35`（pw-play 启动失败显式化）、
   `943352d`（ONNX/token 结构校验）、`b56c0bf`（daemon 生命周期与 socket 清理）、
   `963c3ef`（IME daemon 故障恢复回归）、`d8b9dfa` + `dfe8541`（故障注入驱动与 IPC 测试）、
-  `c0f07fe`（假 `pw-play` 测试串行化，修复并行 `ETXTBSY` 偶发）
+  `c0f07fe`（假 `pw-play` 测试串行化，修复并行 `ETXTBSY` 偶发）、
+  `00246af`（IME IPC 在 daemon 断开后重连）、`01171c7`（图形 VM 场景 harness 与证据）
 
 **范围**
 
@@ -1769,6 +1771,8 @@ bash framework/evidence/W-027/verify.sh
 ```bash
 bash scripts/soak.sh --duration 2h
 bash scripts/fault-inject.sh
+WRONE_VM_REBOOT=1 bash framework/evidence/W-028/graphical/run-graphical.sh
+bash framework/evidence/W-028/verify.sh
 bash scripts/soak.sh --duration 8h --ga
 ```
 
@@ -1781,8 +1785,15 @@ bash scripts/soak.sh --duration 8h --ga
   资源回归（42.7 s，不是时长门禁）。
 - `framework/evidence/W-028/faults/faults-20261113-123131.{json,md}` 与
   `logs/`：故障注入结果、失败样本与 daemon 日志。
+- `framework/evidence/W-028/graphical/runs/20261118-140337/`：
+  `graphical-20261118-140337.{json,md}`、`run.log`、`logs/`、`final-screen.png`；
+  4/4 场景、34 个 check、真实 S3 5.41 s；报告记录 IME 二进制 SHA-256、
+  内核与显示设备。
+- `framework/evidence/W-028/verify-20261118-141015.log`：卡片门禁
+  （`PASS=1 FAIL=0 NOT_RUN=2`，headless 故障 25/25 PASS）。
 - `framework/evidence/W-028/check_soak.py`、`verify.sh`：产物阈值校验与
-  headless 门禁（短烟测不会被当成 2 h 门禁）。
+  门禁（2 h 产物、25/25 故障用例、最新图形 JSON 复验；短烟测不会被当成
+  2 h 门禁）。
 
 ---
 
@@ -2605,7 +2616,7 @@ bash scripts/verify-card.sh W-037
 | W-025 | UI | DONE（物理登录/自启/journal；IBus 提交归 W-023） |
 | W-026 | QA | DONE |
 | W-027 | ARCH | DONE |
-| W-028 | QA | IN_PROGRESS（等待 GA 制品 8 h soak） |
+| W-028 | QA | IN_PROGRESS（等待 GA 制品 8 h soak 与 GA 包图形场景复跑；2 h soak、25/25 故障用例、4/4 图形 VM 已 PASS） |
 | W-029 | UI | DONE |
 | W-030 | QA | DONE |
 | W-031 | TTS | DONE（首包 `NOT_RUN`；`high` 非默认） |
