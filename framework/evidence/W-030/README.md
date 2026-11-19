@@ -110,6 +110,14 @@ GA 模式：
 - manifest/provenance 写入 `channel: ga`。
 - 拒绝本地预览密钥（UID 含 `local preview` / `wrone@example.invalid`），
   GA 密钥仪式见 B-009。
+- **信任锚固定**（独立 SEC 复阅 M-1）：GA 签名必须匹配
+  `framework/evidence/W-030/ga-key.fingerprint` 中提交的指纹，或
+  `WRONE_RELEASE_FINGERPRINT` 环境变量；指纹不在被签名的 `dist/` 包内读取。
+  签名密钥的指纹与固定值不一致、固定值缺失或固定值是预览密钥时失败关闭。
+- **可复现 epoch**：GA 入口允许 `WRONE_SOURCE_DATE_EPOCH` 固定构建 epoch。
+  这样在制品构建提交之后追加证据（`framework/evidence/**`）不会改变包字节；
+  `release-check.sh --ga` 从 manifest 读取 epoch，并拒绝任何会进入包的路径
+  在构建后发生变化。
 - 该路径尚未执行：当前没有 GA 签名密钥，也没有 `1.0.0` 制品。W-032 负责
   在 GA 构建上复跑并落盘。
 
@@ -153,9 +161,12 @@ GA 模式：
 manifest。
 
 `release-check.sh` 在运行 W-021 前检查 `dist/` 中现有 manifest：若 manifest
-的 `sha256` 与当前 `.deb` 相同、但 `commit` 不是 HEAD，说明制品来自旧构建，
-脚本拒绝继续（`--allow-historical-artifact` 仅供检查已发布预览，`--ga` 禁止）。
-这是为了避免 W-021 在旧制品上用当前 HEAD 重写 manifest，产生错误 provenance。
+的 `sha256` 与当前 `.deb` 相同、但 `commit` 是 HEAD 的祖先，只有在该提交之后
+没有任何会进入包的路径发生变化时才继续；证据、发布说明和 `STATUS.yaml` 可以
+在构建后提交，`README.md`（会装进包）等输入变化则必须重建。manifest 的
+`source_date_epoch` 被固定下来，W-030 用同一 epoch 重建并逐字节比较，避免
+W-021 在旧制品上用当前 HEAD 重写 manifest 产生错误 provenance。
+（`--allow-historical-artifact` 仅供检查已发布预览，`--ga` 禁止。）
 
 ### 6.1 对 preview.2 的集成尝试（历史制品边界）
 

@@ -307,6 +307,26 @@ Error: model is missing: /nonexistent/asr-model; run 'wrone models list' then 'w
 - **真实模型加载时间**：9.11 s（物理 5.39 s）是当前 VM 的实测，不构成 GA
   性能承诺；W-031/W-019 负责预算。
 
+## GA 1.0.0 复跑（W-032）
+
+`framework/evidence/W-025/run-ga.sh` 是最终 GA 制品的复跑入口，只在测试
+VM 中运行。它从 canonical preview.2 开始，执行
+`preview.2 → 1.0.0 → preview.2 → 1.0.0 → 卸载 → 1.0.0`，校验包版本、
+`wrone --version`、配置字节与哨兵、模型文件数；随后重启 VM 检查
+`enabled/active`、单实例、`0700/0600` 与 `wrone status`，最后用
+`journal-redaction.sh` 复核 GA 包上的 journald 脱敏。
+
+```bash
+bash framework/evidence/W-025/run-ga.sh
+# 证据：framework/evidence/W-025/ga/run/{upgrade-matrix,reboot-autostart,journal-redaction}.log
+# 制品：framework/evidence/W-025/ga/{package.txt,package.sha256,package-version.txt}
+```
+
+脚本默认在结束时停止 VM；设置 `WRONE_W025_KEEP_VM=1` 可保留给图形套件。
+`WRONE_W025_GA_PACKAGE` 可指向待测 GA 制品。任一 `RESULT` 含 `FAIL` 或缺少
+`after-upgrade`/`after-downgrade` 标记时退出非 0。该路径在最终制品构建前
+保持 `NOT_RUN`，不得用 RC1 结果代替。
+
 ## 复现实验
 
 在主机仓库根目录：

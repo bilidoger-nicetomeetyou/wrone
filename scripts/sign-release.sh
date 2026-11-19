@@ -170,6 +170,11 @@ if [[ -z "$SOURCE_DATE_EPOCH_ARG" && -n "${SOURCE_DATE_EPOCH:-}" ]]; then
   SOURCE_DATE_EPOCH_ARG="$SOURCE_DATE_EPOCH"
 fi
 if [[ -z "$SOURCE_DATE_EPOCH_ARG" ]]; then
+  # A manifest written after an evidence-only commit records the epoch of the
+  # commit the package was built from, not the manifest commit's timestamp.
+  SOURCE_DATE_EPOCH_ARG="$(sed -n 's/^source_date_epoch: //p' "$MANIFEST" | head -1)"
+fi
+if [[ -z "$SOURCE_DATE_EPOCH_ARG" ]]; then
   SOURCE_DATE_EPOCH_ARG="$(git -C "$ROOT" log -1 --format=%ct "$COMMIT" 2>/dev/null || true)"
 fi
 [[ "$SOURCE_DATE_EPOCH_ARG" =~ ^[0-9]+$ ]] || die \

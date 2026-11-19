@@ -1,0 +1,877 @@
+card: W-021
+date: 2026-11-19T18:37:26+08:00
+toolchain: stable
+root: /home/user/.local/share/opencode/worktree/4d7d0f/release-w-032-ga
+using card-specific framework/evidence/W-021/verify.sh
+
+== release source tree ==
+PASS    source commit fafb51ef0d79d607bc20c0d75ffd89acef4fd876 (2026-11-19T18:24:29+08:00)
+
+== version and release documents ==
+PASS    version 1.0.0 and ga release notes are consistent
+
+== full workspace gate ==
+
+=== environment ===
+root: /home/user/.local/share/opencode/worktree/4d7d0f/release-w-032-ga
+date: 2026-11-19T18:37:26+08:00
+rustup toolchain: stable
+rustc 1.99.0 (b940084d7 2026-09-28)
+cargo 1.99.0 (5f94df478 2026-08-27)
+Linux <HOSTNAME> 7.0.0-43-generic #43-Ubuntu SMP PREEMPT_DYNAMIC Fri Oct 23 13:25:25 UTC 2026 x86_64 GNU/Linux
+
+=== governance files ===
+PASS    file AGENTS.md
+PASS    file framework/freeze/FROZEN-baseline.yaml
+PASS    file framework/STATUS.yaml
+PASS    file tasks/plan.md
+PASS    file framework/docs/PROJECT-001/04-task-cards.md
+PASS    file framework/models.toml
+freeze clauses: 13 (expect >=13)
+adrs:           15 (expect >=8)
+task cards:     37 (expect >=20)
+PASS    governance counts
+
+=== G0 fmt ===
++ cargo fmt --all -- --check
+PASS    G0 fmt (220 ms)
+
+=== G0 clippy ===
++ cargo clippy --workspace --all-targets -- -D warnings
+PASS    G0 clippy (160 ms)
+
+=== G1 tests ===
++ cargo test --workspace
+PASS    G1 tests (5890 ms)
+
+=== G2 selftest ===
++ cargo run -p wrone-cli -- selftest
+PASS    G2 selftest (70 ms)
+
+=== W-020 security audit ===
++ bash scripts/audit-security.sh
+PASS    W-020 security audit (1070 ms)
+
+=== evidence completeness (DONE cards) ===
+PASS    evidence W-001
+PASS    evidence W-002
+PASS    evidence W-003
+PASS    evidence W-004
+PASS    evidence W-005
+PASS    evidence W-006
+PASS    evidence W-007
+PASS    evidence W-008
+PASS    evidence W-010
+PASS    evidence W-011
+PASS    evidence W-012
+PASS    evidence W-013
+PASS    evidence W-014
+PASS    evidence W-015
+PASS    evidence W-016
+PASS    evidence W-017
+PASS    evidence W-018
+PASS    evidence W-019
+PASS    evidence W-020
+PASS    evidence W-021
+PASS    evidence W-022
+PASS    evidence W-023
+PASS    evidence W-024
+PASS    evidence W-025
+PASS    evidence W-026
+PASS    evidence W-027
+PASS    evidence W-029
+PASS    evidence W-030
+PASS    evidence W-031
+PASS    evidence W-034
+PASS    evidence W-035
+PASS    evidence W-036
+PASS    evidence W-037
+PASS    evidence completeness
+
+=== F-05 model assets not tracked ===
+PASS    no tracked model assets
+
+=== summary ===
+PASS=14 FAIL=0 NOT_RUN=0
+total_elapsed_ms=7570 (7.570 s)
+log: /home/user/.local/share/opencode/worktree/4d7d0f/release-w-032-ga/framework/evidence/_gates/verify-all-20261119-183726.log
+PASS     file:AGENTS.md                                       
+PASS     file:framework/freeze/FROZEN-baseline.yaml           
+PASS     file:framework/STATUS.yaml                           
+PASS     file:tasks/plan.md                                   
+PASS     file:framework/docs/PROJECT-001/04-task-cards.md     
+PASS     file:framework/models.toml                           
+PASS     governance-counts                                    
+PASS     G0 fmt                                               220 ms
+PASS     G0 clippy                                            160 ms
+PASS     G1 tests                                             5890 ms
+PASS     G2 selftest                                          70 ms
+PASS     W-020 security audit                                 1070 ms
+PASS     evidence-completeness                                
+PASS     F-05-model-assets                                    
+PASS    verify-all passed with no NOT_RUN (PASS=14 FAIL=0 NOT_RUN=0)
+
+== package, isolated install and uninstall (W-018) ==
+== shell syntax and no sudo ==
+PASS: shell syntax, no sudo
+== build real .deb ==
+== package ==
+-rw-r--r-- 1 <USER> <USER> 12M Nov 19 18:37 /home/user/.local/share/opencode/worktree/4d7d0f/release-w-032-ga/dist/wrone_1.0.0-w018-local_amd64.deb
+ new Debian package, version 2.0.
+ size 12085390 bytes: control archive=651 bytes.
+     843 bytes,    19 lines      control
+ Package: wrone
+ Version: 1.0.0-w018-local
+ Section: utils
+ Priority: optional
+ Architecture: amd64
+ Maintainer: Wrone Contributors <wrone@example.invalid>
+ Installed-Size: 53156
+ Depends: pipewire-bin, ibus, curl, libc6, libgcc-s1, libstdc++6, libgtk-4-1, libadwaita-1-0 (>= 1.4.0)
+ Recommends: gnome-shell-extension-appindicator
+ Homepage: https://github.com/wrone-input/wrone
+ Description: Offline Chinese/English voice input for Ubuntu
+  Wrone is a fully offline voice input method for GNOME Wayland. It commits
+  text directly through IBus, uses sherpa-onnx for streaming Chinese/English
+  speech recognition, and can polish and speak the result with local
+  llama.cpp models.
+  .
+  The package contains the daemon, IBus engine, tray, GTK settings window and
+  user services, but no model files. Import models with "wrone models import"
+  after installing.
+built: /home/user/.local/share/opencode/worktree/4d7d0f/release-w-032-ga/dist/wrone_1.0.0-w018-local_amd64.deb
+package: dist/wrone_1.0.0-w018-local_amd64.deb
+== dpkg-deb --info ==
+ new Debian package, version 2.0.
+ size 12085390 bytes: control archive=651 bytes.
+     843 bytes,    19 lines      control
+ Package: wrone
+ Version: 1.0.0-w018-local
+ Section: utils
+ Priority: optional
+ Architecture: amd64
+ Maintainer: Wrone Contributors <wrone@example.invalid>
+ Installed-Size: 53156
+ Depends: pipewire-bin, ibus, curl, libc6, libgcc-s1, libstdc++6, libgtk-4-1, libadwaita-1-0 (>= 1.4.0)
+ Recommends: gnome-shell-extension-appindicator
+ Homepage: https://github.com/wrone-input/wrone
+ Description: Offline Chinese/English voice input for Ubuntu
+  Wrone is a fully offline voice input method for GNOME Wayland. It commits
+  text directly through IBus, uses sherpa-onnx for streaming Chinese/English
+  speech recognition, and can polish and speak the result with local
+  llama.cpp models.
+  .
+  The package contains the daemon, IBus engine, tray, GTK settings window and
+  user services, but no model files. Import models with "wrone models import"
+  after installing.
+PASS: package metadata and dependencies
+== dpkg-deb --contents ==
+drwxr-xr-x root/root         0 2026-11-19 18:37 ./
+drwxr-xr-x root/root         0 2026-11-19 18:37 ./usr/
+drwxr-xr-x root/root         0 2026-11-19 18:37 ./usr/bin/
+-rwxr-xr-x root/root   8756712 2026-11-19 18:37 ./usr/bin/wrone
+-rwxr-xr-x root/root       605 2026-11-19 18:37 ./usr/bin/wrone-daemon
+-rwxr-xr-x root/root   5231096 2026-11-19 18:37 ./usr/bin/wrone-ibus
+-rwxr-xr-x root/root   2930024 2026-11-19 18:37 ./usr/bin/wrone-settings
+-rwxr-xr-x root/root   5213360 2026-11-19 18:37 ./usr/bin/wrone-tray
+drwxr-xr-x root/root         0 2026-11-19 18:37 ./usr/lib/
+drwxr-xr-x root/root         0 2026-11-19 18:37 ./usr/lib/systemd/
+drwxr-xr-x root/root         0 2026-11-19 18:37 ./usr/lib/systemd/user/
+-rw-r--r-- root/root       555 2026-11-19 18:37 ./usr/lib/systemd/user/wrone-daemon.service
+-rw-r--r-- root/root       327 2026-11-19 18:37 ./usr/lib/systemd/user/wrone-tray.service
+drwxr-xr-x root/root         0 2026-11-19 18:37 ./usr/lib/wrone/
+-rw-r--r-- root/root  27026609 2026-11-19 18:37 ./usr/lib/wrone/libonnxruntime.so
+-rw-r--r-- root/root   5120672 2026-11-19 18:37 ./usr/lib/wrone/libsherpa-onnx-c-api.so
+drwxr-xr-x root/root         0 2026-11-19 18:37 ./usr/share/
+drwxr-xr-x root/root         0 2026-11-19 18:37 ./usr/share/doc/
+drwxr-xr-x root/root         0 2026-11-19 18:37 ./usr/share/doc/wrone/
+-rw-r--r-- root/root     11358 2026-11-19 18:37 ./usr/share/doc/wrone/LICENSE-APACHE
+-rw-r--r-- root/root      1075 2026-11-19 18:37 ./usr/share/doc/wrone/LICENSE-MIT
+-rw-r--r-- root/root      1073 2026-11-19 18:37 ./usr/share/doc/wrone/LICENSE-ONNXRUNTIME
+-rw-r--r-- root/root     11358 2026-11-19 18:37 ./usr/share/doc/wrone/LICENSE-SHERPA-ONNX
+-rw-r--r-- root/root     16633 2026-11-19 18:37 ./usr/share/doc/wrone/README.md
+-rw-r--r-- root/root      1241 2026-11-19 18:37 ./usr/share/doc/wrone/copyright
+drwxr-xr-x root/root         0 2026-11-19 18:37 ./usr/share/ibus/
+drwxr-xr-x root/root         0 2026-11-19 18:37 ./usr/share/ibus/component/
+-rw-r--r-- root/root      1193 2026-11-19 18:37 ./usr/share/ibus/component/wrone-ibus.component.xml
+drwxr-xr-x root/root         0 2026-11-19 18:37 ./usr/share/wrone/
+-rw-r--r-- root/root      1522 2026-11-19 18:37 ./usr/share/wrone/config.toml.example
+-rw-r--r-- root/root       550 2026-11-19 18:37 ./usr/share/wrone/daemon.env.example
+-rw-r--r-- root/root      4036 2026-11-19 18:37 ./usr/share/wrone/models.toml
+-rw-r--r-- root/root      1187 2026-11-19 18:37 ./usr/share/wrone/wrone-ibus.component.xml.in
+PASS: package contents, no model/audio assets
+== package is the real engine, not mock ==
+PASS: real sherpa-onnx binary with relative-only RUNPATH
+== isolated user install (first run) ==
+installed Wrone into /tmp/opencode/w018-verify/home/.local
+  binaries: /tmp/opencode/w018-verify/home/.local/bin
+  config:   /tmp/opencode/w018-verify/home/.config/wrone/config.toml (preserved on upgrades)
+  models:   /tmp/opencode/w018-verify/home/.local/share/wrone/models (not installed)
+
+next steps:
+  1. /tmp/opencode/w018-verify/home/.local/bin/wrone doctor
+  2. import models (example):
+     /tmp/opencode/w018-verify/home/.local/bin/wrone models import asr-streaming-zipformer-bilingual-zh-en /path/to/model
+     /tmp/opencode/w018-verify/home/.local/bin/wrone models import asr-sensevoice-small-int8 /path/to/sensevoice
+     /tmp/opencode/w018-verify/home/.local/bin/wrone models import tts-kokoro-multi-lang-v1-1-fp32 /path/to/kokoro
+  3. systemctl --user start wrone-daemon.service wrone-tray.service
+wrone-settings 1.0.0
+component exec: /tmp/opencode/w018-verify/home/.local/bin/wrone-ibus --ibus
+/usr/lib/systemd/user/spice-vdagent.service:23: Unknown key 'StandardError' in section [Install], ignoring.
+PASS: user install files, permissions, units and component
+== installed binary uses the bundled libraries ==
+wrone 1.0.0
+	linux-vdso.so.1 (0x000074428cbfb000)
+	libsherpa-onnx-c-api.so => /tmp/opencode/w018-verify/home/.local/bin/../lib/wrone/libsherpa-onnx-c-api.so (0x000074428c11c000)
+	libgcc_s.so.1 => /usr/lib/x86_64-linux-gnu/libgcc_s.so.1 (0x000074428c0d4000)
+	libm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6 (0x000074428bfae000)
+	libc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6 (0x000074428bc00000)
+	/lib64/ld-linux-x86-64.so.2 (0x000074428cbfd000)
+	libpthread.so.0 => /usr/lib/x86_64-linux-gnu/libpthread.so.0 (0x000074428bfa9000)
+	libonnxruntime.so => /tmp/opencode/w018-verify/home/.local/bin/../lib/wrone/libonnxruntime.so (0x000074428a7f0000)
+	libdl.so.2 => /usr/lib/x86_64-linux-gnu/libdl.so.2 (0x000074428bfa2000)
+	libstdc++.so.6 => /usr/lib/x86_64-linux-gnu/libstdc++.so.6 (0x000074428a400000)
+	librt.so.1 => /usr/lib/x86_64-linux-gnu/librt.so.1 (0x000074428bf9d000)
+[2m2026-11-19T10:37:47.927917Z[0m [32m INFO[0m final text is ready for commit [3mevent[0m[2m=[0m"final_text_ready" [3mchars[0m[2m=[0m6 [3mused_llm[0m[2m=[0mtrue
+selftest PASS: state machine + rewrite + playback lifecycle
+models: shipped manifest is discoverable
+wrone doctor
+  config:   /tmp/opencode/w018-verify/home/.config/wrone/config.toml
+  models:   /tmp/opencode/w018-verify/home/.local/share/wrone/models
+  runtime:  /tmp/opencode/w018-verify/run/wrone
+  audio:    pw-record @ 16000 Hz
+  asr:      sherpa / asr-zh-en-streaming
+  llm:      llama-server (enabled=true)
+  tts:      sherpa-kokoro / tts-kokoro-zh-en
+  [ok] pw-record: /usr/bin/pw-record
+  [ok] pw-play: /usr/bin/pw-play
+  [ok] curl: /usr/bin/curl
+  [ok] llama-server: /home/user/llama.cpp/App/llama-server
+  [warn] ASR model dir is not configured/imported (W-008)
+         next: wrone models list; wrone models download asr-zh-en-streaming (or bundle/import)
+  [warn] TTS model dir is not configured/imported (W-012)
+         next: wrone models list; wrone models download tts-kokoro-zh-en (or bundle/import)
+  [warn] LLM model file is not configured/imported
+         next: wrone models list; wrone models download <profile> (or bundle/import)
+  [warn] IBus: IPC error: cannot read IBus bus directory /tmp/opencode/w018-verify/home/.config/ibus/bus: No such file or directory (os error 2)
+doctor completed (warnings do not fail the S0 gate)
+PASS: wrone doctor and selftest
+== idempotent reinstall preserves config and models ==
+PASS: reinstall is idempotent and preserves user state
+== systemd enable invocation ==
+PASS: install enables wrone-daemon.service and wrone-tray.service
+== uninstall removes package files, keeps config and models ==
+removed: /tmp/opencode/w018-verify/home/.local/share/doc/wrone/LICENSE-MIT
+removed: /tmp/opencode/w018-verify/home/.local/share/doc/wrone/LICENSE-APACHE
+removed: /tmp/opencode/w018-verify/home/.local/share/doc/wrone/README.md
+uninstall-user: skipping /tmp/opencode/w018-verify/home/do-not-delete.txt (not an installer-owned path)
+removed: /tmp/opencode/w018-verify/home/.local/share/wrone/install-manifest.txt
+
+Wrone removed from /tmp/opencode/w018-verify/home/.local
+preserved:
+  config: /tmp/opencode/w018-verify/home/.config/wrone/config.toml
+  env:    /tmp/opencode/w018-verify/home/.config/wrone/daemon.env
+  models: /tmp/opencode/w018-verify/home/.local/share/wrone/models
+IBus may need a re-login to drop the engine from the registry.
+PASS: uninstall is scoped and idempotent
+== summary ==
+PASS: W-018 .deb contents, user install, idempotency, doctor, units, uninstall
+PASS    W-018 real .deb, isolated install, reinstall and uninstall passed
+
+== real performance baseline (W-019) ==
+== format ==
+== build (default features) ==
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.06s
+== bench JSON contract (mock build) ==
+PASS: --require-all exits non-zero when metrics are not_run
+--- bench stderr ---
+bench: incomplete (measured=2 not_run=4 failed=0)
+  asr_rtf                not_run: no --wav
+  llm_p95_ms             not_run: no --llm-model
+  peak_rss_mb                9.957 MB    budget 3072
+  peak_vram_mb           not_run: no GPU-backed stage ran (pass --llm-model)
+  stop_latency_ms            0.659 ms    budget 200
+  tts_first_packet_ms    not_run: no --tts-model-dir / WRONE_TTS_MODEL_DIR
+== bench JSON contract (real models) ==
+== build with real engines ==
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.09s
+-- real bench run 1 --
+{
+  "budgets": {
+    "asr_rtf": 0.5,
+    "asr_second_pass_ms": 800.0,
+    "llm_p95_ms": 900.0,
+    "peak_rss_mb": 3072.0,
+    "peak_vram_mb": 2048.0,
+    "stop_latency_ms": 200.0,
+    "tts_first_packet_ms": 800.0
+  },
+  "host": {
+    "arch": "x86_64",
+    "cpus": 12,
+    "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "os": "linux"
+  },
+  "metrics": {
+    "asr_rtf": {
+      "actual": 0.049,
+      "budget": 0.5,
+      "detail": "streaming decode in 10199 ms",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "ratio"
+    },
+    "asr_second_pass_ms": {
+      "actual": 364.0,
+      "budget": 800.0,
+      "detail": "SenseVoice second pass",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "ms"
+    },
+    "llm_p95_ms": {
+      "actual": 158.0,
+      "budget": 900.0,
+      "detail": "p50 126 ms, 2 LLM inputs, child 2520 ms",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "ms"
+    },
+    "peak_rss_mb": {
+      "actual": 646.1484375,
+      "budget": 3072.0,
+      "detail": "max VmHWM across the bench process and measured stages",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "MB"
+    },
+    "peak_vram_mb": {
+      "actual": 993.0,
+      "budget": 2048.0,
+      "detail": "nvidia-smi baseline 13 MB, absolute peak 1006 MB",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "MB"
+    },
+    "stop_latency_ms": {
+      "actual": 0.923859,
+      "budget": 200.0,
+      "detail": "PwPlaySink::stop on a live silent pw-play child",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "ms"
+    },
+    "tts_first_packet_ms": {
+      "actual": 615.0,
+      "budget": 800.0,
+      "detail": "tier balanced, child 8616 ms",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "ms"
+    }
+  },
+  "overall": {
+    "budgets_met": true,
+    "failed": 0,
+    "measured": 7,
+    "not_run": 0,
+    "require_all": true,
+    "status": "pass"
+  },
+  "schema": "wrone.bench.v1",
+  "tts": {
+    "backend": "kokoro",
+    "binary": null,
+    "cache": "miss",
+    "child_peak_rss_mb": 523.4765625,
+    "first_packet_source": "first-segment",
+    "hq_total_ms": null,
+    "mmproj": null,
+    "model": null,
+    "requested_quality": "balanced",
+    "streaming": false,
+    "tier": "balanced"
+  },
+  "version": "1.0.0"
+}
+bench: pass (measured=7 not_run=0 failed=0)
+  asr_rtf                    0.049 ratio budget 0.5
+  asr_second_pass_ms       364.000 ms    budget 800
+  llm_p95_ms               158.000 ms    budget 900
+  peak_rss_mb              646.148 MB    budget 3072
+  peak_vram_mb             993.000 MB    budget 2048
+  stop_latency_ms            0.924 ms    budget 200
+  tts_first_packet_ms      615.000 ms    budget 800
+PASS: real bench run 1 met every budget
+-- real bench run 2 --
+{
+  "budgets": {
+    "asr_rtf": 0.5,
+    "asr_second_pass_ms": 800.0,
+    "llm_p95_ms": 900.0,
+    "peak_rss_mb": 3072.0,
+    "peak_vram_mb": 2048.0,
+    "stop_latency_ms": 200.0,
+    "tts_first_packet_ms": 800.0
+  },
+  "host": {
+    "arch": "x86_64",
+    "cpus": 12,
+    "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "os": "linux"
+  },
+  "metrics": {
+    "asr_rtf": {
+      "actual": 0.05,
+      "budget": 0.5,
+      "detail": "streaming decode in 10141 ms",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "ratio"
+    },
+    "asr_second_pass_ms": {
+      "actual": 344.0,
+      "budget": 800.0,
+      "detail": "SenseVoice second pass",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "ms"
+    },
+    "llm_p95_ms": {
+      "actual": 152.0,
+      "budget": 900.0,
+      "detail": "p50 126 ms, 2 LLM inputs, child 2535 ms",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "ms"
+    },
+    "peak_rss_mb": {
+      "actual": 640.3984375,
+      "budget": 3072.0,
+      "detail": "max VmHWM across the bench process and measured stages",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "MB"
+    },
+    "peak_vram_mb": {
+      "actual": 993.0,
+      "budget": 2048.0,
+      "detail": "nvidia-smi baseline 13 MB, absolute peak 1006 MB",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "MB"
+    },
+    "stop_latency_ms": {
+      "actual": 0.856746,
+      "budget": 200.0,
+      "detail": "PwPlaySink::stop on a live silent pw-play child",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "ms"
+    },
+    "tts_first_packet_ms": {
+      "actual": 579.0,
+      "budget": 800.0,
+      "detail": "tier balanced, child 8330 ms",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "ms"
+    }
+  },
+  "overall": {
+    "budgets_met": true,
+    "failed": 0,
+    "measured": 7,
+    "not_run": 0,
+    "require_all": true,
+    "status": "pass"
+  },
+  "schema": "wrone.bench.v1",
+  "tts": {
+    "backend": "kokoro",
+    "binary": null,
+    "cache": "miss",
+    "child_peak_rss_mb": 523.58203125,
+    "first_packet_source": "first-segment",
+    "hq_total_ms": null,
+    "mmproj": null,
+    "model": null,
+    "requested_quality": "balanced",
+    "streaming": false,
+    "tier": "balanced"
+  },
+  "version": "1.0.0"
+}
+bench: pass (measured=7 not_run=0 failed=0)
+  asr_rtf                    0.050 ratio budget 0.5
+  asr_second_pass_ms       344.000 ms    budget 800
+  llm_p95_ms               152.000 ms    budget 900
+  peak_rss_mb              640.398 MB    budget 3072
+  peak_vram_mb             993.000 MB    budget 2048
+  stop_latency_ms            0.857 ms    budget 200
+  tts_first_packet_ms      579.000 ms    budget 800
+PASS: real bench run 2 met every budget
+--- real bench summary ---
+{
+  "overall": {
+    "budgets_met": true,
+    "failed": 0,
+    "measured": 7,
+    "not_run": 0,
+    "require_all": true,
+    "status": "pass"
+  },
+  "metrics": {
+    "asr_rtf": {
+      "actual": 0.049,
+      "budget": 0.5,
+      "unit": "ratio",
+      "pass": true,
+      "detail": "streaming decode in 10199 ms"
+    },
+    "asr_second_pass_ms": {
+      "actual": 364.0,
+      "budget": 800.0,
+      "unit": "ms",
+      "pass": true,
+      "detail": "SenseVoice second pass"
+    },
+    "llm_p95_ms": {
+      "actual": 158.0,
+      "budget": 900.0,
+      "unit": "ms",
+      "pass": true,
+      "detail": "p50 126 ms, 2 LLM inputs, child 2520 ms"
+    },
+    "peak_rss_mb": {
+      "actual": 646.1484375,
+      "budget": 3072.0,
+      "unit": "MB",
+      "pass": true,
+      "detail": "max VmHWM across the bench process and measured stages"
+    },
+    "peak_vram_mb": {
+      "actual": 993.0,
+      "budget": 2048.0,
+      "unit": "MB",
+      "pass": true,
+      "detail": "nvidia-smi baseline 13 MB, absolute peak 1006 MB"
+    },
+    "stop_latency_ms": {
+      "actual": 0.923859,
+      "budget": 200.0,
+      "unit": "ms",
+      "pass": true,
+      "detail": "PwPlaySink::stop on a live silent pw-play child"
+    },
+    "tts_first_packet_ms": {
+      "actual": 615.0,
+      "budget": 800.0,
+      "unit": "ms",
+      "pass": true,
+      "detail": "tier balanced, child 8616 ms"
+    }
+  }
+}
+== CI workflow syntax ==
+== repeatable full gate ==
+PASS: verify-all.sh returns non-zero on a failing gate
+
+=== environment ===
+root: /home/user/.local/share/opencode/worktree/4d7d0f/release-w-032-ga
+date: 2026-11-19T18:38:32+08:00
+rustup toolchain: stable
+rustc 1.99.0 (b940084d7 2026-09-28)
+cargo 1.99.0 (5f94df478 2026-08-27)
+Linux <HOSTNAME> 7.0.0-43-generic #43-Ubuntu SMP PREEMPT_DYNAMIC Fri Oct 23 13:25:25 UTC 2026 x86_64 GNU/Linux
+
+=== governance files ===
+PASS    file AGENTS.md
+PASS    file framework/freeze/FROZEN-baseline.yaml
+PASS    file framework/STATUS.yaml
+PASS    file tasks/plan.md
+PASS    file framework/docs/PROJECT-001/04-task-cards.md
+PASS    file framework/models.toml
+freeze clauses: 13 (expect >=13)
+adrs:           15 (expect >=8)
+task cards:     37 (expect >=20)
+PASS    governance counts
+
+=== G0 fmt ===
++ cargo fmt --all -- --check
+PASS    G0 fmt (220 ms)
+
+=== G0 clippy ===
++ cargo clippy --workspace --all-targets -- -D warnings
+PASS    G0 clippy (110 ms)
+
+=== G1 tests ===
++ cargo test --workspace
+PASS    G1 tests (5890 ms)
+
+=== G2 selftest ===
++ cargo run -p wrone-cli -- selftest
+PASS    G2 selftest (70 ms)
+
+=== W-020 security audit ===
++ bash scripts/audit-security.sh
+PASS    W-020 security audit (1060 ms)
+
+=== evidence completeness (DONE cards) ===
+PASS    evidence W-001
+PASS    evidence W-002
+PASS    evidence W-003
+PASS    evidence W-004
+PASS    evidence W-005
+PASS    evidence W-006
+PASS    evidence W-007
+PASS    evidence W-008
+PASS    evidence W-010
+PASS    evidence W-011
+PASS    evidence W-012
+PASS    evidence W-013
+PASS    evidence W-014
+PASS    evidence W-015
+PASS    evidence W-016
+PASS    evidence W-017
+PASS    evidence W-018
+PASS    evidence W-019
+PASS    evidence W-020
+PASS    evidence W-021
+PASS    evidence W-022
+PASS    evidence W-023
+PASS    evidence W-024
+PASS    evidence W-025
+PASS    evidence W-026
+PASS    evidence W-027
+PASS    evidence W-029
+PASS    evidence W-030
+PASS    evidence W-031
+PASS    evidence W-034
+PASS    evidence W-035
+PASS    evidence W-036
+PASS    evidence W-037
+PASS    evidence completeness
+
+=== F-05 model assets not tracked ===
+PASS    no tracked model assets
+
+=== summary ===
+PASS=14 FAIL=0 NOT_RUN=0
+total_elapsed_ms=7520 (7.520 s)
+log: /home/user/.local/share/opencode/worktree/4d7d0f/release-w-032-ga/framework/evidence/_gates/verify-all-20261119-183832.log
+PASS     file:AGENTS.md                                       
+PASS     file:framework/freeze/FROZEN-baseline.yaml           
+PASS     file:framework/STATUS.yaml                           
+PASS     file:tasks/plan.md                                   
+PASS     file:framework/docs/PROJECT-001/04-task-cards.md     
+PASS     file:framework/models.toml                           
+PASS     governance-counts                                    
+PASS     G0 fmt                                               220 ms
+PASS     G0 clippy                                            110 ms
+PASS     G1 tests                                             5890 ms
+PASS     G2 selftest                                          70 ms
+PASS     W-020 security audit                                 1060 ms
+PASS     evidence-completeness                                
+PASS     F-05-model-assets                                    
+== card gate log with exit codes ==
+card: W-001
+date: 2026-11-19T18:38:40+08:00
+toolchain: stable
+root: /home/user/.local/share/opencode/worktree/4d7d0f/release-w-032-ga
+
++ RUSTUP_TOOLCHAIN=stable cargo fmt --all -- --check
+PASS(220ms): RUSTUP_TOOLCHAIN=stable cargo fmt --all -- --check
+
++ RUSTUP_TOOLCHAIN=stable cargo clippy --workspace --all-targets -- -D warnings
+PASS(150ms): RUSTUP_TOOLCHAIN=stable cargo clippy --workspace --all-targets -- -D warnings
+
++ RUSTUP_TOOLCHAIN=stable cargo test --workspace
+PASS(5820ms): RUSTUP_TOOLCHAIN=stable cargo test --workspace
+
++ RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- selftest
+PASS(70ms): RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- selftest
+
++ RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- doctor
+PASS(80ms): RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- doctor
+
++ bash scripts/verify-all.sh
+PASS(7550ms): bash scripts/verify-all.sh
+
+total_elapsed_ms=13950
+summary: PASS=6 FAIL=0 NOT_RUN=0
+PASS     RUSTUP_TOOLCHAIN=stable cargo fmt --all -- --check 220 ms
+PASS     RUSTUP_TOOLCHAIN=stable cargo clippy --workspace --all-targets -- -D warnings 150 ms
+PASS     RUSTUP_TOOLCHAIN=stable cargo test --workspace 5820 ms
+PASS     RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- selftest 70 ms
+PASS     RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- doctor 80 ms
+PASS     bash scripts/verify-all.sh 7550 ms
+== summary ==
+FAIL=0 NOT_RUN=0
+PASS    W-019 default-tier performance is 7/7 with no unmeasured budget
+
+== privacy and security audit (W-020) ==
++ bash scripts/audit-security.sh
+
+-- environment --
+root: /home/user/.local/share/opencode/worktree/4d7d0f/release-w-032-ga
+date: 2026-11-19T18:38:54+08:00
+out:  /home/user/.local/share/opencode/worktree/4d7d0f/release-w-032-ga/framework/evidence/W-020/audit-latest
+toolchain: stable
+cargo offline: true
+
+-- static scan (production Rust) --
+scanned_files=64
+violations=0
+PASS    no shell execution, wildcard bind, cloud endpoint or non-loopback URL in production Rust
+
+-- network client scope --
+PASS    only wrone-llm owns an HTTP client (loopback rewrite sidecar)
+
+-- model assets --
+PASS    no model artifacts tracked by git (F-05)
+
+-- security tests --
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/deps/wrone_core-5ff15aa60e6b86e9)
+
+running 1 test
+test daemon::tests::security_socket_permissions_are_private ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 77 filtered out; finished in 0.01s
+
+     Running unittests src/lib.rs (target/debug/deps/wrone_foundation-69a32bf933272444)
+
+running 2 tests
+test logging::tests::security_log_redaction_does_not_leak_content ... ok
+test config::tests::security_rejects_non_loopback_llama_server ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 38 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/wrone_tts-5e249498edf86b30)
+
+running 2 tests
+test cache::tests::security_cache_files_are_private ... ok
+test llama::tests::security_failure_diagnostics_are_redacted ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 33 filtered out; finished in 0.01s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running unittests src/lib.rs (target/debug/deps/wrone_llm-d4bfa171aeab8d35)
+
+running 5 tests
+test rewriter::tests::security_debug_output_redacts_the_api_key ... ok
+test server::tests::security_debug_output_redacts_the_api_key ... ok
+test server::tests::build_args_pins_loopback_and_security_flags ... ok
+test server::tests::security_rejects_non_loopback_host ... ok
+test rewriter::tests::security_rejects_non_loopback_urls ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 27 filtered out; finished in 0.00s
+
+PASS    security tests passed (8/8 named assertions)
+
+-- LLM output validation and fallback --
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running unittests src/lib.rs (target/debug/deps/wrone_llm-d4bfa171aeab8d35)
+
+running 9 tests
+test validate::tests::rejects_empty ... ok
+test validate::tests::accepts_a_normal_cleanup ... ok
+test validate::tests::rejects_assistant_answers ... ok
+test validate::tests::rejects_language_flip ... ok
+test validate::tests::rejects_inserted_or_changed_words ... ok
+test validate::tests::rejects_unrequested_translation ... ok
+test validate::tests::accepts_punctuation_case_and_filler_removal ... ok
+test validate::tests::strips_code_fences_and_quotes ... ok
+test validate::tests::rejects_runaway_expansion ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 23 filtered out; finished in 0.00s
+
+PASS    sanitize_output validator tests passed
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running unittests src/lib.rs (target/debug/deps/wrone_llm-d4bfa171aeab8d35)
+
+running 1 test
+test rewriter::tests::rejected_output_falls_back_to_raw_text ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 31 filtered out; finished in 0.00s
+
+PASS    rejected LLM output falls back to the raw transcript
+
+-- runtime setup --
+PASS    workspace CLI builds for the runtime audit
+isolated runtime: /tmp/opencode/wrone-audit-jAXrCp
+config path: /tmp/opencode/wrone-audit-jAXrCp/config/wrone/config.toml
+
+-- secret redaction --
+config get llm.api_key -> <redacted>
+PASS    config get redacts llm.api_key
+PASS    config list does not contain the key
+config file mode: 600
+PASS    config file is 0600
+
+-- daemon socket permissions --
+runtime dir: /tmp/opencode/wrone-audit-jAXrCp/run/wrone mode=700
+socket:      /tmp/opencode/wrone-audit-jAXrCp/run/wrone/daemon.sock mode=600
+pid file:    mode=600
+PASS    runtime directory is 0700
+PASS    IPC socket is 0600
+PASS    pid file is 0600
+
+-- dictation log redaction --
+event state_changed
+event partial_text
+event state_changed
+event state_changed
+event state_changed
+event final_text used_llm=True
+event state_changed
+PASS    mock dictation reached final_text over the IPC socket
+PASS    WRONE_LOG=debug enabled debug output (daemon starting)
+PASS    daemon log does not contain the streaming mock transcript
+PASS    daemon log does not contain the rewritten mock transcript
+PASS    daemon log does not contain the partial mock transcript
+PASS    daemon log does not contain the audit API key
+PASS    daemon shut down cleanly
+
+-- summary --
+PASS=20 FAIL=0 NOT_RUN=0
+artifacts: /home/user/.local/share/opencode/worktree/4d7d0f/release-w-032-ga/framework/evidence/W-020/audit-latest
+PASS audit artifacts are non-empty
+PASS threat model and residual-risk register are present
+PASS security test log contains passing results
+W-020 verify.sh: PASS
+PASS    W-020 privacy/security audit passed 20/20
+
+== release artifact ==
+PASS    release package uses only relative RUNPATHs
+PASS    real-engine package wrone_1.0.0_amd64.deb (12092026 bytes, sha256 da00c21339481febfcdf1e53bc4513910b587731b4d692535c886dd7191fe680)
+
+== release evidence ==
+PASS    checksums, manifest, package metadata and file list copied to framework/evidence/W-021
+
+== GA blockers (out of scope for this automated gate) ==
+GA residual risk and approved NOT_RUN items are owned by W-032
+W-032 must pass before the v1.0.0 tag; this stage does not attest GA.
+
+release_channel=ga
+W-021 release check: PASS (GA release build; W-032 still owns the GA gate)
+PASS(89260ms): card-specific verify.sh
+
+total_elapsed_ms=89290
+summary: PASS=1 FAIL=0 NOT_RUN=0
+PASS     card-specific verify.sh 89260 ms

@@ -1,0 +1,23 @@
+# M-1 signature trust-anchor pinning test (throwaway key, NOT a trust anchor)
+date: 2026-11-19T19:11:35+08:00
+key: 2088446BFB744BDE9FC6FD4D6CEEED662302DC11 (Wrone GA Dry-Run Key, NOT A TRUST ANCHOR)
+bundle: /tmp/opencode/ga-pin-test
+
+== 1. correct pinned fingerprint ==
+PASS    manifest wrone-1.0.0-release-manifest.txt
+== SBOM and provenance ==
+PASS    SBOM and provenance (reproducible=True)
+== package ==
+PASS    package metadata, engine, RUNPATH and no model assets
+
+PASS: verify-release wrone_1.0.0_amd64.deb (12092026 bytes, sha256 da00c21339481febfcdf1e53bc4513910b587731b4d692535c886dd7191fe680)
+PASS    existing signatures verified
+rc=0
+
+== 2. wrong pinned fingerprint must fail ==
+FAIL: bundle key 2088446BFB744BDE9FC6FD4D6CEEED662302DC11 does not match the pinned GA fingerprint 0000000000000000000000000000000000000000
+rc=1
+
+== 3. missing pinned fingerprint must fail ==
+FAIL: GA signing requires a pinned release fingerprint (B-009); set WRONE_RELEASE_FINGERPRINT or commit framework/evidence/W-030/ga-key.fingerprint
+rc=1

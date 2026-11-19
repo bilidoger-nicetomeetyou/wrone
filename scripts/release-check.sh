@@ -61,19 +61,80 @@ if [[ ! -f "$DEB" ]]; then
   exit 1
 fi
 
-# A manifest whose sha256 matches the artifact but whose commit differs from
-# HEAD describes an older build. Running W-021 over it would rewrite the
-# manifest with the current commit and create false provenance.
-if [[ "$ALLOW_HISTORICAL" -eq 0 && -f "$MANIFEST" ]]; then
+# Paths that may change after the artifact was built without changing the
+# package or its reproduction inputs. README.md is shipped in the package under
+# /usr/share/doc/wrone, so it is deliberately NOT in this list.
+release_tree_delta() {
+  local base="$1"
+  git -C "$ROOT" diff --name-only "$base" HEAD | \
+    grep -vE '^(framework/evidence/|framework/docs/|tasks/|framework/STATUS\.yaml$|CHANGELOG\.md$|RELEASE-NOTES\.md$|AGENTS\.md$|CAPABILITY_MAP\.md$)' \
+    || true
+}
+
+# A manifest whose sha256 matches the artifact but whose commit is an older
+# ancestor is acceptable only when everything that affects the package bytes
+# is unchanged. Evidence and narrative docs may be committed after the build;
+# the source tree may not. Running W-021 over a genuinely stale artifact would
+# rewrite the manifest with the current commit and create false provenance.
+SOURCE_DATE_EPOCH_VALUE=""
+if [[ -f "$MANIFEST" ]]; then
   DEB_SHA="$(sha256sum "$DEB" | awk '{print $1}')"
   MANIFEST_SHA="$(sed -n 's/^sha256: //p' "$MANIFEST" | head -1)"
   MANIFEST_COMMIT="$(sed -n 's/^commit: //p' "$MANIFEST" | head -1)"
-  if [[ "$DEB_SHA" == "$MANIFEST_SHA" && "$MANIFEST_COMMIT" != "$(git -C "$ROOT" rev-parse HEAD)" ]]; then
-    echo "release-check: the artifact is from commit $MANIFEST_COMMIT, not HEAD;" >&2
-    echo "  rebuild it before attesting provenance, or pass --allow-historical-artifact" >&2
-    echo "  for a published preview (never with --ga)" >&2
+  if [[ "$DEB_SHA" != "$MANIFEST_SHA" ]]; then
+    if [[ "$GA" -eq 1 ]]; then
+      echo "release-check: $MANIFEST does not describe $DEB" >&2
+      echo "  rebuild the package first; --ga never attests a stale manifest" >&2
+      exit 1
+    fi
+  else
+    SOURCE_DATE_EPOCH_VALUE="$(sed -n 's/^source_date_epoch: //p' "$MANIFEST" | head -1)"
+    if [[ -z "$SOURCE_DATE_EPOCH_VALUE" ]]; then
+      SOURCE_DATE_EPOCH_VALUE="$(git -C "$ROOT" log -1 --format=%ct "$MANIFEST_COMMIT" 2>/dev/null || true)"
+    fi
+    if [[ "$MANIFEST_COMMIT" != "$(git -C "$ROOT" rev-parse HEAD)" ]]; then
+      if [[ "$ALLOW_HISTORICAL" -eq 0 ]]; then
+        if ! git -C "$ROOT" merge-base --is-ancestor "$MANIFEST_COMMIT" HEAD 2>/dev/null; then
+          echo "release-check: artifact commit $MANIFEST_COMMIT is not an ancestor of HEAD" >&2
+          exit 1
+        fi
+        DELTA="$(release_tree_delta "$MANIFEST_COMMIT")"
+        if [[ -n "$DELTA" ]]; then
+          printf '%s\n' "$DELTA" >&2
+          echo "release-check: release inputs changed after $MANIFEST_COMMIT;" >&2
+          echo "  rebuild the artifact at HEAD instead of attesting the older build" >&2
+          exit 1
+        fi
+      fi
+    fi
+  fi
+fi
+if [[ -n "$SOURCE_DATE_EPOCH_VALUE" ]]; then
+  if [[ ! "$SOURCE_DATE_EPOCH_VALUE" =~ ^[0-9]+$ ]]; then
+    echo "release-check: invalid source_date_epoch: $SOURCE_DATE_EPOCH_VALUE" >&2
     exit 1
   fi
+  export WRONE_SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH_VALUE"
+  export SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH_VALUE"
+  echo "== reproducible build epoch: $SOURCE_DATE_EPOCH_VALUE =="
+fi
+
+# GA must verify the signature against a trust anchor pinned outside the
+# signed bundle. The key ceremony commits this file; the environment override
+# exists for a dry run with an isolated key.
+if [[ "$GA" -eq 1 ]]; then
+  if [[ -z "${WRONE_RELEASE_FINGERPRINT:-}" \
+    && -f "$ROOT/framework/evidence/W-030/ga-key.fingerprint" ]]; then
+    WRONE_RELEASE_FINGERPRINT="$(tr -d '[:space:]' \
+      <"$ROOT/framework/evidence/W-030/ga-key.fingerprint")"
+    export WRONE_RELEASE_FINGERPRINT
+  fi
+  if [[ -z "${WRONE_RELEASE_FINGERPRINT:-}" ]]; then
+    echo "release-check: GA requires a pinned release fingerprint (B-009);" >&2
+    echo "  set WRONE_RELEASE_FINGERPRINT or commit framework/evidence/W-030/ga-key.fingerprint" >&2
+    exit 1
+  fi
+  echo "== pinned GA fingerprint: $WRONE_RELEASE_FINGERPRINT =="
 fi
 
 echo "== W-021 release-candidate gate =="

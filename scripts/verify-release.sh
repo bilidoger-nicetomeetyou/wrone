@@ -215,19 +215,23 @@ manifest_get() {
 [[ "$(manifest_get commit)" =~ ^[0-9a-f]{40}$ ]] \
   || die "manifest has no valid source commit"
 [[ -n "$(manifest_get commit_date)" ]] || die "manifest has no commit_date"
+MANIFEST_EPOCH="$(manifest_get source_date_epoch)"
+if [[ -n "$MANIFEST_EPOCH" && ! "$MANIFEST_EPOCH" =~ ^[0-9]+$ ]]; then
+  die "manifest has an invalid source_date_epoch"
+fi
 pass "manifest $MANIFEST_BASE"
 
 echo "== SBOM and provenance =="
 python3 - "$SBOM" "$PROVENANCE" "$VERSION" "$DEB_SHA" "$DEB_SIZE" \
   "$(manifest_get commit)" "$FPR" "$DEB_BASE" "$MANIFEST_BASE" \
-  "$REQUIRE_REPRODUCIBLE" <<'PY'
+  "$REQUIRE_REPRODUCIBLE" "$MANIFEST_EPOCH" <<'PY'
 import hashlib
 import json
 import sys
 from pathlib import Path
 
 (sbom_path, provenance_path, version, deb_sha, deb_size, commit, fpr, deb,
- manifest, require_reproducible) = sys.argv[1:]
+ manifest, require_reproducible, manifest_epoch) = sys.argv[1:]
 require_reproducible = require_reproducible == "1"
 sbom = json.loads(Path(sbom_path).read_text())
 assert sbom["bomFormat"] == "CycloneDX"
@@ -251,6 +255,8 @@ assert provenance["size_bytes"] == int(deb_size)
 assert provenance["source_commit"] == commit
 assert isinstance(provenance["source_date_epoch"], int)
 assert provenance["source_date_epoch"] > 0
+if manifest_epoch:
+    assert provenance["source_date_epoch"] == int(manifest_epoch)
 assert isinstance(provenance["build"]["reproducible"], bool)
 if require_reproducible:
     assert provenance["build"]["reproducible"] is True

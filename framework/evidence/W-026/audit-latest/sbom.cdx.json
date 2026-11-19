@@ -3754,7 +3754,7 @@
       "version": "1.0.4"
     },
     {
-      "bom-ref": "pkg:cargo/wrone-asr@0.2.0-preview.2",
+      "bom-ref": "pkg:cargo/wrone-asr@1.0.0",
       "licenses": [
         {
           "expression": "MIT OR Apache-2.0"
@@ -3767,12 +3767,12 @@
           "value": "true"
         }
       ],
-      "purl": "pkg:cargo/wrone-asr@0.2.0-preview.2",
+      "purl": "pkg:cargo/wrone-asr@1.0.0",
       "type": "library",
-      "version": "0.2.0-preview.2"
+      "version": "1.0.0"
     },
     {
-      "bom-ref": "pkg:cargo/wrone-audio@0.2.0-preview.2",
+      "bom-ref": "pkg:cargo/wrone-audio@1.0.0",
       "licenses": [
         {
           "expression": "MIT OR Apache-2.0"
@@ -3785,12 +3785,12 @@
           "value": "true"
         }
       ],
-      "purl": "pkg:cargo/wrone-audio@0.2.0-preview.2",
+      "purl": "pkg:cargo/wrone-audio@1.0.0",
       "type": "library",
-      "version": "0.2.0-preview.2"
+      "version": "1.0.0"
     },
     {
-      "bom-ref": "pkg:cargo/wrone-cli@0.2.0-preview.2",
+      "bom-ref": "pkg:cargo/wrone-cli@1.0.0",
       "licenses": [
         {
           "expression": "MIT OR Apache-2.0"
@@ -3803,12 +3803,12 @@
           "value": "true"
         }
       ],
-      "purl": "pkg:cargo/wrone-cli@0.2.0-preview.2",
+      "purl": "pkg:cargo/wrone-cli@1.0.0",
       "type": "library",
-      "version": "0.2.0-preview.2"
+      "version": "1.0.0"
     },
     {
-      "bom-ref": "pkg:cargo/wrone-core@0.2.0-preview.2",
+      "bom-ref": "pkg:cargo/wrone-core@1.0.0",
       "licenses": [
         {
           "expression": "MIT OR Apache-2.0"
@@ -3821,12 +3821,12 @@
           "value": "true"
         }
       ],
-      "purl": "pkg:cargo/wrone-core@0.2.0-preview.2",
+      "purl": "pkg:cargo/wrone-core@1.0.0",
       "type": "library",
-      "version": "0.2.0-preview.2"
+      "version": "1.0.0"
     },
     {
-      "bom-ref": "pkg:cargo/wrone-foundation@0.2.0-preview.2",
+      "bom-ref": "pkg:cargo/wrone-foundation@1.0.0",
       "licenses": [
         {
           "expression": "MIT OR Apache-2.0"
@@ -3839,12 +3839,12 @@
           "value": "true"
         }
       ],
-      "purl": "pkg:cargo/wrone-foundation@0.2.0-preview.2",
+      "purl": "pkg:cargo/wrone-foundation@1.0.0",
       "type": "library",
-      "version": "0.2.0-preview.2"
+      "version": "1.0.0"
     },
     {
-      "bom-ref": "pkg:cargo/wrone-ime@0.2.0-preview.2",
+      "bom-ref": "pkg:cargo/wrone-ime@1.0.0",
       "licenses": [
         {
           "expression": "MIT OR Apache-2.0"
@@ -3857,12 +3857,12 @@
           "value": "true"
         }
       ],
-      "purl": "pkg:cargo/wrone-ime@0.2.0-preview.2",
+      "purl": "pkg:cargo/wrone-ime@1.0.0",
       "type": "library",
-      "version": "0.2.0-preview.2"
+      "version": "1.0.0"
     },
     {
-      "bom-ref": "pkg:cargo/wrone-llm@0.2.0-preview.2",
+      "bom-ref": "pkg:cargo/wrone-llm@1.0.0",
       "licenses": [
         {
           "expression": "MIT OR Apache-2.0"
@@ -3875,12 +3875,12 @@
           "value": "true"
         }
       ],
-      "purl": "pkg:cargo/wrone-llm@0.2.0-preview.2",
+      "purl": "pkg:cargo/wrone-llm@1.0.0",
       "type": "library",
-      "version": "0.2.0-preview.2"
+      "version": "1.0.0"
     },
     {
-      "bom-ref": "pkg:cargo/wrone-tts@0.2.0-preview.2",
+      "bom-ref": "pkg:cargo/wrone-tts@1.0.0",
       "licenses": [
         {
           "expression": "MIT OR Apache-2.0"
@@ -3893,12 +3893,12 @@
           "value": "true"
         }
       ],
-      "purl": "pkg:cargo/wrone-tts@0.2.0-preview.2",
+      "purl": "pkg:cargo/wrone-tts@1.0.0",
       "type": "library",
-      "version": "0.2.0-preview.2"
+      "version": "1.0.0"
     },
     {
-      "bom-ref": "pkg:cargo/wrone-ui@0.2.0-preview.2",
+      "bom-ref": "pkg:cargo/wrone-ui@1.0.0",
       "licenses": [
         {
           "expression": "MIT OR Apache-2.0"
@@ -3911,9 +3911,9 @@
           "value": "true"
         }
       ],
-      "purl": "pkg:cargo/wrone-ui@0.2.0-preview.2",
+      "purl": "pkg:cargo/wrone-ui@1.0.0",
       "type": "library",
-      "version": "0.2.0-preview.2"
+      "version": "1.0.0"
     },
     {
       "bom-ref": "pkg:cargo/zbus@5.19.0",
@@ -4221,20 +4221,20 @@
   "dependencies": [
     {
       "dependsOn": [
-        "pkg:cargo/wrone-asr@0.2.0-preview.2",
-        "pkg:cargo/wrone-audio@0.2.0-preview.2",
-        "pkg:cargo/wrone-cli@0.2.0-preview.2",
-        "pkg:cargo/wrone-core@0.2.0-preview.2",
-        "pkg:cargo/wrone-foundation@0.2.0-preview.2",
-        "pkg:cargo/wrone-ime@0.2.0-preview.2",
-        "pkg:cargo/wrone-llm@0.2.0-preview.2",
-        "pkg:cargo/wrone-tts@0.2.0-preview.2",
-        "pkg:cargo/wrone-ui@0.2.0-preview.2",
+        "pkg:cargo/wrone-asr@1.0.0",
+        "pkg:cargo/wrone-audio@1.0.0",
+        "pkg:cargo/wrone-cli@1.0.0",
+        "pkg:cargo/wrone-core@1.0.0",
+        "pkg:cargo/wrone-foundation@1.0.0",
+        "pkg:cargo/wrone-ime@1.0.0",
+        "pkg:cargo/wrone-llm@1.0.0",
+        "pkg:cargo/wrone-tts@1.0.0",
+        "pkg:cargo/wrone-ui@1.0.0",
         "pkg:github/ggerganov/llama.cpp@0ec4027a2",
         "pkg:github/k2-fsa/sherpa-onnx@1.13.8",
         "pkg:github/microsoft/onnxruntime@1.28.2"
       ],
-      "ref": "pkg:generic/wrone@0.2.0-preview.2"
+      "ref": "pkg:generic/wrone@1.0.0"
     },
     {
       "dependsOn": [
@@ -5107,9 +5107,9 @@
         "pkg:cargo/tempfile@3.27.0",
         "pkg:cargo/thiserror@2.0.21",
         "pkg:cargo/tracing@0.1.44",
-        "pkg:cargo/wrone-foundation@0.2.0-preview.2"
+        "pkg:cargo/wrone-foundation@1.0.0"
       ],
-      "ref": "pkg:cargo/wrone-asr@0.2.0-preview.2"
+      "ref": "pkg:cargo/wrone-asr@1.0.0"
     },
     {
       "dependsOn": [
@@ -5118,9 +5118,9 @@
         "pkg:cargo/tempfile@3.27.0",
         "pkg:cargo/thiserror@2.0.21",
         "pkg:cargo/tracing@0.1.44",
-        "pkg:cargo/wrone-foundation@0.2.0-preview.2"
+        "pkg:cargo/wrone-foundation@1.0.0"
       ],
-      "ref": "pkg:cargo/wrone-audio@0.2.0-preview.2"
+      "ref": "pkg:cargo/wrone-audio@1.0.0"
     },
     {
       "dependsOn": [
@@ -5133,39 +5133,41 @@
         "pkg:cargo/tokio@1.54.1",
         "pkg:cargo/tracing-subscriber@0.3.23",
         "pkg:cargo/tracing@0.1.44",
-        "pkg:cargo/wrone-asr@0.2.0-preview.2",
-        "pkg:cargo/wrone-audio@0.2.0-preview.2",
-        "pkg:cargo/wrone-core@0.2.0-preview.2",
-        "pkg:cargo/wrone-foundation@0.2.0-preview.2",
-        "pkg:cargo/wrone-llm@0.2.0-preview.2",
-        "pkg:cargo/wrone-tts@0.2.0-preview.2"
+        "pkg:cargo/wrone-asr@1.0.0",
+        "pkg:cargo/wrone-audio@1.0.0",
+        "pkg:cargo/wrone-core@1.0.0",
+        "pkg:cargo/wrone-foundation@1.0.0",
+        "pkg:cargo/wrone-llm@1.0.0",
+        "pkg:cargo/wrone-tts@1.0.0"
       ],
-      "ref": "pkg:cargo/wrone-cli@0.2.0-preview.2"
+      "ref": "pkg:cargo/wrone-cli@1.0.0"
     },
     {
       "dependsOn": [
         "pkg:cargo/async-trait@0.1.92",
-        "pkg:cargo/futures@0.3.34",
         "pkg:cargo/parking_lot@0.12.5",
+        "pkg:cargo/serde_json@1.0.154",
         "pkg:cargo/tempfile@3.27.0",
         "pkg:cargo/thiserror@2.0.21",
         "pkg:cargo/tokio@1.54.1",
         "pkg:cargo/tracing@0.1.44",
         "pkg:cargo/uuid@1.29.0",
-        "pkg:cargo/wrone-asr@0.2.0-preview.2",
-        "pkg:cargo/wrone-audio@0.2.0-preview.2",
-        "pkg:cargo/wrone-foundation@0.2.0-preview.2",
-        "pkg:cargo/wrone-llm@0.2.0-preview.2",
-        "pkg:cargo/wrone-tts@0.2.0-preview.2",
+        "pkg:cargo/wrone-asr@1.0.0",
+        "pkg:cargo/wrone-audio@1.0.0",
+        "pkg:cargo/wrone-foundation@1.0.0",
+        "pkg:cargo/wrone-llm@1.0.0",
+        "pkg:cargo/wrone-tts@1.0.0",
         "pkg:cargo/zbus@5.19.0"
       ],
-      "ref": "pkg:cargo/wrone-core@0.2.0-preview.2"
+      "ref": "pkg:cargo/wrone-core@1.0.0"
     },
     {
       "dependsOn": [
         "pkg:cargo/directories@6.0.0",
+        "pkg:cargo/hex@0.4.3",
         "pkg:cargo/serde@1.0.229",
         "pkg:cargo/serde_json@1.0.154",
+        "pkg:cargo/sha2@0.10.9",
         "pkg:cargo/tempfile@3.27.0",
         "pkg:cargo/thiserror@2.0.21",
         "pkg:cargo/toml@0.8.23",
@@ -5173,7 +5175,7 @@
         "pkg:cargo/tracing@0.1.44",
         "pkg:cargo/uuid@1.29.0"
       ],
-      "ref": "pkg:cargo/wrone-foundation@0.2.0-preview.2"
+      "ref": "pkg:cargo/wrone-foundation@1.0.0"
     },
     {
       "dependsOn": [
@@ -5181,14 +5183,15 @@
         "pkg:cargo/futures@0.3.34",
         "pkg:cargo/serde@1.0.229",
         "pkg:cargo/serde_json@1.0.154",
+        "pkg:cargo/tempfile@3.27.0",
         "pkg:cargo/thiserror@2.0.21",
         "pkg:cargo/tokio@1.54.1",
         "pkg:cargo/tracing@0.1.44",
         "pkg:cargo/uuid@1.29.0",
-        "pkg:cargo/wrone-foundation@0.2.0-preview.2",
+        "pkg:cargo/wrone-foundation@1.0.0",
         "pkg:cargo/zbus@5.19.0"
       ],
-      "ref": "pkg:cargo/wrone-ime@0.2.0-preview.2"
+      "ref": "pkg:cargo/wrone-ime@1.0.0"
     },
     {
       "dependsOn": [
@@ -5199,9 +5202,9 @@
         "pkg:cargo/thiserror@2.0.21",
         "pkg:cargo/tokio@1.54.1",
         "pkg:cargo/tracing@0.1.44",
-        "pkg:cargo/wrone-foundation@0.2.0-preview.2"
+        "pkg:cargo/wrone-foundation@1.0.0"
       ],
-      "ref": "pkg:cargo/wrone-llm@0.2.0-preview.2"
+      "ref": "pkg:cargo/wrone-llm@1.0.0"
     },
     {
       "dependsOn": [
@@ -5211,9 +5214,9 @@
         "pkg:cargo/tempfile@3.27.0",
         "pkg:cargo/thiserror@2.0.21",
         "pkg:cargo/tracing@0.1.44",
-        "pkg:cargo/wrone-foundation@0.2.0-preview.2"
+        "pkg:cargo/wrone-foundation@1.0.0"
       ],
-      "ref": "pkg:cargo/wrone-tts@0.2.0-preview.2"
+      "ref": "pkg:cargo/wrone-tts@1.0.0"
     },
     {
       "dependsOn": [
@@ -5226,10 +5229,10 @@
         "pkg:cargo/tokio@1.54.1",
         "pkg:cargo/tracing@0.1.44",
         "pkg:cargo/uuid@1.29.0",
-        "pkg:cargo/wrone-foundation@0.2.0-preview.2",
+        "pkg:cargo/wrone-foundation@1.0.0",
         "pkg:cargo/zbus@5.19.0"
       ],
-      "ref": "pkg:cargo/wrone-ui@0.2.0-preview.2"
+      "ref": "pkg:cargo/wrone-ui@1.0.0"
     },
     {
       "dependsOn": [
@@ -5323,7 +5326,7 @@
   ],
   "metadata": {
     "component": {
-      "bom-ref": "pkg:generic/wrone@0.2.0-preview.2",
+      "bom-ref": "pkg:generic/wrone@1.0.0",
       "licenses": [
         {
           "expression": "MIT OR Apache-2.0"
@@ -5331,9 +5334,9 @@
       ],
       "name": "wrone",
       "type": "application",
-      "version": "0.2.0-preview.2"
+      "version": "1.0.0"
     },
-    "timestamp": "2026-11-10T09:37:35.686325Z",
+    "timestamp": "2026-11-19T10:39:20.546293Z",
     "tools": [
       {
         "name": "verify-supply-chain.sh",
@@ -5342,7 +5345,7 @@
       }
     ]
   },
-  "serialNumber": "urn:uuid:2deeb4b6-5b93-53a3-a772-a3f2b9db6ad7",
+  "serialNumber": "urn:uuid:b76f1a61-d627-5ac4-8de5-2aea9897f861",
   "specVersion": "1.5",
   "version": 1
 }

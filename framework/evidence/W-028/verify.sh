@@ -2,10 +2,10 @@
 # W-028 soak, fault-injection and resource-regression gate.
 #
 # This script runs the script unit tests, a clearly labelled short smoke, the
-# full headless fault-injection suite, validates the committed 2 h soak
-# artifact and the committed graphical-VM report, and revalidates the
+# full headless fault-injection suite, validates the committed 2 h/8 h soak
+# artifacts and the committed graphical-VM report, and revalidates the
 # graphical run before the four VM cases can count as PASS. The short smoke is
-# NEVER reported as the 2 h gate; the 8 h GA soak is NOT_RUN until it runs.
+# NEVER reported as a duration gate; a missing 8 h artifact stays NOT_RUN.
 set -uo pipefail
 umask 077
 
@@ -17,6 +17,7 @@ export CARGO_NET_OFFLINE="${CARGO_NET_OFFLINE:-true}"
 export CARGO_TERM_COLOR=never
 
 EVIDENCE="framework/evidence/W-028"
+VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/wrone-w028-verify.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
 
@@ -106,7 +107,7 @@ if [[ -z "$GRAPHICAL_JSON" ]]; then
   fail "no graphical VM report in $EVIDENCE/graphical/runs"
 else
   echo "artifact: $GRAPHICAL_JSON"
-  if python3 - "$GRAPHICAL_JSON" <<'PY'
+  if python3 - "$GRAPHICAL_JSON" "$VERSION" <<'PY'
 import json
 import sys
 
@@ -124,6 +125,9 @@ assert summary.get("fail") == 0, summary
 session = document["session"]
 assert session["session_type"] == "wayland", session
 assert session["lock_on_suspend"] == "false", session
+assert session["wrone_version"] == f"wrone {sys.argv[2]}", session
+print(f"PASS: graphical package {session['wrone_version']} "
+      f"(ibus sha256 {session['ibus_binary_sha256']})")
 for name in REQUIRED:
     scenario = document["scenarios"][name]
     assert scenario["status"] == "pass", (name, scenario["status"])
@@ -160,13 +164,36 @@ else
   fail "no 2 h soak artifact in $EVIDENCE/soak-2h"
 fi
 
+section "8 h GA soak artifact"
+SOAK8_JSON="$(find "$EVIDENCE/soak-8h" -maxdepth 1 -name 'soak-*.json' -print 2>/dev/null | sort | tail -1)"
+if [[ -n "$SOAK8_JSON" ]]; then
+  echo "artifact: $SOAK8_JSON"
+  python3 "$EVIDENCE/check_soak.py" --min-duration 28800 --min-cycles 200 \
+    "$SOAK8_JSON" || fail "the 8 h GA soak artifact does not satisfy the gate"
+  python3 - "$SOAK8_JSON" <<'PY'
+import json
+import sys
+
+document = json.load(open(sys.argv[1]))
+assert document["requested_duration_s"] >= 28800, document["requested_duration_s"]
+assert document["duration_s"] >= 28800, document["duration_s"]
+print(f"8 h GA soak: {document['duration_s']:.1f}s, "
+      f"{document['cycles']} cycles, mode={document['mode']}, PASS")
+PY
+else
+  echo "NOT_RUN: 8 h GA soak has not been executed on the GA build"
+fi
+
 section "not run"
-echo "NOT_RUN: 8 h GA soak has not been executed on the GA build"
 echo "NOT_RUN: real-GPU VRAM growth over a long soak is not sampled by the mock soak (absolute HQ VRAM is recorded in W-031)"
 
 echo
 if [[ "$STATUS" -eq 0 ]]; then
-  echo "PASS: W-028 gate (2 h soak + 25/25 fault cases + 4/4 graphical VM scenarios)"
+  if [[ -n "$SOAK8_JSON" ]]; then
+    echo "PASS: W-028 gate (2 h + 8 h GA soak + 25/25 fault cases + 4/4 graphical VM scenarios)"
+  else
+    echo "PASS: W-028 gate for the 2 h soak, fault cases and graphical VM scenarios; 8 h GA soak is NOT_RUN"
+  fi
 else
   echo "FAIL: W-028 gate"
 fi

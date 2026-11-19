@@ -89,9 +89,10 @@ systemctl --user status wrone-daemon.service
 - **W-025**：物理注销/GDM 登录、daemon/tray 自启、单实例、0700/0600、
   重启自启、system journal 脱敏；真实 `1.0.0~rc1` 升级/降级矩阵。
 - **W-028**：2 h mock soak、25/25 故障注入（含 4 个图形 VM 场景：真实
-  S3 5.41 s、音频热插拔、实时 IBus 焦点、听写中 kill daemon）。
+  S3 5.41 s、音频热插拔、实时 IBus 焦点、听写中 kill daemon）；GA 包上
+  图形套件复跑 4/4 PASS（S3 5.16 s）。8 h GA soak 在候选源码上运行中。
 - **W-030**：两次干净构建 SHA-256 一致、SBOM、provenance、分离签名与
-  篡改失败关闭。
+  篡改失败关闭（预览密钥）；GA 非预览密钥签名待 B-009。
 - **W-031**：HQ TTS 资源/停止/10 句无孤儿；HQ 首包未达标，按下述限制
   披露。
 
@@ -107,8 +108,8 @@ systemctl --user status wrone-daemon.service
   与 SHA-256 校验已通过；内网镜像仍为 `NOT_RUN`。
 - **GA 签名密钥仪式**：本地预览密钥不是项目或第三方长期信任锚。GA
   签字必须使用 B-009 定义的密钥；未完成前，候选制品不得作为 GA 分发。
-- **朗读不读取任意选区**：托盘只提供 `Read latest transcript`；读取任意
-  选区的路径未实现，会显式失败而不是静默使用剪贴板。
+- **朗读不读取任意选区**：托盘只提供 `Read latest transcript`，不提供
+  读取任意选区的菜单项；后者未实现，也不使用剪贴板。
 
 ## 升级与回滚
 

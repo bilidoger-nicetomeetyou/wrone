@@ -1,15 +1,17 @@
 # W-028 长稳、故障注入与资源回归
 
 - 结论：2 h mock soak、21 个 headless 故障用例与 4 个图形 VM 场景全部
-  PASS；25/25 故障用例均有明确结果。8 h GA soak 与真实 GPU 的长时间
-  VRAM 增长采样仍为 `NOT_RUN`，不写成 PASS。卡保持 `IN_PROGRESS`，直到
-  8 h GA soak 在 v1.0.0 构建上完成。
-- 日期：2026-11-13（soak/headless）；2026-11-18（图形 VM）
+  PASS；25/25 故障用例均有明确结果。v1.0.0 GA 候选包上的图形 VM 套件于
+  2026-11-19 复跑 PASS（4/4、34 checks、真实 S3）。8 h GA soak 正在冻结
+  的 GA 候选源码上运行；真实 GPU 的长时间 VRAM 增长采样仍为 `NOT_RUN`。
+  两者都不写成 PASS，卡保持 `IN_PROGRESS`。
+- 日期：2026-11-13（soak/headless）；2026-11-18（RC1 图形 VM）；
+  2026-11-19（GA 包图形复跑、8 h soak 启动）
 - 工具链：`RUSTUP_TOOLCHAIN=stable`（rustc 1.99.0），`CARGO_NET_OFFLINE=true`
-- 分支：`main`
+- 分支：`main`（GA 候选提交 `fafb51e`）
 - 卡片门禁：`bash scripts/verify-card.sh W-028` → `PASS=1 FAIL=0 NOT_RUN=2`
-  （日志 `verify-20261118-141551.log`，headless 故障 25/25 PASS；2 项为
-  8 h GA soak 与真实 GPU 长期 VRAM 增长，均显式标注，不计 PASS）
+  （日志 `verify-20261118-141551.log`；8 h 产物出现后门禁会校验
+  `soak-8h/`，真实 GPU VRAM 仍显式标注，不计 PASS）
 
 ## 范围与结论
 
@@ -19,8 +21,9 @@
 | 资源增长在阈值内 | 同左：RSS ≤10%、VRAM ≤5%、fd/线程 ≤+8 | PASS（mock） |
 | 200 次听写后无残留子进程 | `soak-20261113-120606.json` + lifecycle | PASS |
 | 故障注入有明确错误/恢复 | `faults/faults-20261113-123131.{json,md}` | PASS=21/25 |
-| suspend/resume、音频热插拔、真实 IBus 焦点、听写中 kill daemon | `graphical/runs/20261118-140337/` | PASS 4/4 |
-| 8 h GA soak | 未执行 | `NOT_RUN` |
+| suspend/resume、音频热插拔、真实 IBus 焦点、听写中 kill daemon | `graphical/runs/20261118-140337/`（RC1） | PASS 4/4 |
+| 同上，在 v1.0.0 GA 包上复跑 | `graphical/runs/20261119-184120/` | PASS 4/4 |
+| 8 h GA soak | `soak-8h/`（2026-11-19 18:43 启动） | 运行中，未写成 PASS |
 | 真实 GPU 长稳 VRAM 增长 | mock soak 不采样 | `NOT_RUN` |
 
 ## 2 h mock soak
@@ -131,23 +134,59 @@ WRONE_VM_REBOOT=1 bash framework/evidence/W-028/graphical/run-graphical.sh
   删除。现在的 harness 等到 `CLOCK_BOOTTIME - CLOCK_MONOTONIC` 的差值
   ≥2 s 才继续，保证所有 resume 断言都在唤醒之后执行。
 
+## GA 包图形复跑（2026-11-19）
+
+运行产物：`graphical/runs/20261119-184120/`（`graphical-*.json`、`.md`、
+`run.log`、`logs/`、`suspend-marker`、`final-screen.png`）。
+
+- 被测包：`dist/wrone_1.0.0_amd64.deb`，sha256
+  `da00c21339481febfcdf1e53bc4513910b587731b4d692535c886dd7191fe680`；
+  VM 内 `wrone --version` 为 `wrone 1.0.0`，`dpkg -l wrone` 为 `1.0.0`。
+- `/usr/bin/wrone-ibus` 由 GA 包提供，sha256
+  `7e13594f584089bd52bb82f734f4e50bb059282d97d3e280d066b0be5c08fe77`
+  （包含 `00246af` 的 IPC 重连修复）；报告 `session.ibus_binary_sha256`
+  记录同一值。
+- 结果：4/4 场景 PASS、34 个 check 全 true、墙钟 80.6 s；真实 S3 睡眠
+  5.16 s（`CLOCK_BOOTTIME` 跳变 + kernel `PM: suspend entry/exit`）。
+  `live_ibus_focus` 6/6、`audio_hotplug` 8/8、
+  `daemon_kill_live_dictation` 9/9、`suspend_resume` 11/11。
+- 前置：`-vga std`、干净重启、QMP 输入桥；自动化临时设置
+  `ubuntu-lock-on-suspend=false`，运行后已恢复 `true`。VM 已停止。
+- 复现命令不变；`verify.sh` 现在还会断言报告中的
+  `wrone_version` 与工作区 `Cargo.toml` 版本一致，避免用旧包报告冒充
+  GA 证据。
+
+## 8 h GA soak
+
+- 启动：2026-11-19 18:43:56（冻结源码 `fafb51e`，`wrone 1.0.0`）。
+- 命令：`bash scripts/soak.sh --duration 8h --ga --interval 30 --warmup 5m
+  --cycle-gap 1 --out-dir framework/evidence/W-028/soak-8h`
+- 模式：mock（W-028 的 headless CI/GA 稳定性门禁；真实模式需要模型与
+  `llama-server`，作为可选的 GPU 长稳检查）。
+- 产物完成后写入 `soak-8h/soak-<stamp>.{json,md}` 与 `logs/`。在门禁
+  校验通过前，本文件不会把 8 h 写成 PASS。
+
 ## 复现
 
 ```bash
 bash scripts/soak.sh --duration 2h --interval 30 --warmup 5m --cycle-gap 1
+bash scripts/soak.sh --duration 8h --ga --interval 30 --warmup 5m --cycle-gap 1 \
+  --out-dir framework/evidence/W-028/soak-8h
 bash scripts/fault-inject.sh
 WRONE_VM_REBOOT=1 bash framework/evidence/W-028/graphical/run-graphical.sh
 bash framework/evidence/W-028/verify.sh
 ```
 
 `verify.sh` 会跑脚本单测、5-cycle 短烟测、完整 headless 故障套件，校验
-`soak-2h/` 的时长/cycle/资源/lifecycle，并校验最新的图形 JSON（4 个场景
-全 PASS、每个 check 为 true、真实 S3 睡眠 ≥2 s）后把它传给
-`fault-inject.sh --graphical-evidence`；短烟测不会被当成 2 h 门禁。
+`soak-2h/` 与（存在时）`soak-8h/` 的时长/cycle/资源/lifecycle，并校验
+最新的图形 JSON（4 个场景全 PASS、每个 check 为 true、`wrone_version`
+与工作区版本一致、真实 S3 睡眠 ≥2 s）后把它传给
+`fault-inject.sh --graphical-evidence`；短烟测不会被当成时长门禁。
+8 h 产物缺失时只打印 `NOT_RUN`，不会伪造 PASS。
 
 ## 残余
 
-- 8 h GA soak 未执行；必须在 v1.0.0 GA 构建上重跑。
-- 图形套件在 RC1 包元数据 + 当前源码 IME 二进制上完成；GA 包生成后应随
-  8 h soak 一起在 GA 包上复跑，确保包内容与源码一致。
-- mock soak 未测真实 GPU 的长时间 VRAM 增长；绝对 HQ VRAM 见 W-031。
+- 8 h GA soak 正在运行；完成并通过 `verify.sh` 后才能关闭本项。
+- 真实 GPU 的长时间 VRAM 增长未由 mock soak 采样。绝对 HQ VRAM 见
+  W-031；若要关闭本项，需要另跑 `--mode real` 的长稳或提供等效的
+  `nvidia-smi` 采样证据。不得把 mock soak 写成 GPU 长稳 PASS。

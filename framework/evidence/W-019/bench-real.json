@@ -16,16 +16,16 @@
   },
   "metrics": {
     "asr_rtf": {
-      "actual": 0.053,
+      "actual": 0.049,
       "budget": 0.5,
-      "detail": "streaming decode in 11039 ms",
+      "detail": "streaming decode in 10199 ms",
       "pass": true,
       "source": "real",
       "status": "measured",
       "unit": "ratio"
     },
     "asr_second_pass_ms": {
-      "actual": 369.0,
+      "actual": 364.0,
       "budget": 800.0,
       "detail": "SenseVoice second pass",
       "pass": true,
@@ -34,16 +34,16 @@
       "unit": "ms"
     },
     "llm_p95_ms": {
-      "actual": 154.0,
+      "actual": 158.0,
       "budget": 900.0,
-      "detail": "p50 128 ms, 2 LLM inputs, child 2804 ms",
+      "detail": "p50 126 ms, 2 LLM inputs, child 2520 ms",
       "pass": true,
       "source": "real",
       "status": "measured",
       "unit": "ms"
     },
     "peak_rss_mb": {
-      "actual": 644.62109375,
+      "actual": 646.1484375,
       "budget": 3072.0,
       "detail": "max VmHWM across the bench process and measured stages",
       "pass": true,
@@ -61,7 +61,7 @@
       "unit": "MB"
     },
     "stop_latency_ms": {
-      "actual": 0.801894,
+      "actual": 0.923859,
       "budget": 200.0,
       "detail": "PwPlaySink::stop on a live silent pw-play child",
       "pass": true,
@@ -70,9 +70,9 @@
       "unit": "ms"
     },
     "tts_first_packet_ms": {
-      "actual": 688.0,
+      "actual": 615.0,
       "budget": 800.0,
-      "detail": "tier balanced, child 9962 ms",
+      "detail": "tier balanced, child 8616 ms",
       "pass": true,
       "source": "real",
       "status": "measured",
@@ -88,5 +88,18 @@
     "status": "pass"
   },
   "schema": "wrone.bench.v1",
-  "version": "0.2.0-preview.2"
+  "tts": {
+    "backend": "kokoro",
+    "binary": null,
+    "cache": "miss",
+    "child_peak_rss_mb": 523.4765625,
+    "first_packet_source": "first-segment",
+    "hq_total_ms": null,
+    "mmproj": null,
+    "model": null,
+    "requested_quality": "balanced",
+    "streaming": false,
+    "tier": "balanced"
+  },
+  "version": "1.0.0"
 }

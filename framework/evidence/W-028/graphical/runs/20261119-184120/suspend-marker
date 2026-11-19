@@ -1,0 +1,1 @@
+{"at": "2026-11-19T11:42:59+01:00", "state": "Idle", "daemon_pid": 3917, "engine_pid": 2305, "engine": "wrone", "audio_nodes": ["wrone-vm-mic", "wrone-vm-sink"], "session": "3", "locked": "no", "display": "00:01.0 VGA compatible controller [0300]: Device [1234:1111] (rev 02)"}

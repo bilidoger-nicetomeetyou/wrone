@@ -76,6 +76,12 @@ done
 
 mkdir -p "$EVIDENCE" "$WORK"
 
+# release-check can pin the epoch of an artifact that was built at an earlier
+# commit. Committing evidence after the build must not change package bytes.
+if [[ -n "${WRONE_SOURCE_DATE_EPOCH:-}" ]]; then
+  export SOURCE_DATE_EPOCH="$WRONE_SOURCE_DATE_EPOCH"
+fi
+
 VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
 [[ -n "$VERSION" ]] || fail "cannot read the workspace version"
 
@@ -98,15 +104,31 @@ if [[ -z "$KEY" ]]; then
     }' || true)"
 fi
 
+# GA trust anchor must be pinned outside the signed bundle. The committed
+# fingerprint is the out-of-band root; an environment override is allowed for
+# the key ceremony, but W-032 requires the committed file before GA.
+PINNED_FPR="${WRONE_RELEASE_FINGERPRINT:-}"
+if [[ -z "$PINNED_FPR" && -f framework/evidence/W-030/ga-key.fingerprint ]]; then
+  PINNED_FPR="$(tr -d '[:space:]' <framework/evidence/W-030/ga-key.fingerprint)"
+fi
+
 # The local preview key is not a GA trust anchor (B-009). Refuse it rather
 # than producing a v1.0.0 artifact whose provenance claims GA with a preview
 # identity.
+KEY_FPR=""
 if [[ "$CHANNEL" == ga && -n "$KEY" ]]; then
   KEY_UID="$(gpg --batch --with-colons --list-keys "$KEY" 2>/dev/null \
     | awk -F: '$1 == "uid" { print $10; exit }')"
   if [[ "$KEY_UID" == *"local preview"* || "$KEY_UID" == *"wrone@example.invalid"* ]]; then
     fail "GA signing requires a non-preview key (B-009); refusing: $KEY_UID"
   fi
+  KEY_FPR="$(gpg --batch --with-colons --fingerprint "$KEY" 2>/dev/null \
+    | awk -F: '$1 == "fpr" { print $10; exit }')"
+  [[ -n "$KEY_FPR" ]] || fail "cannot resolve the signing key fingerprint: $KEY"
+  [[ -n "$PINNED_FPR" ]] || fail \
+    "GA signing requires a pinned release fingerprint (B-009); set WRONE_RELEASE_FINGERPRINT or commit framework/evidence/W-030/ga-key.fingerprint"
+  [[ "$KEY_FPR" == "$PINNED_FPR" ]] || fail \
+    "signing key $KEY_FPR does not match the pinned GA fingerprint $PINNED_FPR"
 fi
 
 sign_bundle() {
@@ -121,8 +143,17 @@ sign_bundle() {
   fi
   bash scripts/sign-release.sh "${args[@]}" >"$WORK/sign.log" 2>&1 \
     || { cat "$WORK/sign.log" >&2; fail "sign-release failed"; }
+  local bundle_fpr expected_fpr
+  bundle_fpr="$(cat "$dist/wrone-release-key.fingerprint")"
+  expected_fpr="$bundle_fpr"
+  if [[ "$CHANNEL" == ga ]]; then
+    [[ -n "$PINNED_FPR" ]] || fail "GA verification requires a pinned fingerprint"
+    [[ "$bundle_fpr" == "$PINNED_FPR" ]] || fail \
+      "bundle key $bundle_fpr does not match the pinned GA fingerprint $PINNED_FPR"
+    expected_fpr="$PINNED_FPR"
+  fi
   verify_args=(--public-key "$dist/wrone-release-key.asc"
-    --fingerprint "$(cat "$dist/wrone-release-key.fingerprint")")
+    --fingerprint "$expected_fpr")
   if [[ "$SIGN_REPRODUCIBLE" -eq 1 ]]; then
     verify_args+=(--require-reproducible)
   fi
@@ -146,6 +177,7 @@ channel: $CHANNEL
 architecture: $(dpkg --print-architecture)
 commit: $commit
 commit_date: $commit_date
+source_date_epoch: $SOURCE_DATE_EPOCH_VALUE
 built_at: $(date -Is)
 package: $(basename "$deb")
 size_bytes: $size
@@ -253,9 +285,17 @@ if [[ "$MODE" == "artifact" ]]; then
   fi
   if [[ -z "$KEY" ]]; then
     if [[ -f "$BUNDLE/SHA256SUMS.asc" && -f "$BUNDLE/wrone-release-key.asc" ]]; then
+      EXPECTED_FPR="$(cat "$BUNDLE/wrone-release-key.fingerprint")"
+      if [[ "$CHANNEL" == ga ]]; then
+        [[ -n "$PINNED_FPR" ]] || fail \
+          "GA verification requires a pinned fingerprint (B-009)"
+        [[ "$EXPECTED_FPR" == "$PINNED_FPR" ]] || fail \
+          "bundle key $EXPECTED_FPR does not match the pinned GA fingerprint $PINNED_FPR"
+        EXPECTED_FPR="$PINNED_FPR"
+      fi
       bash scripts/verify-release.sh "$DEB" \
         --public-key "$BUNDLE/wrone-release-key.asc" \
-        --fingerprint "$(cat "$BUNDLE/wrone-release-key.fingerprint")" \
+        --fingerprint "$EXPECTED_FPR" \
         | tee "$EVIDENCE/verify-release.log"
       pass "existing signatures verified"
       exit 0
@@ -278,8 +318,11 @@ if [[ "$CHANNEL" == ga ]]; then
   # bytes can be compared with the artifact that release-check will sign.
   PKG_VERSION="$VERSION"
 fi
-SOURCE_DATE_EPOCH_VALUE="$(git log -1 --format=%ct)"
+SOURCE_DATE_EPOCH_VALUE="${WRONE_SOURCE_DATE_EPOCH:-$(git log -1 --format=%ct)}"
+[[ "$SOURCE_DATE_EPOCH_VALUE" =~ ^[0-9]+$ ]] \
+  || fail "invalid source_date_epoch: $SOURCE_DATE_EPOCH_VALUE"
 export SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH_VALUE"
+export WRONE_SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH_VALUE"
 SIGN_REPRODUCIBLE=1
 
 echo "== environment =="

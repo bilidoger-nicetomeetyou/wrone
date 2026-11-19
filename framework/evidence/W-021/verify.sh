@@ -46,7 +46,10 @@ if [[ -n "$DIRTY" ]]; then
 fi
 COMMIT="$(git rev-parse HEAD)"
 COMMIT_DATE="$(git show -s --format=%cI "$COMMIT")"
-pass "source commit $COMMIT ($COMMIT_DATE)"
+SOURCE_DATE_EPOCH_VALUE="${WRONE_SOURCE_DATE_EPOCH:-$(git show -s --format=%ct "$COMMIT")}"
+[[ "$SOURCE_DATE_EPOCH_VALUE" =~ ^[0-9]+$ ]] \
+  || fail "invalid source_date_epoch: $SOURCE_DATE_EPOCH_VALUE"
+pass "source commit $COMMIT ($COMMIT_DATE), reproducible epoch $SOURCE_DATE_EPOCH_VALUE"
 
 section "version and release documents"
 VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
@@ -185,6 +188,7 @@ MANIFEST="dist/wrone-${VERSION}-release-manifest.txt"
   echo "architecture: $ARCH"
   echo "commit: $COMMIT"
   echo "commit_date: $COMMIT_DATE"
+  echo "source_date_epoch: $SOURCE_DATE_EPOCH_VALUE"
   echo "built_at: $(date -Is)"
   echo "package: $(basename "$DEB")"
   echo "size_bytes: $SIZE_BYTES"

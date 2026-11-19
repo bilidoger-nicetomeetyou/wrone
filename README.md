@@ -5,9 +5,9 @@
 - 平台：Ubuntu 26.04 LTS / GNOME 50 Wayland / IBus 1.5.34+
 - 状态：**1.0.0 GA 候选**。聚焦自动听写（ADR-013）、真实 Wayland
   设置/托盘/可访问性、物理登录/自启/升级、配置热更新、长稳/故障注入、
-  模型获取、签名/可复现构建与 HQ TTS 资源证据均已完成；W-032 GA 门禁
-  仍需 8 h soak、GA 制品升级/签名复跑和人工 CER 语料。未通过 W-032 前
-  不得对外宣称 GA。
+  模型获取、签名工具与 GA 可复现构建、HQ TTS 资源证据均已完成；W-032
+  GA 门禁仍需 8 h soak、GA 制品升级/正式签名复跑和人工 CER 语料。未通过
+  W-032 前不得对外宣称 GA。
 - 变更记录：[`CHANGELOG.md`](CHANGELOG.md)
 - 发布检查表：[`framework/docs/PROJECT-000/05-release-readiness.md`](framework/docs/PROJECT-000/05-release-readiness.md)
 - 规划：[`CAPABILITY_MAP.md`](CAPABILITY_MAP.md)
@@ -222,10 +222,11 @@ cargo run -p wrone-ui --bin wrone-tray
 需要 daemon 已在运行，并需要 `org.kde.StatusNotifierWatcher`（Ubuntu 默认的
 AppIndicator 扩展提供）。没有 watcher 时托盘记录一条 warning 后继续运行，不会崩溃。
 图标随 daemon 状态变化：Idle/Listening/Finalizing/Rewriting/Committing/Speaking/Error。
-菜单提供朗读选区、停止朗读、设置和退出；**不提供手动开始/停止听写**，
-听写只由输入框焦点触发。点击走版本化 IPC。选区采集尚未实现，朗读选区
-当前会显式返回错误，不会静默朗读其他文本。daemon 重启后托盘自动重连并
-恢复状态。
+菜单提供朗读最近转写、停止朗读、设置和退出；**不提供手动开始/停止听写**，
+听写只由输入框焦点触发。点击走版本化 IPC。`Read latest transcript` 只朗读
+最近一次经 IBus 提交的文本：仅保存在内存，不写历史、不落盘、不写日志，
+重启即失；没有文本时显式提示而不是静默朗读其他内容。daemon 重启后托盘
+自动重连并恢复状态。
 
 `Settings` 启动与托盘同目录的 `wrone-settings`（安装后为
 `~/.local/bin/wrone-settings`），第二个实例会激活已有窗口；只有启动失败时才

@@ -1,6 +1,6 @@
-date: 2026-11-10T17:37:34+08:00
-commit: 9302dbf4bd136cfb00e62fb7dda20f0f150cc124
-version: 0.2.0-preview.2
+date: 2026-11-19T18:39:19+08:00
+commit: fafb51ef0d79d607bc20c0d75ffd89acef4fd876
+version: 1.0.0
 arch: amd64
 rustc: rustc 1.99.0 (b940084d7 2026-09-28)
 cargo: cargo 1.99.0 (5f94df478 2026-08-27)

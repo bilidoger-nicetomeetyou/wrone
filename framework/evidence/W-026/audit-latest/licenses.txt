@@ -133,15 +133,15 @@ PASS	windows-link	0.2.1	MIT OR Apache-2.0	allowed
 PASS	windows-sys	0.61.2	MIT OR Apache-2.0	allowed
 PASS	winnow	0.7.15	MIT	allowed
 PASS	winnow	1.0.4	MIT	allowed
-PASS	wrone-asr	0.2.0-preview.2	MIT OR Apache-2.0	allowed
-PASS	wrone-audio	0.2.0-preview.2	MIT OR Apache-2.0	allowed
-PASS	wrone-cli	0.2.0-preview.2	MIT OR Apache-2.0	allowed
-PASS	wrone-core	0.2.0-preview.2	MIT OR Apache-2.0	allowed
-PASS	wrone-foundation	0.2.0-preview.2	MIT OR Apache-2.0	allowed
-PASS	wrone-ime	0.2.0-preview.2	MIT OR Apache-2.0	allowed
-PASS	wrone-llm	0.2.0-preview.2	MIT OR Apache-2.0	allowed
-PASS	wrone-tts	0.2.0-preview.2	MIT OR Apache-2.0	allowed
-PASS	wrone-ui	0.2.0-preview.2	MIT OR Apache-2.0	allowed
+PASS	wrone-asr	1.0.0	MIT OR Apache-2.0	allowed
+PASS	wrone-audio	1.0.0	MIT OR Apache-2.0	allowed
+PASS	wrone-cli	1.0.0	MIT OR Apache-2.0	allowed
+PASS	wrone-core	1.0.0	MIT OR Apache-2.0	allowed
+PASS	wrone-foundation	1.0.0	MIT OR Apache-2.0	allowed
+PASS	wrone-ime	1.0.0	MIT OR Apache-2.0	allowed
+PASS	wrone-llm	1.0.0	MIT OR Apache-2.0	allowed
+PASS	wrone-tts	1.0.0	MIT OR Apache-2.0	allowed
+PASS	wrone-ui	1.0.0	MIT OR Apache-2.0	allowed
 PASS	zbus	5.19.0	MIT	allowed
 PASS	zbus_macros	5.19.0	MIT	allowed
 PASS	zbus_names	4.3.5	MIT	allowed
