@@ -1,11 +1,10 @@
 # Changelog
 
 All notable user-facing changes to Wrone are recorded here. The project uses
-`MAJOR.MINOR.PATCH` versions; the current artifact is a preview release, not a
-GA declaration. See [RELEASE-NOTES.md](RELEASE-NOTES.md) for the verification
-scope and known limitations.
+`MAJOR.MINOR.PATCH` versions. See [RELEASE-NOTES.md](RELEASE-NOTES.md) for the
+verification scope and known limitations of the 1.0.0 release.
 
-## [Unreleased]
+## [1.0.0] - 2026-11-18
 
 ### Changed
 
@@ -21,6 +20,57 @@ scope and known limitations.
   on the tier that actually ran. `high` no longer needs a Kokoro model
   directory. HQ first packet remains the one-shot total and is not reported as
   a streaming first packet.
+- Runtime configuration updates are transactional (ADR-015): `SetConfig`
+  validates the complete document, hot-applies the supported fields, returns
+  `ConfigApplied`, and maps failures to `config`/`busy`/`tts`/`unsupported`
+  errors without leaving a half-applied file.
+- The tray's always-failing `Read selection aloud` action was replaced with
+  `Read latest transcript`. The last committed transcript stays in memory only,
+  is never logged or persisted, and is dropped on restart even when
+  `privacy.retain_history=false`.
+- The IME reconnects after the daemon closes the IPC socket instead of leaving
+  the command channel permanently unread.
+
+### Added
+
+- `wrone models download|bundle|import` provides controlled ModelScope
+  downloads, offline bundles, SHA-256 verification, and atomic imports.
+- Settings/tray/accessibility coverage on physical GNOME Wayland: light/dark
+  and real 200% screenshots, keyboard-only save, Orca/AT-SPI, D-BusMenu
+  actions, an explicit settings error page, and persistent UI state.
+- Physical login/autostart/upgrade/journald acceptance: logout/GDM login,
+  systemd user units, single-instance sockets at 0700/0600, reboot autostart,
+  and system-journal transcript redaction.
+- Long-run and fault-injection evidence: 2 h mock soak, 25 fault cases,
+  suspend/resume with real S3, audio hotplug, live IBus focus switching, and
+  daemon kill during dictation.
+- Release supply chain: CycloneDX SBOM, pinned RustSec advisory snapshot,
+  reproducible two-clean-build gate, OpenPGP detached signatures, provenance,
+  and tamper-failure tests.
+
+### Fixed
+
+- Corrupt or truncated ONNX models are rejected before the sherpa C API can
+  abort the process.
+- A daemon main-loop error exits non-zero, and startup cleanup only removes
+  paths that are actually sockets.
+- `pw-play` failing immediately after spawn is reported as an audio error
+  instead of silent playback.
+- Focus-out, late `ContentType`, duplicate `FocusInId`, and stale commit
+  effects cannot authorize text on a password/PIN/terminal/private/hidden or
+  no-longer-focused context.
+
+### Known limitations
+
+- W-009 real-human bilingual CER has not run: the 20-recording corpus is not
+  available, so CER is not claimed.
+- W-031 HQ TTS first packet is 14.7–15.1 s against the 2 s budget. `high`
+  remains non-default and `auto` logs a visible downgrade; release notes do
+  not claim HQ is default-ready.
+- The real internal ModelScope mirror has not been exercised; offline bundles
+  and the public ModelScope transfer are verified.
+- The GA signing key ceremony (B-009) is separate from this source change. The
+  local preview key is not a long-term trust anchor.
 
 ## [0.2.0-preview.2] - 2026-11-05
 

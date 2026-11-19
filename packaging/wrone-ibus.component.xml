@@ -11,7 +11,7 @@
     <name>org.freedesktop.IBus.wrone</name>
     <description>Wrone offline voice input</description>
     <exec>@WRONE_IBUS_BIN@ --ibus</exec>
-    <version>0.2.0-preview.2</version>
+    <version>1.0.0</version>
     <author>Wrone contributors</author>
     <license>MIT OR Apache-2.0</license>
     <homepage>https://github.com/wrone-input/wrone</homepage>

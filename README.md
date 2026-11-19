@@ -3,14 +3,11 @@
 **Ubuntu 离线语音输入法**：IBus 直接提交，sherpa-onnx 流式识别，llama.cpp 本地润色，Kokoro 本地朗读。
 
 - 平台：Ubuntu 26.04 LTS / GNOME 50 Wayland / IBus 1.5.34+
-- 状态：**0.2.0-preview.2 预览版 / 发布候选**，不是 GA。daemon 已装配真实 ASR/LLM/TTS
-  并通过固定 WAV 端到端验证；配置/模型 CLI（W-016）、托盘（W-017）、
-  GTK4/Adwaita 设置窗口（W-022）与 `.deb`/无 sudo 安装（W-018）已完成；
-  W-019 默认档性能 7/7、W-020 隐私/安全审计 `PASS=20`、W-021 发布候选门禁
-  已覆盖自动部分。真实 VM 中 ASR → IBus 提交已验证（W-005 修复）；
-  真实 GNOME Wayland（KVM guest）聚焦自动听写、密码/PIN/终端排除与
-  焦点切换压力矩阵已通过 W-023；F-11 残余边界见
-  [`RELEASE-NOTES.md`](RELEASE-NOTES.md)。
+- 状态：**1.0.0 GA 候选**。聚焦自动听写（ADR-013）、真实 Wayland
+  设置/托盘/可访问性、物理登录/自启/升级、配置热更新、长稳/故障注入、
+  模型获取、签名/可复现构建与 HQ TTS 资源证据均已完成；W-032 GA 门禁
+  仍需 8 h soak、GA 制品升级/签名复跑和人工 CER 语料。未通过 W-032 前
+  不得对外宣称 GA。
 - 变更记录：[`CHANGELOG.md`](CHANGELOG.md)
 - 发布检查表：[`framework/docs/PROJECT-000/05-release-readiness.md`](framework/docs/PROJECT-000/05-release-readiness.md)
 - 规划：[`CAPABILITY_MAP.md`](CAPABILITY_MAP.md)
@@ -28,25 +25,24 @@ bash scripts/audit-security.sh   # 静态扫描 + 权限 + 脱敏日志
 bash scripts/release-check.sh    # 全量门禁 + 真实包 + 安装/卸载 + 性能/安全
 ```
 
-## 发布候选（W-021）
+## 发布候选（W-032 / W-021）
 
-当前产物是 `wrone_0.2.0-preview.2_amd64.deb` 预览版。发布构建必须显式重建真实
+当前候选产物是 `dist/wrone_1.0.0_amd64.deb`。发布构建必须显式重建真实
 引擎包（`package-deb.sh` 默认拒绝覆盖已有制品）；发布门禁在隔离 `HOME` 中
 安装/重装/卸载，重跑默认档性能和隐私审计，并生成
-`dist/SHA256SUMS` 与 `dist/wrone-0.2.0-preview.2-release-manifest.txt`：
+`dist/SHA256SUMS` 与 `dist/wrone-1.0.0-release-manifest.txt`：
 
 ```bash
-bash scripts/package-deb.sh --force
-bash scripts/release-check.sh
+bash scripts/package-deb.sh --reproducible --force
+WRONE_SIGNING_KEY=<GA key> bash scripts/release-check.sh --ga
 (cd dist && sha256sum -c SHA256SUMS)
-cat dist/wrone-0.2.0-preview.2-release-manifest.txt
+cat dist/wrone-1.0.0-release-manifest.txt
 ```
 
-自动化门禁通过**不代表** GA 条件满足：W-009 CER、W-013 HQ 首包、真实桌面
-视觉复核等仍是已知限制；W-023 已在 KVM GNOME Wayland guest 通过，ADR-013
-也已由 acting SEC 签署（GA 前建议独立复阅）。GTK 设置窗口已通过 Xvfb 映射
-冒烟，但真实 GNOME 桌面视觉复核仍为 `NOT_RUN`。安装步骤、验证范围和回滚
-方式见 [`RELEASE-NOTES.md`](RELEASE-NOTES.md)。
+W-032 尚未 PASS：8 h soak、GA 制品升级路径、GA 密钥仪式和 W-009 真人 CER
+仍未完成。W-023/W-024/W-025/W-028/W-030/W-031/W-034/W-036 的证据见
+[`RELEASE-NOTES.md`](RELEASE-NOTES.md) 与 `framework/evidence/`。未通过
+W-032 前不得把候选描述为 GA 发布。
 
 ## 发布签名与可复现构建（W-030）
 
@@ -55,8 +51,8 @@ cat dist/wrone-0.2.0-preview.2-release-manifest.txt
 `SHA256SUMS.asc` 与 manifest 的分离签名。签名之后不要再运行 W-021，因为它会
 重写 `SHA256SUMS` 和 manifest。
 
-预览签名公钥（2026-11-12 生成，**本地预览开发密钥，不是项目或第三方信任
-锚**）：
+历史预览签名公钥（2026-11-12 生成，**本地预览开发密钥，仅用于
+0.2.0-preview.2，不是项目或第三方信任锚，也不是 GA 密钥**）：
 
 - 指纹：`EEFCD0197069FF4C0EEE7A7590AA0E9B53319422`
 - UID：`Wrone Release (local preview 20261112) <wrone@example.invalid>`
@@ -64,42 +60,31 @@ cat dist/wrone-0.2.0-preview.2-release-manifest.txt
   `framework/evidence/W-030/bundle/wrone-release-key.asc`
 - 私钥只在本机 `~/.gnupg`，不入库、不写入证据。
 
-```bash
-gpg --import dist/wrone-release-key.asc
-gpg --fingerprint EEFCD0197069FF4C0EEE7A7590AA0E9B53319422
+GA 签名必须使用 B-009 定义的密钥。W-030 的 GA 模式会拒绝上述预览密钥，
+并要求 `dist/wrone_1.0.0_amd64.deb` 与两次干净构建逐字节一致。
 
+```bash
 # 严格校验：签名 -> SHA256SUMS -> manifest -> provenance/SBOM -> 包内容
-# preview.2 早于 W-030，未使用可复现构建，因此这里不加 --require-reproducible
-bash scripts/verify-release.sh dist/wrone_0.2.0-preview.2_amd64.deb \
+# 仅在 GA 密钥完成签名后使用 --require-reproducible
+bash scripts/verify-release.sh dist/wrone_1.0.0_amd64.deb \
   --public-key dist/wrone-release-key.asc \
-  --fingerprint EEFCD0197069FF4C0EEE7A7590AA0E9B53319422
+  --fingerprint <GA key fingerprint> \
+  --require-reproducible
 ```
 
 `--require-reproducible` 只应在制品确实来自可复现构建时使用（W-030 卡片构建
-和 GA 制品）。签名与复现构建：
+和 GA 制品）。GA 复现构建与签名由 `release-check.sh --ga` 统一执行：
 
 ```bash
-# 两次干净构建必须得到相同 SHA-256
-WRONE_VERSION=1.0.0 bash scripts/package-deb.sh --reproducible --clean \
-  --target-dir /tmp/wrone-build-1 --output /tmp/wrone-build-1/wrone_1.0.0_amd64.deb
-WRONE_VERSION=1.0.0 bash scripts/package-deb.sh --reproducible --clean \
-  --target-dir /tmp/wrone-build-2 --output /tmp/wrone-build-2/wrone_1.0.0_amd64.deb
-
-# 发布门禁生成 manifest 后签名；SBOM 复用 W-026 的当前审计结果
-WRONE_SIGNING_KEY=EEFCD0197069FF4C0EEE7A7590AA0E9B53319422 \
-  bash scripts/sign-release.sh --deb dist/wrone_1.0.0_amd64.deb \
-  --sbom framework/evidence/W-026/audit-latest/sbom.cdx.json --reproducible
+WRONE_SIGNING_KEY=<GA key> bash scripts/release-check.sh --ga
 ```
 
-GA 前仍需完成密钥仪式或由发布负责人明确接受这把预览密钥；在此之前不得把
-它描述为项目长期信任锚。
+GA 前仍需完成密钥仪式或由发布负责人明确接受该密钥；在此之前不得把它描述
+为项目长期信任锚。
 
-## 使用：聚焦自动听写（ADR-013，当前源码，未发布）
+## 使用：聚焦自动听写（ADR-013）
 
-以下描述当前源码的行为；已发布的 `0.2.0-preview.2` 制品仍使用全局热键，
-两者触发方式不同。当前源码尚未发布。
-
-Wrone 不注册任何全局快捷键。把 Wrone 选为当前 IBus 输入法后，焦点进入
+v1.0.0 不注册任何全局快捷键。把 Wrone 选为当前 IBus 输入法后，焦点进入
 可编辑输入框即自动开麦；停顿后自动转写并经 IBus 提交到同一输入框。`Esc`
 只取消当前听写，空闲时交还应用。
 
@@ -186,11 +171,11 @@ systemctl --user status wrone-daemon
 
 ```bash
 bash scripts/package-deb.sh
-dpkg-deb --info dist/wrone_0.2.0-preview.2_amd64.deb
-dpkg-deb --contents dist/wrone_0.2.0-preview.2_amd64.deb
+dpkg-deb --info dist/wrone_1.0.0_amd64.deb
+dpkg-deb --contents dist/wrone_1.0.0_amd64.deb
 
 # 无 sudo，安装到 ~/.local；不会覆盖已有 config.toml/daemon.env
-bash scripts/install-user.sh --from-deb dist/wrone_0.2.0-preview.2_amd64.deb
+bash scripts/install-user.sh --from-deb dist/wrone_1.0.0_amd64.deb
 ```
 
 安装会写入：
