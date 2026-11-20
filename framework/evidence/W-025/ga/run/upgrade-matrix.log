@@ -1,0 +1,109 @@
+preparing base package: 1.0.0 -> 0.2.0-preview.2
+dpkg: warning: downgrading wrone (1.0.0) to (0.2.0-preview.2)
+(Reading database ... 197149 files and directories currently installed.)
+Preparing to unpack .../wrone_0.2.0-preview.2_amd64.deb ...
+Unpacking wrone (0.2.0-preview.2) over (1.0.0) ...
+Setting up wrone (0.2.0-preview.2) ...
+date: 2026-11-20T07:22:02+01:00
+base package: /home/user/w025-ga/pkg/wrone_0.2.0-preview.2_amd64.deb
+base sha256: cfeea47c8e48f271e4c0f353ea02513beef1ea9a03f2132e6235c278c98f0350
+base version: 0.2.0-preview.2
+GA package: /home/user/w025-ga/pkg/wrone_1.0.0_amd64.deb
+GA sha256: 474c295b9d5b5f54b9667cff938673cb64dae699a989e3261f05034a33f8279c
+GA version: 1.0.0
+PASS base artifact is the canonical preview.2
+PASS GA artifact metadata is 1.0.0
+
+== before ==
+wrone 0.2.0-preview.2 install ok installed
+2ad683bdef03e2063b1005f7d9efb40a032c482d8adbf98dead653bba1438791  /home/user/.config/wrone/config.toml
+sentinel_lines=1
+8e7249c22268526c9633e5d56a26ef15378c02d3bb735c4db732e1a0cb21de39  /home/user/.config/wrone/config.toml
+11
+
+== upgrade preview.2 -> 1.0.0 ==
+PASS dpkg installed 1.0.0 over preview.2
+(Reading database ... 197147 files and directories currently installed.)
+Preparing to unpack .../pkg/wrone_1.0.0_amd64.deb ...
+Unpacking wrone (1.0.0) over (0.2.0-preview.2) ...
+Setting up wrone (1.0.0) ...
+after-upgrade package version=1.0.0
+PASS after-upgrade package version is 1.0.0
+PASS after-upgrade binary reports wrone 1.0.0
+sentinel_count=1
+model_files=11
+8e7249c22268526c9633e5d56a26ef15378c02d3bb735c4db732e1a0cb21de39  /home/user/.config/wrone/config.toml
+PASS after-upgrade preserved the API key sentinel
+PASS after-upgrade preserved all model files
+PASS after-upgrade kept the config bytes unchanged
+
+== downgrade 1.0.0 -> preview.2 ==
+PASS dpkg installed preview.2 again
+dpkg: warning: downgrading wrone (1.0.0) to (0.2.0-preview.2)
+(Reading database ... 197149 files and directories currently installed.)
+Preparing to unpack .../wrone_0.2.0-preview.2_amd64.deb ...
+Unpacking wrone (0.2.0-preview.2) over (1.0.0) ...
+Setting up wrone (0.2.0-preview.2) ...
+after-downgrade package version=0.2.0-preview.2
+PASS after-downgrade package version is 0.2.0-preview.2
+PASS after-downgrade binary reports wrone 0.2.0-preview.2
+sentinel_count=1
+model_files=11
+8e7249c22268526c9633e5d56a26ef15378c02d3bb735c4db732e1a0cb21de39  /home/user/.config/wrone/config.toml
+PASS after-downgrade preserved the API key sentinel
+PASS after-downgrade preserved all model files
+PASS after-downgrade kept the config bytes unchanged
+
+== re-upgrade preview.2 -> 1.0.0 ==
+PASS dpkg reinstalled 1.0.0
+(Reading database ... 197147 files and directories currently installed.)
+Preparing to unpack .../pkg/wrone_1.0.0_amd64.deb ...
+Unpacking wrone (1.0.0) over (0.2.0-preview.2) ...
+Setting up wrone (1.0.0) ...
+after-reupgrade package version=1.0.0
+PASS after-reupgrade package version is 1.0.0
+PASS after-reupgrade binary reports wrone 1.0.0
+sentinel_count=1
+model_files=11
+8e7249c22268526c9633e5d56a26ef15378c02d3bb735c4db732e1a0cb21de39  /home/user/.config/wrone/config.toml
+PASS after-reupgrade preserved the API key sentinel
+PASS after-reupgrade preserved all model files
+PASS after-reupgrade kept the config bytes unchanged
+
+== uninstall 1.0.0 ==
+(Reading database ... 197147 files and directories currently installed.)
+Removing wrone (1.0.0) ...
+PASS package removed
+PASS installed binary removed
+PASS config survived uninstall
+PASS model directory survived uninstall
+PASS package is not installed after uninstall
+sentinel_count=1
+PASS uninstall preserved the API key sentinel
+model_files=11
+PASS uninstall preserved all model files
+8e7249c22268526c9633e5d56a26ef15378c02d3bb735c4db732e1a0cb21de39  /home/user/.config/wrone/config.toml
+
+== reinstall 1.0.0 ==
+PASS dpkg reinstalled 1.0.0
+Selecting previously unselected package wrone.
+(Reading database ... 197126 files and directories currently installed.)
+Preparing to unpack .../pkg/wrone_1.0.0_amd64.deb ...
+Unpacking wrone (1.0.0) ...
+Setting up wrone (1.0.0) ...
+after-reinstall package version=1.0.0
+PASS after-reinstall package version is 1.0.0
+PASS after-reinstall binary reports wrone 1.0.0
+sentinel_count=1
+model_files=11
+8e7249c22268526c9633e5d56a26ef15378c02d3bb735c4db732e1a0cb21de39  /home/user/.config/wrone/config.toml
+PASS after-reinstall preserved the API key sentinel
+PASS after-reinstall preserved all model files
+PASS after-reinstall kept the config bytes unchanged
+active
+active
+
+== restore original config ==
+2ad683bdef03e2063b1005f7d9efb40a032c482d8adbf98dead653bba1438791  /home/user/.config/wrone/config.toml
+PASS original config bytes restored
+RESULT PASS=34 FAIL=0 NOT_RUN=0

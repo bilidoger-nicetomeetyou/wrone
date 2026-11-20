@@ -324,8 +324,24 @@ bash framework/evidence/W-025/run-ga.sh
 
 脚本默认在结束时停止 VM；设置 `WRONE_W025_KEEP_VM=1` 可保留给图形套件。
 `WRONE_W025_GA_PACKAGE` 可指向待测 GA 制品。任一 `RESULT` 含 `FAIL` 或缺少
-`after-upgrade`/`after-downgrade` 标记时退出非 0。该路径在最终制品构建前
-保持 `NOT_RUN`，不得用 RC1 结果代替。
+`after-upgrade`/`after-downgrade` 标记时退出非 0。该路径不得用 RC1 结果
+代替。
+
+**GA 复跑结果（2026-11-20）**：在 `474c295b…` 的 `wrone_1.0.0_amd64.deb`
+上 PASS。
+
+| 日志 | 结果 |
+|---|---|
+| `ga/run/upgrade-matrix.log` | `PASS=34 FAIL=0 NOT_RUN=0`；preview.2 → 1.0.0 → preview.2 → 1.0.0 → 卸载 → 1.0.0；配置/哨兵/11 个模型文件保持 |
+| `ga/run/reboot-autostart.log` | `PASS=14 FAIL=0 NOT_RUN=0`；单实例、0700/0600、`wrone status` 恢复 |
+| `ga/run/journal-redaction.log` | `PASS=10 FAIL=0 NOT_RUN=1`；用户 journal 无转写/哨兵泄漏；系统 journal 仍按 W-025 物理证据范围 `NOT_RUN` |
+
+首次复跑暴露了两个 harness 缺陷，不是产品缺陷：guest 的 `/tmp` 在矩阵重启
+时被清空，导致重启后的检查找不到脚本；tray 检查匹配了错误进程名
+（`wrone tray` 而非服务实际启动的 `/usr/bin/wrone-tray`）；journal 的
+`since` 取在 daemon 重启之后，排除了启动时的 `DEBUG daemon starting`。
+`run-ga.sh` 改用 `/home/user/w025-ga`，tray 检查匹配 `wrone-tray`，`since`
+移到重启之前。修正后上述三条均 PASS。
 
 ## 复现实验
 

@@ -1,0 +1,387 @@
+{
+  "run_id": "20261120-142946",
+  "started_at": "2026-11-20T07:30:14+01:00",
+  "duration_s": 100.477348388,
+  "session": {
+    "host": "wrone-wayland",
+    "kernel": "7.0.0-43-generic",
+    "session_type": "wayland",
+    "wayland_display": "wayland-0",
+    "display": "00:01.0 VGA compatible controller [0300]: Device [1234:1111] (rev 02)",
+    "ibus_engine": "wrone",
+    "wrone_version": "wrone 1.0.0",
+    "ibus_binary_sha256": "7e13594f584089bd52bb82f734f4e50bb059282d97d3e280d066b0be5c08fe77",
+    "session_id": "3",
+    "lock_enabled": "false",
+    "lock_on_suspend": "false"
+  },
+  "display": "00:01.0 VGA compatible controller [0300]: Device [1234:1111] (rev 02)",
+  "scenarios": {
+    "live_ibus_focus": {
+      "status": "pass",
+      "started_at": "2026-11-20T07:30:52+01:00",
+      "duration_s": 33.297380348999994,
+      "checks": [
+        {
+          "name": "live switch 1: no commit after focus-out",
+          "ok": true,
+          "detail": []
+        },
+        {
+          "name": "live switch 2: no commit after focus-out",
+          "ok": true,
+          "detail": []
+        },
+        {
+          "name": "live switch 3: no commit after focus-out",
+          "ok": true,
+          "detail": []
+        },
+        {
+          "name": "next focus after a live switch commits",
+          "ok": true,
+          "detail": [
+            {
+              "kind": "insert",
+              "window": "A",
+              "text": "这是第一种。第二种叫呃与OS always什么意思啊？",
+              "ts": 1795156252.8006759,
+              "mono": 61.715802879
+            }
+          ]
+        },
+        {
+          "name": "committed text matches the speech clip",
+          "ok": true,
+          "detail": "这是第一种。第二种叫呃与OS always什么意思啊？"
+        },
+        {
+          "name": "engine stayed selected",
+          "ok": true,
+          "detail": "wrone"
+        }
+      ],
+      "detail": {
+        "attempts": [
+          {
+            "attempt": 1,
+            "started_at": 28.561450996,
+            "switched_at": 30.884931036,
+            "state_after": "Idle",
+            "inserts": [],
+            "active_after": "B"
+          },
+          {
+            "attempt": 2,
+            "started_at": 37.165649117,
+            "switched_at": 39.536467845,
+            "state_after": "Idle",
+            "inserts": [],
+            "active_after": "B"
+          },
+          {
+            "attempt": 3,
+            "started_at": 45.817901336,
+            "switched_at": 48.151415977,
+            "state_after": "Idle",
+            "inserts": [],
+            "active_after": "B"
+          }
+        ],
+        "final_inserts": [
+          {
+            "kind": "insert",
+            "window": "A",
+            "text": "这是第一种。第二种叫呃与OS always什么意思啊？",
+            "ts": 1795156252.8006759,
+            "mono": 61.715802879
+          }
+        ]
+      },
+      "error": null
+    },
+    "audio_hotplug": {
+      "status": "pass",
+      "started_at": "2026-11-20T07:31:07+01:00",
+      "duration_s": 14.916338010000004,
+      "checks": [
+        {
+          "name": "capture device removed",
+          "ok": true,
+          "detail": []
+        },
+        {
+          "name": "dictation does not enter Listening without a device",
+          "ok": true,
+          "detail": "Idle"
+        },
+        {
+          "name": "no text is committed without a device",
+          "ok": true,
+          "detail": []
+        },
+        {
+          "name": "explicit audio error is shown to the user",
+          "ok": true,
+          "detail": "notification log"
+        },
+        {
+          "name": "capture device is available again",
+          "ok": true,
+          "detail": [
+            "wrone-vm-mic",
+            "wrone-vm-sink"
+          ]
+        },
+        {
+          "name": "next dictation starts after hotplug",
+          "ok": true,
+          "detail": "Listening"
+        },
+        {
+          "name": "next dictation commits after hotplug",
+          "ok": true,
+          "detail": [
+            {
+              "kind": "insert",
+              "window": "A",
+              "text": "这是第一种。第二种叫呃与OS always什么意思啊？",
+              "ts": 1795156267.78626,
+              "mono": 76.701386559
+            }
+          ]
+        },
+        {
+          "name": "audio used the available device",
+          "ok": true,
+          "detail": "这是第一种。第二种叫呃与OS always什么意思啊？"
+        }
+      ],
+      "detail": {
+        "notification_excerpt": "rface=org.freedesktop.Notifications; member=Notify\n   string \"wrone\"\n   uint32 0\n   string \"\"\n   string \"Wrone\"\n   string \"wrone: audio error: audio device `wrone-vm-mic` not found; available sources: <none>\"\n   array [\n   ]\n   array [\n      dict entry(\n         string \"urgency\"\n         variant             byte 1\n      )\n      dict entry(\n         string \"sender-pid\"\n         variant             int64 3895\n      )\n   ]\n   int32 -1\nmethod call time=1795156254.915667 sender=:1.29 -> destination=:1.20 serial=49 path=/org/freedesktop/Notifications; interface=org.freedesktop.Notifications; member=Notify\n   string \"wrone\"\n   uint32 0\n   string \"\"\n   string \"Wrone\"\n   string \"wrone: audio error: audio device `wrone-vm-mic` not found; available sources: <none>\"\n   array [\n   ]\n   array [\n      dict entry(\n         string \"urgency\"\n         variant             byte 1\n      )\n      dict entry(\n         string \"sender-pid\"\n         variant             int64 3895\n      )\n      dict entry(\n         string \"x-shell-sender-pid\"\n         variant             uint32 3895\n      )\n      dict entry(\n         string \"x-shell-sender\"\n         variant             string \":1.139\"\n      )\n   ]\n   int32 -1\n",
+        "inserts": [
+          {
+            "kind": "insert",
+            "window": "A",
+            "text": "这是第一种。第二种叫呃与OS always什么意思啊？",
+            "ts": 1795156267.78626,
+            "mono": 76.701386559
+          }
+        ]
+      },
+      "error": null
+    },
+    "daemon_kill_live_dictation": {
+      "status": "pass",
+      "started_at": "2026-11-20T07:31:24+01:00",
+      "duration_s": 16.204146019000007,
+      "checks": [
+        {
+          "name": "dictation is live before the kill",
+          "ok": true,
+          "detail": "Listening"
+        },
+        {
+          "name": "daemon SIGKILL was delivered",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "systemd restarted the daemon",
+          "ok": true,
+          "detail": {
+            "old": 2144,
+            "new": 3964
+          }
+        },
+        {
+          "name": "interrupted dictation does not commit partial text",
+          "ok": true,
+          "detail": []
+        },
+        {
+          "name": "no orphan pw-record after the kill",
+          "ok": true,
+          "detail": 0
+        },
+        {
+          "name": "the IBus engine survived the daemon kill",
+          "ok": true,
+          "detail": {
+            "before": 2295,
+            "after": 2295
+          }
+        },
+        {
+          "name": "next focus starts a new dictation",
+          "ok": true,
+          "detail": "Listening"
+        },
+        {
+          "name": "next dictation commits after daemon recovery",
+          "ok": true,
+          "detail": [
+            {
+              "kind": "insert",
+              "window": "A",
+              "text": "这是第一种。第二种叫呃与OS always什么意思啊？",
+              "ts": 1795156283.9362905,
+              "mono": 92.85141755
+            }
+          ]
+        },
+        {
+          "name": "committed text matches the speech clip",
+          "ok": true,
+          "detail": "这是第一种。第二种叫呃与OS always什么意思啊？"
+        }
+      ],
+      "detail": {
+        "killed_at": 1795156269.2517703,
+        "old_pid": 2144,
+        "new_pid": 3964,
+        "engine_pid": 2295,
+        "inserts": [
+          {
+            "kind": "insert",
+            "window": "A",
+            "text": "这是第一种。第二种叫呃与OS always什么意思啊？",
+            "ts": 1795156283.9362905,
+            "mono": 92.85141755
+          }
+        ],
+        "journal": "Nov 20 07:31:10 wrone-wayland systemd[1469]: wrone-daemon.service: Sent signal SIGKILL to main process 2144 (wrone) on client request.\nNov 20 07:31:10 wrone-wayland systemd[1469]: wrone-daemon.service: Killed unit cgroup '/user.slice/user-1000.slice/user@1000.service/app.slice/wrone-daemon.service' with SIGKILL on client request.\nNov 20 07:31:10 wrone-wayland systemd[1469]: wrone-daemon.service: Main process exited, code=killed, status=9/KILL\nNov 20 07:31:10 wrone-wayland systemd[1469]: wrone-daemon.service: Failed with result 'signal'.\nNov 20 07:31:10 wrone-wayland systemd[1469]: wrone-daemon.service: Consumed 13.647s CPU time over 1min 9.992s wall clock time, 1G memory peak.\nNov 20 07:31:12 wrone-wayland systemd[1469]: wrone-daemon.service: Scheduled restart job, restart counter is at 1.\nNov 20 07:31:12 wrone-wayland systemd[1469]: Started wrone-daemon.service - Wrone offline voice input daemon.\nNov 20 07:31:13 wrone-wayland wrone[3964]: 2026-11-20T06:31:13.414859Z  INFO streaming ASR model loaded encoder=/home/user/.local/share/wrone/models/asr-streaming-zipformer-bilingual-zh-en/encoder-epoch-99-avg-1.int8.onnx threads=2 decoding=greedy_search\nNov 20 07:31:15 wrone-wayland wrone[3964]: 2026-11-20T06:31:15.597204Z  INFO second-pass ASR model loaded model=/home/user/.local/share/wrone/models/asr-sensevoice-small-int8/model.int8.onnx language=auto itn=true\nNov 20 07:31:23 wrone-wayland wrone[3964]: 2026-11-20T06:31:23.931158Z  INFO final text is ready for commit event=\"final_text_ready\" chars=27 used_llm=false\n"
+      },
+      "error": null
+    },
+    "suspend_resume": {
+      "status": "pass",
+      "started_at": "2026-11-20T07:31:59+01:00",
+      "duration_s": 30.527309027,
+      "checks": [
+        {
+          "name": "audio is ready before suspend",
+          "ok": true,
+          "detail": [
+            "wrone-vm-mic",
+            "wrone-vm-sink"
+          ]
+        },
+        {
+          "name": "systemctl suspend succeeded",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "system was really suspended (S3) and resumed",
+          "ok": true,
+          "detail": 5.27
+        },
+        {
+          "name": "graphical session is unlocked after resume",
+          "ok": true,
+          "detail": "no"
+        },
+        {
+          "name": "daemon is running after resume",
+          "ok": true,
+          "detail": 3964
+        },
+        {
+          "name": "audio devices survived resume",
+          "ok": true,
+          "detail": [
+            "wrone-vm-mic",
+            "wrone-vm-sink"
+          ]
+        },
+        {
+          "name": "IBus engine is still selected after resume",
+          "ok": true,
+          "detail": "wrone"
+        },
+        {
+          "name": "input bridge is reachable after resume",
+          "ok": true,
+          "detail": "10.0.2.2:8877"
+        },
+        {
+          "name": "dictation starts after resume",
+          "ok": true,
+          "detail": "Listening"
+        },
+        {
+          "name": "dictation commits after resume",
+          "ok": true,
+          "detail": [
+            {
+              "kind": "insert",
+              "window": "A",
+              "text": "这是第一种。第二种叫呃与OS always什么意思啊？",
+              "ts": 1795156319.7774534,
+              "mono": 123.419253271
+            }
+          ]
+        },
+        {
+          "name": "committed text matches the speech clip",
+          "ok": true,
+          "detail": "这是第一种。第二种叫呃与OS always什么意思啊？"
+        }
+      ],
+      "detail": {
+        "before": {
+          "at": "2026-11-20T07:31:25+01:00",
+          "state": "Idle",
+          "daemon_pid": 3964,
+          "engine_pid": 2295,
+          "engine": "wrone",
+          "audio_nodes": [
+            "wrone-vm-mic",
+            "wrone-vm-sink"
+          ],
+          "session": "3",
+          "locked": "no",
+          "display": "00:01.0 VGA compatible controller [0300]: Device [1234:1111] (rev 02)"
+        },
+        "after": {
+          "at": "2026-11-20T07:31:31+01:00",
+          "state": "Idle",
+          "daemon_pid": 3964,
+          "engine_pid": 2295,
+          "engine": "wrone",
+          "audio_nodes": [
+            "wrone-vm-mic",
+            "wrone-vm-sink"
+          ],
+          "session": "3",
+          "locked": "no",
+          "display": "00:01.0 VGA compatible controller [0300]: Device [1234:1111] (rev 02)"
+        },
+        "suspended_at": 1795156285.6771092,
+        "resumed_at": 1795156291.218844,
+        "sleep_s": 5.2733187109999875,
+        "inserts": [
+          {
+            "kind": "insert",
+            "window": "A",
+            "text": "这是第一种。第二种叫呃与OS always什么意思啊？",
+            "ts": 1795156319.7774534,
+            "mono": 123.419253271
+          }
+        ],
+        "kernel_suspend_resume": "Nov 20 07:31:25 wrone-wayland kernel: PM: suspend entry (deep)\nNov 20 07:31:31 wrone-wayland kernel: ACPI: PM: Waking up from system sleep state S3\nNov 20 07:31:31 wrone-wayland kernel: PM: suspend exit"
+      },
+      "error": null
+    }
+  },
+  "summary": {
+    "status": "pass",
+    "pass": 4,
+    "fail": 0
+  },
+  "notes": [
+    "QEMU's virtio-vga guest driver hangs in D state after S3 on this kernel; the suspend scenario requires the VM to be started with -vga std. The display device is recorded above.",
+    "The scenarios drive real PipeWire, IBus and a GTK client in the Wayland session; the only injected input is the QEMU keyboard used to move focus."
+  ]
+}

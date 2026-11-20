@@ -4,7 +4,7 @@
 project: WRONE
 baseline: WRONE-000
 updated: 2026-11-18
-phase: M7 GA 验收（0.2.0-preview.2 已发布；ADR-013 已生效；W-023 真实验收、W-024 物理 Wayland 设置/托盘/可访问性、W-025 物理登录/自启/升级与 journal、W-027 配置热更新、W-028 2h soak/故障注入/图形 VM 故障场景、W-029 模型获取、W-030 签名/可复现构建、W-031 HQ 预算证据、W-037 托盘朗读闭环均已完成；仅剩 8h GA soak（GA 包复跑）、W-032 GA 门禁与人工 CER）
+phase: M7 GA 验收（0.2.0-preview.2 已发布；ADR-013 已生效；W-023 真实验收、W-024 物理 Wayland 设置/托盘/可访问性、W-025 物理登录/自启/GA 升级矩阵、W-027 配置热更新、W-028 2h soak/故障注入/GA 包图形复跑、W-029 模型获取、W-030 可复现构建与 GA 密钥、W-031 HQ 预算证据、W-037 托盘朗读闭环均已完成；仅剩 8h GA soak 与正式 GA 签名，ADR-016 接受人工 CER 范围例外）
 overall: IN_PROGRESS
 
 environment:
@@ -54,14 +54,14 @@ cards:
   W-022: { title: GTK4/Adwaita 设置窗口, owner: UI, status: DONE, note: 真实 GNOME Wayland 视觉复核 NOT_RUN }
   W-023: { title: 真实 Wayland 输入框聚焦自动听写与 IBus 提交验收, owner: QA, status: DONE, note: "KVM GNOME Wayland PASS；140 次切换、0 次观察到的跨应用插入（非绝对零）、5 次提交信号被客户端丢弃；虚拟 PipeWire 声源，W-009 人工 CER 仍 BLOCKED", evidence: framework/evidence/W-023/ }
   W-024: { title: 真实 Wayland 设置/托盘/可访问性验收, owner: UI, status: DONE, note: "物理 seat0/tty2 RC 1.0.0~rc1 上完成明/暗/真实 200% 缩放/错误页/托盘/键盘保存/重开持久化截图，Orca/AT-SPI 与 D-BusMenu 动作 PASS；verify-card PASS=1 FAIL=0 NOT_RUN=0", evidence: framework/evidence/W-024/ }
-  W-025: { title: 真实 user systemd 与升级回滚, owner: UI, status: DONE, note: "物理注销/GDM 登录 6 s、新 daemon/tray 10 s 自启、单实例与 0700/0600、重启自启、系统 journal 脱敏 PASS=15；真实 1.0.0~rc1 升级降级矩阵 PASS；真实 IBus 提交归 W-023，GA 1.0.0 路径由 W-032 复跑", evidence: framework/evidence/W-025/ }
+  W-025: { title: 真实 user systemd 与升级回滚, owner: UI, status: DONE, note: "物理注销/GDM 登录 6 s、新 daemon/tray 10 s 自启、单实例与 0700/0600、重启自启、系统 journal 脱敏 PASS=15；真实 1.0.0~rc1 升级降级矩阵 PASS；GA 1.0.0 包上复跑 preview.2↔1.0.0、卸载/重装、重启自启与 journal：PASS=34/14/10，均 FAIL=0", evidence: framework/evidence/W-025/ }
   W-026: { title: 依赖 CVE、SBOM 与供应链门禁, owner: QA, status: DONE, note: "0 CVE、151 包许可证 PASS、154 组件 SBOM、F-07 与 VM 渗透 23/23 PASS；总指挥复核合并" }
   W-027: { title: 运行时配置热更新, owner: ARCH, status: DONE, note: "6 字段热更新、事务化写盘、try_lock busy、ConfigApplied 响应、错误码映射与设置窗口异步保存 PASS；非作者复核 C1-C3/R1-R9 已在 709e4c0 + affe49f + bf4138f 修复（含朗读代际隔离）；真实 GTK 点击/真实模型 TTS 重建/跨进程端到端 OUT_OF_SCOPE 由 W-024/W-031/W-032 负责", evidence: framework/evidence/W-027/ }
-  W-028: { title: 长稳与故障注入, owner: QA, status: IN_PROGRESS, note: "2 h mock soak PASS（7200.6 s/6188 cycles，RSS +0.11%，fd/线程无增长，lifecycle PASS）；故障注入 25/25 PASS（21 headless + 4 图形 VM：真实 S3 5.41 s、音频热插拔、实时 IBus 焦点、听写中 kill daemon；含 IME IPC 重连修复 00246af）；8 h GA soak 与真实 GPU 长稳 VRAM 未运行", evidence: framework/evidence/W-028/ }
+  W-028: { title: 长稳与故障注入, owner: QA, status: IN_PROGRESS, note: "2 h mock soak PASS（7200.6 s/6188 cycles，RSS +0.11%，fd/线程无增长，lifecycle PASS）；故障注入 25/25 PASS（21 headless + 4 图形 VM：真实 S3、音频热插拔、实时 IBus 焦点、听写中 kill daemon；含 IME IPC 重连修复 00246af）；GA 包图形复跑 4/4、34 checks、S3 5.27 s PASS；8 h GA soak 运行中（2026-11-20 14:17 启动），真实 GPU 长稳 VRAM 未运行", evidence: framework/evidence/W-028/ }
   W-029: { title: 模型获取与离线 bundle, owner: UI, status: DONE, note: "受控 curl 下载/断点续传/SHA-256/原子落盘、离线 bundle create|verify|import、doctor 指引 PASS；真实 ModelScope 189.1 MiB 传输 PASS；真实内网镜像 NOT_RUN", evidence: framework/evidence/W-029/ }
-  W-030: { title: 制品签名与可复现构建, owner: QA, status: DONE, note: "两次干净构建 SHA-256 一致；签名/provenance/SBOM/篡改测试 PASS；签名密钥为本地预览密钥，GA 密钥仪式见 B-009", evidence: framework/evidence/W-030/ }
+  W-030: { title: 制品签名与可复现构建, owner: QA, status: DONE, note: "最终 GA 制品两次干净构建 SHA-256 一致；签名/provenance/SBOM/篡改测试 PASS；M-1 信任锚固定 PASS 并含错误/缺失指纹负向测试；按 B-009 生成项目 GA 密钥 7B4E482A… 并入库公钥/指纹，正式签名待 8 h soak 后执行", evidence: framework/evidence/W-030/ }
   W-031: { title: HQ TTS 首包与资源预算, owner: TTS, status: DONE, note: "HQ 首包 15.1 s 未达 2 s，按 NOT_RUN；RSS 6.38 GiB、VRAM 993 MB、停止 0.8 ms、10 句无孤儿、auto 可见降档 PASS；high 非默认；GPU 4.6 GB 超预算", evidence: framework/evidence/W-031/ }
-  W-032: { title: v1.0.0 GA 发布门禁, owner: QA, status: DRAFT }
+  W-032: { title: v1.0.0 GA 发布门禁, owner: QA, status: DRAFT, note: "冻结提交 bdc5e04、制品 474c295b…、可复现证据、W-021/W-026 GA、W-025 GA 矩阵、GA 包图形 4/4、ADR-016 W-009 范围例外、SEC 决定 GA-BLOCKING:none 均 PASS；待 8 h soak 与正式 GA 签名", evidence: framework/evidence/W-032/ }
   W-033: { title: XDG GlobalShortcuts 宿主 app id 注册, owner: ARCH, status: CANCELLED, reason: ADR-013 取消全局快捷键；不得合并 portal app-id 分支 }
   W-034: { title: 输入框聚焦自动听写与焦点安全（移除 portal 触发）, owner: IME, status: DONE, evidence: framework/evidence/W-034/ }
   W-035: { title: selftest 与用户配置隔离, owner: QA, status: DONE, evidence: framework/evidence/W-035/ }
@@ -90,14 +90,13 @@ releases:
       status: SUPERSEDED / DO_NOT_DISTRIBUTE
       reason: wrone-ibus 发送裸字符串 CommitText/UpdatePreeditText，ibus-daemon 丢弃，DICTATION_COMMIT=FAIL
   ga_not_run:
-    - W-009 真人中英混合 CER（BLOCKED，缺语料）
-    - W-025 残余：GA 1.0.0 升级路径（真实 1.0.0~rc1 与物理登录/自启/journal 已 PASS；W-032 需在 GA 制品复跑）
+    - W-009 真人中英混合 CER（BLOCKED，缺语料；ADR-016 接受为 GA 范围例外，CER 仍 NOT_RUN）
     - W-027 范围外证据：真实模型 TTS 热重建（W-031/W-032）、跨进程端到端（W-032）
-    - W-028 残余：8 h GA soak、GA 包上的图形套件复跑、真实 GPU 长稳 VRAM 增长（2 h soak、25/25 故障用例与 4 个图形 VM 场景已 PASS）
+    - W-028 残余：8 h GA soak（运行中）、真实 GPU 长稳 VRAM 增长（2 h soak、25/25 故障用例、GA 包 4/4 图形复跑已 PASS）
     - W-029 残余：真实内网镜像未实测（离线 fixture、URL 派生、真实 ModelScope 189.1 MiB 传输与 bundle PASS）
-    - W-030 可复现性门禁需在包含 W-029 的 v1.0.0 构建上重跑
+    - W-030 残余：正式 GA 签名/provenance 尚未执行（项目 GA 密钥与固定指纹已就绪）
     - W-031 HQ TTS 首包 15.1 s 未达 2 s（NOT_RUN；high 非默认、auto 降档可见，RSS/VRAM/停止/10 句已 PASS）
-    - 独立 SEC 复阅（ADR-013 为 acting SEC 签署；GA 前建议第三方复阅）
+    - 独立 SEC 复阅（ADR-013 为 acting SEC 签署；本次非作者复阅已落盘，GA-BLOCKING:none）
 
 blockers:
   - id: B-001
@@ -128,10 +127,10 @@ blockers:
       结果写入 framework/evidence/_gates/host-cleanup-20261106.log
 
   - id: B-009
-    what: W-030 签名密钥是本地预览开发密钥，不是项目/第三方信任锚
-    impact: 可验证制品完整性，但不能证明长期发布身份；密钥仪式/HSM 未执行
-    mitigation: README/W-030 证据明示；GA 前完成密钥仪式或由发布负责人明确接受；
-      替换密钥后重新签名并更新指纹
+    what: W-030 GA 签名密钥是本机生成的项目密钥，不是 HSM/外部 CA/第三方公证
+    impact: 可验证制品完整性和项目发布身份，但不能证明独立第三方信任
+    mitigation: 按发布负责人 2026-11-20 决定生成非预览密钥 7B4E482A…，
+      公钥/指纹入库并在 README/W-030 证据明示边界；正式签名在 8 h soak 后执行
 
 agents:
   ARCH: { worktree: wrone-arch, branch: feat/w-002-core-daemon }

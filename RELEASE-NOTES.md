@@ -87,12 +87,15 @@ systemctl --user status wrone-daemon.service
 - **W-024**：物理 GNOME Wayland RC，明/暗主题、真实 200% 缩放、错误页、
   托盘 D-BusMenu、键盘保存、Orca/AT-SPI。
 - **W-025**：物理注销/GDM 登录、daemon/tray 自启、单实例、0700/0600、
-  重启自启、system journal 脱敏；真实 `1.0.0~rc1` 升级/降级矩阵。
+  重启自启、system journal 脱敏；真实 `1.0.0~rc1` 升级/降级矩阵。GA
+  `1.0.0` 包上复跑 preview.2 → 1.0.0 → preview.2 → 1.0.0 → 卸载 →
+  1.0.0，并重启检查自启/权限，矩阵与重启检查均 `FAIL=0`。
 - **W-028**：2 h mock soak、25/25 故障注入（含 4 个图形 VM 场景：真实
-  S3 5.41 s、音频热插拔、实时 IBus 焦点、听写中 kill daemon）；GA 包上
-  图形套件复跑 4/4 PASS（S3 5.16 s）。8 h GA soak 在候选源码上运行中。
+  S3、音频热插拔、实时 IBus 焦点、听写中 kill daemon）；GA 包上图形套件
+  复跑 4/4、34 checks、S3 5.27 s。8 h GA soak 在冻结产品源码上运行。
 - **W-030**：两次干净构建 SHA-256 一致、SBOM、provenance、分离签名与
-  篡改失败关闭（预览密钥）；GA 非预览密钥签名待 B-009。
+  篡改失败关闭（预览密钥）；GA 信任锚固定已实现，GA 非预览密钥签名待
+  B-009。
 - **W-031**：HQ TTS 资源/停止/10 句无孤儿；HQ 首包未达标，按下述限制
   披露。
 

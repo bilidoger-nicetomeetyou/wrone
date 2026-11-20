@@ -85,10 +85,32 @@ guest "source '$GUEST/session-env.sh'; gsettings set org.gnome.desktop.screensav
 echo "== audio =="
 guest "source '$GUEST/session-env.sh'; bash '$GUEST_ASSETS/guest/audio-setup.sh'"
 
+echo "== input bridge =="
+# GNOME Wayland rejects synthetic keyboard events; focus changes go through
+# QEMU's QMP sendkey. The bridge must live in the runner container, where
+# /vm/qmp.sock is mounted, and the guest reaches it at 10.0.2.2:8877.
+if guest "timeout 2 bash -c 'exec 3<>/dev/tcp/10.0.2.2/8877' 2>/dev/null"; then
+  echo "input bridge is reachable"
+else
+  docker exec -u root -d "$VM_NAME" python3 /vm/input-bridge.py >/dev/null
+  bridge_ready=0
+  for _ in $(seq 1 30); do
+    if guest "timeout 2 bash -c 'exec 3<>/dev/tcp/10.0.2.2/8877' 2>/dev/null"; then
+      bridge_ready=1
+      break
+    fi
+    sleep 0.5
+  done
+  (( bridge_ready )) || { echo "input bridge did not start" >&2; exit 2; }
+  echo "input bridge started"
+fi
+
 echo "== run scenarios =="
 "${SSH[@]}" "$TARGET" "cat > '$GUEST/launch.sh'" <<'LAUNCH'
 #!/usr/bin/env bash
-set -euo pipefail
+# Do not use `set -e` here: a failing scenario must still write exit-status,
+# otherwise the host waits until its 600 s timeout instead of failing fast.
+set -uo pipefail
 GUEST_DIR="$1"
 EVIDENCE_DIR="$2"
 RUN_ID="$3"

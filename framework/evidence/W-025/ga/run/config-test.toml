@@ -1,0 +1,39 @@
+[audio]
+capture_command = "pw-record"
+device = "wrone-vm-mic"
+sample_rate = 16000
+max_recording_seconds = 60
+vad_enabled = true
+
+[asr]
+backend = "sherpa"
+profile = "asr-zh-en-streaming"
+language = "auto"
+num_threads = 2
+endpoint_silence_ms = 600
+quality = "balanced"
+
+[llm]
+enabled = false
+server_binary = "llama-server"
+host = "127.0.0.1"
+port = 0
+timeout_ms = 1500
+max_tokens = 256
+gpu_layers = 99
+ctx_size = 4096
+extra_args = []
+
+api_key = "w025-journal-sentinel"
+[tts]
+enabled = false
+backend = "sherpa-kokoro"
+profile = "tts-kokoro-zh-en"
+quality = "balanced"
+speed = 1.0
+cache_enabled = true
+
+[privacy]
+log_transcripts = false
+retain_history = true
+history_limit = 100

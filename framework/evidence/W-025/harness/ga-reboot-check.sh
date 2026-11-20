@@ -43,7 +43,7 @@ done
 count="$(proc_count 'wrone daemon --foreground')"
 info "daemon_processes=$count"
 [[ "$count" == "1" ]] && ok "exactly one daemon process" || bad "daemon process count is $count"
-count="$(proc_count 'wrone tray')"
+count="$(proc_count 'wrone-tray')"
 info "tray_processes=$count"
 [[ "$count" == "1" ]] && ok "exactly one tray process" || bad "tray process count is $count"
 

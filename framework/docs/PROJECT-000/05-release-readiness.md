@@ -14,8 +14,10 @@
 
 - 版本：`1.0.0`（`Cargo.toml`、IBus component、CHANGELOG、本文件一致）。
 - 制品：`dist/wrone_1.0.0_amd64.deb`（真实 `sherpa,llama` 引擎，不含模型），
-  sha256 `da00c21339481febfcdf1e53bc4513910b587731b4d692535c886dd7191fe680`。
-  该哈希属于候选提交 `fafb51e`；最终源码冻结后必须重构建并复跑图形套件。
+  12 092 096 B，sha256
+  `474c295b9d5b5f54b9667cff938673cb64dae699a989e3261f05034a33f8279c`。
+  该哈希属于冻结提交 `bdc5e04`（含最终 `README.md`）；后续只允许提交不进入
+  包的证据/文档。manifest 的 `source_date_epoch` 为 `1795086930`。
 - 上一版：`0.2.0-preview.2`（预览版；全局热键触发）。
 - `v1.0.0` annotated tag **尚未创建**。
 
@@ -24,7 +26,8 @@ GA 放行必须同时满足：
 1. W-032 验收断言全部有 PASS 证据，或未关闭项有 ADR 批准且不在 GA 声明范围。
 2. 8 h soak 在冻结的 GA 源码上完成，并在 GA 包上复跑图形 VM 套件。
 3. 真实 VM 安装、`1.0.0~rc1`/`0.2.0-preview.2` 升级、降级、卸载、重启恢复。
-4. GA 密钥完成 B-009；W-030 拒绝本地预览密钥。
+4. GA 密钥完成 B-009；W-030 拒绝本地预览密钥。项目所有者已接受本机
+   生成的 GA 密钥（非 HSM/外部 CA），正式签名在 8 h soak 后执行。
 5. 发布文档、manifest、SBOM、provenance、SHA-256 与制品一致。
 6. 至少一名非作者 Agent/总指挥复核 diff 与证据。
 
@@ -43,18 +46,19 @@ GA 放行必须同时满足：
 | 桌面 | 明/暗/真实 200%、托盘、键盘保存、Orca/AT-SPI | PASS（W-024） | `framework/evidence/W-024/` |
 | systemd | 物理登录/自启、单实例、0700/0600、journal 脱敏 | PASS（W-025） | `framework/evidence/W-025/` |
 | 升级 | 真实 `1.0.0~rc1` 升级/降级 | PASS（W-025） | `framework/evidence/W-025/` |
+| 升级 | GA `1.0.0` 升级/降级/卸载/重启矩阵 | PASS（2026-11-20，34+14+10 checks） | `framework/evidence/W-025/ga/run/` |
 | 长稳 | 2 h soak、25/25 故障用例、4/4 图形 VM（RC1） | PASS（W-028） | `framework/evidence/W-028/` |
-| 长稳 | GA 包图形 VM 复跑（4/4、34 checks、S3 5.16 s） | PASS（2026-11-19） | `framework/evidence/W-028/graphical/runs/20261119-184120/` |
-| 长稳 | 8 h GA soak | **运行中**（2026-11-19 18:43 启动） | `framework/evidence/W-028/soak-8h/` |
+| 长稳 | GA 包图形 VM 复跑（4/4、34 checks、S3 5.27 s） | PASS（2026-11-20） | `framework/evidence/W-028/graphical/runs/20261120-142946/` |
+| 长稳 | 8 h GA soak | **运行中**（2026-11-20 14:17 重启；上次运行被宿主关机中断） | `framework/evidence/W-028/soak-8h/` |
 | 长稳 | 真实 GPU 长稳 VRAM 增长 | **NOT_RUN** | mock soak 不采样；绝对 HQ VRAM 见 W-031 |
 | 模型 | ModelScope 下载、离线 bundle、SHA-256、导入 | PASS（W-029） | `framework/evidence/W-029/` |
 | 模型 | 真实内网镜像 | **NOT_RUN** | W-029 |
 | 发布 | 两次干净构建、签名、provenance、SBOM、篡改失败关闭 | PASS（W-030 预览；GA 签名路径用一次性测试钥匙演练 PASS，非信任锚） | `framework/evidence/W-030/`、`framework/evidence/W-032/README.md` |
-| 发布 | GA `1.0.0` 可复现构建 | 候选 PASS；最终制品待冻结后固定哈希 | `/tmp/opencode/w032-repro/`；`framework/evidence/W-032/repro/` 待提交 |
-| 发布 | GA 非预览密钥签名 | **NOT_RUN** | 等待 B-009 与固定的 GA 指纹 |
-| 质量 | 真人中英混合 CER | **NOT_RUN / BLOCKED** | W-009；缺 20 条录音 |
+| 发布 | GA `1.0.0` 可复现构建 | PASS：两次干净重建与 `474c295b…` 一致 | `framework/evidence/W-032/repro/` |
+| 发布 | GA 非预览密钥签名 | **NOT_RUN**；项目 GA 密钥 `7B4E482A…` 与固定指纹已就绪 | `framework/evidence/W-030/ga-key.fingerprint` |
+| 质量 | 真人中英混合 CER | **NOT_RUN / ADR-016 范围例外**；GA 不声称 CER 数值 | `framework/docs/adr/ADR-016-ga-without-human-cer.md` |
 | 复核 | 非作者安全复阅 | 报告 PASS（无 GA 阻断产品漏洞）；M-1 已修复 | `framework/evidence/W-032/sec-review.md` |
-| 复核 | ARCH 复阅决定 | **NOT_RUN** | `framework/evidence/W-032/sec-review-decision.md` 待签 |
+| 复核 | ARCH 复阅决定 | PASS：`GA-BLOCKING: none`，M-1 已处置 | `framework/evidence/W-032/sec-review-decision.md` |
 
 ## 3. 自动化门禁组成
 
@@ -128,20 +132,21 @@ systemctl --user restart wrone-daemon.service wrone-tray.service
 
 ## 5. 残余与披露
 
-- W-009 真人 CER：缺语料，不宣称 CER 达标。
+- W-009 真人 CER：缺语料，不宣称 CER 达标；ADR-016 接受为有界范围
+  例外，W-009 与 CER 保持 `NOT_RUN / BLOCKED`。
 - W-028 8 h GA soak：运行中；完成并通过门禁前不得写成 PASS。真实 GPU
   长稳 VRAM 增长仍为 `NOT_RUN`；绝对 HQ VRAM 见 W-031。
-- W-025 GA 升级矩阵：`1.0.0` 覆盖安装 `1.0.0~rc1` 已完成；降级、重启
-  自启与 journal 复跑仍需在 GA 包上重放。
 - W-031 HQ 首包：15.1 s，`high` 非默认、`auto` 降档可见；发布说明不得
   宣称 HQ 默认满足 2 s。
 - W-029 内网镜像：`NOT_RUN`；离线 bundle 与公开 ModelScope 已验证。
-- W-030 GA 密钥：B-009 未完成前不得发布 GA 签名。一次性演练钥匙不是
-  信任锚，不能用于正式制品；GA 签名必须匹配提交的
+- W-030 GA 密钥：项目所有者已接受本机生成的非预览项目密钥
+  `7B4E482A8080B7C3D31512BB74B5BC393D9F1B04`；公钥与固定指纹已入库。
+  该密钥不是 HSM/外部 CA/第三方公证，私钥由发布负责人保管。正式签名
+  仍待 8 h soak 完成后执行，签名必须匹配
   `framework/evidence/W-030/ga-key.fingerprint`。
 - 独立 SEC 复阅：报告已完成，未发现 GA 阻断的产品代码漏洞；M-1
-  （签名信任锚）已在门禁中修复，ARCH 决定待签。不得把 acting SEC 签署
-  描述为第三方复核。
+  （签名信任锚）已在门禁中修复，ARCH 决定为 `GA-BLOCKING: none`。
+  不得把 acting SEC 签署描述为第三方复核。
 
 ## 6. 证据索引
 

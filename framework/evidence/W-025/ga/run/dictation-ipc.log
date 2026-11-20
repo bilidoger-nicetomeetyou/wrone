@@ -1,0 +1,7 @@
+event state_changed text_len 0
+event partial_text text_len 2
+event state_changed text_len 0
+event state_changed text_len 0
+event state_changed text_len 0
+event final_text text_len 4
+final_text_present=yes used_llm=False

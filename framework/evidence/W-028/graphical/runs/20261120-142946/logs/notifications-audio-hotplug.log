@@ -1,0 +1,54 @@
+signal time=1795156254.555598 sender=org.freedesktop.DBus -> destination=:1.137 serial=2 path=/org/freedesktop/DBus; interface=org.freedesktop.DBus; member=NameAcquired
+   string ":1.137"
+signal time=1795156254.555629 sender=org.freedesktop.DBus -> destination=:1.137 serial=4 path=/org/freedesktop/DBus; interface=org.freedesktop.DBus; member=NameLost
+   string ":1.137"
+method call time=1795156254.912456 sender=:1.139 -> destination=:1.29 serial=7 path=/org/freedesktop/Notifications; interface=org.freedesktop.Notifications; member=GetServerInformation
+method call time=1795156254.913007 sender=:1.29 -> destination=:1.20 serial=42 path=/org/freedesktop/Notifications; interface=org.freedesktop.Notifications; member=GetServerInformation
+method call time=1795156254.913800 sender=:1.139 -> destination=:1.29 serial=8 path=/org/freedesktop/Notifications; interface=org.freedesktop.Notifications; member=GetServerInformation
+method call time=1795156254.914039 sender=:1.29 -> destination=:1.20 serial=46 path=/org/freedesktop/Notifications; interface=org.freedesktop.Notifications; member=GetServerInformation
+method call time=1795156254.914697 sender=:1.139 -> destination=:1.29 serial=9 path=/org/freedesktop/Notifications; interface=org.freedesktop.Notifications; member=Notify
+   string "wrone"
+   uint32 0
+   string ""
+   string "Wrone"
+   string "wrone: audio error: audio device `wrone-vm-mic` not found; available sources: <none>"
+   array [
+   ]
+   array [
+      dict entry(
+         string "urgency"
+         variant             byte 1
+      )
+      dict entry(
+         string "sender-pid"
+         variant             int64 3895
+      )
+   ]
+   int32 -1
+method call time=1795156254.915667 sender=:1.29 -> destination=:1.20 serial=49 path=/org/freedesktop/Notifications; interface=org.freedesktop.Notifications; member=Notify
+   string "wrone"
+   uint32 0
+   string ""
+   string "Wrone"
+   string "wrone: audio error: audio device `wrone-vm-mic` not found; available sources: <none>"
+   array [
+   ]
+   array [
+      dict entry(
+         string "urgency"
+         variant             byte 1
+      )
+      dict entry(
+         string "sender-pid"
+         variant             int64 3895
+      )
+      dict entry(
+         string "x-shell-sender-pid"
+         variant             uint32 3895
+      )
+      dict entry(
+         string "x-shell-sender"
+         variant             string ":1.139"
+      )
+   ]
+   int32 -1

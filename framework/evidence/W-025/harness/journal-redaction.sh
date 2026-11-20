@@ -76,12 +76,15 @@ ExecStart=
 ExecStart=/usr/bin/wrone daemon --foreground --mock --config $TEST_CONFIG
 EOF
 systemctl --user daemon-reload
+# Capture the restart itself: the DEBUG `daemon starting` line is emitted
+# before the socket becomes ready, so a `since` timestamp taken after the
+# restart would exclude the very line this check uses to prove debug logging.
+since="$(date -Is)"
 systemctl --user restart wrone-daemon.service
 wait_active wrone-daemon.service || bad "mock daemon did not become active"
 wait_socket || bad "mock daemon socket did not appear"
 systemctl --user is-active wrone-daemon.service
 
-since="$(date -Is)"
 sleep 1
 if timeout 30 python3 "$HERE/mock-dictation.py" /run/user/1000/wrone/daemon.sock \
   >"$OUT/dictation-ipc.log" 2>&1; then

@@ -1,0 +1,54 @@
+date: 2026-11-20T07:22:32+01:00
+daemon active: active
+
+== test configuration with a sentinel key ==
+sentinel_lines=1
+
+== supervised mock daemon ==
+active
+event state_changed text_len 0
+event partial_text text_len 2
+event state_changed text_len 0
+event state_changed text_len 0
+event state_changed text_len 0
+event final_text text_len 4
+final_text_present=yes used_llm=False
+PASS mock dictation completed over IPC under systemd
+Nov 20 07:22:32 wrone-wayland wrone[2212]: 2026-11-20T06:22:32.553469Z  INFO shutdown signal received
+Nov 20 07:22:32 wrone-wayland systemd[1480]: Stopping wrone-daemon.service - Wrone offline voice input daemon...
+Nov 20 07:22:32 wrone-wayland wrone[2212]: 2026-11-20T06:22:32.554034Z  INFO socket server stopped
+Nov 20 07:22:32 wrone-wayland wrone[2212]: 2026-11-20T06:22:32.554335Z  INFO daemon stopped
+Nov 20 07:22:32 wrone-wayland systemd[1480]: Stopped wrone-daemon.service - Wrone offline voice input daemon.
+Nov 20 07:22:32 wrone-wayland systemd[1480]: wrone-daemon.service: Consumed 3.827s CPU time over 9.698s wall clock time, 1G memory peak.
+Nov 20 07:22:32 wrone-wayland systemd[1480]: Started wrone-daemon.service - Wrone offline voice input daemon.
+Nov 20 07:22:32 wrone-wayland wrone[2852]: 2026-11-20T06:22:32.633797Z DEBUG daemon starting mock=true
+Nov 20 07:22:34 wrone-wayland wrone[2852]: 2026-11-20T06:22:34.055596Z  INFO final text is ready for commit event="final_text_ready" chars=4 used_llm=false
+
+== redaction checks ==
+PASS final_text event observed
+journal_count[你好]=0
+PASS journal does not contain 你好
+journal_count[你好世界]=0
+PASS journal does not contain 你好世界
+journal_count[你好，世界。]=0
+PASS journal does not contain 你好，世界。
+journal_count[w025-journal-sentinel]=0
+PASS journal does not contain w025-journal-sentinel
+
+== missing-model diagnostic under journald ==
+[asr]
+backend = "sherpa"
+profile = "asr-zh-en-streaming"
+Nov 20 07:22:35 wrone-wayland systemd[1480]: Started w025-bad.service - [systemd-run] /usr/bin/wrone daemon --foreground --config /home/user/w025-ga/run/config-bad.toml.
+Nov 20 07:22:35 wrone-wayland wrone[2954]: Error: model is missing: /nonexistent/asr-model; run 'wrone models list' then 'wrone models import <profile> <source>'
+Nov 20 07:22:35 wrone-wayland systemd[1480]: w025-bad.service: Main process exited, code=exited, status=1/FAILURE
+Nov 20 07:22:35 wrone-wayland systemd[1480]: w025-bad.service: Failed with result 'exit-code'.
+PASS missing model is reported with its path
+PASS missing-model error names the recovery command
+
+== restore the real daemon ==
+active
+PASS real daemon restored after journal test
+PASS debug logging was active in journald
+NOT_RUN system journal (only the per-user journal is inspected; the service runs as the user)
+RESULT PASS=10 FAIL=0 NOT_RUN=1

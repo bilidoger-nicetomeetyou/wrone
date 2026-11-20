@@ -25,7 +25,10 @@ VM_NAME="${WRONE_VM_NAME:-wrone-vm}"
 GA_PKG="${WRONE_W025_GA_PACKAGE:-$ROOT/dist/wrone_1.0.0_amd64.deb}"
 BASE_PKG="${WRONE_W025_BASE_PACKAGE:-/home/user/AndroidStudioProjects/wrone-project/wrone/dist/wrone_0.2.0-preview.2_amd64.deb}"
 EVIDENCE="$ROOT/framework/evidence/W-025/ga"
-GUEST="/tmp/w025-ga"
+# The guest clears /tmp across the reboot in the matrix. Keep the harness,
+# packages and run logs under the login user's home so the post-reboot
+# autostart/journal checks can still find them.
+GUEST="/home/user/w025-ga"
 TARGET="$VM_USER@$VM_HOST"
 SSH=(ssh -i "$VM_KEY" -p "$VM_PORT" -o StrictHostKeyChecking=no -o ConnectTimeout=5)
 SCP=(scp -i "$VM_KEY" -P "$VM_PORT" -o StrictHostKeyChecking=no)

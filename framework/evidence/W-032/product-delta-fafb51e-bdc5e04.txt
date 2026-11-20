@@ -1,0 +1,70 @@
+product delta fafb51e..bdc5e04
+date: 2026-11-20T14:34:36+08:00
+
+crates/Cargo/packaging/scripts:
+ scripts/release-check.sh  | 77 ++++++++++++++++++++++++++++++++++++++++++-----
+ scripts/sign-release.sh   |  5 +++
+ scripts/verify-release.sh | 10 ++++--
+ 3 files changed, 82 insertions(+), 10 deletions(-)
+
+tracked files changed:
+README.md
+RELEASE-NOTES.md
+framework/docs/PROJECT-000/05-release-readiness.md
+framework/evidence/W-001/verify-20261119-183044.log
+framework/evidence/W-001/verify-20261119-183840.log
+framework/evidence/W-019/bench-mock.json
+framework/evidence/W-019/bench-real.json
+framework/evidence/W-019/verify-all-latest.log
+framework/evidence/W-019/verify-card-W-001-latest.log
+framework/evidence/W-020/audit-latest/config-set.log
+framework/evidence/W-020/audit-latest/daemon.log
+framework/evidence/W-020/audit-latest/llm-fallback-tests.log
+framework/evidence/W-020/audit-latest/llm-validation-tests.log
+framework/evidence/W-020/audit-latest/security-tests.log
+framework/evidence/W-020/audit-latest/static-scan.txt
+framework/evidence/W-021/SHA256SUMS-1.0.0.txt
+framework/evidence/W-021/deb-files-1.0.0.txt
+framework/evidence/W-021/deb-info-1.0.0.txt
+framework/evidence/W-021/release-manifest-1.0.0.txt
+framework/evidence/W-021/verify-20261119-182616.log
+framework/evidence/W-021/verify-20261119-183726.log
+framework/evidence/W-021/verify.sh
+framework/evidence/W-025/README.md
+framework/evidence/W-025/harness/ga-reboot-check.sh
+framework/evidence/W-025/harness/upgrade-rollback-ga.sh
+framework/evidence/W-025/run-ga.sh
+framework/evidence/W-026/audit-latest/environment.txt
+framework/evidence/W-026/audit-latest/license-policy-tests.log
+framework/evidence/W-026/audit-latest/licenses.txt
+framework/evidence/W-026/audit-latest/sbom.cdx.json
+framework/evidence/W-028/README.md
+framework/evidence/W-028/graphical/runs/20261119-184120/exit-status
+framework/evidence/W-028/graphical/runs/20261119-184120/final-screen.png
+framework/evidence/W-028/graphical/runs/20261119-184120/graphical-20261119-184120.json
+framework/evidence/W-028/graphical/runs/20261119-184120/graphical-20261119-184120.md
+framework/evidence/W-028/graphical/runs/20261119-184120/logs/app-A.log
+framework/evidence/W-028/graphical/runs/20261119-184120/logs/app-B.log
+framework/evidence/W-028/graphical/runs/20261119-184120/logs/app-insert.jsonl
+framework/evidence/W-028/graphical/runs/20261119-184120/logs/notifications-audio-hotplug.log
+framework/evidence/W-028/graphical/runs/20261119-184120/run.log
+framework/evidence/W-028/graphical/runs/20261119-184120/suspend-marker
+framework/evidence/W-028/verify.sh
+framework/evidence/W-030/README.md
+framework/evidence/W-030/verify.sh
+framework/evidence/W-032/README.md
+framework/evidence/W-032/capture-repro.sh
+framework/evidence/W-032/m1-pin-test.log
+framework/evidence/W-032/sec-review-decision.md
+framework/evidence/W-032/sec-review.md
+framework/evidence/W-032/verify.sh
+framework/evidence/_gates/verify-all-20261119-182535.log
+framework/evidence/_gates/verify-all-20261119-182617.log
+framework/evidence/_gates/verify-all-20261119-183036.log
+framework/evidence/_gates/verify-all-20261119-183050.log
+framework/evidence/_gates/verify-all-20261119-183726.log
+framework/evidence/_gates/verify-all-20261119-183832.log
+framework/evidence/_gates/verify-all-20261119-183846.log
+scripts/release-check.sh
+scripts/sign-release.sh
+scripts/verify-release.sh

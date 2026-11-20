@@ -248,6 +248,7 @@ fi
 
 section "W-009 human CER"
 CER="framework/evidence/W-009/cer-report.json"
+CER_ADR="framework/docs/adr/ADR-016-ga-without-human-cer.md"
 if [[ -f "$CER" ]] && python3 - "$CER" <<'PY'
 import json
 import sys
@@ -259,8 +260,16 @@ print("human CER report: 20+ sentences, PASS")
 PY
 then
   pass "human bilingual CER report is PASS"
+elif [[ -f "$CER_ADR" ]] \
+  && git ls-files --error-unmatch "$CER_ADR" >/dev/null 2>&1 \
+  && grep -Fq '状态：**Accepted**' "$CER_ADR" \
+  && grep -Fq '不声称' "$CER_ADR" \
+  && grep -Fq 'W-009' "$CER_ADR"; then
+  # The ADR is a scope exception, not a CER measurement. Keep the difference
+  # explicit so `NOT_RUN` is never reported as a CER PASS.
+  pass "ADR-accepted: W-009 remains NOT_RUN and no human CER is claimed (ADR-016)"
 else
-  not_run "PINNED_CER_NOT_RUN: no 20-sentence human CER report"
+  not_run "PINNED_CER_NOT_RUN: no 20-sentence human CER report and no accepted ADR-016 exception"
 fi
 
 section "independent security review"

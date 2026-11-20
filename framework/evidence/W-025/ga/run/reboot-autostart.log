@@ -1,0 +1,26 @@
+date: 2026-11-20T07:22:32+01:00
+boot_id: b9544e54-b38f-44b3-931e-2e45ef317958
+uptime: up 0 minutes
+session: 3
+session_type: 
+package_version: 1.0.0
+PASS package version is 1.0.0
+PASS installed binary reports wrone 1.0.0
+wrone-daemon.service enabled=enabled active=active MainPID=2212
+PASS wrone-daemon.service is-enabled
+PASS wrone-daemon.service is-active
+PASS wrone-daemon.service has a MainPID
+wrone-tray.service enabled=enabled active=active MainPID=2217
+PASS wrone-tray.service is-enabled
+PASS wrone-tray.service is-active
+PASS wrone-tray.service has a MainPID
+daemon_processes=1
+PASS exactly one daemon process
+tray_processes=1
+PASS exactly one tray process
+runtime_mode=700 socket_mode=600 pid_mode=600
+PASS runtime dir is 0700
+PASS socket is 0600
+PASS pid file is 0600
+PASS wrone status answered after boot
+RESULT PASS=14 FAIL=0 NOT_RUN=0

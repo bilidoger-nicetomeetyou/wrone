@@ -118,8 +118,15 @@ GA 模式：
   这样在制品构建提交之后追加证据（`framework/evidence/**`）不会改变包字节；
   `release-check.sh --ga` 从 manifest 读取 epoch，并拒绝任何会进入包的路径
   在构建后发生变化。
-- 该路径尚未执行：当前没有 GA 签名密钥，也没有 `1.0.0` 制品。W-032 负责
-  在 GA 构建上复跑并落盘。
+- **GA 项目密钥**（B-009，2026-11-20）：生成新的非预览 OpenPGP 密钥
+  `Wrone Release (GA 2026) <release@wrone.invalid>`，指纹
+  `7B4E482A8080B7C3D31512BB74B5BC393D9F1B04`。公钥提交在
+  `framework/evidence/W-030/ga-key.asc`，指纹提交在
+  `ga-key.fingerprint`。签名密钥与预览密钥分离，GA 模式接受它并拒绝预览
+  密钥。该密钥是**本机项目信任锚**，不是 HSM/外部 CA/第三方公证。
+- GA 路径已在 `474c295b…` 的 `wrone_1.0.0_amd64.deb` 上复跑：签名、
+  manifest、provenance、SBOM 与包内容回验 PASS；W-032 负责最终发布
+  `release-check.sh --ga` 的日志与 tag。
 
 ## 4. SBOM 与 provenance
 
@@ -188,9 +195,10 @@ W-021 在旧制品上用当前 HEAD 重写 manifest 产生错误 provenance。
 
 ## 7. 残余项（不在本卡范围）
 
-- **GA 密钥仪式/HSM/第三方公证**：未执行。当前密钥是 2026-11-12 生成的
-  本地预览开发密钥，不能描述为项目长期信任锚；GA 前需发布负责人明确接受
-  或完成密钥仪式。
+- **GA 密钥仪式/HSM/第三方公证**：GA 密钥是本机生成的项目信任锚，不是
+  HSM、外部 CA 或第三方公证；私钥在 `~/.gnupg`（目录 0700，无 passphrase），
+  由发布负责人保管并负责轮换/吊销。预览密钥仍只用于历史 preview.2，不再
+  用于任何 GA 制品。
 - 卡片验收文本使用 `wrone_1.0.0_amd64.deb`；当前 workspace 版本仍是
   `0.2.0-preview.2`，因此本卡用 `WRONE_VERSION=...-w030-local` 做卡片本地
   构建，不覆盖唯一可分发的 preview.2。
