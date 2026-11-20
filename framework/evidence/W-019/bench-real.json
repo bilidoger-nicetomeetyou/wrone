@@ -16,16 +16,16 @@
   },
   "metrics": {
     "asr_rtf": {
-      "actual": 0.049,
+      "actual": 0.05,
       "budget": 0.5,
-      "detail": "streaming decode in 10199 ms",
+      "detail": "streaming decode in 10602 ms",
       "pass": true,
       "source": "real",
       "status": "measured",
       "unit": "ratio"
     },
     "asr_second_pass_ms": {
-      "actual": 364.0,
+      "actual": 353.0,
       "budget": 800.0,
       "detail": "SenseVoice second pass",
       "pass": true,
@@ -34,16 +34,16 @@
       "unit": "ms"
     },
     "llm_p95_ms": {
-      "actual": 158.0,
+      "actual": 155.0,
       "budget": 900.0,
-      "detail": "p50 126 ms, 2 LLM inputs, child 2520 ms",
+      "detail": "p50 126 ms, 2 LLM inputs, child 3650 ms",
       "pass": true,
       "source": "real",
       "status": "measured",
       "unit": "ms"
     },
     "peak_rss_mb": {
-      "actual": 646.1484375,
+      "actual": 648.1640625,
       "budget": 3072.0,
       "detail": "max VmHWM across the bench process and measured stages",
       "pass": true,
@@ -61,7 +61,7 @@
       "unit": "MB"
     },
     "stop_latency_ms": {
-      "actual": 0.923859,
+      "actual": 0.6942400000000001,
       "budget": 200.0,
       "detail": "PwPlaySink::stop on a live silent pw-play child",
       "pass": true,
@@ -70,9 +70,9 @@
       "unit": "ms"
     },
     "tts_first_packet_ms": {
-      "actual": 615.0,
+      "actual": 612.0,
       "budget": 800.0,
-      "detail": "tier balanced, child 8616 ms",
+      "detail": "tier balanced, child 8777 ms",
       "pass": true,
       "source": "real",
       "status": "measured",
@@ -92,7 +92,7 @@
     "backend": "kokoro",
     "binary": null,
     "cache": "miss",
-    "child_peak_rss_mb": 523.4765625,
+    "child_peak_rss_mb": 523.8125,
     "first_packet_source": "first-segment",
     "hq_total_ms": null,
     "mmproj": null,

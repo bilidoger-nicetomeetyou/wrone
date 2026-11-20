@@ -1,5 +1,5 @@
-[2m2026-11-19T10:38:54.960590Z[0m [34mDEBUG[0m --no-hotkeys is a deprecated no-op (ADR-013)
-[2m2026-11-19T10:38:54.961415Z[0m [34mDEBUG[0m daemon starting [3mmock[0m[2m=[0mtrue
-[2m2026-11-19T10:38:55.387522Z[0m [32m INFO[0m final text is ready for commit [3mevent[0m[2m=[0m"final_text_ready" [3mchars[0m[2m=[0m6 [3mused_llm[0m[2m=[0mtrue
-[2m2026-11-19T10:38:55.414533Z[0m [32m INFO[0m daemon loop stopped
-[2m2026-11-19T10:38:55.414759Z[0m [32m INFO[0m daemon stopped
+[2m2026-11-20T06:52:25.656791Z[0m [34mDEBUG[0m --no-hotkeys is a deprecated no-op (ADR-013)
+[2m2026-11-20T06:52:25.657571Z[0m [34mDEBUG[0m daemon starting [3mmock[0m[2m=[0mtrue
+[2m2026-11-20T06:52:26.084944Z[0m [32m INFO[0m final text is ready for commit [3mevent[0m[2m=[0m"final_text_ready" [3mchars[0m[2m=[0m6 [3mused_llm[0m[2m=[0mtrue
+[2m2026-11-20T06:52:26.111963Z[0m [32m INFO[0m daemon loop stopped
+[2m2026-11-20T06:52:26.112167Z[0m [32m INFO[0m daemon stopped

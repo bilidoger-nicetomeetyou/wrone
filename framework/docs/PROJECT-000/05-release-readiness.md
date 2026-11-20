@@ -27,7 +27,7 @@ GA 放行必须同时满足：
 2. 8 h soak 在冻结的 GA 源码上完成，并在 GA 包上复跑图形 VM 套件。
 3. 真实 VM 安装、`1.0.0~rc1`/`0.2.0-preview.2` 升级、降级、卸载、重启恢复。
 4. GA 密钥完成 B-009；W-030 拒绝本地预览密钥。项目所有者已接受本机
-   生成的 GA 密钥（非 HSM/外部 CA），正式签名在 8 h soak 后执行。
+   生成的 GA 密钥（非 HSM/外部 CA），正式签名已执行并 PASS。
 5. 发布文档、manifest、SBOM、provenance、SHA-256 与制品一致。
 6. 至少一名非作者 Agent/总指挥复核 diff 与证据。
 
@@ -55,7 +55,7 @@ GA 放行必须同时满足：
 | 模型 | 真实内网镜像 | **NOT_RUN** | W-029 |
 | 发布 | 两次干净构建、签名、provenance、SBOM、篡改失败关闭 | PASS（W-030 预览；GA 签名路径用一次性测试钥匙演练 PASS，非信任锚） | `framework/evidence/W-030/`、`framework/evidence/W-032/README.md` |
 | 发布 | GA `1.0.0` 可复现构建 | PASS：两次干净重建与 `474c295b…` 一致 | `framework/evidence/W-032/repro/` |
-| 发布 | GA 非预览密钥签名 | **NOT_RUN**；项目 GA 密钥 `7B4E482A…` 与固定指纹已就绪 | `framework/evidence/W-030/ga-key.fingerprint` |
+| 发布 | GA 非预览密钥签名 | PASS；`release-check.sh --ga`，指纹 `7B4E482A…` | `framework/evidence/W-032/release-check-ga.log` |
 | 质量 | 真人中英混合 CER | **NOT_RUN / ADR-016 范围例外**；GA 不声称 CER 数值 | `framework/docs/adr/ADR-016-ga-without-human-cer.md` |
 | 复核 | 非作者安全复阅 | 报告 PASS（无 GA 阻断产品漏洞）；M-1 已修复 | `framework/evidence/W-032/sec-review.md` |
 | 复核 | ARCH 复阅决定 | PASS：`GA-BLOCKING: none`，M-1 已处置 | `framework/evidence/W-032/sec-review-decision.md` |
@@ -141,9 +141,10 @@ systemctl --user restart wrone-daemon.service wrone-tray.service
 - W-029 内网镜像：`NOT_RUN`；离线 bundle 与公开 ModelScope 已验证。
 - W-030 GA 密钥：项目所有者已接受本机生成的非预览项目密钥
   `7B4E482A8080B7C3D31512BB74B5BC393D9F1B04`；公钥与固定指纹已入库。
-  该密钥不是 HSM/外部 CA/第三方公证，私钥由发布负责人保管。正式签名
-  仍待 8 h soak 完成后执行，签名必须匹配
-  `framework/evidence/W-030/ga-key.fingerprint`。
+  该密钥不是 HSM/外部 CA/第三方公证，私钥由发布负责人保管。
+  `release-check.sh --ga` 已用该密钥签名并 PASS，签名匹配
+  `framework/evidence/W-030/ga-key.fingerprint`；错误指纹与篡改均失败
+  关闭。
 - 独立 SEC 复阅：报告已完成，未发现 GA 阻断的产品代码漏洞；M-1
   （签名信任锚）已在门禁中修复，ARCH 决定为 `GA-BLOCKING: none`。
   不得把 acting SEC 签署描述为第三方复核。

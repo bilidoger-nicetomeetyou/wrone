@@ -1,0 +1,47 @@
+
+== version and GA documents ==
+PASS    workspace version is 1.0.0
+PASS    IBus component version matches 1.0.0
+PASS    RELEASE-NOTES declares the GA channel
+PASS    CHANGELOG has the 1.0.0 entry
+
+== release artifact ==
+PASS    dist/wrone_1.0.0_amd64.deb version 1.0.0 sha256 474c295b9d5b5f54b9667cff938673cb64dae699a989e3261f05034a33f8279c
+PASS    package contains the daemon and IBus engine
+PASS    package contains no model/audio assets
+PASS    manifest channel is ga
+PASS    manifest sha256 matches the artifact
+PASS    manifest commit is an ancestor and release inputs are unchanged
+
+== W-021 GA release gate ==
+PASS    latest W-021 log is a GA PASS (framework/evidence/W-021/verify-20261120-145052.log)
+
+== W-026 supply-chain gate ==
+SBOM 1.0.0; supply chain PASS=12 FAIL=0 NOT_RUN=0
+PASS    GA SBOM and supply-chain report
+
+== reproducible GA build ==
+PASS    two clean builds and the release artifact are byte-identical (474c295b9d5b5f54b9667cff938673cb64dae699a989e3261f05034a33f8279c)
+
+== W-028 8 h GA soak ==
+NOT_RUN PINNED_SOAK_NOT_RUN: no completed 8 h soak artifact
+
+== GA-package graphical VM run ==
+graphical wrone 1.0.0 4/4, S3 5.27s
+PASS    latest graphical run is a GA-package 4/4 PASS (framework/evidence/W-028/graphical/runs/20261120-142946/graphical-20261120-142946.json)
+
+== W-025 GA upgrade/rollback matrix ==
+PASS    GA upgrade/rollback, reboot-autostart and journal evidence PASS
+
+== W-009 human CER ==
+PASS    ADR-accepted: W-009 remains NOT_RUN and no human CER is claimed (ADR-016)
+
+== independent security review ==
+PASS    independent review report and ARCH decision are present
+
+== GA signature ==
+PASS    GA signature and provenance verify against the pinned key (7B4E482A8080B7C3D31512BB74B5BC393D9F1B04)
+PASS    negative test: a different (preview) fingerprint is rejected
+
+summary: PASS=19 FAIL=0 NOT_RUN=1
+NOT_RUN: W-032 GA gate is not complete; not a GA pass

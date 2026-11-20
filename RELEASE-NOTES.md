@@ -94,8 +94,10 @@ systemctl --user status wrone-daemon.service
   S3、音频热插拔、实时 IBus 焦点、听写中 kill daemon）；GA 包上图形套件
   复跑 4/4、34 checks、S3 5.27 s。8 h GA soak 在冻结产品源码上运行。
 - **W-030**：两次干净构建 SHA-256 一致、SBOM、provenance、分离签名与
-  篡改失败关闭（预览密钥）；GA 信任锚固定已实现，GA 非预览密钥签名待
-  B-009。
+  篡改失败关闭（预览密钥）；GA 信任锚固定已实现。按 B-009 生成项目 GA
+  密钥 `7B4E482A…`，`release-check.sh --ga` 在最终制品上 PASS（可复现
+  重建仍为 `474c295b…`，错误/缺失指纹失败关闭）。该密钥是本机项目信任
+  锚，不是 HSM/外部 CA/第三方公证。
 - **W-031**：HQ TTS 资源/停止/10 句无孤儿；HQ 首包未达标，按下述限制
   披露。
 

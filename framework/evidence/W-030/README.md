@@ -125,8 +125,10 @@ GA 模式：
   `ga-key.fingerprint`。签名密钥与预览密钥分离，GA 模式接受它并拒绝预览
   密钥。该密钥是**本机项目信任锚**，不是 HSM/外部 CA/第三方公证。
 - GA 路径已在 `474c295b…` 的 `wrone_1.0.0_amd64.deb` 上复跑：签名、
-  manifest、provenance、SBOM 与包内容回验 PASS；W-032 负责最终发布
-  `release-check.sh --ga` 的日志与 tag。
+  manifest、provenance、SBOM 与包内容回验 PASS。最终
+  `release-check.sh --ga` 在证据提交 B `86d1cf3` 上 PASS，日志见
+  `framework/evidence/W-032/release-check-ga.log`；`v1.0.0` tag 由
+  W-032 在 8 h soak 通过后创建。
 
 ## 4. SBOM 与 provenance
 

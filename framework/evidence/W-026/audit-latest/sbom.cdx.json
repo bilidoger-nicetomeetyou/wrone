@@ -5336,7 +5336,7 @@
       "type": "application",
       "version": "1.0.0"
     },
-    "timestamp": "2026-11-19T10:39:20.546293Z",
+    "timestamp": "2026-11-19T11:15:30Z",
     "tools": [
       {
         "name": "verify-supply-chain.sh",
@@ -5345,7 +5345,7 @@
       }
     ]
   },
-  "serialNumber": "urn:uuid:b76f1a61-d627-5ac4-8de5-2aea9897f861",
+  "serialNumber": "urn:uuid:443312a0-59c1-5ee6-801f-fd7cfb6a7970",
   "specVersion": "1.5",
   "version": 1
 }

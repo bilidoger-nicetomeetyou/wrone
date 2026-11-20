@@ -28,9 +28,9 @@ test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 33 filtered out; fin
 running 5 tests
 test rewriter::tests::security_debug_output_redacts_the_api_key ... ok
 test server::tests::security_debug_output_redacts_the_api_key ... ok
-test server::tests::build_args_pins_loopback_and_security_flags ... ok
 test server::tests::security_rejects_non_loopback_host ... ok
 test rewriter::tests::security_rejects_non_loopback_urls ... ok
+test server::tests::build_args_pins_loopback_and_security_flags ... ok
 
 test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 27 filtered out; finished in 0.00s
 

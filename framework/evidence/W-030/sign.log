@@ -1,8 +1,8 @@
-== provenance: wrone-0.2.0-preview.2-w030-local-provenance.json ==
-ok: wrone-0.2.0-preview.2-w030-local-provenance.json sha256=99b4a03725728b8239c14183161e2158aff7c2b3944e01703898b3612858ec44
+== provenance: wrone-1.0.0-provenance.json ==
+ok: wrone-1.0.0-provenance.json sha256=f597ad5d807417e58165f731b791d38c813c4abbe6d5d058f3148f0d1a25f44e
 == checksums: SHA256SUMS ==
 == detached signatures ==
 == verify with an isolated public keyring ==
-PASS: signed wrone_0.2.0-preview.2-w030-local_amd64.deb
-fingerprint: EEFCD0197069FF4C0EEE7A7590AA0E9B53319422
-public key: /tmp/opencode/w030-gate/bundle/wrone-release-key.asc
+PASS: signed wrone_1.0.0_amd64.deb
+fingerprint: 7B4E482A8080B7C3D31512BB74B5BC393D9F1B04
+public key: /home/user/.local/share/opencode/worktree/4d7d0f/release-w-032-ga/dist/wrone-release-key.asc
