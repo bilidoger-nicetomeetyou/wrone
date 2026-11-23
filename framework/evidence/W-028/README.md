@@ -1,17 +1,16 @@
 # W-028 长稳、故障注入与资源回归
 
-- 结论：2 h mock soak、21 个 headless 故障用例与 4 个图形 VM 场景全部
-  PASS；25/25 故障用例均有明确结果。v1.0.0 GA 候选包上的图形 VM 套件于
-  2026-11-19 复跑 PASS（4/4、34 checks、真实 S3）。8 h GA soak 正在冻结
-  的 GA 候选源码上运行；真实 GPU 的长时间 VRAM 增长采样仍为 `NOT_RUN`。
-  两者都不写成 PASS，卡保持 `IN_PROGRESS`。
+- 结论：2 h mock soak、25/25 故障用例与 4/4 图形 VM 场景 PASS；
+  v1.0.0 GA 候选包上的图形 VM 套件于 2026-11-19 复跑 PASS（4/4、34 checks、
+  真实 S3）。连续 8 h 墙钟 soak 三次被宿主/会话中断，按 ADR-017 改为
+  2 h 加速 soak（`--cycle-gap 0`，要求 ≥24,770 cycles）；产物与门禁结果
+  以 `soak-accel/` 为准。真实 GPU 的长时间 VRAM 增长采样仍为 `NOT_RUN`。
 - 日期：2026-11-13（soak/headless）；2026-11-18（RC1 图形 VM）；
-  2026-11-19（GA 包图形复跑、8 h soak 启动）
+  2026-11-19（GA 包图形复跑）；2026-11-21（ADR-017 加速 soak）
 - 工具链：`RUSTUP_TOOLCHAIN=stable`（rustc 1.99.0），`CARGO_NET_OFFLINE=true`
 - 分支：`main`（GA 候选提交 `fafb51e`）
-- 卡片门禁：`bash scripts/verify-card.sh W-028` → `PASS=1 FAIL=0 NOT_RUN=2`
-  （日志 `verify-20261118-141551.log`；8 h 产物出现后门禁会校验
-  `soak-8h/`，真实 GPU VRAM 仍显式标注，不计 PASS）
+- 卡片门禁：`bash scripts/verify-card.sh W-028`；8 h 墙钟维度按 ADR-017
+  显式标注为未直接测量，不写成 PASS。
 
 ## 范围与结论
 
@@ -156,37 +155,53 @@ WRONE_VM_REBOOT=1 bash framework/evidence/W-028/graphical/run-graphical.sh
   `wrone_version` 与工作区 `Cargo.toml` 版本一致，避免用旧包报告冒充
   GA 证据。
 
-## 8 h GA soak
+## ADR-017 加速 GA soak（替代 8 h 墙钟）
 
-- 启动：2026-11-19 18:43:56（冻结源码 `fafb51e`，`wrone 1.0.0`）。
-- 命令：`bash scripts/soak.sh --duration 8h --ga --interval 30 --warmup 5m
-  --cycle-gap 1 --out-dir framework/evidence/W-028/soak-8h`
-- 模式：mock（W-028 的 headless CI/GA 稳定性门禁；真实模式需要模型与
-  `llama-server`，作为可选的 GPU 长稳检查）。
-- 产物完成后写入 `soak-8h/soak-<stamp>.{json,md}` 与 `logs/`。在门禁
-  校验通过前，本文件不会把 8 h 写成 PASS。
+连续 8 h 墙钟 soak 在冻结候选上尝试三次，均在完成前被宿主/会话中断
+（tmux server 消失或会话退出），没有生成 `soak-*.json`：
+
+- 2026-11-19 18:43 启动，2026-11-20 14:17 前中断；
+- 2026-11-20 14:17 启动，15:14 左右中断（仅剩
+  `soak-8h/logs/soak-20261120-141718.*` 部分日志）；
+- 另有一次会话丢失未留下完整产物。
+
+这些是测试环境中止，不是产品失败；按 F-10 不写成 PASS。ADR-017 将 GA
+长稳门禁改为**连续 2 h、8 h 等效循环量**：
+
+- 命令（systemd 用户单元，`systemd-inhibit` 阻止 sleep/idle，避免 tmux
+  会话丢失）：
+  `systemd-run --user --unit=wrone-soak-accel ... bash scripts/soak.sh
+  --duration 2h --interval 30 --warmup 5m --cycle-gap 0
+  --out-dir framework/evidence/W-028/soak-accel`
+- 门禁：≥7,200 s、≥24,770 cycles、warmup 完整、RSS/fd/线程阈值不变、
+  lifecycle PASS、无 cycle error。
+- 产物：`soak-accel/soak-<stamp>.{json,md}`、`logs/`、`provenance.txt`
+  （HEAD、`target/debug/wrone` SHA-256、开始/结束时间）。
+- 披露：实际墙钟覆盖是 2 h；8 h 墙钟维度未直接测量。W-032 必须把该项
+  打印为 `ADR-017 accelerated soak`，不得写成 “8 h soak PASS”。
 
 ## 复现
 
 ```bash
 bash scripts/soak.sh --duration 2h --interval 30 --warmup 5m --cycle-gap 1
-bash scripts/soak.sh --duration 8h --ga --interval 30 --warmup 5m --cycle-gap 1 \
-  --out-dir framework/evidence/W-028/soak-8h
+bash scripts/soak.sh --duration 2h --interval 30 --warmup 5m --cycle-gap 0 \
+  --out-dir framework/evidence/W-028/soak-accel
 bash scripts/fault-inject.sh
 WRONE_VM_REBOOT=1 bash framework/evidence/W-028/graphical/run-graphical.sh
 bash framework/evidence/W-028/verify.sh
 ```
 
 `verify.sh` 会跑脚本单测、5-cycle 短烟测、完整 headless 故障套件，校验
-`soak-2h/` 与（存在时）`soak-8h/` 的时长/cycle/资源/lifecycle，并校验
-最新的图形 JSON（4 个场景全 PASS、每个 check 为 true、`wrone_version`
-与工作区版本一致、真实 S3 睡眠 ≥2 s）后把它传给
-`fault-inject.sh --graphical-evidence`；短烟测不会被当成时长门禁。
-8 h 产物缺失时只打印 `NOT_RUN`，不会伪造 PASS。
+`soak-2h/` 与 GA soak（`soak-8h/` 或 ADR-017 的 `soak-accel/`）的
+时长/cycle/资源/lifecycle，并校验最新的图形 JSON（4 个场景全 PASS、
+每个 check 为 true、`wrone_version` 与工作区版本一致、真实 S3 睡眠
+≥2 s）后把它传给 `fault-inject.sh --graphical-evidence`；短烟测不会被
+当成时长门禁。GA soak 产物缺失时只打印 `NOT_RUN`，不会伪造 PASS。
 
 ## 残余
 
-- 8 h GA soak 正在运行；完成并通过 `verify.sh` 后才能关闭本项。
+- ADR-017 加速 soak 的实际墙钟是 2 h；8 h 墙钟未直接测量，纯时间型退化
+  只能由后续 1.0.x 补测。
 - 真实 GPU 的长时间 VRAM 增长未由 mock soak 采样。绝对 HQ VRAM 见
   W-031；若要关闭本项，需要另跑 `--mode real` 的长稳或提供等效的
   `nvidia-smi` 采样证据。不得把 mock soak 写成 GPU 长稳 PASS。

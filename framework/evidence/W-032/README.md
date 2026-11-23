@@ -1,10 +1,11 @@
-# W-032 v1.0.0 GA 发布门禁（候选已冻结，待 8 h soak 与签名）
+# W-032 v1.0.0 GA 发布门禁（候选已冻结，待 ADR-017 加速 soak 与 tag）
 
 - 状态：**DRAFT / GA CANDIDATE**。源码与发布文档已冻结在提交 A
   `bdc5e04c849a0abc666e4d19092e962c7363384c`；GA 制品、可复现证据、
-  W-025 GA 矩阵、GA 包图形套件和正式 GA 签名均 PASS。8 h mock soak
-  正在运行。未创建 `v1.0.0` tag。未执行项保持 `NOT_RUN`，不写成 PASS。
-- 日期：2026-11-20
+  W-025 GA 矩阵、GA 包图形套件、W-009 真人 CER 和正式 GA 签名均 PASS。
+  ADR-017 加速长稳正在运行。未创建 `v1.0.0` tag。未执行项保持 `NOT_RUN`，
+  不写成 PASS。
+- 日期：2026-11-23
 - 分支：`release/w-032-ga`，冻结提交 `bdc5e04`（父提交 `fafb51e`），
   证据提交 B `86d1cf3`
 - 任务卡：`framework/docs/PROJECT-001/04-task-cards.md` W-032
@@ -21,24 +22,26 @@
 | 供应链 | GA 制品 SBOM 154 components / 3 native；CVE 0；许可证 151 包 | `framework/evidence/W-026/audit-latest/` |
 | W-025 GA | `preview.2 → 1.0.0 → preview.2 → 1.0.0 → 卸载 → 1.0.0`，配置/哨兵/11 个模型文件保持；重启自启与 journal 脱敏 PASS | `framework/evidence/W-025/ga/run/` |
 | 图形 VM | GA 包上 4/4 场景、34 checks、真实 S3 5.27 s；IME sha256 `7e13594f…` | `framework/evidence/W-028/graphical/runs/20261120-142946/` |
-| 8 h soak | 2026-11-20 14:17:18 启动，冻结源码 `bdc5e04`，mock 模式，预计 22:17 完成 | `framework/evidence/W-028/soak-8h/`（运行中） |
+| 长稳 soak | ADR-017 加速门禁：2026-11-23 12:04 启动，2 h 连续、`--cycle-gap 0`、要求 ≥24,770 cycles；systemd 单元被会话清理中止后改用 cron 脱离会话运行 | `framework/evidence/W-028/soak-accel/`（运行中） |
+| W-009 真人 CER | ASCEND 20 条（10 zh/5 en/5 mixed，5 说话人）；流式 CER 35.76%、二次识别 7.85%、RTF 0.042、峰值 RSS 635 MiB | `framework/evidence/W-009/cer-report.json` |
 | GA 密钥 | 项目 GA 密钥 `7B4E482A8080B7C3D31512BB74B5BC393D9F1B04`；公钥与固定指纹已入库；与本地预览密钥分离 | `framework/evidence/W-030/ga-key.{asc,fingerprint}` |
 | GA 签名 | `release-check.sh --ga` PASS：可复现重建、签名、provenance、SBOM、篡改/错误指纹失败关闭 | `framework/evidence/W-032/release-check-ga.log` |
 
 ### 卡片门禁预检
 
 `bash framework/evidence/W-032/verify.sh` 是 W-032 的完成度检查（不替代
-`scripts/release-check.sh --ga`）。2026-11-20 在冻结提交上的预检：
+`scripts/release-check.sh --ga`）。2026-11-23 在冻结提交上的预检：
 
 ```text
 summary: PASS=19 FAIL=0 NOT_RUN=1
-NOT_RUN: 8 h soak
+NOT_RUN: ADR-017 加速 soak 产物
 ```
 
-可复现证据、W-025 GA 矩阵、GA 包图形复跑、ADR-016 范围例外和 GA 签名
-均已转为 PASS；唯一未完成项是运行中的 8 h soak。W-009 由 ADR-016 作为
-**范围例外**接受：保持 `NOT_RUN`，只打印 `ADR-accepted`，不打印为
-CER PASS。脚本在任一 `FAIL` 或未处置的 `NOT_RUN` 时退出非 0。
+可复现证据、W-025 GA 矩阵、GA 包图形复跑、W-009 真人 CER 和 GA 签名
+均已转为 PASS；唯一未完成项是运行中的 ADR-017 加速 soak。W-009 报告
+直接校验 20 条语料的语言配比、二次识别不劣于流式、RTF/RSS，以及报告
+中的二进制 SHA-256 与 GA 制品一致。脚本在任一 `FAIL` 或未处置的
+`NOT_RUN` 时退出非 0。
 
 ### 独立 SEC 复阅
 
@@ -98,14 +101,14 @@ M-1 的信任锚固定同样用一次性钥匙验证：正确固定指纹 PASS�
 
 | 依赖 | STATUS | GA 要求 | 当前事实 |
 |---|---|---|---|
-| W-009 真人 CER | BLOCKED | DONE 或 ADR 范围例外 | 缺 20 条真人中英混合录音；ADR-016 Accepted，GA 不声称 CER 数值，保持 `NOT_RUN` |
+| W-009 真人 CER | DONE | DONE | ASCEND 20 条真人录音；二次识别 CER 7.85% vs 流式 35.76%，RTF 0.042，RSS 635 MiB；报告绑定 GA 二进制 SHA-256；未新增 bench asr，偏差已记录 |
 | W-021 发布打包 | DONE | GA PASS | GA 模式 PASS；manifest `channel: ga` |
 | W-023 真实 Wayland 听写 | DONE | DONE | KVM GNOME Wayland 140 次切换；跨应用插入未观察到（非绝对零） |
 | W-024 设置/托盘/可访问性 | DONE | DONE | 明/暗/200%/Orca/D-BusMenu PASS |
 | W-025 登录/自启/升级 | DONE | GA 制品复跑 | GA `1.0.0` 升降级/卸载/重装矩阵 `PASS=34 FAIL=0`；重启自启 `PASS=14 FAIL=0`；journal 脱敏 `PASS=10 FAIL=0 NOT_RUN=1`（系统 journal 范围） |
 | W-026 CVE/SBOM/渗透 | DONE | GA PASS | GA 制品：`PASS=12 FAIL=0 NOT_RUN=0`；0 high/critical |
 | W-027 配置热更新 | DONE | DONE | 真实模型 TTS 热重建/跨进程端到端由 W-031/W-032 覆盖 |
-| W-028 长稳/故障注入 | IN_PROGRESS | 8 h soak | 2 h mock soak、25/25 故障用例、GA 包图形复跑 4/4 PASS；8 h 运行中；真实 GPU 长稳 VRAM `NOT_RUN` |
+| W-028 长稳/故障注入 | IN_PROGRESS | 8 h soak 或 ADR-017 | 2 h mock soak、25/25 故障用例、GA 包图形复跑 4/4 PASS；ADR-017 2 h 加速 soak（≥24,770 cycles）运行中；真实 GPU 长稳 VRAM `NOT_RUN` |
 | W-029 模型获取 | DONE | DONE | 真实 ModelScope 传输与 bundle PASS；真实内网镜像 `NOT_RUN` |
 | W-030 签名/可复现 | DONE | GA 构建复跑 | 最终制品两次干净构建一致；信任锚固定已实现；GA 项目密钥签名 `release-check.sh --ga` PASS |
 | W-031 HQ TTS | DONE | 达标或明确非默认 | 首包 15.1 s 未达 2 s，按 `NOT_RUN`；`high` 非默认、`auto` 降档可见 |
@@ -127,24 +130,27 @@ M-1 的信任锚固定同样用一次性钥匙验证：正确固定指纹 PASS�
 - W-025 GA 矩阵在测试 VM 上完整重放（升降级/卸载/重装/重启/journal），
   配置哨兵与 11 个模型文件保持。
 - GA 包图形套件 4/4 PASS（真实 S3 5.27 s），IME 哈希与包内一致。
-- ADR-016 记录 W-009 的范围例外；GA 不声称真人 CER。
+- W-009 从 ASCEND 选取 20 条 CC-BY-SA-4.0 真人录音，在 GA 二进制上完成
+  CER/RTF/RSS；二次识别 CER 7.85%，流式 35.76%，报告与二进制哈希绑定。
+- ADR-017 记录 8 h 墙钟被宿主/会话中断后的加速长稳决定：2 h 连续、
+  ≥24,770 cycles（8 h 等效循环量），并强制披露墙钟维度未直接测量。
 - B-009 项目 GA 密钥生成并固定指纹；预览密钥仍被 GA 门禁拒绝。
 
 ## 未关闭阻断
 
-1. **W-028 8 h soak**：正在 `bdc5e04` 上运行，预计 2026-11-20 22:17
-   完成；必须通过 `framework/evidence/W-028/verify.sh` 的资源/lifecycle
-   门禁。真实 GPU 长期 VRAM 增长仍为 `NOT_RUN`。
-2. **W-009 真人 CER**：ADR-016 接受为有界范围例外，但 CER 本身仍是
-   `NOT_RUN`；发布说明必须持续披露，不能宣称 CER 达标。
-3. **W-029 内网镜像**：真实内网镜像仍 `NOT_RUN`，不影响离线 bundle 的
+1. **W-028 ADR-017 加速 soak**：2 h 连续运行中（2026-11-23 12:04 启动，
+   预计 14:04 完成）；必须通过 `framework/evidence/W-028/verify.sh` 的
+   时长/cycle/资源/lifecycle 门禁。8 h 墙钟未直接测量；真实 GPU 长期
+   VRAM 增长仍为 `NOT_RUN`。
+2. **W-029 内网镜像**：真实内网镜像仍 `NOT_RUN`，不影响离线 bundle 的
    PASS，但发布说明必须继续披露。
-4. **W-031 HQ 首包**：15.1 s 未达 2 s，`high` 保持非默认；已在发布
+3. **W-031 HQ 首包**：15.1 s 未达 2 s，`high` 保持非默认；已在发布
    说明作为已知限制披露。
 
 ## 进入 GA 的前置顺序
 
-1. 等待 8 h soak 完成并通过 `framework/evidence/W-028/verify.sh`。
+1. 等待 ADR-017 加速 soak 完成并通过
+   `framework/evidence/W-028/verify.sh`。
 2. ~~运行 `release-check.sh --ga` 签名~~：已在 B `86d1cf3` 上执行并 PASS，
    日志见 `release-check-ga.log`。W-021 用 B 作为 source commit、A 的
    epoch 写 manifest；W-030 用同一 epoch 重建得到 `474c295b…`，再按固定

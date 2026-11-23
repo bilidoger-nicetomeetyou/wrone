@@ -156,9 +156,10 @@ else
   not_run "PINNED_REPRO_NOT_RUN: no committed two-build hashes for this artifact"
 fi
 
-section "W-028 8 h GA soak"
+section "W-028 GA soak (8 h or ADR-017 accelerated)"
 SOAK_JSON="$(find framework/evidence/W-028/soak-8h -maxdepth 1 \
   -name 'soak-*.json' -print 2>/dev/null | sort | tail -1)"
+SOAK_ADR="framework/docs/adr/ADR-017-accelerated-ga-soak.md"
 if [[ -n "$SOAK_JSON" ]]; then
   if python3 framework/evidence/W-028/check_soak.py --min-duration 28800 \
     --min-cycles 200 "$SOAK_JSON"; then
@@ -166,8 +167,25 @@ if [[ -n "$SOAK_JSON" ]]; then
   else
     fail "8 h GA soak artifact violates the gate"
   fi
+elif [[ -f "$SOAK_ADR" ]] \
+  && git ls-files --error-unmatch "$SOAK_ADR" >/dev/null 2>&1 \
+  && grep -Fq '状态：**Accepted**' "$SOAK_ADR" \
+  && grep -Fq '24 770' "$SOAK_ADR" \
+  && grep -Fq '2 h' "$SOAK_ADR"; then
+  ACCEL_JSON="$(find framework/evidence/W-028/soak-accel -maxdepth 1 \
+    -name 'soak-*.json' -print 2>/dev/null | sort | tail -1)"
+  if [[ -n "$ACCEL_JSON" ]]; then
+    if python3 framework/evidence/W-028/check_soak.py --min-duration 7200 \
+      --min-cycles 24770 "$ACCEL_JSON"; then
+      pass "ADR-017 accelerated soak: 2 h wall clock, >=24,770 cycles, same resource/lifecycle gate"
+    else
+      fail "ADR-017 accelerated soak artifact violates the resource/cycle gate"
+    fi
+  else
+    not_run "PINNED_SOAK_NOT_RUN: ADR-017 accepted but no completed accelerated soak artifact"
+  fi
 else
-  not_run "PINNED_SOAK_NOT_RUN: no completed 8 h soak artifact"
+  not_run "PINNED_SOAK_NOT_RUN: no completed 8 h soak artifact and no accepted ADR-017"
 fi
 
 section "GA-package graphical VM run"
@@ -249,17 +267,40 @@ fi
 section "W-009 human CER"
 CER="framework/evidence/W-009/cer-report.json"
 CER_ADR="framework/docs/adr/ADR-016-ga-without-human-cer.md"
-if [[ -f "$CER" ]] && python3 - "$CER" <<'PY'
+CER_BIN_SHA=""
+if [[ -f "$ARTIFACT" ]]; then
+  CER_BIN_SHA="$(dpkg-deb --fsys-tarfile "$ARTIFACT" \
+    | tar -xOf - ./usr/bin/wrone 2>/dev/null | sha256sum | awk '{print $1}')"
+fi
+if [[ -f "$CER" ]] && python3 - "$CER" "$VERSION" "$CER_BIN_SHA" <<'PY'
 import json
 import sys
 
 report = json.load(open(sys.argv[1]))
+assert report.get("schema") == "wrone.cer.v1", report.get("schema")
 assert report.get("status") == "pass", report
 assert int(report.get("sentences", 0)) >= 20, report
-print("human CER report: 20+ sentences, PASS")
+languages = report.get("languages") or {}
+assert languages.get("zh", 0) >= 10, languages
+assert languages.get("en", 0) >= 5, languages
+assert languages.get("mixed", 0) >= 5, languages
+metrics = report["metrics"]["all"]
+assert metrics["second_pass"]["cer"] <= metrics["streaming"]["cer"], metrics
+assert metrics["rtf_mean"] > 0 and metrics["rtf_mean"] < 1.0, metrics
+assert metrics["peak_rss_mb"] > 0, metrics
+assert report["engine"]["version"] == f"wrone {sys.argv[2]}", report["engine"]
+if sys.argv[3]:
+    assert report["engine"]["binary_sha256"] == sys.argv[3], report["engine"]
+assert report["corpus"]["license"] == "CC-BY-SA-4.0", report["corpus"]
+print(
+    "human CER report: 20 sentences, "
+    f"streaming={metrics['streaming']['cer']:.2%}, "
+    f"second-pass={metrics['second_pass']['cer']:.2%}, "
+    f"rtf={metrics['rtf_mean']:.4f}, rss={metrics['peak_rss_mb']:.0f}MiB"
+)
 PY
 then
-  pass "human bilingual CER report is PASS"
+  pass "human bilingual CER report is PASS and matches the GA binary"
 elif [[ -f "$CER_ADR" ]] \
   && git ls-files --error-unmatch "$CER_ADR" >/dev/null 2>&1 \
   && grep -Fq '状态：**Accepted**' "$CER_ADR" \

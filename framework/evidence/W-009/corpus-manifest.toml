@@ -1,0 +1,188 @@
+schema = "wrone.asr-corpus.v1"
+name = "ASCEND test+validation, 20 clips, 5 speakers"
+source = "ASCEND: A Spontaneous Chinese-English Dataset for Code-switching in Multi-turn Conversation (Lovenia et al., LREC 2022)"
+source_url = "https://hf-mirror.com/datasets/CAiRE/ASCEND"
+source_splits = "test+validation"
+source_parquet_sha256 = "test:a4c81d2b5ed6124f052089a695972808c16e0ce0c365ec9773c5d1a8fcf043a7;validation:3bdec53d2abfd3dd4f0d86a6df4e27e60f20660edc9b66055ae0ef8ec05cf7e2"
+license = "CC-BY-SA-4.0"
+license_file = "corpus/LICENSE-ASCEND.md"
+
+[[clips]]
+id = "ascend-te-00007"
+wav = "corpus/ascend-te-00007.wav"
+sha256 = "37668a9d106e64fa66049b56a5bedd6aca081f05d8268ae43c924c9bf3383f0d"
+reference = "我们专业专业课程有一些是那个你们那个专业的"
+language = "zh"
+duration_s = 4.69
+tags = ["ascend", "test", "speaker-17", "persona"]
+
+[[clips]]
+id = "ascend-te-00152"
+wav = "corpus/ascend-te-00152.wav"
+sha256 = "6c6225c8f8703dbe0fd1c165ec7bebc9c83299678f7b9ccbc2df3bff46993f4a"
+reference = "所以最近比较忙不过好像也确实该去办了之后也没有什么时间"
+language = "zh"
+duration_s = 4.61
+tags = ["ascend", "test", "speaker-17", "persona"]
+
+[[clips]]
+id = "ascend-te-00210"
+wav = "corpus/ascend-te-00210.wav"
+sha256 = "69a28a32b7db2122b4c2b93ad1a39329b5a165a287b92459e8ab0237dfd372e0"
+reference = "对我平时挺喜欢"
+language = "zh"
+duration_s = 2.74
+tags = ["ascend", "test", "speaker-3", "persona"]
+
+[[clips]]
+id = "ascend-te-00223"
+wav = "corpus/ascend-te-00223.wav"
+sha256 = "6cdff019ab022a80793cb34d8a7761e7877adab7d7a15cc3c696b921aff17c95"
+reference = "呃然后我我家也有呃我家有四个人"
+language = "zh"
+duration_s = 4.03
+tags = ["ascend", "test", "speaker-3", "persona"]
+
+[[clips]]
+id = "ascend-va-00361"
+wav = "corpus/ascend-va-00361.wav"
+sha256 = "47dbbe734c2b512f9e6049b8b3055cc1c9a19ed907d0c033ade80d55ea10fed6"
+reference = "但是现在吃甜的也也还算可以了吧我感觉我再吃辣的"
+language = "zh"
+duration_s = 4.84
+tags = ["ascend", "validation", "speaker-7", "persona"]
+
+[[clips]]
+id = "ascend-va-00362"
+wav = "corpus/ascend-va-00362.wav"
+sha256 = "836e34cc375e7938b581e6f745015b39cf4aad18bc44e0354889d716571e346c"
+reference = "吃一点就容易哭已经不是像以前那么能吃辣了"
+language = "zh"
+duration_s = 3.65
+tags = ["ascend", "validation", "speaker-7", "persona"]
+
+[[clips]]
+id = "ascend-va-00113"
+wav = "corpus/ascend-va-00113.wav"
+sha256 = "4a66755ccb3a494feab92ce34115e4dfaa549e9a4696c17d73bdd7d415348c5c"
+reference = "是一个非常广泛的没有明确我感觉是没有明确目的的一种学习"
+language = "zh"
+duration_s = 5.66
+tags = ["ascend", "validation", "speaker-12", "persona"]
+
+[[clips]]
+id = "ascend-va-00116"
+wav = "corpus/ascend-va-00116.wav"
+sha256 = "4a7b199c872816d80a6bea10fb4fde088897dc31cf6a3294c8ce2e065e70bfff"
+reference = "处理这个污染然后去提高环境的可持续性"
+language = "zh"
+duration_s = 3.51
+tags = ["ascend", "validation", "speaker-12", "persona"]
+
+[[clips]]
+id = "ascend-va-00042"
+wav = "corpus/ascend-va-00042.wav"
+sha256 = "01e9fdf086ea9432335dca45d9a8a9e28ac9db9ff39b504e7c74c059d2a03b75"
+reference = "有的时候并不是因为他们买不起而是因为他们怕小朋友的自制能力不够"
+language = "zh"
+duration_s = 5.12
+tags = ["ascend", "validation", "speaker-20", "technology"]
+
+[[clips]]
+id = "ascend-va-00253"
+wav = "corpus/ascend-va-00253.wav"
+sha256 = "f0493f2157a6732d3c2062e75477ad22199e1fcac680ff9e7476f7bfd21534d1"
+reference = "嗯我现在住在学校旁边的村子里"
+language = "zh"
+duration_s = 5.31
+tags = ["ascend", "validation", "speaker-20", "persona"]
+
+[[clips]]
+id = "ascend-te-00318"
+wav = "corpus/ascend-te-00318.wav"
+sha256 = "9acb28248642bd4f8b9d6501f72745a2650f610609cff3e7975e8cabc2f4f027"
+reference = "auto automatically speech recognition"
+language = "en"
+duration_s = 3.06
+tags = ["ascend", "test", "speaker-3", "persona"]
+
+[[clips]]
+id = "ascend-va-00357"
+wav = "corpus/ascend-va-00357.wav"
+sha256 = "618fcd1258db3dd26d9ced2b8d1f9379fcd977f98b9728a2fd92e5d83129df5a"
+reference = "so I was supposed I'm supposed to the graduate uh"
+language = "en"
+duration_s = 4.54
+tags = ["ascend", "validation", "speaker-7", "persona"]
+
+[[clips]]
+id = "ascend-va-00097"
+wav = "corpus/ascend-va-00097.wav"
+sha256 = "dc5538bec5a842d3250a76ec15997921324f997992a841a72a32830c5c777d73"
+reference = "study my UG in uh mainland of china Northeast Forestry University in Harbin"
+language = "en"
+duration_s = 5.47
+tags = ["ascend", "validation", "speaker-12", "persona"]
+
+[[clips]]
+id = "ascend-te-00039"
+wav = "corpus/ascend-te-00039.wav"
+sha256 = "5d634417f2937b921f50995602ee30347118a0a41db5cd2bbe55518ec1831d82"
+reference = "so uh what's your uh what's your plan for your career"
+language = "en"
+duration_s = 5.35
+tags = ["ascend", "test", "speaker-17", "persona"]
+
+[[clips]]
+id = "ascend-va-00017"
+wav = "corpus/ascend-va-00017.wav"
+sha256 = "e4a5ea067374bf355fa879ffb29071fa101ec450c0cf7030090025da0ffde8c4"
+reference = "and the reasons are as the following the first one is"
+language = "en"
+duration_s = 4.02
+tags = ["ascend", "validation", "speaker-20", "technology"]
+
+[[clips]]
+id = "ascend-te-00215"
+wav = "corpus/ascend-te-00215.wav"
+sha256 = "2c129930454bdd3c15e86d3989b2bc4ce8d533b14d9100474a7a9da6891374bd"
+reference = "对我平时然后都喜欢跟Tony一起玩"
+language = "mixed"
+duration_s = 3.86
+tags = ["ascend", "test", "speaker-3", "persona"]
+
+[[clips]]
+id = "ascend-va-00378"
+wav = "corpus/ascend-va-00378.wav"
+sha256 = "6faddb6a37492159fc039428bb024259d3a7d0dd69fb10001486503e7639da57"
+reference = "呃摄像机去record呃去长曝光它然后才能拍出来那样的照片"
+language = "mixed"
+duration_s = 5.95
+tags = ["ascend", "validation", "speaker-7", "persona"]
+
+[[clips]]
+id = "ascend-va-00134"
+wav = "corpus/ascend-va-00134.wav"
+sha256 = "01c9003afbf5b3afd247a8a404e7a8c5f903b4872572b499fc4f342c7454972d"
+reference = "然后能源消耗至多少电的还有交通的燃油有各种的factor"
+language = "mixed"
+duration_s = 5.2
+tags = ["ascend", "validation", "speaker-12", "persona"]
+
+[[clips]]
+id = "ascend-te-00009"
+wav = "corpus/ascend-te-00009.wav"
+sha256 = "7317a4752e95039e6f6c345ef5b15fdd18fc7f48353cc893e6f99218a682c9a3"
+reference = "no我专业是那个i s m information systems management"
+language = "mixed"
+duration_s = 4.03
+tags = ["ascend", "test", "speaker-17", "persona"]
+
+[[clips]]
+id = "ascend-va-00004"
+wav = "corpus/ascend-va-00004.wav"
+sha256 = "e5cd862b56d639f744f18c21b1f47aeddb36835e370d16639712d8844679246e"
+reference = "就是其实主要的功能就是打电话然后跟parents联系"
+language = "mixed"
+duration_s = 6.02
+tags = ["ascend", "validation", "speaker-20", "technology"]

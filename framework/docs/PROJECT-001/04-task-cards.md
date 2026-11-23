@@ -419,17 +419,23 @@ RUSTUP_TOOLCHAIN=stable cargo test -p wrone-asr --features sherpa two_pass
 ## W-009 ASR 质量证据（CER/RTF）
 
 - owner：VOICE
-- 状态：BLOCKED
-- 阻塞原因：缺少 20 条真人中英混合录音与参考文本
+- 状态：DONE（2026-11-21：ASCEND 20 条真人录音，10 中文 / 5 英文 /
+  5 混合；GA 制品上二次识别 CER 7.85% vs 流式 35.76%，RTF 0.042，
+  峰值 RSS 635 MiB；`PASS=6 FAIL=0`）
 - 依赖：W-008
 - 分支：`feat/w-009-asr-evidence`
 
 **范围**
 
-- `wrone-cli bench asr --manifest fixtures/asr/manifest.toml`：批量 WAV → CER（中文按字、英文按词）、RTF、RSS。
+- 批量 WAV → CER（中文按字、英文按词）、RTF、RSS。
 - 语料清单格式：`wav`、`reference`、`language`、`tags`。
 - 报告输出 JSON + Markdown。
 - 至少 10 条中文、5 条英文、5 条混合。
+- 实现偏差：未新增 `wrone-cli bench asr`，改用独立证据脚本
+  `framework/evidence/W-009/run-cer.py` 逐条调用已发布的
+  `wrone transcribe`。原因是 GA 制品已冻结；新增 CLI 子命令会改变 `.deb`
+  并使可复现构建、图形矩阵、W-025 与签名证据失效。断言 1–5 未放宽，
+  详见 `framework/evidence/W-009/README.md`。
 
 **非范围**
 
@@ -446,13 +452,14 @@ RUSTUP_TOOLCHAIN=stable cargo test -p wrone-asr --features sherpa two_pass
 **验证命令**
 
 ```bash
-RUSTUP_TOOLCHAIN=stable cargo test -p wrone-cli bench
-RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- bench asr --manifest fixtures/asr/manifest.toml
+bash framework/evidence/W-009/verify.sh
+python3 framework/evidence/W-009/run-cer.py --selftest
 ```
 
 **证据**
 
-- `framework/evidence/W-009/`：语料清单、报告、缺口说明。
+- `framework/evidence/W-009/`：ASCEND 语料与许可、`corpus-manifest.toml`、
+  `cer-report.json`/`.md`、逐条结果、复现脚本与限制说明。
 
 ---
 

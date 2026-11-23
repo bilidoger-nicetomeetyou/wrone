@@ -164,8 +164,10 @@ else
   fail "no 2 h soak artifact in $EVIDENCE/soak-2h"
 fi
 
-section "8 h GA soak artifact"
+section "GA soak artifact (8 h or ADR-017 accelerated)"
 SOAK8_JSON="$(find "$EVIDENCE/soak-8h" -maxdepth 1 -name 'soak-*.json' -print 2>/dev/null | sort | tail -1)"
+SOAK_ADR="framework/docs/adr/ADR-017-accelerated-ga-soak.md"
+ACCEL_JSON=""
 if [[ -n "$SOAK8_JSON" ]]; then
   echo "artifact: $SOAK8_JSON"
   python3 "$EVIDENCE/check_soak.py" --min-duration 28800 --min-cycles 200 \
@@ -180,6 +182,25 @@ assert document["duration_s"] >= 28800, document["duration_s"]
 print(f"8 h GA soak: {document['duration_s']:.1f}s, "
       f"{document['cycles']} cycles, mode={document['mode']}, PASS")
 PY
+elif [[ -f "$SOAK_ADR" ]] && grep -Fq '状态：**Accepted**' "$SOAK_ADR"; then
+  ACCEL_JSON="$(find "$EVIDENCE/soak-accel" -maxdepth 1 -name 'soak-*.json' -print 2>/dev/null | sort | tail -1)"
+  if [[ -n "$ACCEL_JSON" ]]; then
+    echo "artifact: $ACCEL_JSON (ADR-017 accelerated)"
+    python3 "$EVIDENCE/check_soak.py" --min-duration 7200 --min-cycles 24770 \
+      "$ACCEL_JSON" || fail "the ADR-017 accelerated soak artifact does not satisfy the gate"
+    python3 - "$ACCEL_JSON" <<'PY'
+import json
+import sys
+
+document = json.load(open(sys.argv[1]))
+assert document["duration_s"] >= 7200, document["duration_s"]
+assert document["cycles"] >= 24770, document["cycles"]
+print(f"ADR-017 accelerated soak: {document['duration_s']:.1f}s wall clock, "
+      f"{document['cycles']} cycles, mode={document['mode']}, PASS")
+PY
+  else
+    echo "NOT_RUN: ADR-017 is accepted but no accelerated soak artifact exists"
+  fi
 else
   echo "NOT_RUN: 8 h GA soak has not been executed on the GA build"
 fi
@@ -191,8 +212,10 @@ echo
 if [[ "$STATUS" -eq 0 ]]; then
   if [[ -n "$SOAK8_JSON" ]]; then
     echo "PASS: W-028 gate (2 h + 8 h GA soak + 25/25 fault cases + 4/4 graphical VM scenarios)"
+  elif [[ -n "$ACCEL_JSON" ]]; then
+    echo "PASS: W-028 gate (2 h + ADR-017 accelerated GA soak + 25/25 fault cases + 4/4 graphical VM scenarios); 8 h wall clock NOT_RUN by ADR-017"
   else
-    echo "PASS: W-028 gate for the 2 h soak, fault cases and graphical VM scenarios; 8 h GA soak is NOT_RUN"
+    echo "PASS: W-028 gate for the 2 h soak, fault cases and graphical VM scenarios; GA soak is NOT_RUN"
   fi
 else
   echo "FAIL: W-028 gate"
