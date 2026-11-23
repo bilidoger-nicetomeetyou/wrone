@@ -188,6 +188,13 @@ elif [[ -f "$SOAK_ADR" ]] && grep -Fq '状态：**Accepted**' "$SOAK_ADR"; then
     echo "artifact: $ACCEL_JSON (ADR-017 accelerated)"
     python3 "$EVIDENCE/check_soak.py" --min-duration 7200 --min-cycles 24770 \
       "$ACCEL_JSON" || fail "the ADR-017 accelerated soak artifact does not satisfy the gate"
+    ACCEL_LOG="$EVIDENCE/soak-accel/logs/$(basename "${ACCEL_JSON%.json}").daemon.log"
+    if [[ -f "$ACCEL_LOG" ]]; then
+      python3 "$EVIDENCE/check_wallclock.py" --json "$ACCEL_JSON" \
+        --daemon-log "$ACCEL_LOG" || fail "the accelerated soak has a wall-clock suspend/restart gap"
+    else
+      fail "missing daemon log for the accelerated soak wall-clock check"
+    fi
     python3 - "$ACCEL_JSON" <<'PY'
 import json
 import sys

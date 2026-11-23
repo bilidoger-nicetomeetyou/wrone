@@ -168,11 +168,10 @@ WRONE_VM_REBOOT=1 bash framework/evidence/W-028/graphical/run-graphical.sh
 这些是测试环境中止，不是产品失败；按 F-10 不写成 PASS。ADR-017 将 GA
 长稳门禁改为**连续 2 h、8 h 等效循环量**：
 
-- 命令（systemd 用户单元，`systemd-inhibit` 阻止 sleep/idle，避免 tmux
-  会话丢失）：
-  `systemd-run --user --unit=wrone-soak-accel ... bash scripts/soak.sh
-  --duration 2h --interval 30 --warmup 5m --cycle-gap 0
-  --out-dir framework/evidence/W-028/soak-accel`
+- 命令（cron 脱离 tmux/智能体会话；非交互环境无法获得 `systemd-inhibit`
+  授权，改用墙钟起止与 `duration_s` 差值校验未发生 suspend/中断）：
+  `bash scripts/soak.sh --duration 2h --interval 30 --warmup 5m
+  --cycle-gap 0 --out-dir framework/evidence/W-028/soak-accel`
 - 门禁：≥7,200 s、≥24,770 cycles、warmup 完整、RSS/fd/线程阈值不变、
   lifecycle PASS、无 cycle error。
 - 产物：`soak-accel/soak-<stamp>.{json,md}`、`logs/`、`provenance.txt`

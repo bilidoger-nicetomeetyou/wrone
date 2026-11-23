@@ -37,9 +37,11 @@ v1.0.0 GA 接受一次**连续的 2 h 加速 soak**替代连续 8 h soak，但�
 3. 资源与生命周期阈值不变：warmup 后 RSS 增长 ≤10%，VRAM（若测量）≤5%，
    fd/线程增量不超过 +8 且不持续增长，无 cycle error、无崩溃/挂起，
    daemon 退出 0，socket/pidfile 清理，无残留子进程。
-4. 运行期间阻止系统 suspend/idle（`systemd-inhibit --what=sleep:idle`），
-   并使用独立于 tmux/会话的 systemd 用户单元；若宿主仍中断，本次运行作废，
-   不得把分段日志拼接成连续 soak。
+4. 使用独立于 tmux/智能体会话的调度（cron 或 systemd 用户单元），避免会话
+   清理把 soak 一起终止。若非交互环境无法获得 `systemd-inhibit` 授权，必须
+   用墙钟起止时间与记录 `duration_s` 的差值校验未发生 suspend/中断：墙钟
+   超出记录时长 **> 300 s** 即判定本次运行作废；不得把分段日志拼接成连续
+   soak。
 5. W-032 门禁必须把该证据打印为 **`ADR-017 accelerated soak`**，不得打印为
    “8 h soak PASS”。发布说明与 W-028 文档必须披露：实际墙钟覆盖是 2 h，
    8 h 墙钟维度未被直接测量。

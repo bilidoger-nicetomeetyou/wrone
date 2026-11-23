@@ -175,11 +175,14 @@ elif [[ -f "$SOAK_ADR" ]] \
   ACCEL_JSON="$(find framework/evidence/W-028/soak-accel -maxdepth 1 \
     -name 'soak-*.json' -print 2>/dev/null | sort | tail -1)"
   if [[ -n "$ACCEL_JSON" ]]; then
+    ACCEL_LOG="framework/evidence/W-028/soak-accel/logs/$(basename "${ACCEL_JSON%.json}").daemon.log"
     if python3 framework/evidence/W-028/check_soak.py --min-duration 7200 \
-      --min-cycles 24770 "$ACCEL_JSON"; then
+      --min-cycles 24770 "$ACCEL_JSON" \
+      && python3 framework/evidence/W-028/check_wallclock.py \
+        --json "$ACCEL_JSON" --daemon-log "$ACCEL_LOG"; then
       pass "ADR-017 accelerated soak: 2 h wall clock, >=24,770 cycles, same resource/lifecycle gate"
     else
-      fail "ADR-017 accelerated soak artifact violates the resource/cycle gate"
+      fail "ADR-017 accelerated soak artifact violates the resource/cycle/wall-clock gate"
     fi
   else
     not_run "PINNED_SOAK_NOT_RUN: ADR-017 accepted but no completed accelerated soak artifact"
