@@ -1727,10 +1727,11 @@ bash framework/evidence/W-027/verify.sh
 ## W-028 长稳、故障注入与资源回归
 
 - owner：QA
-- 状态：IN_PROGRESS（2 h soak PASS：7 200.6 s / 6 188 cycles，RSS +0.11%，
-  fd/线程无增长，daemon 退出 0；故障注入 PASS=25/25（21 headless + 4 图形
-  VM）；图形 VM 4/4 PASS：真实 S3 睡眠 5.41 s、音频热插拔、实时 IBus 焦点、
-  听写中 kill daemon；8 h GA soak 未运行）
+- 状态：DONE（2026-11-24；2 h soak PASS：7 200.6 s / 6 188 cycles，
+  RSS +0.11%；故障注入 PASS=25/25（21 headless + 4 图形 VM）；图形 VM
+  4/4 PASS；ADR-017 加速 soak PASS：7 200.2 s / 43,220 cycles，
+  RSS +0.24%，fd/线程 +0，lifecycle PASS，墙钟连续性 slack -0.2 s；
+  8 h 墙钟未直接测量；真实 GPU 长稳 VRAM `NOT_RUN`）
 - 依赖：W-014、W-015、W-019
 - 分支：`main`
 - 实现提交：`fdf8fb8`（soak/IPC 驱动）、`2255a35`（pw-play 启动失败显式化）、
@@ -1766,7 +1767,8 @@ bash framework/evidence/W-027/verify.sh
 
 **验收断言**
 
-1. 2 h soak PASS；GA 前 8 h soak PASS；无崩溃/挂起/状态机卡死。
+1. 2 h soak PASS；GA 前 ADR-017 加速 soak PASS（连续 2 h、≥24,770
+   cycles）；无崩溃/挂起/状态机卡死。
 2. 资源增长在阈值内；200 次听写后无残留子进程。
 3. 每个故障注入用例都有明确错误/恢复结果；不得静默回退或丢失用户文本。
 4. suspend/resume 后音频与 IPC 恢复；设备热插拔后下一次听写使用可用设备。
@@ -1780,7 +1782,8 @@ bash scripts/soak.sh --duration 2h
 bash scripts/fault-inject.sh
 WRONE_VM_REBOOT=1 bash framework/evidence/W-028/graphical/run-graphical.sh
 bash framework/evidence/W-028/verify.sh
-bash scripts/soak.sh --duration 8h --ga
+bash scripts/soak.sh --duration 2h --interval 30 --warmup 5m --cycle-gap 0 \
+  --out-dir framework/evidence/W-028/soak-accel
 ```
 
 **证据**
@@ -1788,6 +1791,10 @@ bash scripts/soak.sh --duration 8h --ga
 - `framework/evidence/W-028/README.md`：场景、阈值、结果与残余。
 - `framework/evidence/W-028/soak-2h/soak-20261113-121008.{json,md}`：2 h
   mock soak（7 200.6 s / 6 188 cycles / RSS +0.11% / lifecycle PASS）。
+- `framework/evidence/W-028/soak-accel/soak-20261124-191302.{json,md}` 与
+  `provenance.txt`：ADR-017 加速 soak（7 200.2 s / 43 220 cycles /
+  RSS +0.24% / fd、线程 +0 / lifecycle PASS / 墙钟 slack -0.2 s）；
+  `supervisor.sh` 与 `attempts/` 记录 cron 监督和两次宿主关机中断。
 - `framework/evidence/W-028/soak-20261113-120606.{json,md}`：200-cycle
   资源回归（42.7 s，不是时长门禁）。
 - `framework/evidence/W-028/faults/faults-20261113-123131.{json,md}` 与
@@ -2057,7 +2064,9 @@ bash framework/evidence/W-031/verify.sh
 ## W-032 v1.0.0 GA 发布门禁
 
 - owner：QA（ARCH 双签）
-- 状态：DRAFT
+- 状态：DONE（2026-11-24；`bash framework/evidence/W-032/verify.sh`
+  `PASS=20 FAIL=0 NOT_RUN=0`；annotated tag `v1.0.0` 指向证据提交；
+  8 h 墙钟维度按 ADR-017 披露为未直接测量）
 - 依赖：W-009、W-023、W-024、W-025、W-026、W-027、W-028、W-029、W-030、
   W-031、W-034、W-035、W-036
 - 分支：`release/w-032-ga`
@@ -2068,7 +2077,7 @@ bash framework/evidence/W-031/verify.sh
   RELEASE-NOTES、README、manifest 模板。
 - 冻结功能；只修复 GA 门禁发现的阻断缺陷。
 - 重跑全部自动门禁 + 真实 GNOME Wayland 验收 + 真实 VM 安装/升级 +
-  2 h soak（GA 前 8 h）+ CVE/SBOM + 签名/可复现校验。
+  2 h soak + ADR-017 加速 soak + CVE/SBOM + 签名/可复现校验。
 - `framework/STATUS.yaml` 所有 GA 卡 DONE；未关闭的 `NOT_RUN` 必须有
   ADR 批准且不在 GA 声明范围内。
 - 创建 annotated tag `v1.0.0`，记录源码提交、证据提交、制品 SHA-256。
@@ -2105,9 +2114,11 @@ bash scripts/release-check.sh
 bash framework/evidence/W-023/verify.sh
 bash framework/evidence/W-024/verify.sh
 bash framework/evidence/W-025/verify.sh
-bash scripts/soak.sh --duration 8h --ga
+bash scripts/soak.sh --duration 2h --interval 30 --warmup 5m --cycle-gap 0 \
+  --out-dir framework/evidence/W-028/soak-accel
 bash scripts/verify-supply-chain.sh
 bash scripts/verify-release.sh dist/wrone_1.0.0_amd64.deb
+bash framework/evidence/W-032/verify.sh
 ```
 
 **证据**
@@ -2115,7 +2126,9 @@ bash scripts/verify-release.sh dist/wrone_1.0.0_amd64.deb
 - `framework/evidence/W-032/README.md`：GA 判定、依赖卡状态、残余风险。
 - `framework/evidence/W-032/verify-*.log`、`SHA256SUMS-1.0.0.txt`、
   `release-manifest-1.0.0.txt`、`signatures/`。
-- `framework/STATUS.yaml` 更新记录与 tag 说明。
+- `framework/STATUS.yaml` 更新记录与 tag 说明；annotated tag `v1.0.0`
+  指向证据提交，tag 说明记录冻结提交 A、证据提交 C、制品 SHA-256 与
+  ADR-017 披露。
 
 ---
 
@@ -2623,11 +2636,11 @@ bash scripts/verify-card.sh W-037
 | W-025 | UI | DONE（物理登录/自启/journal；IBus 提交归 W-023） |
 | W-026 | QA | DONE |
 | W-027 | ARCH | DONE |
-| W-028 | QA | IN_PROGRESS（等待 GA 制品 8 h soak 与 GA 包图形场景复跑；2 h soak、25/25 故障用例、4/4 图形 VM 已 PASS） |
+| W-028 | QA | DONE（2 h soak、25/25 故障用例、4/4 图形 VM、ADR-017 加速 soak 7,200.2 s/43,220 cycles PASS；8 h 墙钟未直接测量） |
 | W-029 | UI | DONE |
 | W-030 | QA | DONE |
 | W-031 | TTS | DONE（首包 `NOT_RUN`；`high` 非默认） |
-| W-032 | QA | DRAFT |
+| W-032 | QA | DONE（`PASS=20 FAIL=0 NOT_RUN=0`；tag `v1.0.0`） |
 | W-033 | ARCH | CANCELLED（被 ADR-013 取代） |
 | W-034 | IME | DONE |
 | W-035 | QA | DONE |

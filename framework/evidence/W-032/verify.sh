@@ -3,10 +3,10 @@
 #
 # This is the card-level completeness check. It does not replace
 # `scripts/release-check.sh --ga`: it verifies that the candidate artifact,
-# reproducibility evidence, 8 h soak, GA-package graphical run, W-025 GA
-# upgrade matrix, W-009 CER, independent security review and GA signature are
-# all present and internally consistent. A missing item is NOT_RUN and keeps
-# the card open; it is never converted into PASS.
+# reproducibility evidence, ADR-017 accelerated soak, GA-package graphical
+# run, W-025 GA upgrade matrix, W-009 CER, independent security review and GA
+# signature are all present and internally consistent. A missing item is
+# NOT_RUN and keeps the card open; it is never converted into PASS.
 set -uo pipefail
 umask 077
 

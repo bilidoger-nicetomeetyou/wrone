@@ -122,7 +122,7 @@ W-003 为历史 DONE；W-033 已 `CANCELLED`，由 W-034/W-036 清理其代码�
 |---|---|---|---|
 | W-026 | QA | `cargo audit`/license/SBOM + 渗透测试清单，接入发布门禁 | DONE（0 CVE、151 包许可证、154 组件 SBOM、F-07 + VM 渗透 PASS；总指挥复核合并） |
 | W-027 | ARCH / UI | `SetConfig` 事务化热更新；设置窗口区分“已生效/需重启” | DONE（6 字段热更新、事务化、try_lock busy、设置窗口异步语义 PASS；复核 C1-C3/R1-R9 已修复，含朗读代际隔离；GTK/模型重建/端到端 OUT_OF_SCOPE） |
-| W-028 | QA | 2 h/8 h soak、故障注入、suspend/resume、资源泄漏阈值 | IN_PROGRESS（2 h soak PASS：7200.6 s/6188 cycles、RSS +0.11%；故障注入 25/25 PASS，含 4 个图形 VM 场景；8 h 与 GA 包复跑未运行） |
+| W-028 | QA | 2 h/8 h soak、故障注入、suspend/resume、资源泄漏阈值 | DONE（2 h soak PASS：7200.6 s/6188 cycles、RSS +0.11%；故障注入 25/25 PASS，含 4 个图形 VM 场景；GA 包图形复跑 4/4；ADR-017 加速 soak PASS：7200.2 s/43,220 cycles、RSS +0.24%、lifecycle PASS；8 h 墙钟未直接测量） |
 | W-029 | UI / ARCH | ModelScope 下载、断点续传、SHA-256、许可证、离线 bundle | DONE（受控 curl + 离线 bundle PASS；真实 ModelScope/内网镜像 NOT_RUN） |
 | W-030 | QA / UI | 可复现 `.deb`、SHA256SUMS/manifest 签名、`verify-release.sh` | DONE（两次干净构建一致、签名/篡改测试 PASS；本地预览密钥，GA 密钥仪式见 B-009） |
 
@@ -130,7 +130,7 @@ W-003 为历史 DONE；W-033 已 `CANCELLED`，由 W-034/W-036 清理其代码�
 
 | 卡 | owner | 目标 | 状态 |
 |---|---|---|---|
-| W-032 | QA / ARCH | v1.0.0 GA 门禁、tag、manifest、独立复核 | DRAFT（依赖全部关闭） |
+| W-032 | QA / ARCH | v1.0.0 GA 门禁、tag、manifest、独立复核 | DONE（`PASS=20 FAIL=0 NOT_RUN=0`；tag `v1.0.0`） |
 
 ## 4. 依赖图
 
@@ -238,7 +238,8 @@ bash framework/evidence/W-030/verify.sh
 - [x] 2 h soak PASS；故障注入 25/25 PASS（21 headless + 4 图形 VM
   `suspend_resume`/`audio_hotplug`/`live_ibus_focus`/`daemon_kill_live_dictation`；
   W-028 `graphical/runs/20261118-140337/`）；GA 包图形复跑 4/4
-- [ ] ADR-017 加速 soak（2 h、≥24,770 cycles）在 GA 前完成并通过
+- [x] ADR-017 加速 soak（2 h、≥24,770 cycles）完成并通过：
+  7,200.2 s / 43,220 cycles、RSS +0.24%、lifecycle PASS
 - [x] 模型下载/离线 bundle 在断网环境可复现（W-029，`framework/evidence/W-029/`；真实 ModelScope/内网镜像仍 NOT_RUN）
 - [x] 两次构建 SHA-256 一致；签名与校验和可验证（W-030，`framework/evidence/W-030/`；本地预览密钥，GA 密钥仪式见 B-009）
 
@@ -298,9 +299,9 @@ bash framework/evidence/W-032/verify.sh
 5. **版本**：GA 直接 `1.0.0`，还是先出 `0.3.0` RC 再升 `1.0.0`？
 6. **焦点边界**：是否接受“不上报 `ContentType` 的客户端按普通输入框处理”这一限制？若要求更强保证，需要额外的应用/桌面集成，另开 ADR。
 
-W-023/W-024/W-025/W-027/W-029/W-030/W-031/W-034/W-035/W-036/W-037/W-009
-已 `DONE`；W-028 保持 `IN_PROGRESS`（等待 ADR-017 加速 soak；GA 包图形
-场景复跑已 PASS），W-032 保持 `DRAFT`，不得把 `NOT_RUN` 写成 `PASS`。
+W-023/W-024/W-025/W-027/W-028/W-029/W-030/W-031/W-032/W-034/W-035/W-036/
+W-037/W-009 已 `DONE`；v1.0.0 GA 门禁 PASS，annotated tag `v1.0.0` 已创建。
+8 h 墙钟维度按 ADR-017 披露为未直接测量，不得把 `NOT_RUN` 写成 `PASS`。
 
 ## 9. 完成定义（每张卡）
 

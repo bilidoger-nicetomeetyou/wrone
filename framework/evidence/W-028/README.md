@@ -1,14 +1,15 @@
 # W-028 长稳、故障注入与资源回归
 
-- 结论：2 h mock soak、25/25 故障用例与 4/4 图形 VM 场景 PASS；
+- 结论：2 h mock soak、25/25 故障用例、4/4 图形 VM 场景与 ADR-017 加速
+  GA soak（7 200.2 s、43,220 cycles、RSS +0.24%、fd/线程无增长）PASS；
   v1.0.0 GA 候选包上的图形 VM 套件于 2026-11-19 复跑 PASS（4/4、34 checks、
   真实 S3）。连续 8 h 墙钟 soak 三次被宿主/会话中断；按 ADR-017 改为
   2 h 加速 soak（`--cycle-gap 0`，要求 ≥24,770 cycles）后又被宿主关机
-  中断两次。当前一轮由 cron 监督运行，产物与门禁结果以 `soak-accel/`
-  为准。真实 GPU 的长时间 VRAM 增长采样仍为 `NOT_RUN`。
+  中断两次；2026-11-24 19:13 由 cron 监督的一轮完成并通过门禁。真实 GPU
+  的长时间 VRAM 增长采样仍为 `NOT_RUN`。
 - 日期：2026-11-13（soak/headless）；2026-11-18（RC1 图形 VM）；
   2026-11-19（GA 包图形复跑）；2026-11-21（ADR-017）；
-  2026-11-24（cron 监督的加速 soak）
+  2026-11-24（cron 监督的加速 soak PASS）
 - 工具链：`RUSTUP_TOOLCHAIN=stable`（rustc 1.99.0），`CARGO_NET_OFFLINE=true`
 - 分支：`main`（GA 候选提交 `fafb51e`）
 - 卡片门禁：`bash scripts/verify-card.sh W-028`；8 h 墙钟维度按 ADR-017
@@ -24,7 +25,7 @@
 | 故障注入有明确错误/恢复 | `faults/faults-20261113-123131.{json,md}` | PASS 21/25 headless + 4/4 图形 = 25/25 |
 | suspend/resume、音频热插拔、真实 IBus 焦点、听写中 kill daemon | `graphical/runs/20261118-140337/`（RC1） | PASS 4/4 |
 | 同上，在 v1.0.0 GA 包上复跑 | `graphical/runs/20261119-184120/` | PASS 4/4 |
-| ADR-017 加速 GA soak | `soak-accel/`（2026-11-24 19:13 启动，cron 监督） | 运行中，未写成 PASS |
+| ADR-017 加速 GA soak | `soak-accel/soak-20261124-191302.json`（2026-11-24 19:13 启动） | PASS：7,200.2 s / 43,220 cycles / RSS +0.24% / fd、线程 +0 / lifecycle PASS |
 | 真实 GPU 长稳 VRAM 增长 | mock soak 不采样 | `NOT_RUN` |
 
 ## 2 h mock soak
@@ -191,6 +192,30 @@ ADR-017 将 GA 长稳门禁改为**连续 2 h、8 h 等效循环量**：
   归档中断日志并从头重跑，校验通过才写 `~/.local/state/wrone-soak-accel/done`。
 - 披露：实际墙钟覆盖是 2 h；8 h 墙钟维度未直接测量。W-032 必须把该项
   打印为 `ADR-017 accelerated soak`，不得写成 “8 h soak PASS”。
+
+### 结果（2026-11-24）
+
+- 连续 **7,200.2 s**、**43,220 cycles**（阈值 7,200 s / 24,770），241 个
+  30 s 采样点、5 min warmup 完整；cycle 速率约 6.0/s。
+- RSS 基线 15,008 kB → 峰值 15,044 kB（**+0.24%**，限制 <10%）；fd 12 → 12
+  （delta 0）；线程 delta 0（限制 +8）；无 cycle error。
+- 事件：`state_changed` 146,957、`partial_text`/`final_text` 各 39,291、
+  `speaks` 43,220、`config_updates` 4,322、`cancels` 3,929、
+  `cancel_races` 6,175。
+- 生命周期：daemon 退出 0、未强制 kill、socket/pidfile 删除、残留子进程 0。
+- 墙钟连续性：daemon 日志首尾 **7,200.0 s** vs 记录 7,200.2 s，
+  slack **-0.2 s**（容差 300 s），运行内无 suspend/重启缺口。
+- 来源：`soak-accel/provenance.txt`（start HEAD `875e1e2`、end HEAD
+  `92bd2d9`、`target/debug/wrone` sha256 `fcba7d64…`）；`git diff
+  bdc5e04..HEAD` 无产品/打包/脚本改动，仍对应冻结源码。
+- 校验：
+  `python3 framework/evidence/W-028/check_soak.py --min-duration 7200
+  --min-cycles 24770 framework/evidence/W-028/soak-accel/soak-20261124-191302.json`
+  → PASS；
+  `python3 framework/evidence/W-028/check_wallclock.py --json … --daemon-log …`
+  → PASS。
+- 本次运行的 supervisor 与中断归档：`soak-accel/supervisor.sh`、
+  `soak-accel/attempts/20261121-160018/`、`attempts/20261123-120401/`。
 
 ## 复现
 

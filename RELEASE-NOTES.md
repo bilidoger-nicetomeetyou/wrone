@@ -10,10 +10,10 @@
 >
 > **上一版**：`0.2.0-preview.2`（预览版；全局热键触发，不是 GA）
 >
-> **发布状态**：本文件是 v1.0.0 GA 候选的发布说明。只有在
-> `framework/evidence/W-032/` 的 GA 门禁、ADR-017 加速长稳、真实 VM
-> 升级路径和签名校验全部通过后，才能把该候选作为 GA 发布。未通过前
-> 不得对外分发或宣称 GA。
+> **发布状态**：v1.0.0 GA。`framework/evidence/W-032/` 的 GA 门禁
+> `PASS=20 FAIL=0 NOT_RUN=0`，annotated tag `v1.0.0` 指向证据提交；
+> 分发前请用固定指纹验证签名制品。8 h 墙钟长稳按 ADR-017 披露为未直接
+> 测量，未写成 8 h PASS。
 
 Wrone 是一个完全离线的中英语音输入法。它通过 IBus 把文本直接提交到焦点
 应用，使用 sherpa-onnx 流式识别、可选的 SenseVoice 二次识别、llama.cpp
@@ -92,8 +92,8 @@ systemctl --user status wrone-daemon.service
   1.0.0，并重启检查自启/权限，矩阵与重启检查均 `FAIL=0`。
 - **W-028**：2 h mock soak、25/25 故障注入（含 4 个图形 VM 场景：真实
   S3、音频热插拔、实时 IBus 焦点、听写中 kill daemon）；GA 包上图形套件
-  复跑 4/4、34 checks、S3 5.27 s。ADR-017 加速 soak（2 h 连续、
-  `--cycle-gap 0`、≥24,770 cycles）在冻结产品源码上运行；8 h 墙钟未直接
+  复跑 4/4、34 checks、S3 5.27 s。ADR-017 加速 soak PASS：7,200.2 s、
+  43,220 cycles、RSS +0.24%、fd/线程 +0、lifecycle PASS；8 h 墙钟未直接
   测量，按 ADR-017 披露。
 - **W-030**：两次干净构建 SHA-256 一致、SBOM、provenance、分离签名与
   篡改失败关闭（预览密钥）；GA 信任锚固定已实现。按 B-009 生成项目 GA
@@ -111,6 +111,10 @@ systemctl --user status wrone-daemon.service
   语料是香港中英双语自发对话，英文子集只有 49 个参考词，且全部为安静
   近讲录音；这些数字不构成对普通话/英语通用准确率的承诺。报告与许可见
   `framework/evidence/W-009/`。
+- **8 h 墙钟长稳未直接测量**：ADR-017 以 2 h 连续、43,220 cycles（8 h
+  等效循环量）替代；资源、lifecycle 与墙钟连续性 PASS，但纯时间型退化
+  （定时器、缓存过期、长时间时钟漂移）和真实 GPU 长时间 VRAM 增长未被
+  这次 mock soak 直接覆盖，VRAM 增长仍为 `NOT_RUN`。
 - **包内 README 是冻结候选快照**：`/usr/share/doc/wrone/README.md` 取自
   制品冻结提交 `bdc5e04`，其中仍写着“GA 候选、待长稳/CER”。GA 状态以本
   文件与 `framework/evidence/W-032/` 为准；为保持可复现构建、签名、升级

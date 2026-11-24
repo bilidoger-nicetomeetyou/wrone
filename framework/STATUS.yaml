@@ -4,8 +4,8 @@
 project: WRONE
 baseline: WRONE-000
 updated: 2026-11-24
-phase: M7 GA 验收（0.2.0-preview.2 已发布；ADR-013 已生效；W-023 真实验收、W-024 物理 Wayland 设置/托盘/可访问性、W-025 物理登录/自启/GA 升级矩阵、W-027 配置热更新、W-028 2h soak/故障注入/GA 包图形复跑、W-029 模型获取、W-030 可复现构建与 GA 密钥、W-031 HQ 预算证据、W-009 真人 CER、W-037 托盘朗读闭环均已完成；仅剩 W-028 ADR-017 加速 soak 产物与 v1.0.0 tag）
-overall: IN_PROGRESS
+phase: M7 GA 发布（v1.0.0 GA 门禁 PASS；W-009 真人 CER、ADR-017 加速 soak、GA 签名与可复现构建均完成；annotated tag v1.0.0 指向证据提交）
+overall: DONE
 
 environment:
   os: Ubuntu 26.04.1 LTS
@@ -57,11 +57,11 @@ cards:
   W-025: { title: 真实 user systemd 与升级回滚, owner: UI, status: DONE, note: "物理注销/GDM 登录 6 s、新 daemon/tray 10 s 自启、单实例与 0700/0600、重启自启、系统 journal 脱敏 PASS=15；真实 1.0.0~rc1 升级降级矩阵 PASS；GA 1.0.0 包上复跑 preview.2↔1.0.0、卸载/重装、重启自启与 journal：PASS=34/14/10，均 FAIL=0", evidence: framework/evidence/W-025/ }
   W-026: { title: 依赖 CVE、SBOM 与供应链门禁, owner: QA, status: DONE, note: "0 CVE、151 包许可证 PASS、154 组件 SBOM、F-07 与 VM 渗透 23/23 PASS；总指挥复核合并" }
   W-027: { title: 运行时配置热更新, owner: ARCH, status: DONE, note: "6 字段热更新、事务化写盘、try_lock busy、ConfigApplied 响应、错误码映射与设置窗口异步保存 PASS；非作者复核 C1-C3/R1-R9 已在 709e4c0 + affe49f + bf4138f 修复（含朗读代际隔离）；真实 GTK 点击/真实模型 TTS 重建/跨进程端到端 OUT_OF_SCOPE 由 W-024/W-031/W-032 负责", evidence: framework/evidence/W-027/ }
-  W-028: { title: 长稳与故障注入, owner: QA, status: IN_PROGRESS, note: "2 h mock soak PASS（7200.6 s/6188 cycles，RSS +0.11%，fd/线程无增长，lifecycle PASS）；故障注入 25/25 PASS（21 headless + 4 图形 VM：真实 S3、音频热插拔、实时 IBus 焦点、听写中 kill daemon；含 IME IPC 重连修复 00246af）；GA 包图形复跑 4/4、34 checks、S3 5.27 s PASS；8 h 墙钟四次被宿主/会话中断（最近一次宿主仅开机 23 min），按 ADR-017 改为 2 h 加速 soak（>=24,770 cycles）；当前由 cron 监督运行并可在宿主重启后自动从头重跑；真实 GPU 长稳 VRAM 未运行", evidence: framework/evidence/W-028/ }
+  W-028: { title: 长稳与故障注入, owner: QA, status: DONE, note: "2 h mock soak PASS（7200.6 s/6188 cycles，RSS +0.11%）；故障注入 25/25 PASS（21 headless + 4 图形 VM）；GA 包图形复跑 4/4、34 checks、S3 5.27 s PASS；ADR-017 加速 soak PASS：7200.2 s/43,220 cycles，RSS +0.24%，fd/线程 +0，lifecycle PASS，墙钟连续性 slack -0.2 s；8 h 墙钟未直接测量；真实 GPU 长稳 VRAM NOT_RUN", evidence: framework/evidence/W-028/ }
   W-029: { title: 模型获取与离线 bundle, owner: UI, status: DONE, note: "受控 curl 下载/断点续传/SHA-256/原子落盘、离线 bundle create|verify|import、doctor 指引 PASS；真实 ModelScope 189.1 MiB 传输 PASS；真实内网镜像 NOT_RUN", evidence: framework/evidence/W-029/ }
   W-030: { title: 制品签名与可复现构建, owner: QA, status: DONE, note: "最终 GA 制品两次干净构建 SHA-256 一致；签名/provenance/SBOM/篡改测试 PASS；M-1 信任锚固定 PASS 并含错误/缺失指纹负向测试；按 B-009 生成项目 GA 密钥 7B4E482A… 并入库公钥/指纹，release-check --ga 正式签名 PASS", evidence: framework/evidence/W-030/ }
   W-031: { title: HQ TTS 首包与资源预算, owner: TTS, status: DONE, note: "HQ 首包 15.1 s 未达 2 s，按 NOT_RUN；RSS 6.38 GiB、VRAM 993 MB、停止 0.8 ms、10 句无孤儿、auto 可见降档 PASS；high 非默认；GPU 4.6 GB 超预算", evidence: framework/evidence/W-031/ }
-  W-032: { title: v1.0.0 GA 发布门禁, owner: QA, status: DRAFT, note: "冻结提交 bdc5e04、制品 474c295b…、可复现证据、W-021/W-026 GA、W-025 GA 矩阵、GA 包图形 4/4、W-009 真人 CER PASS（20 条 ASCEND，二次识别 7.85%）、ADR-017 加速长稳、SEC 决定 GA-BLOCKING:none、release-check --ga 正式签名均 PASS；仅待 ADR-017 soak 产物与 tag", evidence: framework/evidence/W-032/ }
+  W-032: { title: v1.0.0 GA 发布门禁, owner: QA, status: DONE, note: "冻结提交 bdc5e04、制品 474c295b…、可复现证据、W-021/W-026 GA、W-025 GA 矩阵、GA 包图形 4/4、W-009 真人 CER PASS（20 条 ASCEND，二次识别 7.85%）、ADR-017 加速 soak PASS（7,200.2 s/43,220 cycles）、SEC 决定 GA-BLOCKING:none、release-check --ga 正式签名均 PASS；W-032 verify PASS=20 FAIL=0 NOT_RUN=0；annotated tag v1.0.0 已创建", evidence: framework/evidence/W-032/ }
   W-033: { title: XDG GlobalShortcuts 宿主 app id 注册, owner: ARCH, status: CANCELLED, reason: ADR-013 取消全局快捷键；不得合并 portal app-id 分支 }
   W-034: { title: 输入框聚焦自动听写与焦点安全（移除 portal 触发）, owner: IME, status: DONE, evidence: framework/evidence/W-034/ }
   W-035: { title: selftest 与用户配置隔离, owner: QA, status: DONE, evidence: framework/evidence/W-035/ }
@@ -69,8 +69,17 @@ cards:
   W-037: { title: 托盘朗读选中文本/最近转写闭环（缺陷卡）, owner: UI, status: DONE, depends: W-017/W-024, note: "删除始终失败的 Read selection aloud，替换为 Read latest transcript；无数据通知、提交后朗读、Stop speaking 与隐私边界 PASS；可听播放/物理点击/原始选中文本断言 NOT_RUN", evidence: framework/evidence/W-037/ }
 
 releases:
-  current: 0.2.0-preview.2
+  current: 1.0.0
   artifacts:
+    - version: 1.0.0
+      deb: dist/wrone_1.0.0_amd64.deb
+      size_bytes: 12092096
+      sha256: 474c295b9d5b5f54b9667cff938673cb64dae699a989e3261f05034a33f8279c
+      source_commit: bdc5e04c849a0abc666e4d19092e962c7363384c
+      tag: v1.0.0
+      channel: ga
+      status: RELEASED
+      evidence: framework/evidence/W-021/, framework/evidence/W-032/, framework/evidence/W-025/ga/
     - version: 0.2.0-preview.2
       deb: dist/wrone_0.2.0-preview.2_amd64.deb
       size_bytes: 12160914
@@ -91,7 +100,7 @@ releases:
       reason: wrone-ibus 发送裸字符串 CommitText/UpdatePreeditText，ibus-daemon 丢弃，DICTATION_COMMIT=FAIL
   ga_not_run:
     - W-027 范围外证据：真实模型 TTS 热重建（W-031/W-032）、跨进程端到端（W-032）
-    - W-028 残余：ADR-017 加速 soak（2 h 墙钟/>=24,770 cycles，cron 监督运行中，宿主重启会从头重跑）；8 h 墙钟未直接测量；真实 GPU 长稳 VRAM 增长（2 h soak、25/25 故障用例、GA 包 4/4 图形复跑已 PASS）
+    - W-028 残余：8 h 墙钟未直接测量（ADR-017 2 h 加速 soak PASS：7,200.2 s/43,220 cycles，RSS +0.24%）；真实 GPU 长稳 VRAM 增长未采样（2 h soak、25/25 故障用例、GA 包 4/4 图形复跑已 PASS）
     - W-029 残余：真实内网镜像未实测（离线 fixture、URL 派生、真实 ModelScope 189.1 MiB 传输与 bundle PASS）
     - W-030 残余：无（GA 签名/provenance 已在最终制品上 PASS；密钥为本机项目信任锚，非 HSM/外部 CA）
     - W-031 HQ TTS 首包 15.1 s 未达 2 s（NOT_RUN；high 非默认、auto 降档可见，RSS/VRAM/停止/10 句已 PASS）

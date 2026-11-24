@@ -1,0 +1,47 @@
+W-028 ADR-017 accelerated GA soak — provenance
+================================================
+
+artifact:      framework/evidence/W-028/soak-accel/soak-20261124-191302.json
+artifact sha256: d5c6ed40c5f6b6e125cdd1b1a322de5c895211ae9103f67ddbd4df72023932d5
+summary:       framework/evidence/W-028/soak-accel/soak-20261124-191302.md
+daemon log:    framework/evidence/W-028/soak-accel/logs/soak-20261124-191302.daemon.log
+
+mode:          mock (NullSink; no real pw-record/pw-play)
+command:       bash scripts/soak.sh --duration 2h --interval 30 --warmup 5m \
+                 --cycle-gap 0 --out-dir framework/evidence/W-028/soak-accel
+supervisor:    framework/evidence/W-028/soak-accel/supervisor.sh
+supervisor sha256: 619b4e50e8e1acdfc00fc746235a7bcf5809dd5f961e4c1063c75f330a69cc1a
+started:       2026-11-24T19:13:03+08:00 (2026-11-24T11:13:03Z)
+finished:      2026-11-24T21:13:03+08:00
+duration_s:    7200.159
+cycles:        43220
+samples:       241 (30 s interval, 5 min warmup)
+
+source freeze: bdc5e04c849a0abc666e4d19092e962c7363384c (product sources)
+start HEAD:    875e1e2 (19:13; evidence/docs only after the freeze)
+end HEAD:      92bd2d9 (19:21; evidence/docs only after the freeze)
+source check:  git diff bdc5e04..HEAD contains no product/packaging/scripts files
+binary:        target/debug/wrone
+binary sha256: fcba7d648c158b949892d3e994a81da1085bf648fc6376ac7afd31e6dc0af715
+toolchain:     RUSTUP_TOOLCHAIN=stable, CARGO_NET_OFFLINE=true
+runtime:       Linux 7.0.0-44-generic, boot_id 748a7524-f141-4c5a-834e-c9a260f6ba9d
+host:          <HOSTNAME>
+
+gate results
+------------
+check_soak.py --min-duration 7200 --min-cycles 24770:
+  PASS: 7200.2 s, 43220 cycles, RSS growth 0.2399%, fd delta 0, thread delta 0,
+        lifecycle exit=0 residual=0, no cycle errors
+
+check_wallclock.py:
+  PASS: daemon wall span 7200.0 s vs recorded 7200.2 s (slack -0.2 s),
+        no suspend/reboot gap inside the run
+
+notes
+-----
+- 43,220 cycles is the 8 h-equivalent cycle volume per ADR-017 (8 h at the
+  measured 1.163 s/cycle = 24,763 cycles; the gate requires >=24,770).
+- The 2 h wall-clock dimension is the accepted ADR-017 substitute; the 8 h
+  wall-clock dimension was NOT measured directly and is not claimed.
+- VRAM growth was not sampled in mock mode; real-GPU long-run VRAM remains
+  NOT_RUN (absolute HQ VRAM is recorded in W-031).
