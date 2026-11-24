@@ -2,11 +2,13 @@
 
 - 结论：2 h mock soak、25/25 故障用例与 4/4 图形 VM 场景 PASS；
   v1.0.0 GA 候选包上的图形 VM 套件于 2026-11-19 复跑 PASS（4/4、34 checks、
-  真实 S3）。连续 8 h 墙钟 soak 三次被宿主/会话中断，按 ADR-017 改为
-  2 h 加速 soak（`--cycle-gap 0`，要求 ≥24,770 cycles）；产物与门禁结果
-  以 `soak-accel/` 为准。真实 GPU 的长时间 VRAM 增长采样仍为 `NOT_RUN`。
+  真实 S3）。连续 8 h 墙钟 soak 三次被宿主/会话中断；按 ADR-017 改为
+  2 h 加速 soak（`--cycle-gap 0`，要求 ≥24,770 cycles）后又被宿主关机
+  中断两次。当前一轮由 cron 监督运行，产物与门禁结果以 `soak-accel/`
+  为准。真实 GPU 的长时间 VRAM 增长采样仍为 `NOT_RUN`。
 - 日期：2026-11-13（soak/headless）；2026-11-18（RC1 图形 VM）；
-  2026-11-19（GA 包图形复跑）；2026-11-21（ADR-017 加速 soak）
+  2026-11-19（GA 包图形复跑）；2026-11-21（ADR-017）；
+  2026-11-24（cron 监督的加速 soak）
 - 工具链：`RUSTUP_TOOLCHAIN=stable`（rustc 1.99.0），`CARGO_NET_OFFLINE=true`
 - 分支：`main`（GA 候选提交 `fafb51e`）
 - 卡片门禁：`bash scripts/verify-card.sh W-028`；8 h 墙钟维度按 ADR-017
@@ -19,10 +21,10 @@
 | 2 h soak 无崩溃/挂起/状态机卡死 | `soak-2h/soak-*.json`、`.md` | PASS |
 | 资源增长在阈值内 | 同左：RSS ≤10%、VRAM ≤5%、fd/线程 ≤+8 | PASS（mock） |
 | 200 次听写后无残留子进程 | `soak-20261113-120606.json` + lifecycle | PASS |
-| 故障注入有明确错误/恢复 | `faults/faults-20261113-123131.{json,md}` | PASS=21/25 |
+| 故障注入有明确错误/恢复 | `faults/faults-20261113-123131.{json,md}` | PASS 21/25 headless + 4/4 图形 = 25/25 |
 | suspend/resume、音频热插拔、真实 IBus 焦点、听写中 kill daemon | `graphical/runs/20261118-140337/`（RC1） | PASS 4/4 |
 | 同上，在 v1.0.0 GA 包上复跑 | `graphical/runs/20261119-184120/` | PASS 4/4 |
-| 8 h GA soak | `soak-8h/`（2026-11-19 18:43 启动） | 运行中，未写成 PASS |
+| ADR-017 加速 GA soak | `soak-accel/`（2026-11-24 19:13 启动，cron 监督） | 运行中，未写成 PASS |
 | 真实 GPU 长稳 VRAM 增长 | mock soak 不采样 | `NOT_RUN` |
 
 ## 2 h mock soak
@@ -165,8 +167,17 @@ WRONE_VM_REBOOT=1 bash framework/evidence/W-028/graphical/run-graphical.sh
   `soak-8h/logs/soak-20261120-141718.*` 部分日志）；
 - 另有一次会话丢失未留下完整产物。
 
-这些是测试环境中止，不是产品失败；按 F-10 不写成 PASS。ADR-017 将 GA
-长稳门禁改为**连续 2 h、8 h 等效循环量**：
+ADR-017 接受后又两次以 systemd 用户单元启动 2 h 加速 soak，都因宿主
+关机/重启中断：2026-11-21 16:00 启动、16:08 宿主关机；2026-11-23 12:04
+启动、12:20 宿主重启（该次开机仅 23 min）。日志分别归档在
+`soak-accel/attempts/20261121-160018/` 与 `soak-accel/attempts/20261123-120401/`
+（两次 daemon 都正常收到 shutdown 信号后退出）。这些是测试环境中止，
+不是产品失败；按 F-10 不写成 PASS。
+2026-11-24 19:13 起改由 **cron 监督脚本**运行：脚本存放在
+`~/.local/bin/`（不再随 `/tmp` 重启丢失），每分钟检查一次，宿主重启后
+自动把被中断的日志归档并**从零开始**新一轮 2 h，不会拼接分段日志。
+
+ADR-017 将 GA 长稳门禁改为**连续 2 h、8 h 等效循环量**：
 
 - 命令（cron 脱离 tmux/智能体会话；非交互环境无法获得 `systemd-inhibit`
   授权，改用墙钟起止与 `duration_s` 差值校验未发生 suspend/中断）：
@@ -175,7 +186,9 @@ WRONE_VM_REBOOT=1 bash framework/evidence/W-028/graphical/run-graphical.sh
 - 门禁：≥7,200 s、≥24,770 cycles、warmup 完整、RSS/fd/线程阈值不变、
   lifecycle PASS、无 cycle error。
 - 产物：`soak-accel/soak-<stamp>.{json,md}`、`logs/`、`provenance.txt`
-  （HEAD、`target/debug/wrone` SHA-256、开始/结束时间）。
+  （HEAD、`target/debug/wrone` SHA-256、开始/结束时间）；监督脚本
+  `soak-accel/supervisor.sh` 由用户 crontab 每分钟调用，宿主重启后自动
+  归档中断日志并从头重跑，校验通过才写 `~/.local/state/wrone-soak-accel/done`。
 - 披露：实际墙钟覆盖是 2 h；8 h 墙钟维度未直接测量。W-032 必须把该项
   打印为 `ADR-017 accelerated soak`，不得写成 “8 h soak PASS”。
 

@@ -11,9 +11,9 @@
 > **上一版**：`0.2.0-preview.2`（预览版；全局热键触发，不是 GA）
 >
 > **发布状态**：本文件是 v1.0.0 GA 候选的发布说明。只有在
-> `framework/evidence/W-032/` 的 GA 门禁、8 h soak、真实 VM 升级路径和
-> 签名校验全部通过后，才能把该候选作为 GA 发布。未通过前不得对外分发
-> 或宣称 GA。
+> `framework/evidence/W-032/` 的 GA 门禁、ADR-017 加速长稳、真实 VM
+> 升级路径和签名校验全部通过后，才能把该候选作为 GA 发布。未通过前
+> 不得对外分发或宣称 GA。
 
 Wrone 是一个完全离线的中英语音输入法。它通过 IBus 把文本直接提交到焦点
 应用，使用 sherpa-onnx 流式识别、可选的 SenseVoice 二次识别、llama.cpp
@@ -92,7 +92,9 @@ systemctl --user status wrone-daemon.service
   1.0.0，并重启检查自启/权限，矩阵与重启检查均 `FAIL=0`。
 - **W-028**：2 h mock soak、25/25 故障注入（含 4 个图形 VM 场景：真实
   S3、音频热插拔、实时 IBus 焦点、听写中 kill daemon）；GA 包上图形套件
-  复跑 4/4、34 checks、S3 5.27 s。8 h GA soak 在冻结产品源码上运行。
+  复跑 4/4、34 checks、S3 5.27 s。ADR-017 加速 soak（2 h 连续、
+  `--cycle-gap 0`、≥24,770 cycles）在冻结产品源码上运行；8 h 墙钟未直接
+  测量，按 ADR-017 披露。
 - **W-030**：两次干净构建 SHA-256 一致、SBOM、provenance、分离签名与
   篡改失败关闭（预览密钥）；GA 信任锚固定已实现。按 B-009 生成项目 GA
   密钥 `7B4E482A…`，`release-check.sh --ga` 在最终制品上 PASS（可复现
@@ -109,6 +111,10 @@ systemctl --user status wrone-daemon.service
   语料是香港中英双语自发对话，英文子集只有 49 个参考词，且全部为安静
   近讲录音；这些数字不构成对普通话/英语通用准确率的承诺。报告与许可见
   `framework/evidence/W-009/`。
+- **包内 README 是冻结候选快照**：`/usr/share/doc/wrone/README.md` 取自
+  制品冻结提交 `bdc5e04`，其中仍写着“GA 候选、待长稳/CER”。GA 状态以本
+  文件与 `framework/evidence/W-032/` 为准；为保持可复现构建、签名、升级
+  矩阵与图形证据有效，未在冻结后改动包内容。
 - **HQ TTS 首包未达 2 s**：Qwen3-TTS HQ one-shot 实测 14.7–15.1 s；
   `high` 保持非默认档，`auto` 只在预检通过时选择 HQ，降档会输出可见
   事件。默认的 Kokoro `balanced` 档满足首包预算。

@@ -128,7 +128,7 @@ GA 模式：
   manifest、provenance、SBOM 与包内容回验 PASS。最终
   `release-check.sh --ga` 在证据提交 B `86d1cf3` 上 PASS，日志见
   `framework/evidence/W-032/release-check-ga.log`；`v1.0.0` tag 由
-  W-032 在 8 h soak 通过后创建。
+  W-032 在 ADR-017 加速 soak 通过后创建。
 
 ## 4. SBOM 与 provenance
 

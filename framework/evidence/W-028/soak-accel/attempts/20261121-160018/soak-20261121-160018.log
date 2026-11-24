@@ -1,0 +1,13 @@
+== soak environment ==
+root:       /home/user/.local/share/opencode/worktree/4d7d0f/release-w-032-ga
+mode:       mock
+started:    2026-11-21T16:00:18+08:00
+duration:   2h
+cycles:     0
+interval:   30 s
+warmup:     5m s
+cycle gap:  0 s
+sandbox:    /tmp/wrone-soak.qCxHUR
+wrone 1.0.0
+daemon pid: 17099
+socket:     /tmp/wrone-soak.qCxHUR/run/wrone/daemon.sock (mode 600)

@@ -110,7 +110,7 @@ v1.0.0 必须同时满足：
 | W-024 | UI | 真实 Wayland 设置窗口（6 组）、托盘状态、键盘/Orca/缩放/主题 | DONE（物理 RC `1.0.0~rc1`：明/暗/真实 200%/错误页/托盘/键盘保存/重开截图、Orca/AT-SPI、D-BusMenu PASS；`NOT_RUN=0`） |
 | W-037 | UI / TTS | 托盘朗读选中文本/最近转写闭环（W-024 缺陷） | DONE（`Read latest transcript` 与失败通知 PASS；可听播放/原始选中文本 `NOT_RUN`，物理点击已由 W-024 覆盖） |
 | W-025 | UI / ARCH | 真实 user systemd、kill -9 恢复、升级/降级/卸载、日志脱敏 | DONE（物理 seat0/tty2 注销/GDM 登录 6 s、10 s 自启、重启自启、系统 journal PASS=15、真实 RC 升级矩阵 PASS；IBus 提交归 W-023，GA 路径由 W-032 复跑） |
-| W-009 | VOICE | 20 条真人中英混合 CER 语料与质量门禁 | BLOCKED（缺语料） |
+| W-009 | VOICE | 20 条真人中英混合 CER 语料与质量门禁 | DONE（ASCEND 20 条：10 zh/5 en/5 mixed，5 说话人；GA 二进制上二次识别 CER 7.85% vs 流式 35.76%，RTF 0.042，峰值 RSS 635 MiB，`PASS=6 FAIL=0`） |
 | W-031 | TTS | HQ TTS 首包 ≤2 s、RSS/VRAM 预算与 `auto` 策略 | DONE（首包 15.1 s `NOT_RUN`；RSS/VRAM/停止/10 句/降档 PASS，`high` 非默认） |
 
 W-003 为历史 DONE；W-033 已 `CANCELLED`，由 W-034/W-036 清理其代码与
@@ -235,9 +235,10 @@ bash framework/evidence/W-030/verify.sh
 
 - [x] 0 个 high/critical CVE；许可证 allowlist 通过；SBOM 生成（W-026，`framework/evidence/W-026/`）
 - [x] 配置热更新事务化，失败不落盘、不半生效（W-027，`framework/evidence/W-027/`；GTK/模型重建/端到端 OUT_OF_SCOPE）
-- [ ] 2 h soak PASS；故障注入 25/25 PASS（21 headless + 4 图形 VM
+- [x] 2 h soak PASS；故障注入 25/25 PASS（21 headless + 4 图形 VM
   `suspend_resume`/`audio_hotplug`/`live_ibus_focus`/`daemon_kill_live_dictation`；
-  W-028 `graphical/runs/20261118-140337/`）；8 h soak 在 GA 前补跑
+  W-028 `graphical/runs/20261118-140337/`）；GA 包图形复跑 4/4
+- [ ] ADR-017 加速 soak（2 h、≥24,770 cycles）在 GA 前完成并通过
 - [x] 模型下载/离线 bundle 在断网环境可复现（W-029，`framework/evidence/W-029/`；真实 ModelScope/内网镜像仍 NOT_RUN）
 - [x] 两次构建 SHA-256 一致；签名与校验和可验证（W-030，`framework/evidence/W-030/`；本地预览密钥，GA 密钥仪式见 B-009）
 
@@ -279,7 +280,7 @@ bash framework/evidence/W-032/verify.sh
 | 历史脚本仍传 `--no-hotkeys` | 删除参数导致证据脚本失败 | v1.0.0 保留隐藏 no-op；W-036 文档标废弃 |
 | 本机快捷键未完全恢复 | 用户信任受损 | 已清 dconf 注册并卸载本机 Wrone；用户重新登录后复核系统快捷键；证据 `host-cleanup-20261106.log` |
 | 测试机无物理麦克风/扬声器 | 无法做真实语音验收 | 准备 USB 麦克风/耳机；或明确 `NOT_RUN` 并阻止 GA |
-| 真人 CER 语料缺失/授权不清 | W-009 持续 `BLOCKED` | 先定 20 条语料协议与授权；音频不入 Git，只提交 manifest + SHA-256 |
+| 真人 CER 语料缺失/授权不清 | W-009 `BLOCKED` | 已用 ASCEND（CC-BY-SA-4.0）20 条真人录音解决；音频只入证据目录并标注许可，manifest 记录 SHA-256 与来源 |
 | HQ TTS 显存/首包不达标 | “高质量语音”声明不成立 | W-031 先测 GPU；不达标则 `high` 非默认、`auto` 可见降档，GA 文案不得夸大 |
 | 同时驻留 LLM + HQ TTS 触发 OOM | 运行时崩溃 | 预检 + 互斥 + one-shot；W-028 故障注入覆盖 |
 | 离线环境无法更新 CVE 库 | W-026 门禁 `NOT_RUN` | 固定 advisory DB 快照 + SHA-256；发布时更新并在 manifest 记录 |
@@ -288,16 +289,18 @@ bash framework/evidence/W-032/verify.sh
 
 ## 8. 待老板确认
 
-1. **语料**：谁提供 20 条真人中英混合录音？是否允许用于内部质量门禁？
+1. ~~**语料**：谁提供 20 条真人中英混合录音？是否允许用于内部质量门禁？~~
+   已解决：使用 ASCEND（CC-BY-SA-4.0）公开真人录音 20 条，许可见
+   `framework/evidence/W-009/corpus/LICENSE-ASCEND.md`。
 2. **HQ 档**：HQ TTS 是 GA 硬门槛，还是允许 `auto` 降档、`high` 保持非默认？
 3. **分发**：v1.0.0 只发签名 `.deb` + 校验和，还是要 PPA/apt 仓库？签名密钥由谁保管？
 4. **验收硬件**：真实 Wayland 验收用哪台机器？是否有物理麦克风/扬声器？是否接受视频 + 日志作为人工证据？
 5. **版本**：GA 直接 `1.0.0`，还是先出 `0.3.0` RC 再升 `1.0.0`？
 6. **焦点边界**：是否接受“不上报 `ContentType` 的客户端按普通输入框处理”这一限制？若要求更强保证，需要额外的应用/桌面集成，另开 ADR。
 
-W-023/W-024/W-025/W-027/W-029/W-030/W-031/W-034/W-035/W-036/W-037 已
-`DONE`；W-028 保持 `IN_PROGRESS`（等待 GA 制品 8 h soak 与 GA 包图形场景
-复跑），W-032 保持 `DRAFT`，不得把 `NOT_RUN` 写成 `PASS`。
+W-023/W-024/W-025/W-027/W-029/W-030/W-031/W-034/W-035/W-036/W-037/W-009
+已 `DONE`；W-028 保持 `IN_PROGRESS`（等待 ADR-017 加速 soak；GA 包图形
+场景复跑已 PASS），W-032 保持 `DRAFT`，不得把 `NOT_RUN` 写成 `PASS`。
 
 ## 9. 完成定义（每张卡）
 

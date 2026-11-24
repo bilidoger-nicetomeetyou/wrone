@@ -22,7 +22,7 @@
 | 供应链 | GA 制品 SBOM 154 components / 3 native；CVE 0；许可证 151 包 | `framework/evidence/W-026/audit-latest/` |
 | W-025 GA | `preview.2 → 1.0.0 → preview.2 → 1.0.0 → 卸载 → 1.0.0`，配置/哨兵/11 个模型文件保持；重启自启与 journal 脱敏 PASS | `framework/evidence/W-025/ga/run/` |
 | 图形 VM | GA 包上 4/4 场景、34 checks、真实 S3 5.27 s；IME sha256 `7e13594f…` | `framework/evidence/W-028/graphical/runs/20261120-142946/` |
-| 长稳 soak | ADR-017 加速门禁：2026-11-23 12:04 启动，2 h 连续、`--cycle-gap 0`、要求 ≥24,770 cycles；systemd 单元被会话清理中止后改用 cron 脱离会话运行 | `framework/evidence/W-028/soak-accel/`（运行中） |
+| 长稳 soak | ADR-017 加速门禁：2026-11-24 19:13 启动，2 h 连续、`--cycle-gap 0`、要求 ≥24,770 cycles；cron 监督，宿主重启后从头重跑 | `framework/evidence/W-028/soak-accel/`（运行中） |
 | W-009 真人 CER | ASCEND 20 条（10 zh/5 en/5 mixed，5 说话人）；流式 CER 35.76%、二次识别 7.85%、RTF 0.042、峰值 RSS 635 MiB | `framework/evidence/W-009/cer-report.json` |
 | GA 密钥 | 项目 GA 密钥 `7B4E482A8080B7C3D31512BB74B5BC393D9F1B04`；公钥与固定指纹已入库；与本地预览密钥分离 | `framework/evidence/W-030/ga-key.{asc,fingerprint}` |
 | GA 签名 | `release-check.sh --ga` PASS：可复现重建、签名、provenance、SBOM、篡改/错误指纹失败关闭 | `framework/evidence/W-032/release-check-ga.log` |
@@ -138,7 +138,7 @@ M-1 的信任锚固定同样用一次性钥匙验证：正确固定指纹 PASS�
 
 ## 未关闭阻断
 
-1. **W-028 ADR-017 加速 soak**：2 h 连续运行中（2026-11-23 12:04 启动，
+1. **W-028 ADR-017 加速 soak**：2 h 连续运行中（2026-11-24 19:13 启动，
    预计 14:04 完成）；必须通过 `framework/evidence/W-028/verify.sh` 的
    时长/cycle/资源/lifecycle 门禁。8 h 墙钟未直接测量；真实 GPU 长期
    VRAM 增长仍为 `NOT_RUN`。
