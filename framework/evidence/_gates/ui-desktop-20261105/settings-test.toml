@@ -1,0 +1,47 @@
+[audio]
+capture_command = "pw-record"
+sample_rate = 16000
+max_recording_seconds = 60
+vad_enabled = true
+
+[asr]
+backend = "sherpa"
+profile = "asr-zh-en-streaming"
+model_dir = "/home/user/.local/share/wrone/models/asr-streaming-zipformer-bilingual-zh-en"
+language = "en"
+num_threads = 2
+endpoint_silence_ms = 600
+quality = "balanced"
+
+[llm]
+enabled = true
+server_binary = "/home/user/llama.cpp/App/llama-server"
+model = "/home/user/.local/share/wrone/models/llm-qwen3-0.6b-q4-k-m/Qwen3-0.6B-Q4_K_M.gguf"
+host = "127.0.0.1"
+port = 0
+timeout_ms = 1500
+max_tokens = 256
+gpu_layers = 99
+ctx_size = 4096
+extra_args = []
+
+[tts]
+enabled = true
+backend = "sherpa-kokoro"
+profile = "tts-kokoro-zh-en"
+quality = "balanced"
+model_dir = "/home/user/.local/share/wrone/models/tts-kokoro-multi-lang-v1-1-fp32"
+voice = "zh"
+speed = 1.0
+cache_enabled = true
+
+[hotkeys]
+toggle_dictation = "Ctrl+Alt+D"
+speak_selection = "Ctrl+Alt+E"
+stop_speaking = "Ctrl+Alt+F"
+cancel = "Ctrl+Escape"
+
+[privacy]
+log_transcripts = false
+retain_history = true
+history_limit = 100

@@ -1,0 +1,297 @@
+
+=== environment ===
+root: /home/user/AndroidStudioProjects/wrone-project/wrone
+date: 2026-11-17T09:40:11+08:00
+rustup toolchain: stable
+rustc 1.99.0 (b940084d7 2026-09-28)
+cargo 1.99.0 (5f94df478 2026-08-27)
+Linux <HOSTNAME> 7.0.0-43-generic #43-Ubuntu SMP PREEMPT_DYNAMIC Fri Oct 23 13:25:25 UTC 2026 x86_64 GNU/Linux
+
+=== governance files ===
+PASS    file AGENTS.md
+PASS    file framework/freeze/FROZEN-baseline.yaml
+PASS    file framework/STATUS.yaml
+PASS    file tasks/plan.md
+PASS    file framework/docs/PROJECT-001/04-task-cards.md
+PASS    file framework/models.toml
+freeze clauses: 13 (expect >=13)
+adrs:           15 (expect >=8)
+task cards:     37 (expect >=20)
+PASS    governance counts
+
+=== G0 fmt ===
++ cargo fmt --all -- --check
+PASS    G0 fmt (220 ms)
+
+=== G0 clippy ===
++ cargo clippy --workspace --all-targets -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.08s
+PASS    G0 clippy (120 ms)
+
+=== G1 tests ===
++ cargo test --workspace
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.08s
+     Running unittests src/lib.rs (target/debug/deps/wrone_asr-11d5606d7bb533dd)
+
+running 10 tests
+test model::tests::garbage_tokens_are_rejected ... ok
+test model::tests::garbage_onnx_is_rejected_before_sherpa ... ok
+test model::tests::graph_without_nodes_is_rejected ... ok
+test model::tests::missing_directory_is_reported ... ok
+test model::tests::truncated_onnx_is_rejected ... ok
+test model::tests::missing_offline_model_is_reported ... ok
+test tests::mock_engine_emits_partial_then_final ... ok
+test model::tests::duplicate_token_ids_are_rejected ... ok
+test model::tests::valid_fixture_passes_validation ... ok
+test model::tests::discovers_epoch_suffixed_zipformer_files ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/sherpa_real.rs (target/debug/deps/sherpa_real-47a9d30d5e2e747f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/wrone_audio-54d3b3e7de631652)
+
+running 27 tests
+test capture::tests::args_are_arrays_and_include_device ... ok
+test capture::tests::rejects_bad_sample_rate ... ok
+test capture::tests::converts_s16le_to_normalized_f32 ... ok
+test devices::tests::parses_sources_and_ignores_sinks ... ok
+test playback::tests::empty_buffer_is_rejected ... ok
+test devices::tests::matches_name_nick_description_and_serial ... ok
+test playback::tests::null_sink_reports_not_playing ... ok
+test devices::tests::unknown_device_lists_available_sources ... ok
+test resample::tests::rejects_zero_rate ... ok
+test resample::tests::same_rate_is_identity ... ok
+test vad::tests::pre_roll_is_included_in_the_recording ... ok
+test vad::tests::no_speech_has_a_clear_error ... ok
+test resample::tests::downsamples_length ... ok
+test capture::tests::failing_capture_reports_device_and_exit_code ... ok
+test resample::tests::preserves_dc_approximately ... ok
+test wav::tests::rejects_missing_file ... ok
+test wav::tests::rejects_truncated_wav_payload ... ok
+test wav::tests::rejects_stereo_input ... ok
+test vad::tests::pure_silence_is_not_speech ... ok
+test vad::tests::max_duration_stops_a_long_utterance ... ok
+test playback::tests::failing_pw_play_is_reported_instead_of_silent_playback ... FAILED
+test vad::tests::tone_starts_and_endpoint_silence_stops ... ok
+test wav::tests::wav_source_round_trips_samples ... ok
+test capture::tests::stop_reaps_the_capture_process ... ok
+test playback::tests::successful_short_pw_play_is_not_an_error ... ok
+test capture::tests::external_control_stops_a_blocked_reader ... ok
+test playback::tests::running_pw_play_is_returned_and_can_be_stopped ... ok
+
+failures:
+
+---- playback::tests::failing_pw_play_is_reported_instead_of_silent_playback stdout ----
+
+thread 'playback::tests::failing_pw_play_is_reported_instead_of_silent_playback' (17235) panicked at crates/wrone-audio/src/playback.rs:267:9:
+audio error: cannot start /tmp/.tmpiIdxrC/pw-play: Text file busy (os error 26)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    playback::tests::failing_pw_play_is_reported_instead_of_silent_playback
+
+test result: FAILED. 26 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+error: test failed, to rerun pass `-p wrone-audio --lib`
+FAIL    G1 tests (exit 101, 150 ms)
+
+=== G2 selftest ===
++ cargo run -p wrone-cli -- selftest
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running `target/debug/wrone selftest`
+[2m2026-11-17T01:40:12.467511Z[0m [32m INFO[0m final text is ready for commit [3mevent[0m[2m=[0m"final_text_ready" [3mchars[0m[2m=[0m6 [3mused_llm[0m[2m=[0mtrue
+selftest PASS: state machine + rewrite + playback lifecycle
+PASS    G2 selftest (90 ms)
+
+=== W-020 security audit ===
++ bash scripts/audit-security.sh
+
+-- environment --
+root: /home/user/AndroidStudioProjects/wrone-project/wrone
+date: 2026-11-17T09:40:12+08:00
+out:  /home/user/AndroidStudioProjects/wrone-project/wrone/framework/evidence/W-020/audit-latest
+toolchain: stable
+cargo offline: true
+
+-- static scan (production Rust) --
+scanned_files=64
+violations=0
+PASS    no shell execution, wildcard bind, cloud endpoint or non-loopback URL in production Rust
+
+-- network client scope --
+PASS    only wrone-llm owns an HTTP client (loopback rewrite sidecar)
+
+-- model assets --
+PASS    no model artifacts tracked by git (F-05)
+
+-- security tests --
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/deps/wrone_core-7e75f96067dafe89)
+
+running 1 test
+test daemon::tests::security_socket_permissions_are_private ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 77 filtered out; finished in 0.01s
+
+     Running unittests src/lib.rs (target/debug/deps/wrone_foundation-33a557a3d42cdd39)
+
+running 2 tests
+test logging::tests::security_log_redaction_does_not_leak_content ... ok
+test config::tests::security_rejects_non_loopback_llama_server ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 38 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/wrone_tts-0ee480d3a65f6295)
+
+running 2 tests
+test cache::tests::security_cache_files_are_private ... ok
+test llama::tests::security_failure_diagnostics_are_redacted ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 33 filtered out; finished in 0.01s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running unittests src/lib.rs (target/debug/deps/wrone_llm-c320d87c9ec2d655)
+
+running 5 tests
+test rewriter::tests::security_debug_output_redacts_the_api_key ... ok
+test server::tests::build_args_pins_loopback_and_security_flags ... ok
+test server::tests::security_rejects_non_loopback_host ... ok
+test rewriter::tests::security_rejects_non_loopback_urls ... ok
+test server::tests::security_debug_output_redacts_the_api_key ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 27 filtered out; finished in 0.00s
+
+PASS    security tests passed (8/8 named assertions)
+
+-- LLM output validation and fallback --
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/deps/wrone_llm-c320d87c9ec2d655)
+
+running 9 tests
+test validate::tests::accepts_punctuation_case_and_filler_removal ... ok
+test validate::tests::accepts_a_normal_cleanup ... ok
+test validate::tests::rejects_unrequested_translation ... ok
+test validate::tests::rejects_empty ... ok
+test validate::tests::rejects_inserted_or_changed_words ... ok
+test validate::tests::rejects_language_flip ... ok
+test validate::tests::rejects_assistant_answers ... ok
+test validate::tests::strips_code_fences_and_quotes ... ok
+test validate::tests::rejects_runaway_expansion ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 23 filtered out; finished in 0.00s
+
+PASS    sanitize_output validator tests passed
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/deps/wrone_llm-c320d87c9ec2d655)
+
+running 1 test
+test rewriter::tests::rejected_output_falls_back_to_raw_text ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 31 filtered out; finished in 0.00s
+
+PASS    rejected LLM output falls back to the raw transcript
+
+-- runtime setup --
+PASS    workspace CLI builds for the runtime audit
+isolated runtime: /tmp/opencode/wrone-audit-IbUfo0
+config path: /tmp/opencode/wrone-audit-IbUfo0/config/wrone/config.toml
+
+-- secret redaction --
+config get llm.api_key -> <redacted>
+PASS    config get redacts llm.api_key
+PASS    config list does not contain the key
+config file mode: 600
+PASS    config file is 0600
+
+-- daemon socket permissions --
+runtime dir: /tmp/opencode/wrone-audit-IbUfo0/run/wrone mode=700
+socket:      /tmp/opencode/wrone-audit-IbUfo0/run/wrone/daemon.sock mode=600
+pid file:    mode=600
+PASS    runtime directory is 0700
+PASS    IPC socket is 0600
+PASS    pid file is 0600
+
+-- dictation log redaction --
+event state_changed
+event partial_text
+event state_changed
+event state_changed
+event state_changed
+event final_text used_llm=True
+event state_changed
+PASS    mock dictation reached final_text over the IPC socket
+PASS    WRONE_LOG=debug enabled debug output (daemon starting)
+PASS    daemon log does not contain the streaming mock transcript
+PASS    daemon log does not contain the rewritten mock transcript
+PASS    daemon log does not contain the partial mock transcript
+PASS    daemon log does not contain the audit API key
+PASS    daemon shut down cleanly
+
+-- summary --
+PASS=20 FAIL=0 NOT_RUN=0
+artifacts: /home/user/AndroidStudioProjects/wrone-project/wrone/framework/evidence/W-020/audit-latest
+PASS    W-020 security audit (1050 ms)
+
+=== evidence completeness (DONE cards) ===
+PASS    evidence W-001
+PASS    evidence W-002
+PASS    evidence W-003
+PASS    evidence W-004
+PASS    evidence W-005
+PASS    evidence W-006
+PASS    evidence W-007
+PASS    evidence W-008
+PASS    evidence W-010
+PASS    evidence W-011
+PASS    evidence W-012
+PASS    evidence W-013
+PASS    evidence W-014
+PASS    evidence W-015
+PASS    evidence W-016
+PASS    evidence W-017
+PASS    evidence W-018
+PASS    evidence W-019
+PASS    evidence W-020
+PASS    evidence W-021
+PASS    evidence W-022
+PASS    evidence W-023
+PASS    evidence W-024
+PASS    evidence W-025
+PASS    evidence W-026
+PASS    evidence W-027
+PASS    evidence W-029
+PASS    evidence W-030
+PASS    evidence W-031
+PASS    evidence W-034
+PASS    evidence W-035
+PASS    evidence W-036
+PASS    evidence W-037
+PASS    evidence completeness
+
+=== F-05 model assets not tracked ===
+PASS    no tracked model assets
+
+=== summary ===
+PASS=13 FAIL=1 NOT_RUN=0
+total_elapsed_ms=1780 (1.780 s)
+log: /home/user/AndroidStudioProjects/wrone-project/wrone/framework/evidence/_gates/verify-all-20261117-094011.log
+PASS     file:AGENTS.md                                       
+PASS     file:framework/freeze/FROZEN-baseline.yaml           
+PASS     file:framework/STATUS.yaml                           
+PASS     file:tasks/plan.md                                   
+PASS     file:framework/docs/PROJECT-001/04-task-cards.md     
+PASS     file:framework/models.toml                           
+PASS     governance-counts                                    
+PASS     G0 fmt                                               220 ms
+PASS     G0 clippy                                            120 ms
+FAIL     G1 tests                                             exit 101, 150 ms
+PASS     G2 selftest                                          90 ms
+PASS     W-020 security audit                                 1050 ms
+PASS     evidence-completeness                                
+PASS     F-05-model-assets                                    

@@ -1,0 +1,23 @@
+== binaries ==
+== bundled sherpa-onnx libraries ==
+== IBus component ==
+== systemd user units ==
+== desktop entry ==
+== configuration (existing files are preserved) ==
+kept: /home/user/.config/wrone/config.toml
+kept: /home/user/.config/wrone/daemon.env
+== documentation and licenses ==
+systemd: skipped (--no-systemd or systemctl unavailable)
+
+installed Wrone into /home/user/.local
+  binaries: /home/user/.local/bin
+  config:   /home/user/.config/wrone/config.toml (preserved on upgrades)
+  models:   /home/user/.local/share/wrone/models (not installed)
+
+next steps:
+  1. /home/user/.local/bin/wrone doctor
+  2. import models (example):
+     /home/user/.local/bin/wrone models import asr-streaming-zipformer-bilingual-zh-en /path/to/model
+     /home/user/.local/bin/wrone models import asr-sensevoice-small-int8 /path/to/sensevoice
+     /home/user/.local/bin/wrone models import tts-kokoro-multi-lang-v1-1-fp32 /path/to/kokoro
+  3. systemctl --user start wrone-daemon.service wrone-tray.service

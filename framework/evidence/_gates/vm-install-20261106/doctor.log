@@ -1,0 +1,12 @@
+wrone doctor
+  config:   /home/ubuntu/.config/wrone/config.toml
+  models:   /home/ubuntu/.local/share/wrone/models
+  runtime:  /run/user/1000/wrone
+  audio:    pw-record @ 16000 Hz
+  asr:      sherpa / asr-zh-en-streaming
+  llm:      llama-server (enabled=false)
+  tts:      sherpa-kokoro / tts-kokoro-zh-en
+  [ok] pw-record: /usr/bin/pw-record
+  [ok] pw-play: /usr/bin/pw-play
+  [warn] IBus: IPC error: cannot connect to the IBus bus at unix:path=/home/ubuntu/.cache/ibus/dbus-0Vt8VnDi,guid=282726f7b73269b09b437abd6aec37a9: Failed to connect to address `unix:path=/home/ubuntu/.cache/ibus/dbus-0Vt8VnDi,guid=282726f7b73269b09b437abd6aec37a9`: Connection refused (os error 111)
+doctor completed (warnings do not fail the S0 gate)

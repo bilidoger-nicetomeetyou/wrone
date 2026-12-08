@@ -1,0 +1,24 @@
+== binaries ==
+== bundled sherpa-onnx libraries ==
+== IBus component ==
+== systemd user units ==
+== configuration (existing files are preserved) ==
+created: /home/user/.config/wrone/config.toml
+created: /home/user/.config/wrone/daemon.env
+== documentation and licenses ==
+Created symlink '/home/user/.config/systemd/user/graphical-session.target.wants/wrone-daemon.service' → '/home/user/.config/systemd/user/wrone-daemon.service'.
+Created symlink '/home/user/.config/systemd/user/graphical-session.target.wants/wrone-tray.service' → '/home/user/.config/systemd/user/wrone-tray.service'.
+enabled: wrone-daemon.service wrone-tray.service
+
+installed Wrone into /home/user/.local
+  binaries: /home/user/.local/bin
+  config:   /home/user/.config/wrone/config.toml (preserved on upgrades)
+  models:   /home/user/.local/share/wrone/models (not installed)
+
+next steps:
+  1. /home/user/.local/bin/wrone doctor
+  2. import models (example):
+     /home/user/.local/bin/wrone models import asr-streaming-zipformer-bilingual-zh-en /path/to/model
+     /home/user/.local/bin/wrone models import asr-sensevoice-small-int8 /path/to/sensevoice
+     /home/user/.local/bin/wrone models import tts-kokoro-multi-lang-v1-1-fp32 /path/to/kokoro
+  3. systemctl --user start wrone-daemon.service wrone-tray.service

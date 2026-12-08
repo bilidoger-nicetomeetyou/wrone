@@ -1,0 +1,15 @@
+quality:  balanced
+model:    /home/user/.local/share/wrone/models/tts-kokoro-multi-lang-v1-1-fp32/model.onnx
+sha256:   acc4adc175b9  /home/user/.local/share/wrone/models/tts-kokoro-multi-lang-v1-1-fp32/model.onnx
+/workspace/sherpa-onnx/csrc/lexicon.cc:ConvertTokensToIds:93 Unknown token: ❓
+load:     1341 ms
+sample_rate: 24000
+speakers: 103
+warmup:   583 ms
+cache:    miss
+segments: 2
+first_segment_ms: 560
+synth_total_ms: 2613
+peak_rss_kb: 558160
+wav:      framework/evidence/_gates/acoustic-loopback-20261105/tts-ko.wav
+duration_ms: 5729

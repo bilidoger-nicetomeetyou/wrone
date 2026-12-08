@@ -1,0 +1,53 @@
+manifest: 6 profiles
+models:   /home/ubuntu/.local/share/wrone/models
+
+asr-streaming-zipformer-bilingual-zh-en  [asr]
+  license: Apache-2.0
+  runtime: sherpa-onnx
+  files:   4, 189.1 MiB
+  path:    /home/ubuntu/.local/share/wrone/models/asr-streaming-zipformer-bilingual-zh-en
+  link:    /mnt/models/asr/streaming-zipformer-bilingual-zh-en-2023-02-20
+  state:   imported, sha256 verified
+  sha256:  verified
+
+asr-sensevoice-small-int8  [asr]
+  license: Apache-2.0
+  runtime: sherpa-onnx
+  files:   2, 230.4 MiB
+  path:    /home/ubuntu/.local/share/wrone/models/asr-sensevoice-small-int8
+  link:    /mnt/models/asr/sensevoice
+  state:   imported, sha256 verified
+  sha256:  verified
+
+llm-qwen3-0.6b-q4-k-m  [llm]
+  license: Apache-2.0
+  runtime: llama.cpp
+  files:   1, 378.3 MiB
+  path:    /home/ubuntu/.local/share/wrone/models/llm-qwen3-0.6b-q4-k-m
+  state:   missing (run `wrone models import`)
+  sha256:  not checked (missing)
+
+tts-kokoro-multi-lang-v1-1-fp32  [tts]
+  license: Apache-2.0
+  runtime: sherpa-onnx
+  files:   5, 369.5 MiB
+  path:    /home/ubuntu/.local/share/wrone/models/tts-kokoro-multi-lang-v1-1-fp32
+  link:    /mnt/models/tts/kokoro-multi-lang-v1_1
+  state:   imported, sha256 verified
+  sha256:  verified
+
+llm-gemma-4-e2b-it-q4-0  [llm]
+  license: Apache-2.0
+  runtime: llama.cpp
+  files:   1, 2.83 GiB
+  path:    /home/ubuntu/.local/share/wrone/models/llm-gemma-4-e2b-it-q4-0
+  state:   missing (run `wrone models import`)
+  sha256:  not checked (missing)
+
+tts-qwen3-tts-0-6b-q4-k-m  [tts]
+  license: Apache-2.0
+  runtime: llama.cpp
+  files:   2, 936.4 MiB
+  path:    /home/ubuntu/.local/share/wrone/models/tts-qwen3-tts-0-6b-q4-k-m
+  state:   missing (run `wrone models import`)
+  sha256:  not checked (missing)

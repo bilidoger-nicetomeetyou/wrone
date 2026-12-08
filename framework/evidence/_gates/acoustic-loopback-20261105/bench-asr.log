@@ -1,0 +1,100 @@
+{
+  "budgets": {
+    "asr_rtf": 0.5,
+    "asr_second_pass_ms": 800.0,
+    "llm_p95_ms": 900.0,
+    "peak_rss_mb": 3072.0,
+    "peak_vram_mb": 2048.0,
+    "stop_latency_ms": 200.0,
+    "tts_first_packet_ms": 800.0
+  },
+  "host": {
+    "arch": "x86_64",
+    "cpus": 12,
+    "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "os": "linux"
+  },
+  "metrics": {
+    "asr_rtf": {
+      "actual": 0.049,
+      "budget": 0.5,
+      "detail": "streaming decode in 4329 ms",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "ratio"
+    },
+    "asr_second_pass_ms": {
+      "actual": 289.0,
+      "budget": 800.0,
+      "detail": "SenseVoice second pass",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "ms"
+    },
+    "llm_p95_ms": {
+      "actual": null,
+      "budget": 900.0,
+      "detail": "no --llm-model",
+      "pass": null,
+      "source": "real",
+      "status": "not_run",
+      "unit": "ms"
+    },
+    "peak_rss_mb": {
+      "actual": 638.52734375,
+      "budget": 3072.0,
+      "detail": "max VmHWM across the bench process and measured stages",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "MB"
+    },
+    "peak_vram_mb": {
+      "actual": null,
+      "budget": 2048.0,
+      "detail": "no GPU-backed stage ran (pass --llm-model)",
+      "pass": null,
+      "source": "real",
+      "status": "not_run",
+      "unit": "MB"
+    },
+    "stop_latency_ms": {
+      "actual": 0.730002,
+      "budget": 200.0,
+      "detail": "PwPlaySink::stop on a live silent pw-play child",
+      "pass": true,
+      "source": "real",
+      "status": "measured",
+      "unit": "ms"
+    },
+    "tts_first_packet_ms": {
+      "actual": null,
+      "budget": 800.0,
+      "detail": "no --tts-model-dir / WRONE_TTS_MODEL_DIR",
+      "pass": null,
+      "source": "real",
+      "status": "not_run",
+      "unit": "ms"
+    }
+  },
+  "overall": {
+    "budgets_met": true,
+    "failed": 0,
+    "measured": 4,
+    "not_run": 3,
+    "require_all": false,
+    "status": "incomplete"
+  },
+  "schema": "wrone.bench.v1",
+  "version": "0.2.0-preview.2"
+}
+bench: incomplete (measured=4 not_run=3 failed=0)
+  asr_rtf                    0.049 ratio budget 0.5
+  asr_second_pass_ms       289.000 ms    budget 800
+  llm_p95_ms             not_run: no --llm-model
+  peak_rss_mb              638.527 MB    budget 3072
+  peak_vram_mb           not_run: no GPU-backed stage ran (pass --llm-model)
+  stop_latency_ms            0.730 ms    budget 200
+  tts_first_packet_ms    not_run: no --tts-model-dir / WRONE_TTS_MODEL_DIR

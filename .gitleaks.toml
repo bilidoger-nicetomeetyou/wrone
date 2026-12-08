@@ -1,0 +1,15 @@
+[extend]
+useDefault = true
+
+# Exact non-secret strings that gitleaks' generic-api-key heuristic flags in
+# release evidence: public OpenPGP fingerprints, a published SHA-256 checksum,
+# and test-only sentinel values. No credentials are allowlisted here.
+[allowlist]
+description = "Public fingerprints, checksums, and test sentinels in evidence"
+regexes = [
+  '''w0(?:25|26)-[a-z0-9-]+-sentinel''',
+  '''7B4E482A8080B7C3D31512BB74B5BC393D9F1B04''',
+  '''EEFCD0197069FF4C0EEE7A7590AA0E9B53319422''',
+  '''2088446BFB744BDE9FC6FD4D6CEEED662302DC11''',
+  '''a8e0e4ec53810e433789b54a5c0134a7eaa2ffca595a6334d54c00da858841d3''',
+]

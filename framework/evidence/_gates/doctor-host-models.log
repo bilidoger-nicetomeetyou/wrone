@@ -1,0 +1,13 @@
+wrone doctor
+  config:   /home/user/.config/wrone/config.toml
+  models:   /home/user/.local/share/wrone/models
+  runtime:  /run/user/1001/wrone
+  audio:    pw-record @ 16000 Hz
+  asr:      sherpa / asr-zh-en-streaming
+  llm:      llama-server (enabled=true)
+  tts:      sherpa-kokoro / tts-kokoro-zh-en
+  [ok] pw-record: /usr/bin/pw-record
+  [ok] pw-play: /usr/bin/pw-play
+  [ok] llama-server: /home/user/llama.cpp/App/llama-server
+  [ok] IBus global engine: libpinyin
+doctor completed (warnings do not fail the S0 gate)

@@ -1,0 +1,13 @@
+/usr/bin
+/usr/bin/wrone
+/usr/bin/wrone-daemon
+/usr/bin/wrone-ibus
+/usr/bin/wrone-settings
+/usr/bin/wrone-tray
+/usr/lib/systemd/user
+/usr/lib/systemd/user/wrone-daemon.service
+/usr/lib/systemd/user/wrone-tray.service
+/usr/share/ibus/component
+/usr/share/ibus/component/wrone-ibus.component.xml
+--- desktop entry ---
+absent

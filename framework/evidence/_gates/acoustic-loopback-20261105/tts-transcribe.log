@@ -1,0 +1,16 @@
+encoder: /home/user/.local/share/wrone/models/asr-streaming-zipformer-bilingual-zh-en/encoder-epoch-99-avg-1.int8.onnx
+decoder: /home/user/.local/share/wrone/models/asr-streaming-zipformer-bilingual-zh-en/decoder-epoch-99-avg-1.int8.onnx
+joiner:  /home/user/.local/share/wrone/models/asr-streaming-zipformer-bilingual-zh-en/joiner-epoch-99-avg-1.int8.onnx
+sha256:  8fa764187a26  /home/user/.local/share/wrone/models/asr-streaming-zipformer-bilingual-zh-en/encoder-epoch-99-avg-1.int8.onnx
+sha256:  1a70c593d71e  /home/user/.local/share/wrone/models/asr-streaming-zipformer-bilingual-zh-en/decoder-epoch-99-avg-1.int8.onnx
+sha256:  1ed689c5ed19  /home/user/.local/share/wrone/models/asr-streaming-zipformer-bilingual-zh-en/joiner-epoch-99-avg-1.int8.onnx
+sha256:  a8e0e4ec5381  /home/user/.local/share/wrone/models/asr-streaming-zipformer-bilingual-zh-en/tokens.txt
+[2m2026-11-05T08:53:39.728959Z[0m [32m INFO[0m streaming ASR model loaded [3mencoder[0m[2m=[0m/home/user/.local/share/wrone/models/asr-streaming-zipformer-bilingual-zh-en/encoder-epoch-99-avg-1.int8.onnx [3mthreads[0m[2m=[0m2 [3mdecoding[0m[2m=[0mgreedy_search
+load:    1003 ms
+streaming: "您好好欸欸这是离线宇UL烟银叔叔输入入法法测试试今天天天天天天气不错哦" (audio 9000 ms, partials 16, decode 428 ms, rtf 0.048)
+partial:   "您好好欸欸这是离线宇UL烟银叔叔输入入法法测试试今天天天天天天气不错哦"
+sha256:  6cc08b7d7d66  /home/user/.local/share/wrone/models/asr-sensevoice-small-int8/model.int8.onnx
+sha256:  f449eb28dc56  /home/user/.local/share/wrone/models/asr-sensevoice-small-int8/tokens.txt
+[2m2026-11-05T08:53:42.410177Z[0m [32m INFO[0m second-pass ASR model loaded [3mmodel[0m[2m=[0m/home/user/.local/share/wrone/models/asr-sensevoice-small-int8/model.int8.onnx [3mlanguage[0m[2m=[0mauto [3mitn[0m[2m=[0mtrue
+second-pass: "你好，这是离线语音输入法测试。今天天气不错。" (339 ms)
+peak_rss_kb: 648748
