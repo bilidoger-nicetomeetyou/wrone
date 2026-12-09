@@ -380,7 +380,7 @@ def cmd_sbom(args: argparse.Namespace) -> int:
         timestamp = datetime.now(tz=timezone.utc).isoformat().replace("+00:00", "Z")
     serial = uuid.uuid5(
         uuid.NAMESPACE_URL,
-        f"https://github.com/wrone-input/wrone/sbom/{workspace_version}/{args.commit}",
+        f"https://github.com/bilidoger-nicetomeetyou/wrone/sbom/{workspace_version}/{args.commit}",
     )
     sbom = {
         "bomFormat": "CycloneDX",

@@ -1,5 +1,17 @@
 # Wrone
 
+**Offline voice input for Ubuntu.** IBus-native dictation with streaming Chinese/English recognition (sherpa-onnx), local rewriting with llama.cpp, and local speech output with Kokoro. Audio, transcripts, and prompts stay on your machine: no cloud, no account, no telemetry.
+
+- **Platform:** Ubuntu 26.04 LTS · GNOME 50 Wayland · IBus 1.5.34+
+- **Status:** preview / release candidate — not GA. Known limits are documented in [RELEASE-NOTES.md](RELEASE-NOTES.md).
+- **Install:** user-level `.deb`, no sudo — see “安装与卸载” below, then run `wrone doctor` and download the models.
+- **Docs:** [architecture](framework/docs/PROJECT-000/) · [changelog](CHANGELOG.md) · [release notes](RELEASE-NOTES.md)
+- **中文说明:** 见下方 [中文说明](#中文说明)。
+
+---
+
+## 中文说明
+
 **Ubuntu 离线语音输入法**：IBus 直接提交，sherpa-onnx 流式识别，llama.cpp 本地润色，Kokoro 本地朗读。
 
 - 平台：Ubuntu 26.04 LTS / GNOME 50 Wayland / IBus 1.5.34+

@@ -28,7 +28,7 @@ edition = "2024"
 license = "MIT OR Apache-2.0"
 rust-version = "1.99"
 authors = ["Wrone Contributors"]
-repository = "https://example.invalid/wrone"
+repository = "https://github.com/bilidoger-nicetomeetyou/wrone"
 
 [workspace.dependencies]
 anyhow = "1.0"

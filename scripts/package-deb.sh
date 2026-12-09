@@ -236,7 +236,7 @@ Maintainer: Wrone Contributors <wrone@example.invalid>
 Installed-Size: $INSTALLED_SIZE
 Depends: pipewire-bin, ibus, curl, libc6, libgcc-s1, libstdc++6, libgtk-4-1, libadwaita-1-0 (>= 1.4.0)
 Recommends: gnome-shell-extension-appindicator
-Homepage: https://github.com/wrone-input/wrone
+Homepage: https://github.com/bilidoger-nicetomeetyou/wrone
 Description: Offline Chinese/English voice input for Ubuntu
  Wrone is a fully offline voice input method for GNOME Wayland. It commits
  text directly through IBus, uses sherpa-onnx for streaming Chinese/English

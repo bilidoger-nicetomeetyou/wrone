@@ -1,6 +1,6 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: wrone
-Source: https://github.com/wrone-input/wrone
+Source: https://github.com/bilidoger-nicetomeetyou/wrone
 
 Files: *
 Copyright: 2026 Wrone contributors
