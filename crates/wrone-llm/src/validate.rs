@@ -76,10 +76,7 @@ fn language_shape_ok(input: &str, output: &str, language: Language) -> bool {
         Language::En => !output_has_cjk || input_has_cjk,
         Language::Mixed | Language::Auto => {
             // A purely Chinese input must not turn into a purely English answer.
-            if input_has_cjk && !output_has_cjk {
-                return false;
-            }
-            true
+            !(input_has_cjk && !output_has_cjk)
         }
     }
 }
