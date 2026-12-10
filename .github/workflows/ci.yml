@@ -47,7 +47,7 @@ jobs:
       - name: Package structure (mock)
         run: |
           bash scripts/package-deb.sh --mock
-          DEB="$(ls dist/wrone_*+mock_*_"$(dpkg --print-architecture)".deb)"
+          DEB="$(ls dist/wrone_*+mock_"$(dpkg --print-architecture)".deb)"
           dpkg-deb --info "$DEB" >/dev/null
           dpkg-deb --contents "$DEB" >/dev/null
         env:
