@@ -278,8 +278,13 @@ if [[ "$CHANNEL" == ga ]]; then
   # bytes can be compared with the artifact that release-check will sign.
   PKG_VERSION="$VERSION"
 fi
-SOURCE_DATE_EPOCH_VALUE="$(git log -1 --format=%ct)"
+SOURCE_DATE_EPOCH_VALUE="${WRONE_SOURCE_DATE_EPOCH:-$(git log -1 --format=%ct)}"
+[[ "$SOURCE_DATE_EPOCH_VALUE" =~ ^[0-9]+$ ]] \
+  || fail "invalid WRONE_SOURCE_DATE_EPOCH: $SOURCE_DATE_EPOCH_VALUE"
 export SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH_VALUE"
+# package-deb.sh reads this override; keep both names in sync so the two clean
+# builds and the release artifact use the exact same epoch.
+export WRONE_SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH_VALUE"
 SIGN_REPRODUCIBLE=1
 
 echo "== environment =="

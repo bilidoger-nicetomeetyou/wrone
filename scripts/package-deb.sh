@@ -225,7 +225,13 @@ install -m 0644 packaging/licenses/LICENSE-sherpa-onnx "$DOC/LICENSE-SHERPA-ONNX
 install -m 0644 packaging/licenses/LICENSE-onnxruntime "$DOC/LICENSE-ONNXRUNTIME"
 install -m 0644 README.md "$DOC/README.md"
 
-INSTALLED_SIZE="$(du -sk "$STAGE/usr" | cut -f1)"
+# `du` counts filesystem allocation, which depends on the host filesystem and
+# build directory and breaks byte-for-byte reproducibility. Debian defines
+# Installed-Size as an estimate in KiB, so sum the apparent sizes of regular
+# files and round each file up to the next KiB. The package currently has no
+# symlinks; if any are added, include their target lengths explicitly.
+INSTALLED_SIZE="$(find "$STAGE/usr" -type f -printf '%s\n' \
+  | awk '{ total += int(($1 + 1023) / 1024) } END { print total + 0 }')"
 cat >"$STAGE/DEBIAN/control" <<EOF
 Package: wrone
 Version: $PACKAGE_VERSION
