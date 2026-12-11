@@ -43,7 +43,13 @@ jobs:
         run: |
           bash -n scripts/release-check.sh
           bash -n framework/evidence/W-021/verify.sh
-          grep -q '不是 GA 发布' RELEASE-NOTES.md
+          # Keep the channel derivation in sync with W-021/verify.sh.
+          VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+          if [[ "$VERSION" == *preview* || "$VERSION" == *-rc* || "$VERSION" == *~rc* ]]; then
+            grep -Fq '不是 GA 发布' RELEASE-NOTES.md
+          else
+            grep -Fq '<!-- wrone-release-channel: ga -->' RELEASE-NOTES.md
+          fi
       - name: Package structure (mock)
         run: |
           bash scripts/package-deb.sh --mock
