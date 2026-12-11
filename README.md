@@ -3,7 +3,8 @@
 **Offline voice input for Ubuntu.** IBus-native dictation with streaming Chinese/English recognition (sherpa-onnx), local rewriting with llama.cpp, and local speech output with Kokoro. Audio, transcripts, and prompts stay on your machine: no cloud, no account, no telemetry.
 
 - **Platform:** Ubuntu 26.04 LTS · GNOME 50 Wayland · IBus 1.5.34+
-- **Status:** preview / release candidate — not GA. Known limits are documented in [RELEASE-NOTES.md](RELEASE-NOTES.md).
+- **Status:** 1.0.1 stable (GA). `v1.0.0` passed the W-032 GA gate; 1.0.1 is a packaging/metadata recut with unchanged product binaries. Known limits are in [RELEASE-NOTES.md](RELEASE-NOTES.md).
+- **Download:** [v1.0.1 release](https://github.com/bilidoger-nicetomeetyou/wrone/releases/tag/v1.0.1) — signed `.deb`, no model weights.
 - **Install:** user-level `.deb`, no sudo — see “安装与卸载” below, then run `wrone doctor` and download the models.
 - **Docs:** [architecture](framework/docs/PROJECT-000/) · [changelog](CHANGELOG.md) · [release notes](RELEASE-NOTES.md)
 - **中文说明:** 见下方 [中文说明](#中文说明)。
@@ -15,14 +16,12 @@
 **Ubuntu 离线语音输入法**：IBus 直接提交，sherpa-onnx 流式识别，llama.cpp 本地润色，Kokoro 本地朗读。
 
 - 平台：Ubuntu 26.04 LTS / GNOME 50 Wayland / IBus 1.5.34+
-- 状态：**0.2.0-preview.2 预览版 / 发布候选**，不是 GA。daemon 已装配真实 ASR/LLM/TTS
-  并通过固定 WAV 端到端验证；配置/模型 CLI（W-016）、托盘（W-017）、
-  GTK4/Adwaita 设置窗口（W-022）与 `.deb`/无 sudo 安装（W-018）已完成；
-  W-019 默认档性能 7/7、W-020 隐私/安全审计 `PASS=20`、W-021 发布候选门禁
-  已覆盖自动部分。真实 VM 中 ASR → IBus 提交已验证（W-005 修复）；
-  真实 GNOME Wayland（KVM guest）聚焦自动听写、密码/PIN/终端排除与
-  焦点切换压力矩阵已通过 W-023；F-11 残余边界见
-  [`RELEASE-NOTES.md`](RELEASE-NOTES.md)。
+- 状态：**1.0.1 稳定版（GA）**。`v1.0.0` 已通过 W-032 GA 门禁
+  （`PASS=20 FAIL=0 NOT_RUN=0`）；`1.0.1` 是包元数据、README 与发布文档的
+  重切，产品二进制不变（仅版本字符串与一处等价 clippy 简化）。安装步骤、
+  验证范围与已知限制见 [`RELEASE-NOTES.md`](RELEASE-NOTES.md)。
+- 下载：[v1.0.1 Release](https://github.com/bilidoger-nicetomeetyou/wrone/releases/tag/v1.0.1)
+  — 已签名 `.deb`，不含模型权重。
 - 变更记录：[`CHANGELOG.md`](CHANGELOG.md)
 - 发布检查表：[`framework/docs/PROJECT-000/05-release-readiness.md`](framework/docs/PROJECT-000/05-release-readiness.md)
 - 规划：[`CAPABILITY_MAP.md`](CAPABILITY_MAP.md)
@@ -40,76 +39,47 @@ bash scripts/audit-security.sh   # 静态扫描 + 权限 + 脱敏日志
 bash scripts/release-check.sh    # 全量门禁 + 真实包 + 安装/卸载 + 性能/安全
 ```
 
-## 发布候选（W-021）
+## 发布（W-032 / W-021）
 
-当前产物是 `wrone_0.2.0-preview.2_amd64.deb` 预览版。发布构建必须显式重建真实
-引擎包（`package-deb.sh` 默认拒绝覆盖已有制品）；发布门禁在隔离 `HOME` 中
-安装/重装/卸载，重跑默认档性能和隐私审计，并生成
-`dist/SHA256SUMS` 与 `dist/wrone-0.2.0-preview.2-release-manifest.txt`：
+当前产物是 `wrone_1.0.1_amd64.deb`。`1.0.1` 从公开 `main` 重切，只改包元数据、
+README/发布文档与版本字符串；产品代码与 `1.0.0` 相同（`validate.rs` 的
+clippy 等价简化已在 `main` 上通过 CI）。GA 门禁证据见
+`framework/evidence/W-032/`，发布说明见 [`RELEASE-NOTES.md`](RELEASE-NOTES.md)。
+
+发布构建必须显式重建真实引擎包（`package-deb.sh` 默认拒绝覆盖已有制品）：
 
 ```bash
 bash scripts/package-deb.sh --force
 bash scripts/release-check.sh
 (cd dist && sha256sum -c SHA256SUMS)
-cat dist/wrone-0.2.0-preview.2-release-manifest.txt
+cat dist/wrone-1.0.1-release-manifest.txt
 ```
 
-自动化门禁通过**不代表** GA 条件满足：W-009 CER、W-013 HQ 首包、真实桌面
-视觉复核等仍是已知限制；W-023 已在 KVM GNOME Wayland guest 通过，ADR-013
-也已由 acting SEC 签署（GA 前建议独立复阅）。GTK 设置窗口已通过 Xvfb 映射
-冒烟，但真实 GNOME 桌面视觉复核仍为 `NOT_RUN`。安装步骤、验证范围和回滚
-方式见 [`RELEASE-NOTES.md`](RELEASE-NOTES.md)。
+已知限制（8 h 墙钟、HQ 首包、内网镜像、GA 密钥信任锚等）见
+[`RELEASE-NOTES.md`](RELEASE-NOTES.md)。
 
-## 发布签名与可复现构建（W-030）
+## 发布签名与可复现构建（W-030 / W-032）
 
-发布门禁在 W-021/W-026 之后对当前制品计算
-`dist/SHA256SUMS`、`dist/wrone-<version>-provenance.json`，并生成
-`SHA256SUMS.asc` 与 manifest 的分离签名。签名之后不要再运行 W-021，因为它会
-重写 `SHA256SUMS` 和 manifest。
+GA 制品使用项目 GA 密钥 `7B4E482A8080B7C3D31512BB74B5BC393D9F1B04`
+（`Wrone Release (GA 2026)`）签名。公钥随 Release 提供；私钥只在本机
+`~/.gnupg`，不入库、不写入证据。该密钥是本机项目信任锚，不是 HSM、外部 CA
+或第三方公证。
 
-预览签名公钥（2026-11-12 生成，**本地预览开发密钥，不是项目或第三方信任
-锚**）：
-
-- 指纹：`EEFCD0197069FF4C0EEE7A7590AA0E9B53319422`
-- UID：`Wrone Release (local preview 20261112) <wrone@example.invalid>`
-- 公钥：`dist/wrone-release-key.asc`，仓库副本见
-  `framework/evidence/W-030/bundle/wrone-release-key.asc`
-- 私钥只在本机 `~/.gnupg`，不入库、不写入证据。
+下载 Release 资产后：
 
 ```bash
-gpg --import dist/wrone-release-key.asc
-gpg --fingerprint EEFCD0197069FF4C0EEE7A7590AA0E9B53319422
-
-# 严格校验：签名 -> SHA256SUMS -> manifest -> provenance/SBOM -> 包内容
-# preview.2 早于 W-030，未使用可复现构建，因此这里不加 --require-reproducible
-bash scripts/verify-release.sh dist/wrone_0.2.0-preview.2_amd64.deb \
-  --public-key dist/wrone-release-key.asc \
-  --fingerprint EEFCD0197069FF4C0EEE7A7590AA0E9B53319422
+gpg --import wrone-release-key.asc
+gpg --fingerprint 7B4E482A8080B7C3D31512BB74B5BC393D9F1B04
+gpg --verify SHA256SUMS.asc SHA256SUMS
+sha256sum -c SHA256SUMS
 ```
 
-`--require-reproducible` 只应在制品确实来自可复现构建时使用（W-030 卡片构建
-和 GA 制品）。签名与复现构建：
+`--require-reproducible` 只用于确实来自可复现构建的 GA 制品；发布门禁生成
+manifest、provenance 与 SBOM，并做分离签名。
 
-```bash
-# 两次干净构建必须得到相同 SHA-256
-WRONE_VERSION=1.0.0 bash scripts/package-deb.sh --reproducible --clean \
-  --target-dir /tmp/wrone-build-1 --output /tmp/wrone-build-1/wrone_1.0.0_amd64.deb
-WRONE_VERSION=1.0.0 bash scripts/package-deb.sh --reproducible --clean \
-  --target-dir /tmp/wrone-build-2 --output /tmp/wrone-build-2/wrone_1.0.0_amd64.deb
+## 使用：聚焦自动听写（ADR-013，1.0.1）
 
-# 发布门禁生成 manifest 后签名；SBOM 复用 W-026 的当前审计结果
-WRONE_SIGNING_KEY=EEFCD0197069FF4C0EEE7A7590AA0E9B53319422 \
-  bash scripts/sign-release.sh --deb dist/wrone_1.0.0_amd64.deb \
-  --sbom framework/evidence/W-026/audit-latest/sbom.cdx.json --reproducible
-```
-
-GA 前仍需完成密钥仪式或由发布负责人明确接受这把预览密钥；在此之前不得把
-它描述为项目长期信任锚。
-
-## 使用：聚焦自动听写（ADR-013，当前源码，未发布）
-
-以下描述当前源码的行为；已发布的 `0.2.0-preview.2` 制品仍使用全局热键，
-两者触发方式不同。当前源码尚未发布。
+以下描述 `1.0.1` 制品的行为。`0.2.0-preview.2` 是旧的全局热键版本，不再推荐。
 
 Wrone 不注册任何全局快捷键。把 Wrone 选为当前 IBus 输入法后，焦点进入
 可编辑输入框即自动开麦；停顿后自动转写并经 IBus 提交到同一输入框。`Esc`
@@ -198,11 +168,11 @@ systemctl --user status wrone-daemon
 
 ```bash
 bash scripts/package-deb.sh
-dpkg-deb --info dist/wrone_0.2.0-preview.2_amd64.deb
-dpkg-deb --contents dist/wrone_0.2.0-preview.2_amd64.deb
+dpkg-deb --info dist/wrone_1.0.1_amd64.deb
+dpkg-deb --contents dist/wrone_1.0.1_amd64.deb
 
 # 无 sudo，安装到 ~/.local；不会覆盖已有 config.toml/daemon.env
-bash scripts/install-user.sh --from-deb dist/wrone_0.2.0-preview.2_amd64.deb
+bash scripts/install-user.sh --from-deb dist/wrone_1.0.1_amd64.deb
 ```
 
 安装会写入：

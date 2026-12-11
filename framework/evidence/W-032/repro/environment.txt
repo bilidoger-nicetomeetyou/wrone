@@ -1,0 +1,11 @@
+date: 2026-11-20T14:38:38+08:00
+manifest_commit: bdc5e04c849a0abc666e4d19092e962c7363384c
+head_at_capture: bdc5e04c849a0abc666e4d19092e962c7363384c
+version: 1.0.0
+source_date_epoch: 1795086930
+build1_sha256: 474c295b9d5b5f54b9667cff938673cb64dae699a989e3261f05034a33f8279c
+build2_sha256: 474c295b9d5b5f54b9667cff938673cb64dae699a989e3261f05034a33f8279c
+artifact_sha256: 474c295b9d5b5f54b9667cff938673cb64dae699a989e3261f05034a33f8279c
+rustc: rustc 1.99.0 (b940084d7 2026-09-28)
+cargo: cargo 1.99.0 (5f94df478 2026-08-27)
+package_script: scripts/package-deb.sh --reproducible --clean

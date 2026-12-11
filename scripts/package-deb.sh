@@ -232,7 +232,7 @@ Version: $PACKAGE_VERSION
 Section: utils
 Priority: optional
 Architecture: $ARCH
-Maintainer: Wrone Contributors <wrone@example.invalid>
+Maintainer: Wrone Contributors <325504148+bilidoger-nicetomeetyou@users.noreply.github.com>
 Installed-Size: $INSTALLED_SIZE
 Depends: pipewire-bin, ibus, curl, libc6, libgcc-s1, libstdc++6, libgtk-4-1, libadwaita-1-0 (>= 1.4.0)
 Recommends: gnome-shell-extension-appindicator

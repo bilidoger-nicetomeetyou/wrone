@@ -1,0 +1,337 @@
+== reproducible: SOURCE_DATE_EPOCH=1795086930 remap=/home/user/.local/share/opencode/worktree/4d7d0f/release-w-032-ga=/wrone ==
+== clean cargo target: /tmp/opencode/w032-repro-final/target2 ==
+== version: 1.0.0 (amd64) ==
+== native libraries: /home/user/.local/lib/python3.14/site-packages/sherpa_onnx/lib ==
+== build real engine (sherpa,llama) ==
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling serde_core v1.0.229
+   Compiling serde v1.0.229
+   Compiling libc v0.2.191
+   Compiling pin-project-lite v0.2.17
+   Compiling stable_deref_trait v1.2.1
+   Compiling smallvec v1.16.4
+   Compiling itoa v1.0.18
+   Compiling once_cell v1.21.4
+   Compiling futures-core v0.3.34
+   Compiling cfg-if v1.0.5
+   Compiling version_check v0.9.5
+   Compiling zmij v1.0.23
+   Compiling winnow v1.0.4
+   Compiling bytes v1.12.1
+   Compiling tracing-core v0.1.36
+   Compiling utf_types v1.0.0
+   Compiling writeable v0.6.4
+   Compiling equivalent v1.0.3
+   Compiling litemap v0.8.3
+   Compiling hashbrown v0.17.1
+   Compiling generic-array v0.14.7
+   Compiling typenum v1.20.1
+   Compiling serde_json v1.0.154
+   Compiling getrandom v0.4.3
+   Compiling utf8_iter v1.1.0
+   Compiling icu_properties_data v2.4.0
+   Compiling icu_normalizer_data v2.4.0
+   Compiling memchr v2.8.3
+   Compiling toml_datetime v1.1.2+spec-1.1.0
+   Compiling syn v3.0.9
+   Compiling syn v2.0.119
+   Compiling indexmap v2.14.2
+   Compiling log v0.4.34
+   Compiling regex-syntax v0.8.11
+   Compiling bitflags v2.13.2
+   Compiling toml_parser v1.1.5+spec-1.1.0
+   Compiling http v1.5.0
+   Compiling errno v0.3.14
+   Compiling socket2 v0.6.5
+   Compiling signal-hook-registry v1.4.8
+   Compiling mio v1.2.4
+   Compiling toml_edit v0.25.17+spec-1.1.0
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling percent-encoding v2.3.2
+   Compiling option-ext v0.2.0
+   Compiling toml_write v0.1.2
+   Compiling lazy_static v1.5.1
+   Compiling winnow v0.7.15
+   Compiling regex-automata v0.4.18
+   Compiling thiserror v2.0.21
+   Compiling sharded-slab v0.1.7
+   Compiling http-body v1.1.0
+   Compiling dirs-sys v0.5.0
+   Compiling proc-macro-crate v3.5.0
+   Compiling uuid v1.29.0
+   Compiling digest v0.10.7
+   Compiling tracing-log v0.2.0
+   Compiling thread_local v1.1.10
+   Compiling slab v0.4.12
+   Compiling cpufeatures v0.2.17
+   Compiling rustix v1.1.6
+   Compiling httparse v1.10.1
+   Compiling hex v0.4.3
+   Compiling futures-task v0.3.34
+   Compiling nu-ansi-term v0.50.3
+   Compiling futures-util v0.3.34
+   Compiling sha2 v0.10.9
+   Compiling directories v6.0.0
+   Compiling form_urlencoded v1.2.2
+   Compiling parking v2.2.1
+   Compiling sherpa-onnx-sys v2.0.1 (/home/user/.local/share/opencode/worktree/4d7d0f/release-w-032-ga/vendor/sherpa-onnx-sys)
+   Compiling linux-raw-sys v0.12.1
+   Compiling tower-service v0.3.3
+   Compiling try-lock v0.2.5
+   Compiling fastrand v2.5.0
+   Compiling want v0.3.2
+   Compiling sync_wrapper v1.0.2
+   Compiling tower-layer v0.3.3
+   Compiling endi v1.1.1
+   Compiling atomic-waker v1.1.2
+   Compiling event-listener v5.4.2
+   Compiling futures-channel v0.3.34
+   Compiling parking_lot_core v0.9.12
+   Compiling ipnet v2.12.2
+   Compiling base64 v0.23.1
+   Compiling utf8parse v0.2.2
+   Compiling ryu v1.0.23
+   Compiling event-listener-strategy v0.5.4
+   Compiling anstyle-parse v1.0.0
+   Compiling http-body-util v0.1.5
+   Compiling synstructure v0.14.0
+   Compiling matchers v0.2.0
+   Compiling anstyle v1.0.14
+   Compiling futures-io v0.3.34
+   Compiling colorchoice v1.0.5
+   Compiling wrone-asr v1.0.0 (/home/user/.local/share/opencode/worktree/4d7d0f/release-w-032-ga/crates/wrone-asr)
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling anstyle-query v1.1.5
+   Compiling base64 v0.22.1
+   Compiling scopeguard v1.2.0
+   Compiling hound v3.5.1
+   Compiling lock_api v0.4.14
+   Compiling anstream v1.0.0
+   Compiling futures-lite v2.6.1
+   Compiling async-broadcast v0.7.2
+   Compiling ordered-stream v0.2.0
+   Compiling anyhow v1.0.104
+   Compiling strsim v0.11.1
+   Compiling heck v0.5.0
+   Compiling clap_lex v1.1.1
+   Compiling parking_lot v0.12.5
+   Compiling wrone-cli v1.0.0 (/home/user/.local/share/opencode/worktree/4d7d0f/release-w-032-ga/crates/wrone-cli)
+   Compiling tracing-attributes v0.1.31
+   Compiling enumflags2_derive v0.7.12
+   Compiling clap_builder v4.6.7
+   Compiling serde_derive v1.0.229
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling zerovec-derive v0.11.7
+   Compiling displaydoc v0.2.7
+   Compiling tokio-macros v2.7.2
+   Compiling thiserror-impl v2.0.21
+   Compiling async-trait v0.1.92
+   Compiling tokio v1.54.1
+   Compiling tracing v0.1.44
+   Compiling async-recursion v1.2.0
+   Compiling serde_repr v0.1.21
+   Compiling clap_derive v4.6.7
+   Compiling zerofrom v0.1.8
+   Compiling yoke v0.8.4
+   Compiling zerovec v0.11.9
+   Compiling zerotrie v0.2.5
+   Compiling tinystr v0.8.5
+   Compiling potential_utf v0.1.6
+   Compiling icu_collections v2.4.0
+   Compiling icu_locale_core v2.4.0
+   Compiling clap v4.6.7
+   Compiling tempfile v3.27.0
+   Compiling zvariant_utils v4.2.0
+   Compiling zcheapstr v1.2.0
+   Compiling enumflags2 v0.7.12
+   Compiling serde_spanned v0.6.9
+   Compiling toml_datetime v0.6.11
+   Compiling tracing-serde v0.2.0
+   Compiling tracing-subscriber v0.3.23
+   Compiling toml_edit v0.22.27
+   Compiling serde_urlencoded v0.7.1
+   Compiling sherpa-onnx v2.0.1 (/home/user/.local/share/opencode/worktree/4d7d0f/release-w-032-ga/vendor/sherpa-onnx)
+   Compiling icu_provider v2.4.0
+   Compiling zvariant_derive v5.15.1
+   Compiling icu_properties v2.4.0
+   Compiling icu_normalizer v2.4.0
+   Compiling zvariant v5.15.1
+   Compiling idna_adapter v1.2.2
+   Compiling idna v1.1.0
+   Compiling url v2.5.8
+   Compiling toml v0.8.23
+   Compiling zbus_names v4.3.5
+   Compiling wrone-foundation v1.0.0 (/home/user/.local/share/opencode/worktree/4d7d0f/release-w-032-ga/crates/wrone-foundation)
+   Compiling tower v0.5.3
+   Compiling hyper v1.12.0
+   Compiling zbus_macros v5.19.0
+   Compiling tower-http v0.6.11
+   Compiling hyper-util v0.1.21
+   Compiling zbus v5.19.0
+   Compiling wrone-audio v1.0.0 (/home/user/.local/share/opencode/worktree/4d7d0f/release-w-032-ga/crates/wrone-audio)
+   Compiling wrone-tts v1.0.0 (/home/user/.local/share/opencode/worktree/4d7d0f/release-w-032-ga/crates/wrone-tts)
+   Compiling reqwest v0.12.28
+   Compiling wrone-llm v1.0.0 (/home/user/.local/share/opencode/worktree/4d7d0f/release-w-032-ga/crates/wrone-llm)
+   Compiling wrone-core v1.0.0 (/home/user/.local/share/opencode/worktree/4d7d0f/release-w-032-ga/crates/wrone-core)
+    Finished `release` profile [optimized] target(s) in 46.99s
+== build IME and tray ==
+   Compiling syn v3.0.9
+   Compiling memchr v2.8.3
+   Compiling futures-sink v0.3.34
+   Compiling slab v0.4.12
+   Compiling futures-task v0.3.34
+   Compiling rustix v1.1.6
+   Compiling smallvec v1.16.4
+   Compiling fastrand v2.5.0
+   Compiling futures-channel v0.3.34
+   Compiling futures-lite v2.6.1
+   Compiling serde_json v1.0.154
+   Compiling serde_derive v1.0.229
+   Compiling futures-macro v0.3.34
+   Compiling thiserror-impl v2.0.21
+   Compiling tokio-macros v2.7.2
+   Compiling async-recursion v1.2.0
+   Compiling async-trait v0.1.92
+   Compiling serde_repr v0.1.21
+   Compiling tokio v1.54.1
+   Compiling futures-util v0.3.34
+   Compiling thiserror v2.0.21
+   Compiling serde v1.0.229
+   Compiling zvariant_utils v4.2.0
+   Compiling zcheapstr v1.2.0
+   Compiling enumflags2 v0.7.12
+   Compiling toml_datetime v0.6.11
+   Compiling serde_spanned v0.6.9
+   Compiling tracing-serde v0.2.0
+   Compiling tracing-subscriber v0.3.23
+   Compiling toml_edit v0.22.27
+   Compiling zvariant_derive v5.15.1
+   Compiling zvariant v5.15.1
+   Compiling futures-executor v0.3.34
+   Compiling futures v0.3.34
+   Compiling toml v0.8.23
+   Compiling zbus_names v4.3.5
+   Compiling wrone-foundation v1.0.0 (/home/user/.local/share/opencode/worktree/4d7d0f/release-w-032-ga/crates/wrone-foundation)
+   Compiling zbus_macros v5.19.0
+   Compiling zbus v5.19.0
+   Compiling wrone-ime v1.0.0 (/home/user/.local/share/opencode/worktree/4d7d0f/release-w-032-ga/crates/wrone-ime)
+    Finished `release` profile [optimized] target(s) in 30.45s
+   Compiling wrone-ui v1.0.0 (/home/user/.local/share/opencode/worktree/4d7d0f/release-w-032-ga/crates/wrone-ui)
+    Finished `release` profile [optimized] target(s) in 16.68s
+== build GTK settings window ==
+== building wrone-settings (release) on the host ==
+   Compiling proc-macro2 v1.0.107
+   Compiling target-lexicon v0.13.5
+   Compiling serde_spanned v1.1.2
+   Compiling smallvec v1.16.4
+   Compiling version-compare v0.2.1
+   Compiling pkg-config v0.3.34
+   Compiling system-deps v9.0.1
+   Compiling futures-channel v0.3.34
+   Compiling semver v1.0.28
+   Compiling autocfg v1.5.1
+   Compiling wrone-ui v1.0.0 (/home/user/.local/share/opencode/worktree/4d7d0f/release-w-032-ga/crates/wrone-ui)
+   Compiling toml v1.2.0+spec-1.1.0
+   Compiling rustc_version v0.4.1
+warning: wrone-ui@1.0.0: GTK4/libadwaita headers detected; building the W-022 GTK settings window
+   Compiling memoffset v0.9.1
+   Compiling field-offset v0.3.6
+   Compiling cfg-expr v0.20.10
+   Compiling quote v1.0.47
+   Compiling syn v3.0.9
+   Compiling syn v2.0.119
+   Compiling system-deps v7.0.8
+   Compiling libadwaita-sys v0.9.2
+   Compiling glib-sys v0.22.9
+   Compiling gobject-sys v0.22.9
+   Compiling gio-sys v0.22.9
+   Compiling pango-sys v0.22.9
+   Compiling cairo-sys-rs v0.22.9
+   Compiling gdk-pixbuf-sys v0.22.9
+   Compiling gdk4-sys v0.11.5
+   Compiling graphene-sys v0.22.9
+   Compiling gsk4-sys v0.11.5
+   Compiling gtk4-sys v0.11.5
+   Compiling enumflags2_derive v0.7.12
+   Compiling tracing-attributes v0.1.31
+   Compiling serde_derive v1.0.229
+   Compiling futures-macro v0.3.34
+   Compiling glib-macros v0.22.9
+   Compiling tokio-macros v2.7.2
+   Compiling gtk4-macros v0.11.5
+   Compiling thiserror-impl v2.0.21
+   Compiling async-recursion v1.2.0
+   Compiling serde_repr v0.1.21
+   Compiling async-trait v0.1.92
+   Compiling tokio v1.54.1
+   Compiling futures-util v0.3.34
+   Compiling tracing v0.1.44
+   Compiling thiserror v2.0.21
+   Compiling serde v1.0.229
+   Compiling zvariant_utils v4.2.0
+   Compiling zcheapstr v1.2.0
+   Compiling enumflags2 v0.7.12
+   Compiling toml_datetime v0.6.11
+   Compiling serde_spanned v0.6.9
+   Compiling tracing-serde v0.2.0
+   Compiling tracing-subscriber v0.3.23
+   Compiling toml_edit v0.22.27
+   Compiling zvariant_derive v5.15.1
+   Compiling futures-executor v0.3.34
+   Compiling zvariant v5.15.1
+   Compiling glib v0.22.10
+   Compiling futures v0.3.34
+   Compiling toml v0.8.23
+   Compiling zbus_names v4.3.5
+   Compiling wrone-foundation v1.0.0 (/home/user/.local/share/opencode/worktree/4d7d0f/release-w-032-ga/crates/wrone-foundation)
+   Compiling zbus_macros v5.19.0
+   Compiling zbus v5.19.0
+   Compiling gio v0.22.10
+   Compiling cairo-rs v0.22.9
+   Compiling graphene-rs v0.22.8
+   Compiling pango v0.22.9
+   Compiling gdk-pixbuf v0.22.0
+   Compiling gdk4 v0.11.5
+   Compiling gsk4 v0.11.5
+   Compiling gtk4 v0.11.5
+   Compiling libadwaita v0.9.2
+    Finished `release` profile [optimized] target(s) in 50.15s
+built: /tmp/opencode/w032-repro-final/target2/release/wrone-settings
+== build package ==
+== self-check: metadata ==
+ok: Package=wrone Version=1.0.0 Architecture=amd64
+ok: Depends=pipewire-bin, ibus, curl, libc6, libgcc-s1, libstdc++6, libgtk-4-1, libadwaita-1-0 (>= 1.4.0)
+== self-check: contents ==
+ok: all required files present; no model/audio assets
+== self-check: bundled native libraries ==
+ok: rpath=$ORIGIN/../lib/wrone
+ok: settings rpath=<none>
+== package ==
+-rw-r--r-- 1 <USER> <USER> 12M Nov 20 06:38 /tmp/opencode/w032-repro-final/build2.deb
+ new Debian package, version 2.0.
+ size 12092096 bytes: control archive=644 bytes.
+     832 bytes,    19 lines      control
+ Package: wrone
+ Version: 1.0.0
+ Section: utils
+ Priority: optional
+ Architecture: amd64
+ Maintainer: Wrone Contributors <wrone@example.invalid>
+ Installed-Size: 53144
+ Depends: pipewire-bin, ibus, curl, libc6, libgcc-s1, libstdc++6, libgtk-4-1, libadwaita-1-0 (>= 1.4.0)
+ Recommends: gnome-shell-extension-appindicator
+ Homepage: https://github.com/wrone-input/wrone
+ Description: Offline Chinese/English voice input for Ubuntu
+  Wrone is a fully offline voice input method for GNOME Wayland. It commits
+  text directly through IBus, uses sherpa-onnx for streaming Chinese/English
+  speech recognition, and can polish and speak the result with local
+  llama.cpp models.
+  .
+  The package contains the daemon, IBus engine, tray, GTK settings window and
+  user services, but no model files. Import models with "wrone models import"
+  after installing.
+built: /tmp/opencode/w032-repro-final/build2.deb

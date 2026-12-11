@@ -1,11 +1,27 @@
 # Changelog
 
 All notable user-facing changes to Wrone are recorded here. The project uses
-`MAJOR.MINOR.PATCH` versions; the current artifact is a preview release, not a
-GA declaration. See [RELEASE-NOTES.md](RELEASE-NOTES.md) for the verification
-scope and known limitations.
+`MAJOR.MINOR.PATCH` versions; the current artifact is `1.0.1` (GA). See
+[RELEASE-NOTES.md](RELEASE-NOTES.md) for the verification scope and known
+limitations.
 
 ## [Unreleased]
+
+## [1.0.1] - 2026-12-11
+
+### Fixed
+
+- Package metadata no longer uses the `example.invalid` maintainer address.
+- The packaged README no longer embeds a local `/home/...` path or the stale
+  "W-032 pending" status.
+- Release documentation and version references updated to 1.0.1.
+
+### Changed
+
+- Version bumped to 1.0.1. Product behavior is unchanged; the only code delta
+  from 1.0.0 is the already-merged clippy-equivalent `validate.rs` simplification.
+
+## [1.0.0] - 2026-11-24
 
 ### Changed
 
