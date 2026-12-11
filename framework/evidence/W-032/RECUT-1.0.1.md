@@ -33,7 +33,7 @@
 
 `framework/STATUS.yaml` 按仓库约定由 ARCH 维护，本次未由代理直接编辑；
 需要 ARCH 将 `releases.current` 更新为 `1.0.1`、把 W-032 标为 DONE，并加入
-1.0.1 制品条目。建议值见 `BusinessOperation/ops/wrone-release-1.0.1-2026-12-11.md`。
+1.0.1 制品条目。建议值由发布负责人另行保存，不在本仓库。
 
 ## 3. 构建与复现
 
@@ -69,8 +69,3 @@ WRONE_VERSION=1.0.1 WRONE_SOURCE_DATE_EPOCH=1796981312 \
       component URL 不同。
 - [ ] GA 私钥签名，`verify-release.sh --require-reproducible` PASS（用户 TTY）。
 - [ ] 用户创建 `v1.0.1` tag、Release 并由 TTY 上传。
-
-## 5. 边界
-
-本文件与 1.0.1 制品不含定价、收入、赞助档位、竞品分析或
-`BusinessOperation/` 路径；只含产品发布与验证信息。
