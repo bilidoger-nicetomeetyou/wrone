@@ -39,6 +39,17 @@ bash scripts/audit-security.sh   # 静态扫描 + 权限 + 脱敏日志
 bash scripts/release-check.sh    # 全量门禁 + 真实包 + 安装/卸载 + 性能/安全
 ```
 
+## Shell 补全
+
+`wrone completions <shell>` 把补全脚本打印到 stdout，支持 `bash`、`zsh` 和
+`fish`（其他 shell 会报错并以非零状态退出）。安装示例：
+
+```bash
+wrone completions bash > ~/.local/share/bash-completion/completions/wrone
+wrone completions zsh  > ~/.zsh/completions/_wrone        # fpath 中的目录
+wrone completions fish > ~/.config/fish/completions/wrone.fish
+```
+
 ## 发布（W-032 / W-021）
 
 当前产物是 `wrone_1.0.1_amd64.deb`。`1.0.1` 从公开 `main` 重切，只改包元数据、
