@@ -773,7 +773,7 @@ fn first_error_line(stderr: &str) -> String {
 }
 
 fn measure_stop_latency() -> Metric {
-    if crate::which("pw-play").is_none() {
+    if crate::doctor::which("pw-play").is_none() {
         return Metric::not_run(BUDGET_STOP_MS, "ms", "real", "pw-play not found");
     }
 
