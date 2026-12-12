@@ -242,6 +242,9 @@ wrone config set llm.extra_args '["--no-webui","--threads","4"]'
 wrone config unset audio.device
 ```
 
+全部配置键的类型、默认值、取值范围以及是否需要重启，见
+[Configuration reference](docs/config.md)。
+
 `llm.api_key` 在终端输出中显示为 `<redacted>`，但会保存在 0600 的
 `$XDG_CONFIG_HOME/wrone/config.toml` 中供 llama-server 使用。
 
