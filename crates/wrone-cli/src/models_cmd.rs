@@ -130,7 +130,7 @@ pub fn run(action: ModelsAction) -> Result<()> {
     }
 }
 
-fn manifest_path(explicit: Option<PathBuf>) -> Result<PathBuf> {
+pub(crate) fn manifest_path(explicit: Option<PathBuf>) -> Result<PathBuf> {
     if let Some(path) = explicit {
         anyhow::ensure!(
             path.is_file(),
@@ -175,7 +175,7 @@ fn manifest_path(explicit: Option<PathBuf>) -> Result<PathBuf> {
     )
 }
 
-fn models_root() -> Result<PathBuf> {
+pub(crate) fn models_root() -> Result<PathBuf> {
     if let Some(value) = std::env::var_os("WRONE_MODELS_DIR") {
         return Ok(PathBuf::from(value));
     }
@@ -735,19 +735,19 @@ fn shell_quote(path: &Path) -> String {
 }
 
 #[derive(Debug, Default)]
-struct ProfileInspection {
-    dir_exists: bool,
+pub(crate) struct ProfileInspection {
+    pub(crate) dir_exists: bool,
     linked_from: Option<PathBuf>,
-    issues: Vec<String>,
+    pub(crate) issues: Vec<String>,
     deep: bool,
 }
 
 impl ProfileInspection {
-    fn is_ok(&self) -> bool {
+    pub(crate) fn is_ok(&self) -> bool {
         self.dir_exists && self.issues.is_empty()
     }
 
-    fn summary(&self) -> String {
+    pub(crate) fn summary(&self) -> String {
         if !self.dir_exists {
             return "missing (run `wrone models download <profile>`, `import`, or `bundle import`)"
                 .to_string();
@@ -774,7 +774,11 @@ impl ProfileInspection {
     }
 }
 
-fn inspect_profile(profile: &ModelProfile, root: &Path, deep: bool) -> Result<ProfileInspection> {
+pub(crate) fn inspect_profile(
+    profile: &ModelProfile,
+    root: &Path,
+    deep: bool,
+) -> Result<ProfileInspection> {
     let mut inspection = ProfileInspection {
         deep,
         ..ProfileInspection::default()

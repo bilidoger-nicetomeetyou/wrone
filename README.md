@@ -189,6 +189,8 @@ bash scripts/install-user.sh --from-deb dist/wrone_1.0.1_amd64.deb
 
 ```bash
 ~/.local/bin/wrone doctor
+# 机器可读报告（wrone.doctor.v1；路径已用 $HOME 脱敏）：
+~/.local/bin/wrone doctor --json | jq .
 # 三选一：联网下载 / 离线 bundle / 手动 import（详见“模型与配置”）
 ~/.local/bin/wrone models download asr-streaming-zipformer-bilingual-zh-en
 ~/.local/bin/wrone models bundle import /media/usb/asr-bundle
