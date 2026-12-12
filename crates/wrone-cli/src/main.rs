@@ -2,6 +2,7 @@
 
 mod bench;
 mod config_cmd;
+mod doctor;
 mod models_cmd;
 
 use std::path::PathBuf;
@@ -37,6 +38,9 @@ enum Command {
     Doctor {
         #[arg(long)]
         config: Option<PathBuf>,
+        /// Emit the machine-readable `wrone.doctor.v1` JSON report.
+        #[arg(long)]
+        json: bool,
     },
     /// Run the deterministic headless pipeline gate.
     Selftest {
@@ -223,7 +227,7 @@ fn main() -> Result<()> {
     wrone_foundation::logging::init(cli.debug);
 
     match cli.command {
-        Command::Doctor { config } => doctor(config),
+        Command::Doctor { config, json } => doctor(config, json),
         Command::Selftest { config } => selftest(config),
         Command::Bench {
             wav,
@@ -378,7 +382,10 @@ fn load_config(explicit: Option<PathBuf>) -> Result<(WronePaths, WroneConfig)> {
     Ok((paths, config))
 }
 
-fn doctor(explicit: Option<PathBuf>) -> Result<()> {
+fn doctor(explicit: Option<PathBuf>, json: bool) -> Result<()> {
+    if json {
+        return doctor::run_json(explicit);
+    }
     let (paths, config) = load_config(explicit)?;
     println!("wrone doctor");
     println!("  config:   {}", paths.config_file().display());
@@ -403,12 +410,12 @@ fn doctor(explicit: Option<PathBuf>) -> Result<()> {
     );
 
     for binary in ["pw-record", "pw-play"] {
-        match which(binary) {
+        match doctor::which(binary) {
             Some(path) => println!("  [ok] {binary}: {}", path.display()),
             None => println!("  [warn] {binary}: not found in PATH"),
         }
     }
-    match which("curl") {
+    match doctor::which("curl") {
         Some(path) => println!("  [ok] curl: {}", path.display()),
         None => println!(
             "  [warn] curl: not found in PATH (model downloads disabled; \
@@ -416,7 +423,7 @@ fn doctor(explicit: Option<PathBuf>) -> Result<()> {
         ),
     }
     if config.llm.enabled {
-        match which(&config.llm.server_binary.to_string_lossy()) {
+        match doctor::which(&config.llm.server_binary.to_string_lossy()) {
             Some(path) => println!("  [ok] llama-server: {}", path.display()),
             None => println!(
                 "  [warn] llama-server: not found ({})",
@@ -684,13 +691,6 @@ fn status(explicit: Option<PathBuf>) -> Result<()> {
         other => anyhow::bail!("unexpected state response: {other:?}"),
     }
     Ok(())
-}
-
-fn which(binary: &str) -> Option<PathBuf> {
-    let path = std::env::var_os("PATH")?;
-    std::env::split_paths(&path)
-        .map(|dir| dir.join(binary))
-        .find(|candidate| candidate.is_file())
 }
 
 #[cfg(feature = "sherpa")]
