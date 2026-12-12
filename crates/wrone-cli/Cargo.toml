@@ -25,6 +25,7 @@ wrone-tts = { path = "../wrone-tts" }
 wrone-core = { path = "../wrone-core" }
 anyhow.workspace = true
 clap.workspace = true
+clap_complete.workspace = true
 hex.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
