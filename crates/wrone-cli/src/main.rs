@@ -107,6 +107,12 @@ enum Command {
     },
     /// Print the effective configuration path.
     ConfigPath,
+    /// Print a shell completion script to stdout.
+    #[command(hide = true)]
+    Completions {
+        /// Target shell: bash, zsh or fish.
+        shell: String,
+    },
     /// Capture microphone audio to a 16 kHz mono WAV file.
     Record {
         /// Destination WAV path.
@@ -262,6 +268,7 @@ fn main() -> Result<()> {
             println!("{}", paths.config_file().display());
             Ok(())
         }
+        Command::Completions { shell } => completions(&shell),
         Command::Record {
             wav,
             seconds,
@@ -683,6 +690,24 @@ fn status(explicit: Option<PathBuf>) -> Result<()> {
         Response::Error { code, message } => anyhow::bail!("{code}: {message}"),
         other => anyhow::bail!("unexpected state response: {other:?}"),
     }
+    Ok(())
+}
+
+fn completions(shell: &str) -> Result<()> {
+    render_completions(shell, &mut std::io::stdout())
+}
+
+fn render_completions(shell: &str, out: &mut impl std::io::Write) -> Result<()> {
+    use clap::CommandFactory;
+    use clap_complete::Shell;
+
+    let shell = match shell {
+        "bash" => Shell::Bash,
+        "zsh" => Shell::Zsh,
+        "fish" => Shell::Fish,
+        other => anyhow::bail!("unsupported shell {other:?}: expected bash, zsh or fish"),
+    };
+    clap_complete::generate(shell, &mut Cli::command(), "wrone", out);
     Ok(())
 }
 
@@ -1253,5 +1278,40 @@ mod cli_tests {
             !help.to_string().contains("--no-hotkeys"),
             "deprecated no-op must stay hidden"
         );
+    }
+
+    #[test]
+    fn completions_subcommand_is_hidden_and_parses_a_shell() {
+        let parsed = Cli::try_parse_from(["wrone", "completions", "bash"]).unwrap();
+        match parsed.command {
+            Command::Completions { shell } => assert_eq!(shell, "bash"),
+            other => panic!("unexpected command: {other:?}"),
+        }
+
+        let help = Cli::try_parse_from(["wrone", "--help"]).unwrap_err();
+        assert_eq!(help.kind(), ErrorKind::DisplayHelp);
+        assert!(
+            !help.to_string().contains("completions"),
+            "completions must stay hidden from help"
+        );
+    }
+
+    #[test]
+    fn completions_rejects_an_unknown_shell() {
+        let error = completions("powershell").unwrap_err();
+        let message = error.to_string();
+        assert!(message.contains("unsupported shell"), "{message}");
+        assert!(message.contains("bash, zsh or fish"), "{message}");
+    }
+
+    #[test]
+    fn completions_emits_a_script_for_each_supported_shell() {
+        for shell in ["bash", "zsh", "fish"] {
+            let mut out = Vec::new();
+            render_completions(shell, &mut out).unwrap();
+            let script = String::from_utf8(out).unwrap();
+            assert!(!script.trim().is_empty(), "{shell} script is empty");
+            assert!(script.contains("wrone"), "{shell} script misses the binary");
+        }
     }
 }
