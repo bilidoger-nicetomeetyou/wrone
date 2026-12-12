@@ -39,9 +39,28 @@ body:
     attributes:
       label: Platform
       options:
-        - Android
-        - Ubuntu / Linux
-        - Web / Server
+        - Ubuntu 26.04 / GNOME Wayland
+        - Other Ubuntu or Linux / Wayland
+        - Other Ubuntu or Linux / X11
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: ibus-desktop-version
+    attributes:
+      label: IBus and desktop version
+      description: For example `ibus 1.5.34`, GNOME Shell 50.1, KDE Plasma 6.x.
+      placeholder: ibus 1.5.34, GNOME Shell 50.1
+    validations:
+      required: false
+  - type: dropdown
+    id: install-method
+    attributes:
+      label: Install method
+      options:
+        - Signed .deb from GitHub Releases
+        - Built from source
+        - User-level install script
         - Other
     validations:
       required: true
@@ -60,5 +79,7 @@ body:
       options:
         - label: I searched existing issues and Discussions.
           required: true
-        - label: I removed secrets and personal data from logs and screenshots.
+        - label: I removed secrets, audio, transcripts, and personal data from logs and screenshots.
+          required: true
+        - label: I can reproduce this on the latest release or `main`.
           required: true
