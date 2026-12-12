@@ -327,6 +327,19 @@ bash scripts/build-gui.sh
 - `wrone-ui` 的默认构建仍只含托盘（纯 Rust）；GTK 设置窗口在 `gui` feature 后，
   由 `scripts/build-gui.sh` 优先用主机工具链构建，缺头文件时回退 Docker。
 
+## Contributing / 贡献
+
+Wrone is maintained by one person and welcomes focused contributions. Read
+[CONTRIBUTING.md](CONTRIBUTING.md) for the development setup, design rules,
+DCO sign-off, and review process. Start with a `good first issue`, or open a
+Discussion for usage help. Report security issues privately according to
+[SECURITY.md](SECURITY.md), and follow the
+[Code of Conduct](CODE_OF_CONDUCT.md).
+
+贡献：请先读 [CONTRIBUTING.md](CONTRIBUTING.md)；安全问题按
+[SECURITY.md](SECURITY.md) 私下报告；行为准则见
+[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)。
+
 ## 许可
 
 代码：`MIT OR Apache-2.0`，完整文本见 `LICENSE-MIT` 与 `LICENSE-APACHE`。
