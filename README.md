@@ -3,8 +3,8 @@
 **Offline voice input for Ubuntu.** IBus-native dictation with streaming Chinese/English recognition (sherpa-onnx), local rewriting with llama.cpp, and local speech output with Kokoro. Audio, transcripts, and prompts stay on your machine: no cloud, no account, no telemetry.
 
 - **Platform:** Ubuntu 26.04 LTS · GNOME 50 Wayland · IBus 1.5.34+
-- **Status:** 1.0.1 stable (GA). `v1.0.0` passed the W-032 GA gate; 1.0.1 is a packaging/metadata recut with unchanged product binaries. Unreleased `main`-next adds hotkey-driven continuous dictation with an app allowlist (ADR-020); it is not released until real GNOME Wayland acceptance passes. Known limits are in [RELEASE-NOTES.md](RELEASE-NOTES.md).
-- **Download:** [v1.0.1 release](https://github.com/bilidoger-nicetomeetyou/wrone/releases/tag/v1.0.1) — signed `.deb`, no model weights.
+- **Status:** 1.1.0 stable (GA). 1.1.0 adds hotkey-driven continuous dictation with an app allowlist (ADR-020), removes focus-triggered auto-dictation and terminal dictation, and completes the per-user uninstaller. Real GNOME Wayland acceptance passed 10/10 in a KVM guest. Known limits are in [RELEASE-NOTES.md](RELEASE-NOTES.md).
+- **Download:** [v1.1.0 release](https://github.com/bilidoger-nicetomeetyou/wrone/releases/tag/v1.1.0) — signed `.deb`, no model weights.
 - **Install:** user-level `.deb`, no sudo — see “安装与卸载” below, then run `wrone doctor` and download the models.
 - **Docs:** [architecture](framework/docs/PROJECT-000/) · [changelog](CHANGELOG.md) · [release notes](RELEASE-NOTES.md)
 - **中文说明:** 见下方 [中文说明](#中文说明)。
@@ -16,13 +16,11 @@
 **Ubuntu 离线语音输入法**：IBus 直接提交，sherpa-onnx 流式识别，llama.cpp 本地润色，Kokoro 本地朗读。
 
 - 平台：Ubuntu 26.04 LTS / GNOME 50 Wayland / IBus 1.5.34+
-- 状态：**1.0.1 稳定版（GA）**。`v1.0.0` 已通过 W-032 GA 门禁
-  （`PASS=20 FAIL=0 NOT_RUN=0`）；`1.0.1` 是包元数据、README 与发布文档的
-  重切，产品二进制不变（仅版本字符串与一处等价 clippy 简化）。未发布的
-  `main`-next 增加快捷键连续听写与应用白名单（ADR-020），真实 GNOME
-  Wayland 验收通过前不进入发布。安装步骤、验证范围与已知限制见
+- 状态：**1.1.0 稳定版（GA）**。1.1.0 增加快捷键连续听写与应用白名单
+  （ADR-020），删除聚焦自动录音与终端听写，并补全 per-user 卸载；真实
+  GNOME Wayland KVM 验收 10/10 PASS。安装步骤、验证范围与已知限制见
   [`RELEASE-NOTES.md`](RELEASE-NOTES.md)。
-- 下载：[v1.0.1 Release](https://github.com/bilidoger-nicetomeetyou/wrone/releases/tag/v1.0.1)
+- 下载：[v1.1.0 Release](https://github.com/bilidoger-nicetomeetyou/wrone/releases/tag/v1.1.0)
   — 已签名 `.deb`，不含模型权重。
 - 变更记录：[`CHANGELOG.md`](CHANGELOG.md)
 - 发布检查表：[`framework/docs/PROJECT-000/05-release-readiness.md`](framework/docs/PROJECT-000/05-release-readiness.md)
@@ -54,10 +52,10 @@ wrone completions fish > ~/.config/fish/completions/wrone.fish
 
 ## 发布（W-032 / W-021）
 
-当前产物是 `wrone_1.0.1_amd64.deb`。`1.0.1` 从公开 `main` 重切，只改包元数据、
-README/发布文档与版本字符串；产品代码与 `1.0.0` 相同（`validate.rs` 的
-clippy 等价简化已在 `main` 上通过 CI）。GA 门禁证据见
-`framework/evidence/W-032/`，发布说明见 [`RELEASE-NOTES.md`](RELEASE-NOTES.md)。
+当前产物是 `wrone_1.1.0_amd64.deb`。`1.1.0` 包含 W-040 快捷键连续听写与
+应用白名单、完整卸载修复，以及 shell 补全和 `doctor --json` 等 CLI 改进；
+聚焦自动录音与终端听写已删除。W-040 的 KVM 验收证据见
+`framework/evidence/W-040/`，发布说明见 [`RELEASE-NOTES.md`](RELEASE-NOTES.md)。
 
 发布构建必须显式重建真实引擎包（`package-deb.sh` 默认拒绝覆盖已有制品）：
 
@@ -65,7 +63,7 @@ clippy 等价简化已在 `main` 上通过 CI）。GA 门禁证据见
 bash scripts/package-deb.sh --force
 bash scripts/release-check.sh
 (cd dist && sha256sum -c SHA256SUMS)
-cat dist/wrone-1.0.1-release-manifest.txt
+cat dist/wrone-1.1.0-release-manifest.txt
 ```
 
 已知限制（8 h 墙钟、HQ 首包、内网镜像、GA 密钥信任锚等）见
@@ -90,11 +88,11 @@ sha256sum -c SHA256SUMS
 `--require-reproducible` 只用于确实来自可复现构建的 GA 制品；发布门禁生成
 manifest、provenance 与 SBOM，并做分离签名。
 
-## 使用：快捷键连续听写（ADR-020，Unreleased）
+## 使用：快捷键连续听写（ADR-020，1.1.0）
 
-以下描述 `feat/w-040-continuous-shortcut` 上的未发布行为，不在 `1.0.1`
-制品中；真实 GNOME Wayland KVM 验收通过前不得把它写成已发布能力。
-`0.2.0-preview.2` 是旧的全局热键版本，不再推荐。
+以下描述 1.1.0 的已发布行为。真实 GNOME Wayland KVM 验收 10/10 PASS，
+证据见 `framework/evidence/W-040/`。`0.2.0-preview.2` 是旧的全局热键
+版本，不再推荐。
 
 Wrone 不注册 XDG 全局快捷键，也不会因为输入框获得焦点而自动录音。把
 Wrone 选为当前 IBus 输入法后，按 `Win/Super+Alt+R`（默认值，可在设置或
@@ -234,11 +232,11 @@ systemctl --user status wrone-daemon
 
 ```bash
 bash scripts/package-deb.sh
-dpkg-deb --info dist/wrone_1.0.1_amd64.deb
-dpkg-deb --contents dist/wrone_1.0.1_amd64.deb
+dpkg-deb --info dist/wrone_1.1.0_amd64.deb
+dpkg-deb --contents dist/wrone_1.1.0_amd64.deb
 
 # 无 sudo，安装到 ~/.local；不会覆盖已有 config.toml/daemon.env
-bash scripts/install-user.sh --from-deb dist/wrone_1.0.1_amd64.deb
+bash scripts/install-user.sh --from-deb dist/wrone_1.1.0_amd64.deb
 ```
 
 安装会写入：

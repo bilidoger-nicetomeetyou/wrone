@@ -1,11 +1,11 @@
 # Changelog
 
 All notable user-facing changes to Wrone are recorded here. The project uses
-`MAJOR.MINOR.PATCH` versions; the current artifact is `1.0.1` (GA). See
+`MAJOR.MINOR.PATCH` versions; the current artifact is `1.1.0` (GA). See
 [RELEASE-NOTES.md](RELEASE-NOTES.md) for the verification scope and known
 limitations.
 
-## [Unreleased]
+## [1.1.0] - 2026-12-13
 
 ### Removed
 
@@ -29,6 +29,12 @@ limitations.
   reports the `gnome-shell` IBus client. Unknown apps and a foreground app
   switch cancel the session. The watcher reads application names and the
   `ACTIVE` state bit only.
+- `wrone completions bash|zsh|fish` prints a shell completion script to
+  stdout; other shells exit with an error.
+- `wrone doctor --json` emits machine-readable diagnostics for automation and
+  bug reports.
+- A configuration reference now documents all 35 keys, defaults, and
+  validation rules.
 
 ### Changed
 
