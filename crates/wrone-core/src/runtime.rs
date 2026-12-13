@@ -355,12 +355,24 @@ impl DictationDriver {
 
         // Check and reserve the slot while holding the mutex so two
         // `StartDictation` calls cannot both spawn a worker.
+        let mut finished = None;
         {
             let mut slot = self.active.lock();
-            if slot.is_some() {
-                return Err(WroneError::Busy(
-                    "another dictation session is still active".into(),
-                ));
+            if let Some(session) = slot.as_ref() {
+                // W-038: after a commit the pipeline is Idle as soon as the
+                // Idle event is broadcast, but the audio worker clears this
+                // slot only when it returns. A continuous re-arm can arrive
+                // inside that window. A session that has already reported
+                // ready (`control` is set) and left the pipeline Idle cannot
+                // produce more audio, so reclaim it instead of reporting
+                // Busy. A session that is still starting has no control yet
+                // and must stay protected.
+                if session.control.is_none() || self.pipeline.state() != PipelineState::Idle {
+                    return Err(WroneError::Busy(
+                        "another dictation session is still active".into(),
+                    ));
+                }
+                finished = slot.take();
             }
             let join = std::thread::Builder::new()
                 .name(format!("wrone-audio-{id}"))
@@ -372,6 +384,14 @@ impl DictationDriver {
                 control: None,
                 join: Some(join),
             });
+        }
+        if let Some(previous) = finished {
+            // The worker is past the commit; ask it to stop and detach. Its
+            // cleanup is id-guarded, so it cannot clear the new session.
+            previous.stop.store(true, Ordering::Release);
+            if let Some(control) = &previous.control {
+                control.request_stop();
+            }
         }
 
         match ready_rx.recv_timeout(Duration::from_secs(5)) {
@@ -1696,6 +1716,32 @@ mod tests {
         driver.start_dictation(DictationMode::Toggle).unwrap();
         let err = driver.start_dictation(DictationMode::Toggle).unwrap_err();
         assert!(matches!(err, WroneError::Busy(_)), "{err}");
+        driver.cancel().unwrap();
+        assert_eq!(pipeline.state(), PipelineState::Idle);
+    }
+
+    #[test]
+    fn a_finished_worker_slot_is_reclaimed_for_continuous_restart() {
+        // W-038: the pipeline announces Idle inside the commit, but the audio
+        // worker clears `active` only when it returns. A continuous re-arm can
+        // land in that window; a ready session that already left the pipeline
+        // Idle must be reclaimed instead of rejecting the next utterance.
+        let backend = Arc::new(MockCaptureBackend::fixed(vec![
+            chunk(16_000, 0.3),
+            chunk(16_000, 0.3),
+        ]));
+        let (_runtime, pipeline, driver) = context(config(false), backend);
+        {
+            let mut slot = driver.active.lock();
+            *slot = Some(ActiveSession {
+                id: 0,
+                stop: Arc::new(AtomicBool::new(false)),
+                control: Some(CaptureHandle::Flag(Arc::new(AtomicBool::new(false)))),
+                join: None,
+            });
+        }
+        assert_eq!(pipeline.state(), PipelineState::Idle);
+        driver.start_dictation(DictationMode::Focus).unwrap();
         driver.cancel().unwrap();
         assert_eq!(pipeline.state(), PipelineState::Idle);
     }

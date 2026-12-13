@@ -1,0 +1,227 @@
+card: W-038
+date: 2026-12-05T22:57:10+08:00
+toolchain: stable
+root: /home/user/.local/share/opencode/worktree/4d7d0f/w-038-continuous-terminal
+using card-specific framework/evidence/W-038/verify.sh
+== version and artifacts ==
+workspace version: 1.0.1
+== ADR and frozen baseline ==
+== config contract ==
+== engine policy ==
+== daemon hot-apply and settings ==
+== focused tests ==
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/deps/wrone_ime-4faf43e5f8993d60)
+
+running 1 test
+test tests::committed_sentence_rearms_dictation_in_the_same_focus ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 65 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/wrone_ibus-420ebbfbdd8587eb)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/focus_dictation_dbus.rs (target/debug/deps/focus_dictation_dbus-9810b5022ff4adad)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.00s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/deps/wrone_ime-4faf43e5f8993d60)
+
+running 1 test
+test tests::continuous_dictation_can_be_disabled ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 65 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/wrone_ibus-420ebbfbdd8587eb)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/focus_dictation_dbus.rs (target/debug/deps/focus_dictation_dbus-9810b5022ff4adad)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.00s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/deps/wrone_ime-4faf43e5f8993d60)
+
+running 1 test
+test tests::empty_final_text_does_not_rearm ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 65 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/wrone_ibus-420ebbfbdd8587eb)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/focus_dictation_dbus.rs (target/debug/deps/focus_dictation_dbus-9810b5022ff4adad)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.00s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/deps/wrone_ime-4faf43e5f8993d60)
+
+running 1 test
+test tests::focus_loss_cancels_a_pending_rearm ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 65 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/wrone_ibus-420ebbfbdd8587eb)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/focus_dictation_dbus.rs (target/debug/deps/focus_dictation_dbus-9810b5022ff4adad)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.00s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/deps/wrone_ime-4faf43e5f8993d60)
+
+running 1 test
+test tests::manual_toggle_does_not_rearm_after_commit ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 65 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/wrone_ibus-420ebbfbdd8587eb)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/focus_dictation_dbus.rs (target/debug/deps/focus_dictation_dbus-9810b5022ff4adad)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.00s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/deps/wrone_ime-4faf43e5f8993d60)
+
+running 1 test
+test tests::terminal_dictation_requires_the_explicit_policy ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 65 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/wrone_ibus-420ebbfbdd8587eb)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/focus_dictation_dbus.rs (target/debug/deps/focus_dictation_dbus-9810b5022ff4adad)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.00s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/deps/wrone_ime-4faf43e5f8993d60)
+
+running 1 test
+test tests::terminal_policy_still_excludes_password_and_hidden_fields ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 65 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/wrone_ibus-420ebbfbdd8587eb)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/focus_dictation_dbus.rs (target/debug/deps/focus_dictation_dbus-9810b5022ff4adad)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.00s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/deps/wrone_ime-4faf43e5f8993d60)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 66 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/wrone_ibus-420ebbfbdd8587eb)
+
+running 1 test
+test tests::policy_mapping_uses_config_values ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/focus_dictation_dbus.rs (target/debug/deps/focus_dictation_dbus-9810b5022ff4adad)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.00s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/deps/wrone_core-a00eb02b7dc5ecab)
+
+running 4 tests
+test config_apply::tests::merge_only_copies_hot_fields ... ok
+test config_apply::tests::identity_change_is_empty ... ok
+test config_apply::tests::restart_required_fields_are_never_applied ... ok
+test config_apply::tests::every_hot_field_is_classified_as_applied ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 76 filtered out; finished in 0.01s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/deps/wrone_ui-a38a08e6059629a5)
+
+running 12 tests
+test settings::form::tests::quality_helpers_cover_every_variant ... ok
+test settings::form::tests::empty_optional_text_becomes_none ... ok
+test settings::form::tests::rejects_non_numeric_and_out_of_range_values ... ok
+test settings::form::tests::round_trips_editable_fields_and_preserves_hidden_ones ... ok
+test settings::form::tests::settings_groups_include_dictation_and_have_no_hotkeys_group ... ok
+test settings::form::tests::loads_defaults_when_the_file_is_absent_and_refuses_broken_toml ... ok
+test settings::form::tests::save_with_daemon_never_writes_when_the_socket_is_stale ... ok
+test settings::form::tests::custom_config_without_a_socket_writes_that_file ... ok
+test settings::form::tests::save_with_daemon_writes_directly_only_when_the_socket_is_absent ... ok
+test settings::form::tests::save_with_daemon_refuses_to_write_when_a_live_daemon_rejects ... ok
+test settings::form::tests::save_with_daemon_reports_applied_and_restart_required_fields ... ok
+test settings::form::tests::save_writes_a_loadable_private_config ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.00s
+
+     Running unittests src/bin/wrone-tray.rs (target/debug/deps/wrone_tray-7a2377ed8fd98e65)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/tray_dbus.rs (target/debug/deps/tray_dbus-8e86f00c38e2b6c8)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+== real Wayland observations ==
+NOT_RUN: Ptyxis terminal default-off and explicit opt-in (framework/evidence/W-038/logs/host-terminal.log missing)
+NOT_RUN: password-field negative control on a real application (no stable scriptable password field was used)
+== frozen 1.0.0 artifact ==
+GA 1.0.0 sha256=474c295b9d5b5f54b9667cff938673cb64dae699a989e3261f05034a33f8279c
+W-038 automated evidence verification PASSED (bounded assertions only)
+PASS(740ms): card-specific verify.sh
+
+total_elapsed_ms=770
+summary: PASS=1 FAIL=0 NOT_RUN=2
+PASS     card-specific verify.sh 740 ms
+NOT_RUN  NOT_RUN: Ptyxis terminal default-off and explicit opt-in (framework/evidence/W-038/logs/host-terminal.log missing) 
+NOT_RUN  NOT_RUN: password-field negative control on a real application (no stable scriptable password field was used) 

@@ -1,0 +1,77 @@
+date: 2026-12-05T22:48:47+08:00
+installer manifest: /home/user/.local/share/wrone/install-manifest.txt
+
+--- before ---
+unit enabled: enabled enabled 
+unit active:  active active 
+wrone processes: 4114 /home/user/.local/bin/wrone daemon --foreground
+4115 /home/user/.local/bin/wrone-tray
+wrone llama-server: 5446 /home/user/llama.cpp/App/llama-server --host 127.0.0.1 --port 0 --api-key <REDACTED-API-KEY> --model /home/user/.local/share/wrone/models/llm-qwen3-0.6b-q4-k-m/Qwen3-0.6B-Q4_K_M.gguf --n-gpu-layers 99 --ctx-size 4096 --no-webui
+present: /home/user/.local/bin/wrone
+present: /home/user/.local/bin/wrone-ibus
+present: /home/user/.local/bin/wrone-tray
+present: /home/user/.local/share/ibus/component/wrone-ibus.component.xml
+present: /home/user/.local/share/wrone/install-manifest.txt
+present: /home/user/.config/systemd/user/wrone-daemon.service
+present: /home/user/.config/systemd/user/wrone-tray.service
+present: /home/user/.config/wrone
+present: /home/user/.cache/wrone
+present: /home/user/.local/share/wrone
+ibus engines matching wrone: 1
+
+== running scripts/uninstall-user.sh --purge-data ==
+removed: /home/user/.local/bin/wrone
+removed: /home/user/.local/bin/wrone-daemon
+removed: /home/user/.local/bin/wrone-ibus
+removed: /home/user/.local/bin/wrone-tray
+removed: /home/user/.local/bin/wrone-settings
+removed: /home/user/.local/lib/wrone/libsherpa-onnx-c-api.so
+removed: /home/user/.local/lib/wrone/libonnxruntime.so
+removed: /home/user/.local/share/ibus/component/wrone-ibus.component.xml
+removed: /home/user/.config/systemd/user/org.freedesktop.IBus.session.GNOME.service.d/wrone-component.conf
+removed: /home/user/.config/systemd/user/wrone-daemon.service
+removed: /home/user/.config/systemd/user/wrone-tray.service
+removed: /home/user/.local/share/wrone/config.toml.example
+removed: /home/user/.local/share/wrone/daemon.env.example
+removed: /home/user/.local/share/wrone/models.toml
+removed: /home/user/.local/share/doc/wrone/copyright
+removed: /home/user/.local/share/doc/wrone/LICENSE-MIT
+removed: /home/user/.local/share/doc/wrone/LICENSE-APACHE
+removed: /home/user/.local/share/doc/wrone/README.md
+removed: /home/user/.local/share/wrone/install-manifest.txt
+removed: /home/user/.config/wrone
+removed: /home/user/.cache/wrone
+removed: /home/user/.local/share/wrone
+
+Wrone removed from /home/user/.local
+purged: config, cache, state, runtime and the model symlinks
+IBus may need a re-login to drop the engine from the registry.
+
+--- after ---
+unit enabled: not-found not-found 
+unit active:  inactive inactive 
+wrone processes: none
+wrone llama-server: none
+absent:  /home/user/.local/bin/wrone
+absent:  /home/user/.local/bin/wrone-ibus
+absent:  /home/user/.local/bin/wrone-tray
+absent:  /home/user/.local/share/ibus/component/wrone-ibus.component.xml
+absent:  /home/user/.local/share/wrone/install-manifest.txt
+absent:  /home/user/.config/systemd/user/wrone-daemon.service
+absent:  /home/user/.config/systemd/user/wrone-tray.service
+absent:  /home/user/.config/wrone
+absent:  /home/user/.cache/wrone
+absent:  /home/user/.local/share/wrone
+ibus engines matching wrone: 0
+== assertions ==
+PASS: no wrone process is left
+PASS: user units are not enabled
+PASS: user units are not active
+PASS: binaries are gone
+PASS: IBus component is gone
+PASS: install manifest is gone
+PASS: config is purged
+PASS: cache is purged
+PASS: data dir is purged
+PASS: IBus no longer lists the engine
+PASS: complete uninstall

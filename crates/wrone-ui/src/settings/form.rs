@@ -27,12 +27,13 @@ pub const TTS_QUALITY_LABELS: [&str; 4] = ["Fast", "Balanced", "High", "Auto (vi
 
 /// Settings groups in display order. Kept here so the headless test can assert
 /// the page never regains a Hotkeys group.
-pub const SETTINGS_GROUPS: [&str; 6] = [
+pub const SETTINGS_GROUPS: [&str; 7] = [
     "Audio",
     "Recognition",
     "Text to speech",
     "Local polish",
     "Privacy",
+    "Dictation",
     "Configuration",
 ];
 
@@ -59,6 +60,8 @@ pub struct SettingsDraft {
     pub log_transcripts: bool,
     pub retain_history: bool,
     pub history_limit: String,
+    pub continuous_dictation: bool,
+    pub allow_terminal: bool,
 }
 
 impl SettingsDraft {
@@ -82,6 +85,8 @@ impl SettingsDraft {
             log_transcripts: config.privacy.log_transcripts,
             retain_history: config.privacy.retain_history,
             history_limit: config.privacy.history_limit.to_string(),
+            continuous_dictation: config.ime.continuous_dictation,
+            allow_terminal: config.ime.allow_terminal,
         }
     }
 
@@ -114,6 +119,8 @@ impl SettingsDraft {
         config.privacy.log_transcripts = self.log_transcripts;
         config.privacy.retain_history = self.retain_history;
         config.privacy.history_limit = parse_usize("privacy.history_limit", &self.history_limit)?;
+        config.ime.continuous_dictation = self.continuous_dictation;
+        config.ime.allow_terminal = self.allow_terminal;
         config.validate()?;
         Ok(config)
     }
@@ -338,6 +345,8 @@ mod tests {
         draft.log_transcripts = true;
         draft.retain_history = false;
         draft.history_limit = "25".into();
+        draft.continuous_dictation = false;
+        draft.allow_terminal = true;
 
         let updated = draft.to_config().unwrap();
         assert_eq!(updated.audio.device.as_deref(), Some("alsa_input.usb-mic"));
@@ -357,6 +366,8 @@ mod tests {
         assert!(updated.privacy.log_transcripts);
         assert!(!updated.privacy.retain_history);
         assert_eq!(updated.privacy.history_limit, 25);
+        assert!(!updated.ime.continuous_dictation);
+        assert!(updated.ime.allow_terminal);
 
         // Fields the page does not expose survive a save.
         assert_eq!(updated.asr.model_dir, original.asr.model_dir);
@@ -448,8 +459,9 @@ mod tests {
     }
 
     #[test]
-    fn settings_groups_are_six_and_have_no_hotkeys_group() {
-        assert_eq!(SETTINGS_GROUPS.len(), 6);
+    fn settings_groups_include_dictation_and_have_no_hotkeys_group() {
+        assert_eq!(SETTINGS_GROUPS.len(), 7);
+        assert!(SETTINGS_GROUPS.contains(&"Dictation"));
         assert!(
             !SETTINGS_GROUPS
                 .iter()

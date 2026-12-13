@@ -1,0 +1,4 @@
+signal time=1795946686.497096 sender=org.freedesktop.DBus -> destination=:1.142 serial=2 path=/org/freedesktop/DBus; interface=org.freedesktop.DBus; member=NameAcquired
+   string ":1.142"
+signal time=1795946686.497140 sender=org.freedesktop.DBus -> destination=:1.142 serial=4 path=/org/freedesktop/DBus; interface=org.freedesktop.DBus; member=NameLost
+   string ":1.142"

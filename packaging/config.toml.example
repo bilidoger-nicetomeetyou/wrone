@@ -54,3 +54,13 @@ cache_enabled = true
 log_transcripts = false
 retain_history = true
 history_limit = 100
+
+[ime]
+# Re-arm dictation after each committed sentence while the same input box
+# keeps focus. Set to false to restore the v1.0.0 one-utterance-per-focus
+# behaviour.
+continuous_dictation = true
+# Off by default: speech committed into a terminal can feed sudo prompts or
+# destructive commands. Enable only if you accept that risk. Password/PIN
+# fields and hidden/private text fields stay excluded either way.
+allow_terminal = false

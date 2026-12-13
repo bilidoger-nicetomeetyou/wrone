@@ -336,3 +336,17 @@ QA 签字依据：`framework/evidence/W-023/verify-20261111-170626.log`
 **生效状态**：QA 与 SEC 已于 2026-11-12 签字，本 ADR 生效。F-11 与
 `contracts.config.keys_frozen` 已按本 ADR 更新；W-034/W-036 已按
 W-034 → W-036 顺序收口。
+
+## 修订（2026-11-27，ADR-019）
+
+本 ADR 第 2 节的 TERMINAL 准入与第 4/5 节的“每次聚焦只处理一句话”由
+[ADR-019](ADR-019-continuous-dictation-and-terminal-opt-in.md) 修订：
+
+- `ime.continuous_dictation` 默认开启：非空 `FinalText` 提交后，在同一焦点、
+  同一允许上下文且 daemon 回到 `Idle` 时自动再启动；3 s 无语音预算仍然
+  生效，长停顿后需重新聚焦。
+- `ime.allow_terminal` 默认关闭：仅在用户显式开启时允许
+  `IBUS_INPUT_PURPOSE_TERMINAL`；PASSWORD/PIN/PRIVATE/HIDDEN_TEXT 仍永久
+  排除。
+- F-11 文字已同步更新；其余焦点安全、epoch 与 `CurrentInputContext` 校验
+  条款不变。

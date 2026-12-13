@@ -122,8 +122,15 @@ fn build_form_window(app: &adw::Application, options: &SettingsOptions, draft: S
     privacy.add(widgets.history_limit.row());
     page.add(&privacy);
 
-    let location = adw::PreferencesGroup::builder()
+    let dictation = adw::PreferencesGroup::builder()
         .title(SETTINGS_GROUPS[5])
+        .build();
+    dictation.add(&widgets.continuous_dictation);
+    dictation.add(&widgets.allow_terminal);
+    page.add(&dictation);
+
+    let location = adw::PreferencesGroup::builder()
+        .title(SETTINGS_GROUPS[6])
         .build();
     let config_row = adw::ActionRow::builder()
         .title("Configuration file")
@@ -283,6 +290,8 @@ struct FormWidgets {
     log_transcripts: adw::SwitchRow,
     retain_history: adw::SwitchRow,
     history_limit: NumericRow,
+    continuous_dictation: adw::SwitchRow,
+    allow_terminal: adw::SwitchRow,
 }
 
 impl FormWidgets {
@@ -361,6 +370,16 @@ impl FormWidgets {
                 0,
                 default_u32(&draft.history_limit, 100) as f64,
             ),
+            continuous_dictation: switch_row_with_subtitle(
+                "Keep listening after each sentence",
+                "Re-arms dictation while the same input box keeps focus.",
+                draft.continuous_dictation,
+            ),
+            allow_terminal: switch_row_with_subtitle(
+                "Allow dictation in terminals",
+                "Off by default. Speech can feed sudo prompts or delete commands.",
+                draft.allow_terminal,
+            ),
         }
     }
 
@@ -382,6 +401,8 @@ impl FormWidgets {
         draft.log_transcripts = self.log_transcripts.is_active();
         draft.retain_history = self.retain_history.is_active();
         draft.history_limit = format!("{:.0}", self.history_limit.value());
+        draft.continuous_dictation = self.continuous_dictation.is_active();
+        draft.allow_terminal = self.allow_terminal.is_active();
     }
 }
 
@@ -393,6 +414,15 @@ fn entry_row(title: &str, text: &str) -> adw::EntryRow {
 
 fn switch_row(title: &str, active: bool) -> adw::SwitchRow {
     let row = adw::SwitchRow::builder().title(title).build();
+    row.set_active(active);
+    row
+}
+
+fn switch_row_with_subtitle(title: &str, subtitle: &str, active: bool) -> adw::SwitchRow {
+    let row = adw::SwitchRow::builder()
+        .title(title)
+        .subtitle(subtitle)
+        .build();
     row.set_active(active);
     row
 }

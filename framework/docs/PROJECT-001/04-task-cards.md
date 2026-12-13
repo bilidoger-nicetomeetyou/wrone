@@ -2585,6 +2585,163 @@ bash scripts/verify-card.sh W-037
 
 ---
 
+## W-038 连续听写与终端显式开关
+
+- owner：IME（ARCH 集成与冻结面）
+- 状态：IN_PROGRESS（2026-11-27；等待 W-038 门禁与 QA/SEC 复核）
+- 依赖：W-004、W-005、W-034、W-036
+- 分支：`feat/w-038-continuous-terminal`
+- ADR：`framework/docs/adr/ADR-019-continuous-dictation-and-terminal-opt-in.md`
+  （修订 ADR-013 第 2/4/5 节与 F-11）
+
+**范围**
+
+- 连续听写：`ime.continuous_dictation`（默认 `true`）。非空 `FinalText`
+  提交后，在同一输入上下文、同一焦点且 daemon 回到 `Idle` 时自动发送新的
+  `StartDictation { mode: Focus }`；空文本、错误、`FocusOut`/`Disable`/
+  `Reset`、手动 Toggle、策略关闭时不重启。
+- 终端听写：`ime.allow_terminal`（默认 `false`）。显式开启后仅放开
+  `IBUS_INPUT_PURPOSE_TERMINAL`；PASSWORD/PIN/PRIVATE/HIDDEN_TEXT 永久排除。
+- 配置读取：`wrone-ibus` 启动时读取 `~/.config/wrone/config.toml`，每 2 s
+  检查 mtime/size 并热更新策略；读取失败回退默认策略并告警。
+- 设置窗口：新增“Dictation”分组，含连续听写与终端开关（终端开关显示风险
+  说明）。
+- 版本升至 `1.0.1`，构建新的 `.deb`；冻结的 `1.0.0` 制品不修改。
+
+**非范围**
+
+- 纯文本 TTY（Ctrl+Alt+F3 等）：IBus 不参与，不在支持范围。
+- 密码/PIN/隐藏文本字段的终端例外：永久排除。
+- 应用白名单、shell 命令确认、按应用禁用连续听写。
+- 全局快捷键或托盘手动开始/停止听写（ADR-013 仍禁止）。
+
+**触达文件**
+
+- `crates/wrone-ime/src/lib.rs`、`crates/wrone-ime/src/main.rs`
+- `crates/wrone-foundation/src/config.rs`
+- `crates/wrone-core/src/config_apply.rs`
+- `crates/wrone-ui/src/settings/form.rs`、`crates/wrone-ui/src/settings/gtk_ui.rs`
+- `packaging/config.toml.example`、`packaging/wrone-ibus.component.xml`
+- `Cargo.toml`、`Cargo.lock`
+- `framework/docs/adr/ADR-019-*.md`、`framework/docs/adr/ADR-013-*.md`
+- `framework/freeze/FROZEN-baseline.yaml`
+- `CHANGELOG.md`、`RELEASE-NOTES.md`、`README.md`
+- `framework/evidence/W-038/**`
+
+**验收断言**
+
+1. `ime.continuous_dictation=true` 时，单元测试证明一次非空提交后收到
+   `Idle` 会再次发送 `Request::StartDictation { mode: Focus }`，且第二个
+   会话可以再次提交。
+2. `ime.continuous_dictation=false`、空文本、`FocusOut`、手动 Toggle、
+   非 `Idle` 状态均不再启动。
+3. `ime.allow_terminal=false` 时 `TERMINAL` 不启动；`true` 时启动；两种
+   情况下 PASSWORD/PIN/PRIVATE/HIDDEN_TEXT 都不启动。
+4. `wrone-ibus` 在配置文件变化后 2–4 s 内应用新策略；读取失败不崩溃且
+   记录脱敏告警。
+5. 设置窗口可以往返保存两个新键，且“Dictation”分组可见；终端开关默认
+   关闭并显示风险说明（GUI 冒烟证据）。
+6. 真实 GNOME Wayland：GNOME Text Editor 连续两句提交；Ptyxis 在默认
+   配置下不开麦，显式开启后开麦并提交；密码框仍不开麦。
+7. `cargo fmt --all -- --check`、`cargo clippy --workspace --all-targets
+   -- -D warnings`、`cargo test --workspace`、`bash scripts/verify-all.sh`
+   全部 PASS；`bash scripts/verify-card.sh W-038` 无 FAIL。
+8. `1.0.1` `.deb` 构建成功，`wrone --version` 为 `1.0.1`；安装后引擎和
+   daemon 正常；`1.0.0` 制品 SHA-256 不变。
+
+**验证命令**
+
+```bash
+RUSTUP_TOOLCHAIN=stable cargo fmt --all -- --check
+RUSTUP_TOOLCHAIN=stable cargo clippy --workspace --all-targets -- -D warnings
+RUSTUP_TOOLCHAIN=stable cargo test --workspace
+bash scripts/verify-all.sh
+bash scripts/verify-card.sh W-038
+RUSTUP_TOOLCHAIN=stable cargo check -p wrone-ui --features gui
+RUSTUP_TOOLCHAIN=stable cargo run -p wrone-cli -- doctor
+```
+
+**证据**
+
+- `framework/evidence/W-038/README.md`：范围、设计、宿主复现步骤与结果。
+- `framework/evidence/W-038/verify.sh`：有界自动断言。
+- `framework/evidence/W-038/logs/`：单元/集成测试、设置窗口冒烟、真实
+  Wayland 连续提交与终端开关日志。
+- `framework/evidence/W-038/qa-review.md`、`sec-review.md`：非作者复核。
+
+---
+
+## W-039 卸载完整性与用户级状态清理（缺陷卡）
+
+- owner：UI（ARCH 复核）
+- 状态：DONE（2026-12-05；ARCH 复核，QA/SEC 独立复核 NOT_RUN）
+- 依赖：W-018、W-025
+- 分支：`fix/w-039-complete-uninstall`（在 W-038 工作树内顺序提交）
+
+**缺陷**
+
+宿主用 `sudo apt remove wrone` 卸载后引擎仍在：`apt` 只拥有 `/usr`，无 sudo
+安装写入 `~/.local/bin`、`~/.local/share/ibus/component`、用户 systemd 单元，
+运行期还会写 `~/.config/wrone`、`~/.cache/wrone`、`~/.local/share/wrone` 与
+IBus 注册表；包本身不带卸载器，也没有 `postrm` 提示，所以守护进程/托盘继续
+运行、`ibus engine` 仍能选中 `wrone`。
+
+**范围**
+
+- `scripts/uninstall-user.sh`：新增 `--purge-data`；停止并 `disable --now`
+  用户单元；结束本安装启动的 `wrone*` 进程与使用本目录模型的
+  `llama-server`；按 `install-manifest.txt` 删除文件（白名单校验，清单视为
+  不可信输入）；清理空目录；`ibus write-cache` 与 `systemctl --user
+  daemon-reload`；`--dry-run` 只报告不改动；拒绝以 root 运行。
+- 打包：`.deb` 安装 `/usr/bin/wrone-uninstall`；新增 `DEBIAN/postrm`，在
+  `remove`/`purge` 时打印 dpkg 无权清理的路径与命令。
+- 文档：README 卸载章节、CHANGELOG、RELEASE-NOTES 记录两条卸载路径。
+- 自测：`scripts/test-uninstall-user.sh` 在临时 `HOME` 中验证全部行为。
+
+**非范围**
+
+- 系统级 `/usr` 文件的清理（由 dpkg 负责）。
+- 删除模型软链接指向的真实模型数据。
+- 修改 1.0.0 冻结制品。
+
+**触达文件**
+
+- `scripts/uninstall-user.sh`、`scripts/test-uninstall-user.sh`
+- `scripts/package-deb.sh`
+- `README.md`、`CHANGELOG.md`、`RELEASE-NOTES.md`
+- `framework/evidence/W-039/**`
+
+**验收断言**
+
+1. 自测 PASS：`--dry-run` 不删除；普通卸载只删清单内文件并保留
+   config/cache/models；重复执行幂等；`--purge-data` 删除 config、cache、
+   data 与模型软链接，但不跟随软链接删除真实数据；`ibus write-cache` 被调用。
+2. 重建的 `.deb` 含 `/usr/bin/wrone-uninstall`，`dpkg-deb --info` 列出
+   `postrm`，且 `postrm` 在 `remove` 时输出用户级路径提示。
+3. 本机真实卸载：用户单元为 disabled/inactive，残留 `wrone*` 进程为 0，
+   清单文件与用户级 IBus 组件消失，`ibus engine` 不再列出 `wrone`；
+   `--purge-data` 后 `~/.config/wrone`、`~/.cache/wrone`、
+   `~/.local/share/wrone` 均不存在。
+4. `bash scripts/verify-card.sh W-039` 无 FAIL。
+
+**验证命令**
+
+```bash
+bash scripts/test-uninstall-user.sh
+bash scripts/package-deb.sh --force --output dist/wrone_1.0.1_amd64.deb
+dpkg-deb --info dist/wrone_1.0.1_amd64.deb | grep -E 'Package|Version'
+dpkg-deb --contents dist/wrone_1.0.1_amd64.deb | grep wrone-uninstall
+bash scripts/verify-card.sh W-039
+```
+
+**证据**
+
+- `framework/evidence/W-039/README.md`：缺陷、修复、宿主卸载前后对照。
+- `framework/evidence/W-039/verify.sh`：有界自动断言（自测 + 包内容 + 宿主）。
+- `framework/evidence/W-039/logs/`：自测、包检查与本机卸载日志。
+
+---
+
 ## 附录：状态汇总
 
 | 卡 | owner | 状态 |
@@ -2626,3 +2783,5 @@ bash scripts/verify-card.sh W-037
 | W-035 | QA | DONE |
 | W-036 | ARCH | DONE |
 | W-037 | UI | DONE（有界断言；原始选中文本断言 NOT_RUN） |
+| W-038 | IME | IN_PROGRESS（连续听写 + 终端显式开关；等待门禁与 QA/SEC 复核） |
+| W-039 | UI | DONE（卸载完整性；自测、打包接线与宿主清理 PASS） |

@@ -1,0 +1,48 @@
+card: W-009
+date: 2026-12-05T22:54:17+08:00
+toolchain: stable
+root: /home/user/.local/share/opencode/worktree/4d7d0f/w-038-continuous-terminal
+using card-specific framework/evidence/W-009/verify.sh
+== CER harness self-test (insert/delete/substitute, tokenizer, path traversal) ==
+selftest: PASS (Levenshtein insert/delete/substitute, tokenizer, path traversal)
+PASS    CER unit self-test
+== manifest and corpus integrity ==
+manifest ok: 20 clips {'zh': 10, 'en': 5, 'mixed': 5}, speakers 5
+PASS    manifest schema, license, relative paths, language mix and speaker spread
+== shipped artifact ==
+PASS    dist/wrone_1.0.0_amd64.deb matches the release manifest sha256 (474c295b9d5b5f54b9667cff938673cb64dae699a989e3261f05034a33f8279c)
+PASS    extracted wrone reports version 1.0.0
+== 20-clip streaming + second-pass CER / RTF / RSS ==
+[01/20] ascend-te-00007 (zh)
+[02/20] ascend-te-00152 (zh)
+[03/20] ascend-te-00210 (zh)
+[04/20] ascend-te-00223 (zh)
+[05/20] ascend-va-00361 (zh)
+[06/20] ascend-va-00362 (zh)
+[07/20] ascend-va-00113 (zh)
+[08/20] ascend-va-00116 (zh)
+[09/20] ascend-va-00042 (zh)
+[10/20] ascend-va-00253 (zh)
+[11/20] ascend-te-00318 (en)
+[12/20] ascend-va-00357 (en)
+[13/20] ascend-va-00097 (en)
+[14/20] ascend-te-00039 (en)
+[15/20] ascend-va-00017 (en)
+[16/20] ascend-te-00215 (mixed)
+[17/20] ascend-va-00378 (mixed)
+[18/20] ascend-va-00134 (mixed)
+[19/20] ascend-te-00009 (mixed)
+[20/20] ascend-va-00004 (mixed)
+RESULT PASS sentences=20 streaming_cer=0.3576 second_pass_cer=0.0785 rtf_mean=0.0435 peak_rss_mb=637.5
+PASS    all 20 clips transcribed
+== report consistency ==
+CER PASS streaming=35.76% second-pass=7.85% rtf=0.0435 peak_rss=638MiB
+PASS    report status PASS, 20 clips, second pass not worse, RTF/RSS recorded
+
+summary: PASS=6 FAIL=0
+PASS: W-009 human CER gate
+PASS(71550ms): card-specific verify.sh
+
+total_elapsed_ms=71570
+summary: PASS=1 FAIL=0 NOT_RUN=0
+PASS     card-specific verify.sh 71550 ms

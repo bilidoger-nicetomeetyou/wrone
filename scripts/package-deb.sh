@@ -198,6 +198,9 @@ install -m 0755 "$BIN_DIR/wrone-ibus" "$STAGE/usr/bin/wrone-ibus"
 install -m 0755 "$BIN_DIR/wrone-tray" "$STAGE/usr/bin/wrone-tray"
 install -m 0755 "$BIN_DIR/wrone-settings" "$STAGE/usr/bin/wrone-settings"
 install -m 0755 packaging/wrone-daemon "$STAGE/usr/bin/wrone-daemon"
+# Complete uninstall helper: apt only owns /usr, so the per-user install and
+# the per-user state need a script that runs as the desktop user.
+install -m 0755 scripts/uninstall-user.sh "$STAGE/usr/bin/wrone-uninstall"
 
 # The checked-in unit keeps /usr/bin/env so `systemd-analyze verify` works in
 # a source checkout. Packages get an absolute path, which is valid in /usr.
@@ -255,6 +258,34 @@ Description: Offline Chinese/English voice input for Ubuntu
 EOF
 
 echo "== build package =="
+cat >"$STAGE/DEBIAN/postrm" <<'EOF'
+#!/bin/sh
+# apt owns /usr only. The daemon, tray and IBus engine also write per-user
+# state, so a plain "apt remove wrone" is not a complete uninstall. Say so
+# instead of leaving a running engine behind silently.
+set -e
+case "$1" in
+  remove|purge)
+    cat >&2 <<'MSG'
+wrone: the system package is removed, but per-user state is not owned by apt:
+  ~/.config/wrone            configuration
+  ~/.cache/wrone             caches (TTS audio, model progress)
+  ~/.local/share/wrone       model links, install manifest
+  ~/.local/share/ibus/component/wrone-ibus.component.xml   (no-sudo install)
+  ~/.config/systemd/user/wrone-*.service                   (no-sudo install)
+  ~/.cache/ibus/bus/registry                               IBus engine registry
+Finish the cleanup as your desktop user:
+  rm -rf ~/.config/wrone ~/.cache/wrone ~/.local/share/wrone
+  rm -f  ~/.local/share/ibus/component/wrone-ibus.component.xml
+  systemctl --user disable --now wrone-daemon.service wrone-tray.service
+  ibus write-cache
+MSG
+    ;;
+esac
+exit 0
+EOF
+chmod 0755 "$STAGE/DEBIAN/postrm"
+
 if [[ "$REPRODUCIBLE" -eq 1 ]]; then
   find "$STAGE" -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +
   dpkg-deb --root-owner-group --uniform-compression --build "$STAGE" "$DEB" >/dev/null
@@ -286,6 +317,7 @@ for path in \
   ./usr/bin/wrone-ibus \
   ./usr/bin/wrone-tray \
   ./usr/bin/wrone-settings \
+  ./usr/bin/wrone-uninstall \
   ./usr/lib/systemd/user/wrone-daemon.service \
   ./usr/lib/systemd/user/wrone-tray.service \
   ./usr/share/ibus/component/wrone-ibus.component.xml \

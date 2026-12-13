@@ -1,0 +1,37 @@
+card: W-039
+date: 2026-12-05T22:50:28+08:00
+toolchain: stable
+root: /home/user/.local/share/opencode/worktree/4d7d0f/w-038-continuous-terminal
+using card-specific framework/evidence/W-039/verify.sh
+
+== 1. uninstaller self-test (throwaway HOME) ==
+== dry run ==
+== plain uninstall ==
+== second run is a no-op ==
+uninstall-user: no manifest; using the default file list
+== purge ==
+uninstall-user: no manifest; using the default file list
+== third run is a no-op ==
+uninstall-user: no manifest; using the default file list
+PASS: uninstall-user removes owned files, keeps user data, and purges on request
+PASS: uninstall-user self-test
+
+== 2. packaging wiring ==
+PASS: deb installs /usr/bin/wrone-uninstall
+PASS: deb ships a postrm
+PASS: contents self-check covers wrone-uninstall
+
+== 3. built package ==
+package: dist/wrone_1.0.1_amd64.deb
+sha256: dd0082866b71cd4beabd6cc4642dc5662e96a7b9ba2ff444875ebc9cb47e0fa5
+PASS: package contains wrone-uninstall
+PASS: package control archive has postrm
+PASS: postrm explains the per-user leftovers
+PASS: postrm names the uninstall path
+
+PASS: W-039 uninstall completeness
+PASS(520ms): card-specific verify.sh
+
+total_elapsed_ms=550
+summary: PASS=1 FAIL=0 NOT_RUN=0
+PASS     card-specific verify.sh 520 ms

@@ -18,6 +18,7 @@ pub struct WroneConfig {
     pub llm: LlmConfig,
     pub tts: TtsConfig,
     pub privacy: PrivacyConfig,
+    pub ime: ImeConfig,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -149,6 +150,27 @@ impl Default for PrivacyConfig {
             log_transcripts: false,
             retain_history: true,
             history_limit: 100,
+        }
+    }
+}
+
+/// IBus engine behaviour (ADR-019).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ImeConfig {
+    /// Re-arm dictation after each committed, non-empty utterance while the
+    /// same input context keeps focus (default: on).
+    pub continuous_dictation: bool,
+    /// Allow dictation in `IBUS_INPUT_PURPOSE_TERMINAL` fields (default: off).
+    /// Password/PIN fields and PRIVATE/HIDDEN_TEXT hints always stay excluded.
+    pub allow_terminal: bool,
+}
+
+impl Default for ImeConfig {
+    fn default() -> Self {
+        Self {
+            continuous_dictation: true,
+            allow_terminal: false,
         }
     }
 }

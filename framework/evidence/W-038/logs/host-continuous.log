@@ -1,0 +1,33 @@
+date: 2026-11-29T18:13:35+08:00
+wrone: wrone 1.0.1
+first focus->Listening: yes
+clip injected at commit=0 state=Listening
+state=Listening commits=0
+state=Finalizing commits=0
+clip injected at commit=0 state=Listening
+state=Listening commits=0
+first commit observed
+state=Finalizing commits=1
+clip injected at commit=1 state=Listening
+state=Listening commits=1
+commits=2
+focus_in_between_commits=0
+focus_in_since_start=1
+continuous_rearm_events=2
+no_refocus_between_commits=yes
+editor file bytes: 0
+state after run: Listening
+== daemon final_text_ready events (privacy-safe counts only) ==
+Nov 29 18:13:41 <HOSTNAME> wrone[4215]: 2026-11-29T10:13:41.414227Z  INFO final text is ready for commit event="final_text_ready" chars=31 used_llm=true
+Nov 29 18:13:47 <HOSTNAME> wrone[4215]: 2026-11-29T10:13:47.362390Z  INFO final text is ready for commit event="final_text_ready" chars=32 used_llm=true
+Nov 29 18:13:53 <HOSTNAME> wrone[4215]: 2026-11-29T10:13:53.292030Z  INFO final text is ready for commit event="final_text_ready" chars=31 used_llm=true
+== engine focus/rearm events (privacy-safe) ==
+2026-11-29T10:13:35.701967Z  INFO start_object_server{started_event=None}:obj_server_task:dispatch_call{msg=Msg { type: MethodCall, serial: 26, sender: UniqueName("org.freedesktop.DBus"), path: ObjectPath("/org/freedesktop/IBus/Engine/wrone/2"), iface: InterfaceName("org.freedesktop.IBus.Engine"), member: MemberName("FocusInId"), body: Structure(Dynamic { fields: [Str, Str] }), fds: [] } hdr=Header { primary: PrimaryHeader { endian_sig: Little, msg_type: MethodCall, flags: BitFlags<Flags>(0b1, NoReplyExpected), protocol_version: 1, body_len: 60, serial_num: 26 }, fields: Fields { path: Some(ObjectPath("/org/freedesktop/IBus/Engine/wrone/2")), interface: Some(InterfaceName("org.freedesktop.IBus.Engine")), member: Some(MemberName("FocusInId")), error_name: None, reply_serial: None, destination: None, sender: Some(UniqueName("org.freedesktop.DBus")), signature: Structure(Dynamic { fields: [Str, Str] }), unix_fds: None } }}: ime focus in context_chars=36 synthetic=false
+2026-11-29T10:13:41.414344Z  INFO ime continuous rearm
+2026-11-29T10:13:47.362543Z  INFO ime continuous rearm
+2026-11-29T10:13:53.292171Z  INFO ime continuous rearm
+final_text_ready_count=3
+continuous_rearm_count=3
+continuous_commit_1=yes
+continuous_commit_2=yes
+PASS: two commits in one focus; microphone re-armed after the first

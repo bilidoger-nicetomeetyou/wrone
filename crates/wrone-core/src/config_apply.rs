@@ -15,8 +15,10 @@ use wrone_foundation::Result;
 use wrone_foundation::config::WroneConfig;
 
 /// Fields that the running daemon can apply without a restart.
-pub const HOT_APPLY_FIELDS: [&str; 6] = [
+pub const HOT_APPLY_FIELDS: [&str; 8] = [
     "asr.endpoint_silence_ms",
+    "ime.allow_terminal",
+    "ime.continuous_dictation",
     "privacy.log_transcripts",
     "privacy.retain_history",
     "tts.quality",
@@ -91,6 +93,8 @@ pub fn merge_hot_fields(effective: &mut WroneConfig, desired: &WroneConfig) {
     effective.tts.speed = desired.tts.speed;
     effective.privacy.log_transcripts = desired.privacy.log_transcripts;
     effective.privacy.retain_history = desired.privacy.retain_history;
+    effective.ime.continuous_dictation = desired.ime.continuous_dictation;
+    effective.ime.allow_terminal = desired.ime.allow_terminal;
 }
 
 #[cfg(test)]
@@ -109,9 +113,15 @@ mod tests {
 
     #[test]
     fn every_hot_field_is_classified_as_applied() {
-        let cases: [FieldMutation; 6] = [
+        let cases: [FieldMutation; 8] = [
             ("asr.endpoint_silence_ms", |config| {
                 config.asr.endpoint_silence_ms = 900
+            }),
+            ("ime.allow_terminal", |config| {
+                config.ime.allow_terminal = true
+            }),
+            ("ime.continuous_dictation", |config| {
+                config.ime.continuous_dictation = false
             }),
             ("tts.quality", |config| {
                 config.tts.quality = wrone_foundation::contracts::TtsQuality::High
@@ -176,10 +186,12 @@ mod tests {
         desired.tts.speed = 1.25;
         desired.audio.sample_rate = 48_000;
         desired.llm.timeout_ms = 900;
+        desired.ime.allow_terminal = true;
 
         merge_hot_fields(&mut effective, &desired);
         assert_eq!(effective.asr.endpoint_silence_ms, 900);
         assert!((effective.tts.speed - 1.25).abs() < f32::EPSILON);
+        assert!(effective.ime.allow_terminal);
         assert_eq!(effective.audio.sample_rate, 16_000);
         assert_eq!(effective.llm.timeout_ms, 1500);
     }

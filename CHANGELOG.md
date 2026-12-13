@@ -7,6 +7,16 @@ limitations.
 
 ## [Unreleased]
 
+### Fixed
+
+- Uninstall is now complete. `apt remove wrone` only deletes `/usr` files, so
+  the per-user install kept running. `scripts/uninstall-user.sh` (shipped as
+  `wrone-uninstall`) stops and disables the user units, ends leftover daemon,
+  tray and `llama-server` processes, removes the manifest-owned files, the
+  IBus component and its registry entry, and accepts `--purge-data` for the
+  config, cache and model symlinks. The package `postrm` prints the per-user
+  paths dpkg cannot remove.
+
 ## [1.0.1] - 2026-12-11
 
 ### Fixed

@@ -724,8 +724,15 @@ impl Pipeline {
                     text: result.text.clone(),
                     used_llm: result.used_llm,
                 });
-                self.state.transition(PipelineState::Idle)?;
+                // W-038: the engine re-arms dictation as soon as it sees the
+                // Idle state event, which `transition` broadcasts. Clear the
+                // single-flight flag before that broadcast so the re-arm is
+                // not rejected as "another dictation session is still
+                // active". No session can be running while the state is
+                // Committing, so this cannot admit a second concurrent
+                // session.
                 self.active.store(false, Ordering::Release);
+                self.state.transition(PipelineState::Idle)?;
                 Ok(result)
             }
             Err(err) => {
@@ -1380,6 +1387,26 @@ mod tests {
         let mut source = BrokenSource;
         assert!(pipeline.transcribe_source(&mut source).is_err());
         assert_eq!(pipeline.state(), PipelineState::Idle);
+        pipeline.begin_dictation().unwrap();
+        pipeline.cancel().unwrap();
+    }
+
+    #[tokio::test]
+    async fn commit_releases_the_guard_for_continuous_restart() {
+        // W-038: the IBus engine starts the next utterance as soon as it sees
+        // the Idle state event, so the single-flight guard must already be
+        // free when that event is announced. `process_transcript` clears the
+        // guard before the Idle broadcast; this test pins the observable
+        // result (a restart succeeds immediately after a commit).
+        let mut config = WroneConfig::default();
+        config.llm.enabled = false;
+        let pipeline = pipeline_with(config, Arc::new(MockRewriter::success("unused")), None);
+        pipeline.begin_dictation().unwrap();
+        pipeline.finish_listening().unwrap();
+        pipeline
+            .process_transcript(Transcript::final_text("第一句"))
+            .await
+            .unwrap();
         pipeline.begin_dictation().unwrap();
         pipeline.cancel().unwrap();
     }

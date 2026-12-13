@@ -123,12 +123,51 @@ pub fn map_key(keyval: u32, state: u32) -> Option<ImeAction> {
     }
 }
 
-/// True when the reported input purpose/hints allow focus-triggered dictation.
+/// IME behaviour configured per user.
+///
+/// Continuous dictation is the v1.0.1 default: one utterance per focus was
+/// the v1.0.0 behaviour and forced users to refocus after every sentence.
+/// Terminal fields stay excluded unless the user opts in explicitly, because
+/// committing speech into a shell can feed `sudo` prompts or destructive
+/// commands.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ImePolicy {
+    /// Re-arm dictation after a non-empty commit while the same input context
+    /// keeps focus.
+    pub continuous_dictation: bool,
+    /// Allow `IBUS_INPUT_PURPOSE_TERMINAL` fields. Password/PIN and
+    /// PRIVATE/HIDDEN_TEXT fields remain excluded.
+    pub allow_terminal: bool,
+}
+
+impl Default for ImePolicy {
+    fn default() -> Self {
+        Self {
+            continuous_dictation: true,
+            allow_terminal: false,
+        }
+    }
+}
+
+impl ImePolicy {
+    /// True when the reported input purpose/hints allow focus-triggered
+    /// dictation under this policy.
+    pub fn content_type_allowed(self, purpose: u32, hints: u32) -> bool {
+        if hints & (IBUS_INPUT_HINT_PRIVATE | IBUS_INPUT_HINT_HIDDEN_TEXT) != 0 {
+            return false;
+        }
+        match purpose {
+            IBUS_INPUT_PURPOSE_PASSWORD | IBUS_INPUT_PURPOSE_PIN => false,
+            IBUS_INPUT_PURPOSE_TERMINAL => self.allow_terminal,
+            _ => true,
+        }
+    }
+}
+
+/// True when the reported input purpose/hints allow focus-triggered dictation
+/// under the default (conservative) policy.
 pub fn content_type_allowed(purpose: u32, hints: u32) -> bool {
-    !matches!(
-        purpose,
-        IBUS_INPUT_PURPOSE_PASSWORD | IBUS_INPUT_PURPOSE_PIN | IBUS_INPUT_PURPOSE_TERMINAL
-    ) && hints & (IBUS_INPUT_HINT_PRIVATE | IBUS_INPUT_HINT_HIDDEN_TEXT) == 0
+    ImePolicy::default().content_type_allowed(purpose, hints)
 }
 
 /// Side effects the D-Bus layer must perform, in order.
@@ -257,9 +296,17 @@ struct PendingStart {
 pub struct EngineCore {
     state: PipelineState,
     preedit: String,
+    /// Opt-in IME behaviour loaded once by the engine process.
+    policy: ImePolicy,
+    /// A successful, non-empty commit should start a new dictation for the
+    /// same focus once the daemon reports `Idle`.
+    rearm_after_idle: bool,
     /// A dictation was started by this engine and has not been committed or
     /// cancelled yet. Final text is only committed while this is true.
     dictation_active: bool,
+    /// Mode of the active session. Continuous re-arm is limited to
+    /// focus-triggered sessions.
+    active_mode: Option<DictationMode>,
     /// A `StartDictation` request was sent but the daemon has not confirmed it
     /// with `StateChanged(Listening)` yet. A terminal state arriving in this
     /// window was queued before the request and must not disarm the session.
@@ -293,10 +340,17 @@ impl Default for EngineCore {
 
 impl EngineCore {
     pub fn new() -> Self {
+        Self::with_policy(ImePolicy::default())
+    }
+
+    pub fn with_policy(policy: ImePolicy) -> Self {
         Self {
             state: PipelineState::Idle,
             preedit: String::new(),
+            policy,
+            rearm_after_idle: false,
             dictation_active: false,
+            active_mode: None,
             awaiting_start: false,
             enabled_for: None,
             focused: None,
@@ -318,6 +372,17 @@ impl EngineCore {
 
     pub fn state(&self) -> PipelineState {
         self.state
+    }
+
+    pub fn policy(&self) -> ImePolicy {
+        self.policy
+    }
+
+    /// Apply a policy read from the configuration file. Existing sessions are
+    /// not retroactively re-scoped: a pending or active context was already
+    /// checked against the policy in force when it started.
+    pub fn set_policy(&mut self, policy: ImePolicy) {
+        self.policy = policy;
     }
 
     pub fn preedit(&self) -> &str {
@@ -366,6 +431,7 @@ impl EngineCore {
                 // request, or an Error response will disarm it.
                 if !self.awaiting_start {
                     self.dictation_active = false;
+                    self.active_mode = None;
                     self.active_engine = None;
                     self.active_context = None;
                 }
@@ -450,6 +516,14 @@ impl EngineCore {
         }
 
         let mut outcome = EngineOutcome::default();
+        // Privacy-safe focus trace: context identity is an IBus-assigned
+        // number, never field content. W-038 evidence counts these lines to
+        // prove that a continuous re-arm needed no new focus.
+        tracing::info!(
+            context_chars = context.chars().count(),
+            synthetic,
+            "ime focus in"
+        );
         let cancelled_target = self
             .dictation_active
             .then(|| self.active_engine.clone())
@@ -458,11 +532,13 @@ impl EngineCore {
         if self.dictation_active {
             outcome.request = Some(Request::Cancel);
             self.dictation_active = false;
+            self.active_mode = None;
             self.preedit.clear();
             self.active_engine = None;
             self.active_context = None;
         }
         self.pending = None;
+        self.rearm_after_idle = false;
         self.focus_epoch = self.focus_epoch.wrapping_add(1);
         self.start_token = self.start_token.wrapping_add(1);
         if had_preedit && let Some(target) = cancelled_target {
@@ -593,6 +669,7 @@ impl EngineCore {
         let mut outcome = EngineOutcome::default();
         if active_matches {
             self.dictation_active = false;
+            self.active_mode = None;
             self.preedit.clear();
             self.active_engine = None;
             self.active_context = None;
@@ -609,6 +686,7 @@ impl EngineCore {
             }
         }
         self.awaiting_start = false;
+        self.rearm_after_idle = false;
         outcome
     }
 
@@ -647,7 +725,7 @@ impl EngineCore {
             state.seen = true;
         }
         self.remember_engine_content_type(engine, purpose, hints);
-        let allowed = content_type_allowed(purpose, hints);
+        let allowed = self.policy.content_type_allowed(purpose, hints);
 
         let pending_matches = self
             .pending
@@ -683,10 +761,12 @@ impl EngineCore {
                 let target = self.active_engine.clone();
                 let had_preedit = !self.preedit.is_empty();
                 self.dictation_active = false;
+                self.active_mode = None;
                 self.preedit.clear();
                 self.active_engine = None;
                 self.active_context = None;
                 self.awaiting_start = false;
+                self.rearm_after_idle = false;
                 self.focus_epoch = self.focus_epoch.wrapping_add(1);
                 self.start_token = self.start_token.wrapping_add(1);
                 self.pending = None;
@@ -753,7 +833,7 @@ impl EngineCore {
             return false;
         }
         match self.effective_content_type(engine, context) {
-            Some((purpose, hints)) => content_type_allowed(purpose, hints),
+            Some((purpose, hints)) => self.policy.content_type_allowed(purpose, hints),
             // No value was ever seen for this context or engine object. Treat
             // it as a normal text field, but only while both caches have room;
             // once a cap is hit we can no longer prove exclusion.
@@ -838,6 +918,7 @@ impl EngineCore {
 
         let pending = self.pending.take().expect("pending was checked above");
         self.dictation_active = true;
+        self.active_mode = Some(DictationMode::Focus);
         self.awaiting_start = true;
         self.preedit.clear();
         self.active_engine = Some(pending.engine);
@@ -846,6 +927,33 @@ impl EngineCore {
         EngineOutcome::request(Request::StartDictation {
             mode: DictationMode::Focus,
         })
+    }
+
+    /// Schedule a fresh start for the focused context after a committed
+    /// utterance. The caller invokes this when the daemon reports `Idle`.
+    fn rearm_current_focus(&mut self) -> EngineOutcome {
+        let Some(focused) = self.focused.clone() else {
+            return EngineOutcome::default();
+        };
+        if self.enabled_for.as_deref() != Some(focused.engine.as_str()) {
+            return EngineOutcome::default();
+        }
+        if !self.context_allowed(&focused.engine, &focused.context) {
+            return EngineOutcome::default();
+        }
+        self.start_token = self.start_token.wrapping_add(1);
+        self.pending = Some(PendingStart {
+            engine: focused.engine.clone(),
+            context: focused.context,
+            token: self.start_token,
+            resolved: Some(true),
+            grace_elapsed: true,
+        });
+        let outcome = self.maybe_start(&focused.engine);
+        if outcome.request.is_some() {
+            tracing::info!("ime continuous rearm");
+        }
+        outcome
     }
 
     /// Apply a daemon event. Returns the signals that must be emitted.
@@ -865,6 +973,12 @@ impl EngineCore {
                         epoch,
                         Effect::HidePreedit,
                     ));
+                }
+                if *state == PipelineState::Idle && self.rearm_after_idle {
+                    self.rearm_after_idle = false;
+                    if self.policy.continuous_dictation {
+                        outcome.merge(self.rearm_current_focus());
+                    }
                 }
                 if let Some(engine) = self.focused.as_ref().map(|focused| focused.engine.clone()) {
                     outcome.merge(self.maybe_start(&engine));
@@ -888,10 +1002,18 @@ impl EngineCore {
             }
             Event::FinalText { text, .. } => {
                 let can_commit = self.dictation_active && self.active_matches();
+                if can_commit
+                    && !text.is_empty()
+                    && self.policy.continuous_dictation
+                    && self.active_mode == Some(DictationMode::Focus)
+                {
+                    self.rearm_after_idle = true;
+                }
                 let target = self.active_engine.clone();
                 let epoch = self.active_epoch;
                 self.preedit.clear();
                 self.dictation_active = false;
+                self.active_mode = None;
                 self.awaiting_start = false;
                 self.active_engine = None;
                 self.active_context = None;
@@ -915,7 +1037,9 @@ impl EngineCore {
                 let epoch = self.active_epoch;
                 let had_preedit = !self.preedit.is_empty();
                 self.preedit.clear();
+                self.rearm_after_idle = false;
                 self.dictation_active = false;
+                self.active_mode = None;
                 self.awaiting_start = false;
                 self.active_engine = None;
                 self.active_context = None;
@@ -976,6 +1100,7 @@ impl EngineCore {
         self.preedit.clear();
         self.dictation_active = false;
         self.awaiting_start = false;
+        self.rearm_after_idle = false;
         self.active_engine = None;
         self.active_context = None;
         let mut effects = Vec::new();
@@ -995,6 +1120,7 @@ impl EngineCore {
                         return ActionOutcome::ignored();
                     };
                     self.dictation_active = true;
+                    self.active_mode = Some(DictationMode::Toggle);
                     self.awaiting_start = true;
                     self.preedit.clear();
                     self.active_engine = Some(focused.engine);
@@ -1026,7 +1152,9 @@ impl EngineCore {
                 let target = self.active_engine.clone();
                 let epoch = self.active_epoch;
                 self.dictation_active = false;
+                self.active_mode = None;
                 self.awaiting_start = false;
+                self.rearm_after_idle = false;
                 self.preedit.clear();
                 self.active_engine = None;
                 self.active_context = None;
@@ -1083,7 +1211,13 @@ mod tests {
     }
 
     fn started_core() -> EngineCore {
-        let mut core = focused_core(ENGINE, CONTEXT_A);
+        started_core_with_policy(ImePolicy::default())
+    }
+
+    fn started_core_with_policy(policy: ImePolicy) -> EngineCore {
+        let mut core = EngineCore::with_policy(policy);
+        core.enable(ENGINE);
+        core.focus_in_id(ENGINE, CONTEXT_A);
         let outcome = core.set_content_type(ENGINE, None, 0, 0);
         assert_eq!(
             outcome.request,
@@ -1895,6 +2029,181 @@ mod tests {
                 ),
             ]
         );
+    }
+
+    #[test]
+    fn committed_sentence_rearms_dictation_in_the_same_focus() {
+        let mut core = started_core();
+        let outcome = core.apply_event(&Event::FinalText {
+            text: "第一句。".into(),
+            used_llm: false,
+        });
+        assert!(matches!(
+            outcome.effects.first(),
+            Some(EngineEffect {
+                effect: Effect::CommitText(_),
+                ..
+            })
+        ));
+        assert!(!core.is_active());
+
+        let outcome = core.apply_event(&Event::StateChanged {
+            state: PipelineState::Idle,
+        });
+        assert_eq!(
+            outcome.request,
+            Some(Request::StartDictation {
+                mode: DictationMode::Focus
+            })
+        );
+        assert!(core.is_active());
+        assert!(core.policy().continuous_dictation);
+
+        // The re-armed session commits a second sentence as well.
+        core.set_state(PipelineState::Listening);
+        let outcome = core.apply_event(&Event::FinalText {
+            text: "第二句。".into(),
+            used_llm: false,
+        });
+        assert!(outcome.effects.iter().any(|effect| matches!(
+            &effect.effect,
+            Effect::CommitText(text) if text == "第二句。"
+        )));
+    }
+
+    #[test]
+    fn continuous_dictation_can_be_disabled() {
+        let mut core = started_core_with_policy(ImePolicy {
+            continuous_dictation: false,
+            allow_terminal: false,
+        });
+        core.apply_event(&Event::FinalText {
+            text: "只此一句。".into(),
+            used_llm: false,
+        });
+        let outcome = core.apply_event(&Event::StateChanged {
+            state: PipelineState::Idle,
+        });
+        assert_eq!(outcome.request, None);
+        assert!(!core.is_active());
+    }
+
+    #[test]
+    fn empty_final_text_does_not_rearm() {
+        let mut core = started_core();
+        core.apply_event(&Event::FinalText {
+            text: String::new(),
+            used_llm: false,
+        });
+        let outcome = core.apply_event(&Event::StateChanged {
+            state: PipelineState::Idle,
+        });
+        assert_eq!(outcome.request, None);
+        assert!(!core.is_active());
+    }
+
+    #[test]
+    fn focus_loss_cancels_a_pending_rearm() {
+        let mut core = started_core();
+        core.apply_event(&Event::FinalText {
+            text: "你好。".into(),
+            used_llm: false,
+        });
+        let outcome = core.focus_out_id(ENGINE, CONTEXT_A);
+        assert_eq!(outcome.request, None);
+        let outcome = core.apply_event(&Event::StateChanged {
+            state: PipelineState::Idle,
+        });
+        assert_eq!(outcome.request, None);
+        assert!(!core.is_active());
+    }
+
+    #[test]
+    fn manual_toggle_does_not_rearm_after_commit() {
+        let mut core = EngineCore::new();
+        core.enable(ENGINE);
+        core.focus_in_id(ENGINE, CONTEXT_A);
+        let started = core.apply_action(ImeAction::ToggleDictation);
+        assert_eq!(
+            started.request,
+            Some(Request::StartDictation {
+                mode: DictationMode::Toggle
+            })
+        );
+        core.set_state(PipelineState::Listening);
+        core.apply_event(&Event::FinalText {
+            text: "手动。".into(),
+            used_llm: false,
+        });
+        let outcome = core.apply_event(&Event::StateChanged {
+            state: PipelineState::Idle,
+        });
+        assert_eq!(outcome.request, None);
+        assert!(!core.is_active());
+    }
+
+    #[test]
+    fn terminal_dictation_requires_the_explicit_policy() {
+        let mut denied = EngineCore::new();
+        denied.enable(ENGINE);
+        denied.focus_in_id(ENGINE, CONTEXT_A);
+        assert!(
+            denied
+                .set_content_type(ENGINE, None, IBUS_INPUT_PURPOSE_TERMINAL, 0)
+                .request
+                .is_none()
+        );
+
+        let mut allowed = EngineCore::with_policy(ImePolicy {
+            continuous_dictation: true,
+            allow_terminal: true,
+        });
+        allowed.enable(ENGINE);
+        allowed.focus_in_id(ENGINE, CONTEXT_A);
+        assert_eq!(
+            allowed
+                .set_content_type(ENGINE, None, IBUS_INPUT_PURPOSE_TERMINAL, 0)
+                .request,
+            Some(Request::StartDictation {
+                mode: DictationMode::Focus
+            })
+        );
+    }
+
+    #[test]
+    fn terminal_policy_still_excludes_password_and_hidden_fields() {
+        let mut core = EngineCore::with_policy(ImePolicy {
+            continuous_dictation: true,
+            allow_terminal: true,
+        });
+        for (purpose, hints) in [
+            (IBUS_INPUT_PURPOSE_PASSWORD, 0),
+            (IBUS_INPUT_PURPOSE_PIN, 0),
+            (IBUS_INPUT_PURPOSE_TERMINAL, IBUS_INPUT_HINT_PRIVATE),
+            (IBUS_INPUT_PURPOSE_TERMINAL, IBUS_INPUT_HINT_HIDDEN_TEXT),
+        ] {
+            core.enable(ENGINE);
+            core.focus_in_id(ENGINE, CONTEXT_A);
+            let outcome = core.set_content_type(ENGINE, None, purpose, hints);
+            assert!(outcome.request.is_none(), "purpose={purpose} hints={hints}");
+            core.focus_out_id(ENGINE, CONTEXT_A);
+        }
+    }
+
+    #[test]
+    fn rearm_is_not_started_while_the_daemon_is_not_idle() {
+        let mut core = started_core();
+        core.apply_event(&Event::FinalText {
+            text: "你好。".into(),
+            used_llm: false,
+        });
+        // A stale `Committing` broadcast after FinalText must not open the mic;
+        // only `Idle` re-arms.
+        let outcome = core.apply_event(&Event::StateChanged {
+            state: PipelineState::Committing,
+        });
+        assert_eq!(outcome.request, None);
+        assert!(!core.is_active());
     }
 
     #[test]

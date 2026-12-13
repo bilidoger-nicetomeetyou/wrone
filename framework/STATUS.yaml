@@ -67,6 +67,8 @@ cards:
   W-035: { title: selftest 与用户配置隔离, owner: QA, status: DONE, evidence: framework/evidence/W-035/ }
   W-036: { title: 移除热键配置、托盘手动听写、设置 UI 与打包残留, owner: ARCH, status: DONE, depends: W-034, evidence: framework/evidence/W-036/ }
   W-037: { title: 托盘朗读选中文本/最近转写闭环（缺陷卡）, owner: UI, status: DONE, depends: W-017/W-024, note: "删除始终失败的 Read selection aloud，替换为 Read latest transcript；无数据通知、提交后朗读、Stop speaking 与隐私边界 PASS；可听播放/物理点击/原始选中文本断言 NOT_RUN", evidence: framework/evidence/W-037/ }
+  W-038: { title: 连续听写与终端显式开关, owner: IME, status: IN_PROGRESS, depends: W-004/W-005/W-034/W-036, note: "ADR-019；ime.continuous_dictation 默认 true；ime.allow_terminal 默认 false；等待门禁与 QA/SEC 复核", evidence: framework/evidence/W-038/ }
+  W-039: { title: 卸载完整性与用户级状态清理（缺陷卡）, owner: UI, status: DONE, depends: W-018/W-025, note: "apt remove 只删 /usr；wrone-uninstall 停止/禁用用户单元、结束残留进程、按清单删除并支持 --purge-data；包内 postrm 提示用户级路径", evidence: framework/evidence/W-039/ }
 
 releases:
   current: 0.2.0-preview.2

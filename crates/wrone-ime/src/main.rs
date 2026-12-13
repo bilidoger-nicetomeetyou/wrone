@@ -5,12 +5,14 @@
 //! and mirrors daemon events as preedit/commit signals. All IPC lives on a
 //! separate task (F-04).
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
+use wrone_foundation::config::WroneConfig;
 use wrone_foundation::paths::WronePaths;
-use wrone_ime::{EngineCore, bus, ipc, service};
+use wrone_ime::{EngineCore, ImePolicy, bus, ipc, service};
 
 struct Args {
     socket: Option<PathBuf>,
@@ -62,12 +64,17 @@ async fn main() -> Result<()> {
 
     let connection = bus::connect().await?;
 
+    let paths = WronePaths::discover()?;
     let socket = match args.socket {
         Some(path) => path,
-        None => WronePaths::discover()?.socket_path(),
+        None => paths.socket_path(),
     };
+    let config_path = paths.config_file();
 
-    let core = Arc::new(Mutex::new(EngineCore::new()));
+    let core = Arc::new(Mutex::new(EngineCore::with_policy(
+        load_ime_policy(&config_path).await,
+    )));
+    spawn_policy_watch(Arc::clone(&core), config_path);
     let (commands, command_rx) = tokio::sync::mpsc::unbounded_channel();
     let (effects, effect_rx) = tokio::sync::mpsc::unbounded_channel();
 
@@ -120,4 +127,83 @@ async fn main() -> Result<()> {
         }
     }
     Ok(())
+}
+
+fn policy_from_config(config: &WroneConfig) -> ImePolicy {
+    ImePolicy {
+        continuous_dictation: config.ime.continuous_dictation,
+        allow_terminal: config.ime.allow_terminal,
+    }
+}
+
+async fn load_ime_policy(path: &Path) -> ImePolicy {
+    let path = path.to_path_buf();
+    match tokio::task::spawn_blocking(move || WroneConfig::load_or_default(&path)).await {
+        Ok(Ok(config)) => policy_from_config(&config),
+        Ok(Err(err)) => {
+            tracing::warn!(error = %err, "wrone-ibus: cannot read config; using default IME policy");
+            ImePolicy::default()
+        }
+        Err(err) => {
+            tracing::warn!(error = %err, "wrone-ibus: config reader failed; using default IME policy");
+            ImePolicy::default()
+        }
+    }
+}
+
+/// Poll the config file's metadata so `wrone config set ime.*` takes effect
+/// without restarting IBus. The engine never parses the file unless its size
+/// or mtime changed.
+fn spawn_policy_watch(core: Arc<Mutex<EngineCore>>, path: PathBuf) {
+    tokio::spawn(async move {
+        let mut last = file_stamp(&path).await;
+        loop {
+            tokio::time::sleep(Duration::from_secs(2)).await;
+            let stamp = file_stamp(&path).await;
+            if stamp == last {
+                continue;
+            }
+            last = stamp;
+            let policy = load_ime_policy(&path).await;
+            match core.lock() {
+                Ok(mut core) => {
+                    core.set_policy(policy);
+                    tracing::info!(
+                        continuous = policy.continuous_dictation,
+                        allow_terminal = policy.allow_terminal,
+                        "IME policy reloaded from config"
+                    );
+                }
+                Err(_) => return,
+            }
+        }
+    });
+}
+
+async fn file_stamp(path: &Path) -> Option<(u128, u64)> {
+    let meta = tokio::fs::metadata(path).await.ok()?;
+    let modified = meta
+        .modified()
+        .ok()?
+        .duration_since(std::time::UNIX_EPOCH)
+        .ok()?;
+    Some((modified.as_nanos(), meta.len()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn policy_mapping_uses_config_values() {
+        let mut config = WroneConfig::default();
+        assert!(policy_from_config(&config).continuous_dictation);
+        assert!(!policy_from_config(&config).allow_terminal);
+
+        config.ime.continuous_dictation = false;
+        config.ime.allow_terminal = true;
+        let policy = policy_from_config(&config);
+        assert!(!policy.continuous_dictation);
+        assert!(policy.allow_terminal);
+    }
 }
