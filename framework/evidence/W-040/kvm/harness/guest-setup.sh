@@ -18,6 +18,24 @@ sudo dpkg -i "$DEB" >/dev/null || sudo apt-get -f install -y
 sudo ibus write-cache >/dev/null 2>&1 || true
 
 echo "== audio loopback autostart =="
+sudo tee /usr/local/bin/wrone-qa-audio.sh >/dev/null <<'EOF'
+#!/bin/sh
+# Test-only PipeWire loopback: apps play into wrone-vm-sink, the engine
+# records wrone-vm-mic (= sink monitor). Never touches host audio.
+for _ in $(seq 1 30); do
+  pactl info >/dev/null 2>&1 && break
+  sleep 1
+done
+pactl list short sinks | grep -q wrone-vm-sink \
+  || pactl load-module module-null-sink sink_name=wrone-vm-sink \
+       sink_properties=device.description=wrone-vm-sink
+pactl list short sources | grep -q wrone-vm-mic \
+  || pactl load-module module-remap-source master=wrone-vm-sink.monitor \
+       source_name=wrone-vm-mic source_properties=device.description=wrone-vm-mic
+pactl set-default-source wrone-vm-mic
+exit 0
+EOF
+sudo chmod 0755 /usr/local/bin/wrone-qa-audio.sh
 mkdir -p "$HOME/.config/autostart"
 cat >"$HOME/.config/autostart/wrone-qa-audio.desktop" <<'EOF'
 [Desktop Entry]
