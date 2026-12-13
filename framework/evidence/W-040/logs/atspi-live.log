@@ -1,0 +1,8 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/deps/wrone_ime-4faf43e5f8993d60)
+
+running 1 test
+focused apps: ["ptyxis"]
+test atspi::tests::live_registry_reports_the_active_application ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 58 filtered out; finished in 0.01s

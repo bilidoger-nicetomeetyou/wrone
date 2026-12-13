@@ -7,6 +7,40 @@ limitations.
 
 ## [Unreleased]
 
+### Removed
+
+- Focus-triggered auto-dictation. Focusing a text field no longer opens the
+  microphone (ADR-020). `DictationMode::Focus` and the 3 s no-speech focus
+  budget are gone.
+- Terminal dictation and `ime.allow_terminal`. Terminals are permanently
+  excluded; a terminal entry in the app allowlist is rejected by config
+  validation.
+- `ime.continuous_dictation`. Old config files keep the key, but it is ignored.
+
+### Added
+
+- `ime.continuous_hotkey` (default `Super+Alt+R`) toggles continuous
+  dictation from the Wrone IBus engine. The second tap stops capture, commits
+  the last sentence and closes the microphone.
+- `ime.continuous_apps` allowlist (GNOME Text Editor, LibreOffice Writer,
+  Thunderbird by default). Only allowlisted applications may start; an empty
+  list denies everything.
+- AT-SPI foreground-app watcher for GNOME Wayland, where every text input
+  reports the `gnome-shell` IBus client. Unknown apps and a foreground app
+  switch cancel the session. The watcher reads application names and the
+  `ACTIVE` state bit only.
+
+### Changed
+
+- Continuous sessions keep one microphone stream open with forced VAD,
+  auto-submit every `asr.endpoint_silence_ms` pause, and have no overall
+  duration cap. Per-sentence audio still respects
+  `audio.max_recording_seconds`.
+- Capture and commit are decoupled by a bounded queue. Overflow aborts with an
+  explicit error instead of silently dropping audio; the VAD split point is
+  preserved for the next sentence.
+- `ime.continuous_hotkey` and `ime.continuous_apps` are hot-applied.
+
 ### Fixed
 
 - Uninstall is now complete. `apt remove wrone` only deletes `/usr` files, so

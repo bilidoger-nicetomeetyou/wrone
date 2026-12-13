@@ -51,7 +51,7 @@ IBus 直接提交，sherpa-onnx 流式中英识别，llama.cpp 本地润色，Ko
 | F-08 | 性能预算按发布实测：ASR RTF、LLM p95、TTS 首包、峰值 RSS/VRAM；不达标不得进默认档 |
 | F-09 | GNOME Wayland 优先；不依赖 `wlr-layer-shell`；反馈用 IBus preedit + 托盘 + 通知 |
 | F-10 | 任务卡未过门禁不得 `DONE`；`NOT_RUN` 不得写 `PASS`；证据必须可复现 |
-| F-11 | portal 全局热键必须先 `SetGlobalEngine("wrone")` 并确认激活，再开麦；切换失败不得录音 |
+| F-11 | 禁止聚焦触发自动录音；连续听写仅由 Wrone 为当前 IBus 引擎时 `ime.continuous_hotkey`（默认 `Super+Alt+R`）的按下/松开开关启动和停止；仅 `ime.continuous_apps` 白名单应用可启动，终端身份永久排除；第二次按键必须停止采集、提交最后一句并关闭麦克风；采集队列溢出必须显式报错并中止 |
 | F-12 | 高质量二次 ASR 不得阻塞 partial；失败/超时沿用流式 final，并记录原因 |
 | F-13 | HQ TTS 不静默降档；`auto` 降档必须可见；任何档位禁止回落系统 TTS |
 
@@ -65,7 +65,7 @@ IBus 直接提交，sherpa-onnx 流式中英识别，llama.cpp 本地润色，Ko
 - 不提交 `models/`、`*.gguf`、`*.onnx`、大体积 WAV。
 - 不修改 `target/`、不手动编辑生成物。
 - 不用 `#[allow(dead_code)]`、`#[ignore]`、删除测试、放宽阈值来过关；确需例外写 ADR。
-- 全局热键只走 XDG `GlobalShortcuts` portal；不引入 uinput/ydotool/剪贴板注入。
+- 连续听写快捷键只在 Wrone 为当前 IBus 引擎时由 `ProcessKeyEvent` 处理；不注册 XDG `GlobalShortcuts` portal，不抓取合成器全局按键，不引入 uinput/ydotool/剪贴板注入。
 - 需要真实模型的测试必须放在 `sherpa`/`llama` feature 或显式环境变量后；默认门禁不得跳过测试，也不得伪造 PASS。
 - 冻结面以 `framework/freeze/FROZEN-baseline.yaml` 为准；本表与之同步维护。
 

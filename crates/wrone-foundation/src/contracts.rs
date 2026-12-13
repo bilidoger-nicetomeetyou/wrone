@@ -294,11 +294,13 @@ impl PipelineState {
                 | (Listening, Error)
                 | (Finalizing, Rewriting)
                 | (Finalizing, Committing)
+                | (Finalizing, Listening)
                 | (Finalizing, Idle)
                 | (Finalizing, Error)
                 | (Rewriting, Committing)
                 | (Rewriting, Idle)
                 | (Rewriting, Error)
+                | (Committing, Listening)
                 | (Committing, Idle)
                 | (Committing, Error)
                 | (Speaking, Idle)
@@ -383,7 +385,10 @@ mod tests {
         assert!(PipelineState::Idle.can_transition_to(PipelineState::Listening));
         assert!(PipelineState::Listening.can_transition_to(PipelineState::Finalizing));
         assert!(!PipelineState::Idle.can_transition_to(PipelineState::Rewriting));
-        assert!(!PipelineState::Committing.can_transition_to(PipelineState::Listening));
+        // Continuous dictation returns to Listening after each sentence and
+        // after an empty final.
+        assert!(PipelineState::Committing.can_transition_to(PipelineState::Listening));
+        assert!(PipelineState::Finalizing.can_transition_to(PipelineState::Listening));
     }
 
     #[test]

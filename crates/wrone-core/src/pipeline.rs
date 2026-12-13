@@ -416,6 +416,26 @@ impl Pipeline {
             ));
         }
         self.begin_dictation()?;
+        self.begin_stream_in_session(sample_rate)
+    }
+
+    /// Create the next streaming session inside an already-active continuous
+    /// dictation. The pipeline stays `Listening` between sentences, so this
+    /// must not take the single-flight slot again.
+    pub fn begin_stream_in_session(&self, sample_rate: u32) -> Result<StreamingSession> {
+        if sample_rate == 0 {
+            return Err(WroneError::Audio(
+                "audio source reported a zero sample rate".into(),
+            ));
+        }
+        match self.state.current() {
+            PipelineState::Listening => {}
+            current => {
+                return Err(WroneError::Busy(format!(
+                    "cannot start a continuous sentence while {current:?}"
+                )));
+            }
+        }
         match self.asr.create_session() {
             Ok(asr) => Ok(StreamingSession {
                 asr,
@@ -501,6 +521,56 @@ impl Pipeline {
             ));
         }
         Ok(outcome)
+    }
+
+    /// Finish one sentence of a continuous session without releasing the
+    /// single-flight slot. The daemon calls this at every VAD endpoint; the
+    /// pipeline enters `Finalizing` for the second pass and stays armed until
+    /// [`Pipeline::end_continuous`].
+    pub fn finish_stream_continuous(
+        &self,
+        mut session: StreamingSession,
+    ) -> Result<DictationOutcome> {
+        match self.state.current() {
+            PipelineState::Listening => self.finish_listening()?,
+            PipelineState::Finalizing => {}
+            _ => {
+                return Err(WroneError::Cancelled(
+                    "continuous dictation was cancelled before the sentence ended".into(),
+                ));
+            }
+        }
+        let streaming = match session.asr.finish() {
+            Ok(transcript) => transcript,
+            Err(err) => return Err(self.abort_dictation(err)),
+        };
+        let outcome = self.finalize_transcript(streaming, &session.samples, session.sample_rate);
+        if self.state.current() != PipelineState::Finalizing {
+            return Err(WroneError::Cancelled(
+                "continuous dictation was cancelled during the second pass".into(),
+            ));
+        }
+        Ok(outcome)
+    }
+
+    /// Release a continuous session after the last sentence was committed.
+    ///
+    /// Accepts `Listening` (nothing was said) and `Finalizing` (the stop
+    /// transitioned the pipeline while the worker was still flushing).
+    pub fn end_continuous(&self) -> Result<()> {
+        match self.state.current() {
+            PipelineState::Idle => {
+                self.active.store(false, Ordering::Release);
+                Ok(())
+            }
+            PipelineState::Listening | PipelineState::Finalizing => {
+                self.active.store(false, Ordering::Release);
+                self.state.transition(PipelineState::Idle)
+            }
+            current => Err(WroneError::Busy(format!(
+                "cannot end continuous dictation while {current:?}"
+            ))),
+        }
     }
 
     /// Run the optional high-quality pass on a dedicated worker thread with a
@@ -734,6 +804,86 @@ impl Pipeline {
                 self.active.store(false, Ordering::Release);
                 self.state.transition(PipelineState::Idle)?;
                 Ok(result)
+            }
+            Err(err) => {
+                let err = self.abort_dictation(err);
+                Err(err)
+            }
+        }
+    }
+
+    /// Rewrite and commit one sentence of a continuous session, then return
+    /// to `Listening` instead of `Idle`. The single-flight slot stays held so
+    /// the microphone and the session survive the commit.
+    pub async fn process_transcript_continuous(
+        &self,
+        transcript: Transcript,
+    ) -> Result<Option<RewriteResult>> {
+        if self.state.current() != PipelineState::Finalizing {
+            return Err(WroneError::Busy(format!(
+                "cannot commit a continuous sentence while {:?}",
+                self.state.current()
+            )));
+        }
+
+        let text = transcript.text.trim().to_string();
+        if text.is_empty() {
+            // An empty sentence must still clear any partial preedit left in
+            // the focused application. The engine treats an empty FinalText
+            // as "hide preedit, commit nothing" and keeps the session armed.
+            self.state.emit(CoreEvent::FinalText {
+                text: String::new(),
+                used_llm: false,
+            });
+            self.state.transition(PipelineState::Listening)?;
+            return Ok(None);
+        }
+
+        if let Err(err) = self.state.transition(PipelineState::Rewriting) {
+            self.active.store(false, Ordering::Release);
+            return Err(err);
+        }
+        let result = self
+            .rewrite_or_passthrough(&text, transcript.language)
+            .await;
+
+        if self.state.current() == PipelineState::Idle {
+            self.active.store(false, Ordering::Release);
+            return Err(WroneError::Cancelled(
+                "continuous dictation was cancelled before commit".into(),
+            ));
+        }
+        if self.state.current() != PipelineState::Rewriting {
+            let err = WroneError::Cancelled(format!(
+                "continuous pipeline left the rewriting stage unexpectedly ({:?})",
+                self.state.current()
+            ));
+            self.active.store(false, Ordering::Release);
+            return Err(err);
+        }
+        if let Err(err) = self.state.transition(PipelineState::Committing) {
+            self.active.store(false, Ordering::Release);
+            return Err(err);
+        }
+
+        match result {
+            Ok(result) => {
+                self.record_history(&result.text, result.used_llm);
+                tracing::info!(
+                    event = "final_text_ready",
+                    chars = result.text.chars().count(),
+                    used_llm = result.used_llm,
+                    continuous = true,
+                    "continuous sentence is ready for commit"
+                );
+                self.state.emit(CoreEvent::FinalText {
+                    text: result.text.clone(),
+                    used_llm: result.used_llm,
+                });
+                // Keep `active` set: the same microphone session owns the next
+                // sentence. Only `end_continuous` releases the slot.
+                self.state.transition(PipelineState::Listening)?;
+                Ok(Some(result))
             }
             Err(err) => {
                 let err = self.abort_dictation(err);
@@ -1409,6 +1559,56 @@ mod tests {
             .unwrap();
         pipeline.begin_dictation().unwrap();
         pipeline.cancel().unwrap();
+    }
+
+    #[tokio::test]
+    async fn empty_continuous_sentence_clears_preedit_without_committing() {
+        let mut config = WroneConfig::default();
+        config.llm.enabled = false;
+        let pipeline = Pipeline::new(
+            config,
+            PipelineDeps {
+                asr: Arc::new(MockAsr::new("", "stale partial")),
+                rewriter: Arc::new(MockRewriter::success("unused")),
+                tts: Arc::new(MockTts::new()),
+                sink: Arc::new(NullSink),
+                finalizer: None,
+                tts_factory: None,
+            },
+        );
+        let mut events = pipeline.subscribe();
+
+        pipeline.begin_dictation().unwrap();
+        let mut session = pipeline.begin_stream_in_session(16_000).unwrap();
+        pipeline
+            .accept_stream(
+                &mut session,
+                &AudioChunk::new(16_000, vec![0.1; 320]).unwrap(),
+            )
+            .unwrap();
+        let outcome = pipeline.finish_stream_continuous(session).unwrap();
+        assert!(outcome.transcript.text.is_empty());
+        assert!(
+            pipeline
+                .process_transcript_continuous(outcome.transcript)
+                .await
+                .unwrap()
+                .is_none()
+        );
+        assert_eq!(pipeline.state(), PipelineState::Listening);
+
+        let mut cleared = false;
+        while let Ok(event) = events.try_recv() {
+            if let CoreEvent::FinalText { text, .. } = event {
+                assert!(text.is_empty());
+                cleared = true;
+            }
+        }
+        assert!(cleared, "an empty sentence must clear stale preedit");
+        assert!(pipeline.latest_transcript().is_none());
+
+        pipeline.end_continuous().unwrap();
+        assert_eq!(pipeline.state(), PipelineState::Idle);
     }
 
     #[tokio::test]

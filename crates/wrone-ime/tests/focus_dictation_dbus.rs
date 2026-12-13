@@ -1,4 +1,4 @@
-//! D-Bus integration tests for focus-triggered dictation (W-034).
+//! D-Bus integration tests for shortcut-driven continuous dictation (W-040).
 //!
 //! Each test starts a private `dbus-daemon` so it never touches the host
 //! session bus or IBus. The engine objects are exercised through their real
@@ -17,7 +17,9 @@ use wrone_foundation::contracts::PipelineState;
 use wrone_foundation::ipc::{DictationMode, Event, Request};
 use wrone_ime::service;
 use wrone_ime::{
-    ENGINE_NAME, Effect, EngineCore, EngineEffect, IBUS_INPUT_PURPOSE_PASSWORD, MAX_CONTEXTS,
+    ENGINE_NAME, Effect, EngineCore, EngineEffect, IBUS_INPUT_PURPOSE_PASSWORD,
+    IBUS_INPUT_PURPOSE_PIN, IBUS_INPUT_PURPOSE_TERMINAL, IBUS_MOD1_MASK, IBUS_MOD4_MASK,
+    KEYVAL_R_LOWER, MAX_CONTEXTS,
 };
 use zbus::Connection;
 use zbus::zvariant::{ObjectPath, OwnedObjectPath, OwnedValue, Value};
@@ -26,6 +28,8 @@ const BUS_NAME: &str = "org.freedesktop.IBus.wrone";
 const ENGINE_INTERFACE: &str = "org.freedesktop.IBus.Engine";
 const FACTORY_INTERFACE: &str = "org.freedesktop.IBus.Factory";
 const QUERY_TIMEOUT: Duration = Duration::from_secs(2);
+const HOTKEY: u32 = IBUS_MOD4_MASK | IBUS_MOD1_MASK;
+const EDITOR_CLIENT: &str = "gtk4-im:gnome-text-editor";
 
 /// How the fake daemon answers the `CurrentInputContext` property read.
 #[derive(Clone)]
@@ -199,6 +203,37 @@ impl Harness {
         Ok(())
     }
 
+    async fn focus_in(
+        &self,
+        path: &OwnedObjectPath,
+        context: &str,
+        client: &str,
+    ) -> anyhow::Result<()> {
+        self.call(path, "FocusInId", &(context, client)).await
+    }
+
+    async fn focus_out(&self, path: &OwnedObjectPath, context: &str) -> anyhow::Result<()> {
+        self.call(path, "FocusOutId", &(context,)).await
+    }
+
+    async fn press_shortcut(&self, path: &OwnedObjectPath) -> anyhow::Result<bool> {
+        let engine = self.engine(path).await?;
+        let reply = engine
+            .call_method("ProcessKeyEvent", &(KEYVAL_R_LOWER, 0u32, HOTKEY))
+            .await?;
+        Ok(reply.body().deserialize::<bool>()?)
+    }
+
+    async fn release_shortcut(&self, path: &OwnedObjectPath) -> anyhow::Result<()> {
+        let engine = self.engine(path).await?;
+        let release = wrone_ime::IBUS_RELEASE_MASK;
+        engine
+            .call_method("ProcessKeyEvent", &(KEYVAL_R_LOWER, 0u32, release))
+            .await?;
+        Ok(())
+    }
+
+    /// Press and release the shortcut, expecting a start request.
     async fn start_session(
         &mut self,
         path: &OwnedObjectPath,
@@ -206,13 +241,23 @@ impl Harness {
     ) -> anyhow::Result<Request> {
         *self.context_reply.lock().unwrap() = ContextReply::Path(context.to_string());
         self.call(path, "Enable", &()).await?;
-        self.call(path, "FocusInId", &(context, "integration-test"))
-            .await?;
+        self.focus_in(path, context, EDITOR_CLIENT).await?;
         self.set_content_type(path, 0, 0).await?;
+        assert!(
+            self.press_shortcut(path).await?,
+            "the continuous shortcut must be consumed in an allowlisted app"
+        );
         let request = tokio::time::timeout(QUERY_TIMEOUT, self.commands.recv())
             .await?
             .ok_or_else(|| anyhow::anyhow!("command channel closed"))?;
+        self.release_shortcut(path).await?;
         Ok(request)
+    }
+
+    async fn next_command(&mut self) -> anyhow::Result<Request> {
+        tokio::time::timeout(QUERY_TIMEOUT, self.commands.recv())
+            .await?
+            .ok_or_else(|| anyhow::anyhow!("command channel closed"))
     }
 
     fn apply_event(&self, event: Event) -> anyhow::Result<()> {
@@ -225,6 +270,14 @@ impl Harness {
             self.effects.send(effect)?;
         }
         Ok(())
+    }
+
+    fn is_active(&self) -> bool {
+        self.core.lock().unwrap().is_active()
+    }
+
+    fn focus_epoch(&self) -> u64 {
+        self.core.lock().unwrap().focus_epoch()
     }
 }
 
@@ -276,164 +329,404 @@ async fn introspection_and_focus_id_match_the_ibus_contract() -> anyhow::Result<
 }
 
 #[tokio::test]
-async fn password_context_never_starts_and_its_cache_survives_focus_out() -> anyhow::Result<()> {
+async fn focus_alone_never_starts_dictation() -> anyhow::Result<()> {
     let mut harness = Harness::new().await?;
     let path = harness.create_engine().await?;
+    let context = "/org/freedesktop/IBus/InputContext_focus";
+    *harness.context_reply.lock().unwrap() = ContextReply::Path(context.to_string());
     harness.call(&path, "Enable", &()).await?;
-
-    // Context 1 is a password field. It must not start dictation.
-    harness
-        .call(
-            &path,
-            "FocusInId",
-            &("/org/freedesktop/IBus/InputContext_pw", "client"),
-        )
-        .await?;
-    harness
-        .set_content_type(&path, IBUS_INPUT_PURPOSE_PASSWORD, 0)
-        .await?;
-    tokio::time::sleep(Duration::from_millis(120)).await;
+    harness.focus_in(&path, context, EDITOR_CLIENT).await?;
+    harness.set_content_type(&path, 0, 0).await?;
+    tokio::time::sleep(Duration::from_millis(150)).await;
     assert!(
         harness.commands.try_recv().is_err(),
-        "a password context must never start dictation"
+        "focus and ContentType must never open the microphone"
     );
+    assert!(!harness.is_active());
 
-    // Context 2 is a normal editor and does start.
-    harness
-        .call(
-            &path,
-            "FocusOutId",
-            &("/org/freedesktop/IBus/InputContext_pw",),
-        )
-        .await?;
-    let request = harness
-        .start_session(&path, "/org/freedesktop/IBus/InputContext_editor")
-        .await?;
+    // The same focused context starts on the shortcut and stops on the next
+    // tap, after committing the last sentence.
+    assert!(harness.press_shortcut(&path).await?);
     assert_eq!(
-        request,
+        harness.next_command().await?,
         Request::StartDictation {
-            mode: DictationMode::Focus
+            mode: DictationMode::Continuous
         }
     );
+    harness.release_shortcut(&path).await?;
+    harness.apply_event(Event::StateChanged {
+        state: PipelineState::Listening,
+    })?;
+    assert!(harness.is_active());
 
-    // Focus loss cancels the active dictation.
-    harness
-        .call(
-            &path,
-            "FocusOutId",
-            &("/org/freedesktop/IBus/InputContext_editor",),
-        )
-        .await?;
-    assert_eq!(
-        tokio::time::timeout(QUERY_TIMEOUT, harness.commands.recv()).await?,
-        Some(Request::Cancel)
-    );
+    let engine = harness.engine(&path).await?;
+    let mut commits = engine.receive_signal("CommitText").await?;
 
-    // IBus does not resend an unchanged ContentType. Returning to the cached
-    // password context must therefore stay excluded.
-    harness
-        .call(
-            &path,
-            "FocusInId",
-            &("/org/freedesktop/IBus/InputContext_pw", "client"),
-        )
-        .await?;
-    tokio::time::sleep(Duration::from_millis(120)).await;
-    assert!(
-        harness.commands.try_recv().is_err(),
-        "the cached password ContentType must survive FocusOut"
-    );
-
-    // The IBus engine proxy caches ContentType by value, not per input
-    // context. A second password context with the same value therefore gets no
-    // fresh Properties.Set; it must inherit the engine's last value instead of
-    // defaulting to FREE_FORM.
-    harness
-        .set_content_type(&path, IBUS_INPUT_PURPOSE_PASSWORD, 0)
-        .await?;
-    harness
-        .call(
-            &path,
-            "FocusOutId",
-            &("/org/freedesktop/IBus/InputContext_pw",),
-        )
-        .await?;
-    harness
-        .call(
-            &path,
-            "FocusInId",
-            &("/org/freedesktop/IBus/InputContext_pw2", "client"),
-        )
-        .await?;
-    tokio::time::sleep(Duration::from_millis(120)).await;
-    assert!(
-        harness.commands.try_recv().is_err(),
-        "an unseen password context must inherit the engine's last ContentType"
-    );
-
-    // Returning to the editor resumes dictation from its cached value.
-    harness
-        .call(
-            &path,
-            "FocusOutId",
-            &("/org/freedesktop/IBus/InputContext_pw2",),
-        )
-        .await?;
-    harness
-        .call(
-            &path,
-            "FocusInId",
-            &("/org/freedesktop/IBus/InputContext_editor", "client"),
-        )
-        .await?;
-    let request = tokio::time::timeout(QUERY_TIMEOUT, harness.commands.recv())
+    assert!(harness.press_shortcut(&path).await?);
+    assert_eq!(harness.next_command().await?, Request::StopDictation);
+    harness.release_shortcut(&path).await?;
+    harness.apply_event(Event::FinalText {
+        text: "最后一句。".into(),
+        used_llm: false,
+    })?;
+    let commit = tokio::time::timeout(QUERY_TIMEOUT, commits.next())
         .await?
-        .expect("editor focus should start dictation");
+        .expect("the stopped session must commit its last sentence");
     assert_eq!(
-        request,
-        Request::StartDictation {
-            mode: DictationMode::Focus
-        }
+        commit.header().member().map(|name| name.as_str()),
+        Some("CommitText")
     );
+    assert!(harness.is_active(), "Idle has not arrived yet");
 
+    harness.apply_event(Event::StateChanged {
+        state: PipelineState::Idle,
+    })?;
+    assert!(!harness.is_active(), "Idle ends the continuous session");
     Ok(())
 }
 
 #[tokio::test]
-async fn id_less_focus_is_upgraded_without_cancel_or_restart() -> anyhow::Result<()> {
+async fn password_and_terminal_contexts_refuse_the_shortcut() -> anyhow::Result<()> {
+    let mut harness = Harness::new().await?;
+    let path = harness.create_engine().await?;
+    harness.call(&path, "Enable", &()).await?;
+
+    for (purpose, context) in [
+        (
+            IBUS_INPUT_PURPOSE_PASSWORD,
+            "/org/freedesktop/IBus/InputContext_pw",
+        ),
+        (
+            IBUS_INPUT_PURPOSE_PIN,
+            "/org/freedesktop/IBus/InputContext_pin",
+        ),
+        (
+            IBUS_INPUT_PURPOSE_TERMINAL,
+            "/org/freedesktop/IBus/InputContext_term",
+        ),
+    ] {
+        harness.focus_in(&path, context, EDITOR_CLIENT).await?;
+        harness.set_content_type(&path, purpose, 0).await?;
+        assert!(
+            !harness.press_shortcut(&path).await?,
+            "purpose {purpose} must not consume the shortcut"
+        );
+        harness.release_shortcut(&path).await?;
+        tokio::time::sleep(Duration::from_millis(80)).await;
+        assert!(
+            harness.commands.try_recv().is_err(),
+            "purpose {purpose} must never start dictation"
+        );
+        harness.focus_out(&path, context).await?;
+    }
+    assert!(!harness.is_active());
+
+    // PRIVATE and HIDDEN_TEXT hints are excluded for a free-form purpose too.
+    for hints in [
+        wrone_ime::IBUS_INPUT_HINT_PRIVATE,
+        wrone_ime::IBUS_INPUT_HINT_HIDDEN_TEXT,
+    ] {
+        let context = format!("/org/freedesktop/IBus/InputContext_hint_{hints}");
+        harness.focus_in(&path, &context, EDITOR_CLIENT).await?;
+        harness.set_content_type(&path, 0, hints).await?;
+        assert!(!harness.press_shortcut(&path).await?);
+        harness.release_shortcut(&path).await?;
+        harness.focus_out(&path, &context).await?;
+    }
+
+    // The terminal purpose also wins when the client looks allowlisted.
+    harness
+        .focus_in(
+            &path,
+            "/org/freedesktop/IBus/InputContext_terminal",
+            EDITOR_CLIENT,
+        )
+        .await?;
+    harness
+        .set_content_type(&path, IBUS_INPUT_PURPOSE_TERMINAL, 0)
+        .await?;
+    assert!(!harness.press_shortcut(&path).await?);
+    assert!(!harness.is_active());
+    Ok(())
+}
+
+#[tokio::test]
+async fn unlisted_or_terminal_apps_refuse_the_shortcut() -> anyhow::Result<()> {
+    let mut harness = Harness::new().await?;
+    let path = harness.create_engine().await?;
+    harness.call(&path, "Enable", &()).await?;
+
+    for (context, client) in [
+        (
+            "/org/freedesktop/IBus/InputContext_browser",
+            "gtk4-im:firefox",
+        ),
+        ("/org/freedesktop/IBus/InputContext_term", "gtk4-im:ptyxis"),
+        ("/org/freedesktop/IBus/InputContext_shell", "gnome-shell"),
+    ] {
+        harness.focus_in(&path, context, client).await?;
+        harness.set_content_type(&path, 0, 0).await?;
+        assert!(
+            !harness.press_shortcut(&path).await?,
+            "{client} must not consume the continuous shortcut"
+        );
+        harness.release_shortcut(&path).await?;
+        harness.focus_out(&path, context).await?;
+    }
+
+    // A terminal identity is rejected even when it is the only allowlisted app.
+    harness
+        .core
+        .lock()
+        .unwrap()
+        .set_policy(wrone_ime::ImePolicy {
+            hotkey_letter: 'r',
+            continuous_apps: vec!["ptyxis".into()],
+        });
+    harness
+        .focus_in(
+            &path,
+            "/org/freedesktop/IBus/InputContext_ptyxis",
+            "gtk4-im:ptyxis",
+        )
+        .await?;
+    harness.set_content_type(&path, 0, 0).await?;
+    assert!(!harness.press_shortcut(&path).await?);
+    tokio::time::sleep(Duration::from_millis(80)).await;
+    assert!(harness.commands.try_recv().is_err());
+    Ok(())
+}
+
+#[tokio::test]
+async fn id_less_focus_upgrades_in_place_without_starting() -> anyhow::Result<()> {
     let mut harness = Harness::new().await?;
     let path = harness.create_engine().await?;
     harness.call(&path, "Enable", &()).await?;
 
     // Older IBus sends FocusIn first and FocusInId after the delayed FocusId
-    // property read. The second call must upgrade the same focus in place.
+    // property read. Neither may start dictation; the upgrade must keep the
+    // same focus epoch so the shortcut works afterwards.
     harness.call(&path, "FocusIn", &()).await?;
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    assert!(harness.commands.try_recv().is_err());
     harness
-        .call(
+        .focus_in(
             &path,
-            "FocusInId",
-            &("/org/freedesktop/IBus/InputContext_upgrade", "client"),
+            "/org/freedesktop/IBus/InputContext_upgrade",
+            EDITOR_CLIENT,
         )
         .await?;
     harness.set_content_type(&path, 0, 0).await?;
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    assert!(harness.commands.try_recv().is_err());
+    assert!(!harness.is_active());
 
-    let request = tokio::time::timeout(QUERY_TIMEOUT, harness.commands.recv())
-        .await?
-        .expect("upgraded focus should start dictation");
+    assert!(harness.press_shortcut(&path).await?);
+    assert_eq!(
+        harness.next_command().await?,
+        Request::StartDictation {
+            mode: DictationMode::Continuous
+        }
+    );
+    Ok(())
+}
+
+#[tokio::test]
+async fn second_tap_stops_but_keeps_the_session_until_idle() -> anyhow::Result<()> {
+    let mut harness = Harness::new().await?;
+    let path = harness.create_engine().await?;
+    let request = harness
+        .start_session(&path, "/org/freedesktop/IBus/InputContext_toggle")
+        .await?;
     assert_eq!(
         request,
         Request::StartDictation {
-            mode: DictationMode::Focus
+            mode: DictationMode::Continuous
         }
     );
+    harness.apply_event(Event::StateChanged {
+        state: PipelineState::Listening,
+    })?;
 
-    // Crossing the grace deadline must not produce a second start or cancel.
-    tokio::time::sleep(Duration::from_millis(120)).await;
+    assert!(harness.press_shortcut(&path).await?);
+    assert_eq!(harness.next_command().await?, Request::StopDictation);
     assert!(
-        harness.commands.try_recv().is_err(),
-        "the synthetic-id upgrade must not restart or cancel the session"
+        harness.is_active(),
+        "the last sentence still needs its final commit"
     );
 
+    // A second press while the daemon drains is swallowed.
+    assert!(harness.press_shortcut(&path).await?);
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    assert!(
+        harness.commands.try_recv().is_err(),
+        "a repeated tap must not send a second Stop"
+    );
+    harness.release_shortcut(&path).await?;
+
+    let engine = harness.engine(&path).await?;
+    let mut commits = engine.receive_signal("CommitText").await?;
+    harness.apply_event(Event::FinalText {
+        text: "最后一句。".into(),
+        used_llm: false,
+    })?;
+    let commit = tokio::time::timeout(QUERY_TIMEOUT, commits.next())
+        .await?
+        .expect("last sentence must commit");
+    assert_eq!(
+        commit.header().member().map(|name| name.as_str()),
+        Some("CommitText")
+    );
+    assert!(harness.is_active());
+
+    harness.apply_event(Event::StateChanged {
+        state: PipelineState::Idle,
+    })?;
+    assert!(!harness.is_active());
+    Ok(())
+}
+
+#[tokio::test]
+async fn auto_repeat_does_not_toggle_the_session() -> anyhow::Result<()> {
+    let mut harness = Harness::new().await?;
+    let path = harness.create_engine().await?;
+    let context = "/org/freedesktop/IBus/InputContext_repeat";
+    *harness.context_reply.lock().unwrap() = ContextReply::Path(context.to_string());
+    harness.call(&path, "Enable", &()).await?;
+    harness.focus_in(&path, context, EDITOR_CLIENT).await?;
+    harness.set_content_type(&path, 0, 0).await?;
+
+    assert!(harness.press_shortcut(&path).await?);
+    assert_eq!(
+        harness.next_command().await?,
+        Request::StartDictation {
+            mode: DictationMode::Continuous
+        }
+    );
+    harness.apply_event(Event::StateChanged {
+        state: PipelineState::Listening,
+    })?;
+
+    // The key is still held: the daemon delivers repeat presses without a
+    // release. None of them may stop or restart the microphone.
+    for _ in 0..5 {
+        assert!(
+            harness.press_shortcut(&path).await?,
+            "auto-repeat is swallowed"
+        );
+    }
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    assert!(
+        harness.commands.try_recv().is_err(),
+        "auto-repeat must never stop and restart the microphone"
+    );
+    assert!(harness.is_active());
+
+    harness.release_shortcut(&path).await?;
+    assert!(harness.press_shortcut(&path).await?);
+    assert_eq!(harness.next_command().await?, Request::StopDictation);
+    Ok(())
+}
+
+#[tokio::test]
+async fn multi_sentence_session_commits_each_sentence_and_stays_armed() -> anyhow::Result<()> {
+    let mut harness = Harness::new().await?;
+    let path = harness.create_engine().await?;
+    let request = harness
+        .start_session(&path, "/org/freedesktop/IBus/InputContext_multi")
+        .await?;
+    assert!(matches!(request, Request::StartDictation { .. }));
+    harness.apply_event(Event::StateChanged {
+        state: PipelineState::Listening,
+    })?;
+    let engine = harness.engine(&path).await?;
+    let mut commits = engine.receive_signal("CommitText").await?;
+
+    for sentence in ["第一句。", "第二句。", "第三句。"] {
+        harness.apply_event(Event::FinalText {
+            text: sentence.into(),
+            used_llm: false,
+        })?;
+        let commit = tokio::time::timeout(QUERY_TIMEOUT, commits.next())
+            .await?
+            .expect("every sentence must commit");
+        assert_eq!(
+            commit.header().member().map(|name| name.as_str()),
+            Some("CommitText")
+        );
+        harness.apply_event(Event::StateChanged {
+            state: PipelineState::Listening,
+        })?;
+        assert!(harness.is_active(), "the session must stay armed");
+        assert!(
+            harness.commands.try_recv().is_err(),
+            "a sentence commit must not restart dictation"
+        );
+    }
+
+    // Only the explicit stop ends the session.
+    assert!(harness.press_shortcut(&path).await?);
+    assert_eq!(harness.next_command().await?, Request::StopDictation);
+    harness.release_shortcut(&path).await?;
+    harness.apply_event(Event::StateChanged {
+        state: PipelineState::Idle,
+    })?;
+    assert!(!harness.is_active());
+    Ok(())
+}
+
+#[tokio::test]
+async fn focus_loss_cancels_the_continuous_session() -> anyhow::Result<()> {
+    let mut harness = Harness::new().await?;
+    let path = harness.create_engine().await?;
+    let context = "/org/freedesktop/IBus/InputContext_focus_loss";
+    let request = harness.start_session(&path, context).await?;
+    assert!(matches!(request, Request::StartDictation { .. }));
+    harness.apply_event(Event::StateChanged {
+        state: PipelineState::Listening,
+    })?;
+    harness.apply_event(Event::PartialText {
+        text: "还没说完".into(),
+    })?;
+
+    harness.focus_out(&path, context).await?;
+    assert_eq!(harness.next_command().await?, Request::Cancel);
+    assert!(!harness.is_active());
+
+    // A late final result must not commit into the lost context.
+    harness.apply_event(Event::FinalText {
+        text: "不该提交".into(),
+        used_llm: false,
+    })?;
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    let engine = harness.engine(&path).await?;
+    let mut commits = engine.receive_signal("CommitText").await?;
+    let dropped = tokio::time::timeout(Duration::from_millis(300), commits.next()).await;
+    assert!(dropped.is_err(), "a late final must not commit");
+    Ok(())
+}
+
+#[tokio::test]
+async fn moving_focus_to_another_context_cancels_the_session() -> anyhow::Result<()> {
+    let mut harness = Harness::new().await?;
+    let path = harness.create_engine().await?;
+    let request = harness
+        .start_session(&path, "/org/freedesktop/IBus/InputContext_old")
+        .await?;
+    assert!(matches!(request, Request::StartDictation { .. }));
+    harness.apply_event(Event::StateChanged {
+        state: PipelineState::Listening,
+    })?;
+
+    harness
+        .focus_in(
+            &path,
+            "/org/freedesktop/IBus/InputContext_new",
+            EDITOR_CLIENT,
+        )
+        .await?;
+    assert_eq!(harness.next_command().await?, Request::Cancel);
+    assert!(!harness.is_active());
     Ok(())
 }
 
@@ -466,22 +759,11 @@ async fn preedit_signals_follow_the_focus_epoch_and_stale_commits_are_dropped() 
 
     // A commit effect queued for the old focus epoch must not reach the next
     // application, even when the next context is on the same engine object.
-    let old_epoch = harness
-        .core
-        .lock()
-        .map_err(|_| anyhow::anyhow!("engine core poisoned"))?
-        .focus_epoch();
+    let old_epoch = harness.focus_epoch();
     harness
-        .call(
-            &path,
-            "FocusOutId",
-            &("/org/freedesktop/IBus/InputContext_effects",),
-        )
+        .focus_out(&path, "/org/freedesktop/IBus/InputContext_effects")
         .await?;
-    let cancel = tokio::time::timeout(QUERY_TIMEOUT, harness.commands.recv())
-        .await?
-        .ok_or_else(|| anyhow::anyhow!("command channel closed"))?;
-    assert_eq!(cancel, Request::Cancel);
+    assert_eq!(harness.next_command().await?, Request::Cancel);
     harness.apply_event(Event::StateChanged {
         state: PipelineState::Idle,
     })?;
@@ -545,11 +827,7 @@ async fn commit_requires_the_daemon_to_confirm_the_focused_context() -> anyhow::
     // instead of injecting text into the new application.
     *harness.context_reply.lock().unwrap() =
         ContextReply::Path("/org/freedesktop/IBus/InputContext_other".to_string());
-    let epoch = harness
-        .core
-        .lock()
-        .map_err(|_| anyhow::anyhow!("engine core poisoned"))?
-        .focus_epoch();
+    let epoch = harness.focus_epoch();
     harness.effects.send(EngineEffect {
         target: Some(path.to_string()),
         epoch,
@@ -577,11 +855,7 @@ async fn commit_is_dropped_when_the_daemon_reports_no_focused_context() -> anyho
     // The engine still believes A is focused while the daemon has already
     // forgotten it; fail closed instead of guessing.
     *harness.context_reply.lock().unwrap() = ContextReply::Error;
-    let epoch = harness
-        .core
-        .lock()
-        .map_err(|_| anyhow::anyhow!("engine core poisoned"))?
-        .focus_epoch();
+    let epoch = harness.focus_epoch();
     harness.effects.send(EngineEffect {
         target: Some(path.to_string()),
         epoch,
@@ -609,11 +883,7 @@ async fn commit_is_dropped_when_the_context_query_times_out() -> anyhow::Result<
     // 600 ms reply vs the 250 ms query budget: the engine must give up and
     // drop the commit rather than block until the daemon answers.
     *harness.context_reply.lock().unwrap() = ContextReply::Timeout(context.to_string());
-    let epoch = harness
-        .core
-        .lock()
-        .map_err(|_| anyhow::anyhow!("engine core poisoned"))?
-        .focus_epoch();
+    let epoch = harness.focus_epoch();
     harness.effects.send(EngineEffect {
         target: Some(path.to_string()),
         epoch,
@@ -623,41 +893,6 @@ async fn commit_is_dropped_when_the_context_query_times_out() -> anyhow::Result<
     assert!(
         dropped.is_err(),
         "a commit must be dropped when the context query exceeds its budget"
-    );
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn commit_is_dropped_while_focus_is_still_synthetic() -> anyhow::Result<()> {
-    let mut harness = Harness::new().await?;
-    let path = harness.create_engine().await?;
-    let real_context = "/org/freedesktop/IBus/InputContext_real";
-    *harness.context_reply.lock().unwrap() = ContextReply::Path(real_context.to_string());
-    harness.call(&path, "Enable", &()).await?;
-    harness.call(&path, "FocusIn", &()).await?;
-    harness.set_content_type(&path, 0, 0).await?;
-    let request = tokio::time::timeout(QUERY_TIMEOUT, harness.commands.recv())
-        .await?
-        .ok_or_else(|| anyhow::anyhow!("command channel closed"))?;
-    assert!(matches!(request, Request::StartDictation { .. }));
-
-    let engine = harness.engine(&path).await?;
-    let mut signals = engine.receive_signal("CommitText").await?;
-    harness.apply_event(Event::StateChanged {
-        state: PipelineState::Listening,
-    })?;
-    harness.apply_event(Event::FinalText {
-        text: "你好".into(),
-        used_llm: false,
-    })?;
-    // The daemon reports a concrete context while the engine still holds the
-    // synthetic id of an id-less FocusIn: fail closed until FocusInId
-    // upgrades the context.
-    let dropped = tokio::time::timeout(Duration::from_millis(300), signals.next()).await;
-    assert!(
-        dropped.is_err(),
-        "a commit must not be sent while the focus is synthetic"
     );
 
     Ok(())
@@ -677,18 +912,14 @@ async fn commit_is_dropped_when_focus_changes_during_the_context_query() -> anyh
     // the answer still names A, so only the post-query epoch re-check can
     // prevent the commit.
     *harness.context_reply.lock().unwrap() = ContextReply::DelayedPath(context.to_string(), 120);
-    let epoch = harness
-        .core
-        .lock()
-        .map_err(|_| anyhow::anyhow!("engine core poisoned"))?
-        .focus_epoch();
+    let epoch = harness.focus_epoch();
     harness.effects.send(EngineEffect {
         target: Some(path.to_string()),
         epoch,
         effect: Effect::CommitText("blocked".into()),
     })?;
     tokio::time::sleep(Duration::from_millis(30)).await;
-    harness.call(&path, "FocusOutId", &(context,)).await?;
+    harness.focus_out(&path, context).await?;
 
     let dropped = tokio::time::timeout(Duration::from_millis(400), signals.next()).await;
     assert!(
@@ -707,23 +938,21 @@ async fn context_capacity_is_enforced_across_engine_objects() -> anyhow::Result<
 
     for index in 0..=MAX_CONTEXTS {
         let context = format!("/org/freedesktop/IBus/InputContext_many_{index}");
-        harness
-            .call(&path, "FocusInId", &(context.as_str(), "client"))
-            .await?;
-        harness
-            .call(&path, "FocusOutId", &(context.as_str(),))
-            .await?;
+        harness.focus_in(&path, &context, EDITOR_CLIENT).await?;
+        harness.focus_out(&path, &context).await?;
     }
     assert!(harness.core.lock().unwrap().context_capacity_exceeded());
 
-    // The overflow context must fail closed rather than start unclassified.
+    // The overflow context must fail closed rather than accept the shortcut.
     harness
-        .call(
+        .focus_in(
             &path,
-            "FocusInId",
-            &("/org/freedesktop/IBus/InputContext_many_overflow", "client"),
+            "/org/freedesktop/IBus/InputContext_many_overflow",
+            EDITOR_CLIENT,
         )
         .await?;
+    harness.set_content_type(&path, 0, 0).await?;
+    assert!(!harness.press_shortcut(&path).await?);
     tokio::time::sleep(Duration::from_millis(120)).await;
     assert!(
         harness.commands.try_recv().is_err(),

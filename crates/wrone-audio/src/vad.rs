@@ -100,6 +100,10 @@ impl DetectedSpeech {
 pub struct Detection {
     pub started: bool,
     pub ended: bool,
+    /// Samples from the pushed chunk that belong to this utterance. When
+    /// `ended` is set, the remaining samples belong to the next utterance
+    /// (or to trailing silence) and must not be dropped.
+    pub consumed: usize,
 }
 
 pub struct SpeechDetector {
@@ -172,8 +176,15 @@ impl SpeechDetector {
     }
 
     /// Feed one chunk. Chunks of any length are split into frames.
+    ///
+    /// When an utterance ends inside the chunk, [`Detection::consumed`] marks
+    /// the split point so the caller can hand the remainder to a fresh
+    /// detector instead of losing the first samples of the next sentence.
     pub fn push(&mut self, chunk: &AudioChunk) -> Detection {
-        let mut detection = Detection::default();
+        let mut detection = Detection {
+            consumed: chunk.samples.len(),
+            ..Detection::default()
+        };
         if chunk.sample_rate != self.sample_rate {
             // A mismatch here is a programming error upstream; keep the
             // detector honest instead of silently resampling.
@@ -182,14 +193,16 @@ impl SpeechDetector {
                 got = chunk.sample_rate,
                 "ignoring audio with a mismatched sample rate"
             );
+            detection.consumed = 0;
             return detection;
         }
         if self.end_reason.is_some() {
+            detection.consumed = 0;
             return detection;
         }
 
         let mut frame = Vec::with_capacity(self.frame_len);
-        for &sample in &chunk.samples {
+        for (index, &sample) in chunk.samples.iter().enumerate() {
             self.residual.push(sample);
             if self.residual.len() == self.frame_len {
                 frame.extend_from_slice(&self.residual);
@@ -197,6 +210,7 @@ impl SpeechDetector {
                 let (started, ended) = self.push_frame(&frame);
                 detection.started |= started;
                 detection.ended |= ended;
+                detection.consumed = index + 1;
                 frame.clear();
                 if self.end_reason.is_some() {
                     break;
@@ -452,6 +466,36 @@ mod tests {
         let speech = detector.finish().unwrap();
         assert_eq!(speech.reason, EndReason::MaxDuration);
         assert!(speech.duration_ms() <= 520);
+    }
+
+    #[test]
+    fn chunk_tail_after_endpoint_belongs_to_the_next_detector() {
+        let options = VadOptions {
+            speech_start_ms: 20,
+            endpoint_silence_ms: 20,
+            pre_roll_ms: 0,
+            end_padding_ms: 0,
+            ..VadOptions::default()
+        };
+        let frame = 320; // 20 ms at 16 kHz
+        let mut samples = vec![0.2; frame];
+        samples.extend(vec![0.0; frame]);
+        samples.extend(vec![0.2; frame * 3]);
+        let chunk = AudioChunk::new(16_000, samples).unwrap();
+
+        let mut detector = SpeechDetector::new(options.clone(), 16_000).unwrap();
+        let detection = detector.push(&chunk);
+        assert!(detection.started);
+        assert!(detection.ended);
+        assert_eq!(detection.consumed, frame * 2);
+        assert!(detector.finish().is_some());
+
+        let tail = AudioChunk::new(16_000, chunk.samples[detection.consumed..].to_vec()).unwrap();
+        assert_eq!(tail.samples.len(), frame * 3);
+        let mut next = SpeechDetector::new(options, 16_000).unwrap();
+        assert!(next.push(&tail).started);
+        let speech = next.finish().expect("tail must keep the next sentence");
+        assert!(speech.samples.iter().any(|sample| *sample > 0.0));
     }
 
     #[test]

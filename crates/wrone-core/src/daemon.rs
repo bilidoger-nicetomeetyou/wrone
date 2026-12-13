@@ -706,7 +706,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn start_dictation_forwards_focus_mode_to_the_driver() {
+    async fn start_dictation_forwards_continuous_mode_to_the_driver() {
         let pipeline = pipeline();
         let dictation = RecordingDictation::default();
         let response = handle_request(
@@ -715,14 +715,14 @@ mod tests {
             &[],
             None,
             Request::StartDictation {
-                mode: DictationMode::Focus,
+                mode: DictationMode::Continuous,
             },
         )
         .await;
         assert!(matches!(response, Response::Ok));
         assert_eq!(
             *dictation.started.lock().unwrap(),
-            Some(DictationMode::Focus)
+            Some(DictationMode::Continuous)
         );
     }
 

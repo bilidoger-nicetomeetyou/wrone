@@ -60,8 +60,8 @@ pub struct SettingsDraft {
     pub log_transcripts: bool,
     pub retain_history: bool,
     pub history_limit: String,
-    pub continuous_dictation: bool,
-    pub allow_terminal: bool,
+    pub continuous_hotkey: String,
+    pub continuous_apps: String,
 }
 
 impl SettingsDraft {
@@ -85,8 +85,8 @@ impl SettingsDraft {
             log_transcripts: config.privacy.log_transcripts,
             retain_history: config.privacy.retain_history,
             history_limit: config.privacy.history_limit.to_string(),
-            continuous_dictation: config.ime.continuous_dictation,
-            allow_terminal: config.ime.allow_terminal,
+            continuous_hotkey: config.ime.continuous_hotkey.clone(),
+            continuous_apps: config.ime.continuous_apps.join(", "),
         }
     }
 
@@ -119,8 +119,8 @@ impl SettingsDraft {
         config.privacy.log_transcripts = self.log_transcripts;
         config.privacy.retain_history = self.retain_history;
         config.privacy.history_limit = parse_usize("privacy.history_limit", &self.history_limit)?;
-        config.ime.continuous_dictation = self.continuous_dictation;
-        config.ime.allow_terminal = self.allow_terminal;
+        config.ime.continuous_hotkey = self.continuous_hotkey.trim().to_string();
+        config.ime.continuous_apps = parse_app_list(&self.continuous_apps);
         config.validate()?;
         Ok(config)
     }
@@ -284,6 +284,20 @@ fn non_empty(value: &str) -> Option<String> {
     (!value.is_empty()).then(|| value.to_string())
 }
 
+/// Split the app allowlist on commas and newlines, trim each entry, drop
+/// blanks and keep the first occurrence of a duplicate.
+fn parse_app_list(value: &str) -> Vec<String> {
+    let mut apps = Vec::new();
+    for raw in value.split([',', '\n']) {
+        let app = raw.trim();
+        if app.is_empty() || apps.iter().any(|existing| existing == app) {
+            continue;
+        }
+        apps.push(app.to_string());
+    }
+    apps
+}
+
 fn parse_u32(field: &str, raw: &str) -> Result<u32> {
     raw.trim()
         .parse::<u32>()
@@ -345,8 +359,8 @@ mod tests {
         draft.log_transcripts = true;
         draft.retain_history = false;
         draft.history_limit = "25".into();
-        draft.continuous_dictation = false;
-        draft.allow_terminal = true;
+        draft.continuous_hotkey = "Super+Alt+Q".into();
+        draft.continuous_apps = "firefox, thunderbird\norg.gnome.TextEditor".into();
 
         let updated = draft.to_config().unwrap();
         assert_eq!(updated.audio.device.as_deref(), Some("alsa_input.usb-mic"));
@@ -366,8 +380,11 @@ mod tests {
         assert!(updated.privacy.log_transcripts);
         assert!(!updated.privacy.retain_history);
         assert_eq!(updated.privacy.history_limit, 25);
-        assert!(!updated.ime.continuous_dictation);
-        assert!(updated.ime.allow_terminal);
+        assert_eq!(updated.ime.continuous_hotkey, "Super+Alt+Q");
+        assert_eq!(
+            updated.ime.continuous_apps,
+            vec!["firefox", "thunderbird", "org.gnome.TextEditor"]
+        );
 
         // Fields the page does not expose survive a save.
         assert_eq!(updated.asr.model_dir, original.asr.model_dir);

@@ -10,6 +10,7 @@
 //! immediately, while the streaming ASR session and the second pass stay on
 //! that worker thread.
 
+use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -21,7 +22,7 @@ use tracing::{info, warn};
 use wrone_audio::{CaptureControl, EndReason, PwRecordSource, SpeechDetector, VadOptions};
 use wrone_foundation::config::WroneConfig;
 use wrone_foundation::contracts::{AudioChunk, PipelineState};
-use wrone_foundation::ipc::{DictationMode, FOCUS_NO_SPEECH_TIMEOUT_MS};
+use wrone_foundation::ipc::DictationMode;
 use wrone_foundation::paths::WronePaths;
 use wrone_foundation::{Result, WroneError};
 
@@ -249,6 +250,7 @@ impl CaptureSession for MockCapture {
 
 struct ActiveSession {
     id: u64,
+    mode: DictationMode,
     stop: Arc<AtomicBool>,
     control: Option<CaptureHandle>,
     join: Option<std::thread::JoinHandle<()>>,
@@ -268,15 +270,24 @@ impl Drop for SessionCleanup {
     }
 }
 
-/// Energy gate used for focus-triggered sessions when VAD endpointing is
-/// disabled. It mirrors the default VAD threshold so the 3 s no-speech cutoff
-/// does not truncate a voiced utterance.
-const FOCUS_NO_SPEECH_ENERGY_THRESHOLD: f32 = 0.012;
+/// Bounded backlog between the capture pump and the commit loop. The pump
+/// keeps reading while the previous sentence is rewritten and committed; a
+/// full queue aborts the session with an explicit error instead of silently
+/// dropping audio. At 20 ms per chunk this holds roughly 164 s.
+const CONTINUOUS_BACKLOG_CHUNKS: usize = 8_192;
 
-/// Consecutive 20 ms chunks above the energy threshold before a focus session
-/// counts as voiced. A single keyboard click or door slam must not latch the
-/// session for the full recording budget when VAD is disabled.
-const FOCUS_NO_SPEECH_CONSECUTIVE_CHUNKS: u32 = 3;
+/// Explicit failure used when the bounded capture backlog overflows.
+///
+/// Kept as a function so the consumer can test both the steady-state and the
+/// drain-race paths without constructing 8,192 chunks.
+fn continuous_backlog_error(overflowed: bool) -> Option<WroneError> {
+    overflowed.then(|| {
+        WroneError::Audio(format!(
+            "continuous audio backlog exceeded {CONTINUOUS_BACKLOG_CHUNKS} chunks; \
+             session aborted instead of dropping audio"
+        ))
+    })
+}
 
 /// Drives one dictation at a time: capture thread, VAD endpointing, streaming
 /// ASR, second pass and the LLM commit.
@@ -288,7 +299,6 @@ pub struct DictationDriver {
     /// construction.
     vad_enabled: bool,
     max_seconds: f32,
-    focus_no_speech: Duration,
     next_id: AtomicU64,
     active: Arc<Mutex<Option<ActiveSession>>>,
 }
@@ -306,7 +316,6 @@ impl DictationDriver {
             runtime,
             vad_enabled: config.audio.vad_enabled,
             max_seconds: config.audio.max_recording_seconds.max(1) as f32,
-            focus_no_speech: Duration::from_millis(FOCUS_NO_SPEECH_TIMEOUT_MS),
             next_id: AtomicU64::new(0),
             active: Arc::new(Mutex::new(None)),
         }
@@ -328,13 +337,6 @@ impl DictationDriver {
         &self.pipeline
     }
 
-    /// Override the silent no-speech cutoff for focus-triggered sessions.
-    /// Tests use a shorter value; production keeps the ADR-013 3 s budget.
-    pub fn with_focus_no_speech_timeout(mut self, timeout: Duration) -> Self {
-        self.focus_no_speech = timeout;
-        self
-    }
-
     fn start_impl(&self, mode: DictationMode) -> Result<()> {
         let id = self.next_id.fetch_add(1, Ordering::AcqRel) + 1;
         let stop = Arc::new(AtomicBool::new(false));
@@ -347,7 +349,6 @@ impl DictationDriver {
             vad: self.vad_options(),
             max_seconds: self.max_seconds,
             mode,
-            focus_no_speech: self.focus_no_speech,
             id,
             stop: Arc::clone(&stop),
             active: Arc::clone(&self.active),
@@ -380,6 +381,7 @@ impl DictationDriver {
                 .map_err(|err| WroneError::Audio(format!("cannot spawn audio worker: {err}")))?;
             *slot = Some(ActiveSession {
                 id,
+                mode,
                 stop: Arc::clone(&stop),
                 control: None,
                 join: Some(join),
@@ -493,6 +495,10 @@ impl DictationOperations for DictationDriver {
                 .ok_or_else(|| WroneError::Busy("no dictation is currently recording".into()))?;
             session.stop.store(true, Ordering::Release);
             match self.pipeline.state() {
+                // A continuous session stays `Listening` until the worker has
+                // drained the queued audio and committed the last sentence.
+                // Queue overflow and capture errors are handled there.
+                PipelineState::Listening if session.mode == DictationMode::Continuous => {}
                 PipelineState::Listening => {
                     // Move to Finalizing before killing the child so the audio
                     // worker never mistakes the EOF for a cancelled session.
@@ -556,7 +562,6 @@ struct AudioWorker {
     vad: Option<VadOptions>,
     max_seconds: f32,
     mode: DictationMode,
-    focus_no_speech: Duration,
     id: u64,
     stop: Arc<AtomicBool>,
     active: Arc<Mutex<Option<ActiveSession>>>,
@@ -564,6 +569,14 @@ struct AudioWorker {
 
 impl AudioWorker {
     fn run(self, ready: mpsc::SyncSender<Result<CaptureHandle>>) {
+        if self.mode == DictationMode::Continuous {
+            self.run_continuous(ready);
+        } else {
+            self.run_single(ready);
+        }
+    }
+
+    fn run_single(self, ready: mpsc::SyncSender<Result<CaptureHandle>>) {
         let _cleanup = SessionCleanup {
             active: Arc::clone(&self.active),
             id: self.id,
@@ -604,9 +617,6 @@ impl AudioWorker {
             }
         };
         let max_ms = (self.max_seconds * 1_000.0) as u64;
-        let focus_no_speech_ms = self.focus_no_speech.as_millis() as u64;
-        let mut focus_heard_speech = false;
-        let mut focus_loud_chunks = 0u32;
         let mut no_speech = false;
 
         loop {
@@ -633,37 +643,12 @@ impl AudioWorker {
                 self.pipeline.fail_dictation(err);
                 return;
             }
-            // A focus-triggered session that hears nothing must not hold the
-            // microphone for the full configured recording budget. With VAD
-            // the detector's speech flag decides; without VAD a simple energy
-            // gate prevents the 3 s cutoff from truncating a voiced utterance.
             if let Some(detector) = detector.as_mut() {
                 let detection = detector.push(&chunk);
                 if detection.ended {
                     no_speech = detector.end_reason() == Some(EndReason::MaxDuration)
                         && !detector.has_speech();
                     break;
-                }
-            }
-            if self.mode == DictationMode::Focus && !focus_heard_speech {
-                focus_heard_speech = match detector.as_ref() {
-                    Some(detector) => detector.has_speech(),
-                    None => {
-                        if chunk.rms() >= FOCUS_NO_SPEECH_ENERGY_THRESHOLD {
-                            focus_loud_chunks = focus_loud_chunks.saturating_add(1);
-                        } else {
-                            focus_loud_chunks = 0;
-                        }
-                        focus_loud_chunks >= FOCUS_NO_SPEECH_CONSECUTIVE_CHUNKS
-                    }
-                };
-                if !focus_heard_speech && stream.recorded_ms() >= focus_no_speech_ms {
-                    info!(
-                        timeout_ms = focus_no_speech_ms,
-                        "focus dictation heard no speech; returning to idle"
-                    );
-                    self.pipeline.cancel().ok();
-                    return;
                 }
             }
             if stream.recorded_ms() >= max_ms {
@@ -702,6 +687,319 @@ impl AudioWorker {
             }
             Err(WroneError::Cancelled(_)) => {}
             Err(err) => self.pipeline.fail_dictation(err),
+        }
+    }
+
+    /// Continuous dictation: one capture stream, VAD sentence segmentation,
+    /// and one ASR/rewrite/commit per detected sentence.
+    ///
+    /// A pump thread keeps reading while the previous sentence is being
+    /// rewritten, so the microphone is never paused during a commit. The
+    /// bounded queue turns overflow into an explicit error instead of silent
+    /// audio loss.
+    fn run_continuous(self, ready: mpsc::SyncSender<Result<CaptureHandle>>) {
+        enum ContinuousEvent {
+            Chunk(AudioChunk),
+            Ended,
+            Failed(WroneError),
+        }
+
+        let _cleanup = SessionCleanup {
+            active: Arc::clone(&self.active),
+            id: self.id,
+        };
+        let mut capture = match self.backend.open() {
+            Ok(capture) => capture,
+            Err(err) => {
+                let _ = ready.send(Err(err));
+                return;
+            }
+        };
+        let control = capture.control();
+        let sample_rate = capture.sample_rate();
+        if let Err(err) = self.pipeline.begin_dictation() {
+            let _ = ready.send(Err(err));
+            return;
+        }
+        if ready.send(Ok(control.clone())).is_err() {
+            self.pipeline.cancel().ok();
+            return;
+        }
+
+        // Continuous mode forces VAD even when `audio.vad_enabled` is false:
+        // sentence boundaries are the whole point of the mode.
+        let endpoint_silence_ms = self.pipeline.config().asr.endpoint_silence_ms.max(1);
+        let options = VadOptions {
+            endpoint_silence_ms,
+            max_seconds: self.max_seconds,
+            ..VadOptions::default()
+        };
+        let mut detector = match SpeechDetector::new(options.clone(), sample_rate) {
+            Ok(detector) => Some(detector),
+            Err(err) => {
+                self.pipeline.fail_dictation(err);
+                control.request_stop();
+                return;
+            }
+        };
+
+        let (tx, rx) = mpsc::sync_channel::<ContinuousEvent>(CONTINUOUS_BACKLOG_CHUNKS);
+        let overflow = Arc::new(AtomicBool::new(false));
+        let pump_stop = Arc::clone(&self.stop);
+        let pump_overflow = Arc::clone(&overflow);
+        let pump = std::thread::Builder::new()
+            .name(format!("wrone-capture-{}", self.id))
+            .spawn(move || {
+                loop {
+                    if pump_stop.load(Ordering::Acquire) {
+                        let _ = tx.send(ContinuousEvent::Ended);
+                        return;
+                    }
+                    let chunk = match capture.read_chunk() {
+                        Ok(chunk) if chunk.is_empty() => {
+                            let _ = tx.send(ContinuousEvent::Ended);
+                            return;
+                        }
+                        Ok(chunk) => chunk,
+                        Err(err) => {
+                            if pump_stop.load(Ordering::Acquire) {
+                                let _ = tx.send(ContinuousEvent::Ended);
+                            } else {
+                                let _ = tx.send(ContinuousEvent::Failed(err));
+                            }
+                            return;
+                        }
+                    };
+                    match tx.try_send(ContinuousEvent::Chunk(chunk)) {
+                        Ok(()) => {}
+                        Err(mpsc::TrySendError::Full(_)) => {
+                            pump_overflow.store(true, Ordering::Release);
+                            return;
+                        }
+                        Err(mpsc::TrySendError::Disconnected(_)) => return,
+                    }
+                }
+            });
+        let pump = match pump {
+            Ok(pump) => pump,
+            Err(err) => {
+                self.pipeline.fail_dictation(WroneError::Audio(format!(
+                    "cannot spawn continuous capture pump: {err}"
+                )));
+                control.request_stop();
+                return;
+            }
+        };
+
+        let pre_roll_chunks = (options.pre_roll_ms / options.frame_ms.max(1)) as usize;
+        let mut pre_roll: VecDeque<AudioChunk> = VecDeque::with_capacity(pre_roll_chunks + 1);
+        let mut stream = None;
+        let mut failure = None;
+        let mut aborted = false;
+
+        while let Ok(event) = rx.recv() {
+            if let Some(err) = continuous_backlog_error(overflow.load(Ordering::Acquire)) {
+                failure = Some(err);
+                break;
+            }
+            // Cancel/focus loss can return the pipeline to Idle while the
+            // pump still has queued audio. That is a clean cancellation, not
+            // a capture failure, and must not notify the user.
+            if self.pipeline.state() == PipelineState::Idle {
+                aborted = true;
+                break;
+            }
+            match event {
+                ContinuousEvent::Ended => break,
+                ContinuousEvent::Failed(err) => {
+                    failure = Some(err);
+                    break;
+                }
+                ContinuousEvent::Chunk(chunk) => {
+                    let mut rest = chunk;
+                    loop {
+                        if rest.is_empty() {
+                            break;
+                        }
+                        let detection = match detector.as_mut() {
+                            Some(detector) => detector.push(&rest),
+                            None => break,
+                        };
+                        let split = detection.consumed.min(rest.samples.len());
+                        if split == 0 {
+                            failure = Some(WroneError::Audio(
+                                "continuous detector rejected the audio chunk".into(),
+                            ));
+                            break;
+                        }
+                        if detection.started && stream.is_none() {
+                            match self.pipeline.begin_stream_in_session(sample_rate) {
+                                Ok(mut fresh) => {
+                                    for old in pre_roll.drain(..) {
+                                        if let Err(err) =
+                                            self.pipeline.accept_stream(&mut fresh, &old)
+                                        {
+                                            if self.pipeline.state() == PipelineState::Idle {
+                                                aborted = true;
+                                            } else {
+                                                failure = Some(err);
+                                            }
+                                            break;
+                                        }
+                                    }
+                                    if failure.is_none() && !aborted {
+                                        stream = Some(fresh);
+                                    }
+                                }
+                                Err(err) => {
+                                    if self.pipeline.state() == PipelineState::Idle {
+                                        aborted = true;
+                                        break;
+                                    }
+                                    failure = Some(err);
+                                    break;
+                                }
+                            }
+                        }
+                        if failure.is_some() || aborted {
+                            break;
+                        }
+
+                        // Split at the VAD endpoint so samples that belong to
+                        // the next sentence are not dropped or decoded into
+                        // the sentence that just ended.
+                        let head = (split < rest.samples.len())
+                            .then(|| {
+                                AudioChunk::new(rest.sample_rate, rest.samples[..split].to_vec())
+                            })
+                            .transpose();
+                        let tail = (split < rest.samples.len())
+                            .then(|| {
+                                AudioChunk::new(rest.sample_rate, rest.samples[split..].to_vec())
+                            })
+                            .transpose();
+                        let (head, tail) = match (head, tail) {
+                            (Ok(head), Ok(tail)) => (head, tail),
+                            (Err(err), _) | (_, Err(err)) => {
+                                failure = Some(err);
+                                break;
+                            }
+                        };
+
+                        if let Some(active) = stream.as_mut() {
+                            let part = head.as_ref().unwrap_or(&rest);
+                            if let Err(err) = self.pipeline.accept_stream(active, part) {
+                                if self.pipeline.state() == PipelineState::Idle {
+                                    aborted = true;
+                                } else {
+                                    failure = Some(err);
+                                }
+                                break;
+                            }
+                        } else if !detection.ended && pre_roll_chunks > 0 {
+                            pre_roll.push_back(head.unwrap_or(rest));
+                            while pre_roll.len() > pre_roll_chunks {
+                                pre_roll.pop_front();
+                            }
+                        }
+
+                        if !detection.ended {
+                            break;
+                        }
+                        let speech = detector.take().and_then(SpeechDetector::finish);
+                        if let Some(active) = stream.take() {
+                            if speech.is_none() {
+                                // Max-duration end without speech: no commit.
+                                drop(active);
+                            } else if !self.commit_continuous_sentence(active) {
+                                aborted = true;
+                                break;
+                            }
+                        } else if speech.is_some() {
+                            failure = Some(WroneError::Audio(
+                                "continuous sentence ended before its ASR session started".into(),
+                            ));
+                            break;
+                        }
+                        pre_roll.clear();
+                        detector = match SpeechDetector::new(options.clone(), sample_rate) {
+                            Ok(detector) => Some(detector),
+                            Err(err) => {
+                                failure = Some(err);
+                                break;
+                            }
+                        };
+                        match tail {
+                            Some(tail) => rest = tail,
+                            None => break,
+                        }
+                    }
+                    if failure.is_some() || aborted {
+                        break;
+                    }
+                }
+            }
+        }
+
+        drop(rx);
+        control.request_stop();
+        let _ = pump.join();
+
+        // The pump sets the flag after its last successful enqueue. If the
+        // consumer drained the queue at the same moment, the loop can exit
+        // without observing the flag; re-check after the join so overflow is
+        // never mistaken for a clean stop.
+        if failure.is_none() {
+            failure = continuous_backlog_error(overflow.load(Ordering::Acquire));
+        }
+        if let Some(err) = failure {
+            self.pipeline.fail_dictation(err);
+            return;
+        }
+        if aborted {
+            return;
+        }
+        if self.pipeline.state() != PipelineState::Idle {
+            // Flush the sentence that was still in progress when the user
+            // stopped. `finish()` trims the trailing silence.
+            let speech = detector.take().and_then(SpeechDetector::finish);
+            if let Some(active) = stream.take()
+                && speech.is_some()
+                && !self.commit_continuous_sentence(active)
+            {
+                return;
+            }
+            if let Err(err) = self.pipeline.end_continuous() {
+                warn!(error = %err, "continuous session did not end cleanly");
+            }
+        }
+    }
+
+    fn commit_continuous_sentence(&self, session: crate::pipeline::StreamingSession) -> bool {
+        match self.pipeline.finish_stream_continuous(session) {
+            Ok(outcome) => match self.runtime.block_on(
+                self.pipeline
+                    .process_transcript_continuous(outcome.transcript),
+            ) {
+                Ok(_) => true,
+                Err(WroneError::Cancelled(_)) => false,
+                Err(err) => {
+                    warn!(error = %err, "continuous sentence commit failed");
+                    // Transition failures can leave the pipeline in
+                    // Finalizing/Rewriting; make sure the worker exits through
+                    // the normal error path instead of leaving the daemon
+                    // stuck. A cancellation already returned to Idle.
+                    if self.pipeline.state() != PipelineState::Idle {
+                        self.pipeline.fail_dictation(err);
+                    }
+                    false
+                }
+            },
+            Err(WroneError::Cancelled(_)) => false,
+            Err(err) => {
+                self.pipeline.fail_dictation(err);
+                false
+            }
         }
     }
 }
@@ -1476,16 +1774,29 @@ mod tests {
     }
 
     fn wait_idle(runtime: &tokio::runtime::Runtime, pipeline: &Pipeline) {
+        wait_state(runtime, pipeline, PipelineState::Idle);
+    }
+
+    #[test]
+    fn backlog_overflow_is_an_explicit_error_even_after_drain() {
+        assert!(continuous_backlog_error(false).is_none());
+        let err = continuous_backlog_error(true).expect("overflow must fail");
+        let text = err.to_string();
+        assert!(text.contains("backlog exceeded"), "{text}");
+        assert!(text.contains("instead of dropping audio"), "{text}");
+    }
+
+    fn wait_state(runtime: &tokio::runtime::Runtime, pipeline: &Pipeline, expected: PipelineState) {
         runtime.block_on(async {
             let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
             while tokio::time::Instant::now() < deadline {
-                if pipeline.state() == PipelineState::Idle {
+                if pipeline.state() == expected {
                     return;
                 }
                 tokio::time::sleep(Duration::from_millis(10)).await;
             }
             panic!(
-                "pipeline did not return to idle (state {:?})",
+                "pipeline did not reach {expected:?} (state {:?})",
                 pipeline.state()
             );
         });
@@ -1554,146 +1865,143 @@ mod tests {
     }
 
     #[test]
-    fn focus_mode_returns_to_idle_silently_after_no_speech() {
+    fn continuous_session_commits_each_sentence_and_stays_armed() {
+        let mut chunks = Vec::new();
+        for _ in 0..50 {
+            chunks.push(chunk(16_000, 0.3));
+        }
+        for _ in 0..40 {
+            chunks.push(chunk(16_000, 0.0));
+        }
+        for _ in 0..50 {
+            chunks.push(chunk(16_000, 0.3));
+        }
+        for _ in 0..40 {
+            chunks.push(chunk(16_000, 0.0));
+        }
+        let backend = Arc::new(MockCaptureBackend::fixed(chunks));
+        let (runtime, pipeline, driver) = context(config(true), backend);
+        let mut events = pipeline.subscribe();
+
+        driver.start_dictation(DictationMode::Continuous).unwrap();
+        for index in 0..2 {
+            let (text, used_llm) = next_final(&runtime, &mut events, Duration::from_secs(5));
+            assert_eq!(text, "你好，世界。", "sentence {index}");
+            assert!(used_llm);
+            wait_state(&runtime, &pipeline, PipelineState::Listening);
+        }
+        wait_idle(&runtime, &pipeline);
+        assert_eq!(
+            pipeline.latest_transcript().as_deref(),
+            Some("你好，世界。")
+        );
+    }
+
+    #[test]
+    fn continuous_mode_forces_vad_even_when_config_disables_it() {
+        let mut chunks = Vec::new();
+        for _ in 0..50 {
+            chunks.push(chunk(16_000, 0.3));
+        }
+        for _ in 0..40 {
+            chunks.push(chunk(16_000, 0.0));
+        }
+        for _ in 0..50 {
+            chunks.push(chunk(16_000, 0.3));
+        }
+        for _ in 0..40 {
+            chunks.push(chunk(16_000, 0.0));
+        }
+        let backend = Arc::new(MockCaptureBackend::fixed(chunks));
+        let (runtime, pipeline, driver) = context(config(false), backend);
+        let mut events = pipeline.subscribe();
+
+        driver.start_dictation(DictationMode::Continuous).unwrap();
+        for _ in 0..2 {
+            let (text, _) = next_final(&runtime, &mut events, Duration::from_secs(5));
+            assert_eq!(text, "你好，世界。");
+        }
+        wait_idle(&runtime, &pipeline);
+    }
+
+    #[test]
+    fn continuous_without_speech_returns_to_idle_silently() {
         let backend = Arc::new(MockCaptureBackend::endless(
             chunk(16_000, 0.0),
             Duration::from_millis(20),
         ));
-        let (runtime, pipeline, driver) = context(config(true), backend);
-        let driver = driver.with_focus_no_speech_timeout(Duration::from_millis(200));
+        let (runtime, pipeline, driver) = context(config(false), backend);
         let mut events = pipeline.subscribe();
 
-        driver.start_dictation(DictationMode::Focus).unwrap();
-        runtime.block_on(async {
-            let deadline = tokio::time::Instant::now() + Duration::from_secs(2);
-            while pipeline.state() != PipelineState::Listening {
-                assert!(
-                    tokio::time::Instant::now() < deadline,
-                    "capture never reached Listening"
-                );
-                tokio::time::sleep(Duration::from_millis(5)).await;
-            }
-        });
-
+        driver.start_dictation(DictationMode::Continuous).unwrap();
+        std::thread::sleep(Duration::from_millis(120));
+        driver.stop_dictation().unwrap();
         wait_idle(&runtime, &pipeline);
+
         let mut errors = Vec::new();
         while let Ok(event) = events.try_recv() {
+            assert!(
+                !matches!(event, CoreEvent::FinalText { .. }),
+                "silence must not commit"
+            );
             if let CoreEvent::Error { message } = event {
                 errors.push(message);
             }
         }
-        assert!(
-            errors.is_empty(),
-            "focus no-speech timeout must be silent, got {errors:?}"
-        );
+        assert!(errors.is_empty(), "silence must end quietly: {errors:?}");
         assert!(pipeline.latest_transcript().is_none());
     }
 
     #[test]
-    fn focus_mode_without_vad_still_returns_to_idle_after_no_speech() {
+    fn continuous_stop_finalizes_the_last_sentence() {
         let backend = Arc::new(MockCaptureBackend::endless(
-            chunk(16_000, 0.0),
+            chunk(16_000, 0.3),
             Duration::from_millis(20),
         ));
-        let mut config = config(false);
-        // Keep the pre-fix failure fast: without the focus timeout the driver
-        // records until this cap and commits the mock transcript.
-        config.audio.max_recording_seconds = 1;
-        let (runtime, pipeline, driver) = context(config, backend);
-        let driver = driver.with_focus_no_speech_timeout(Duration::from_millis(200));
+        let (runtime, pipeline, driver) = context(config(true), backend);
         let mut events = pipeline.subscribe();
 
-        driver.start_dictation(DictationMode::Focus).unwrap();
-        runtime.block_on(async {
-            let deadline = tokio::time::Instant::now() + Duration::from_secs(2);
-            while pipeline.state() != PipelineState::Listening {
-                assert!(
-                    tokio::time::Instant::now() < deadline,
-                    "capture never reached Listening"
-                );
-                tokio::time::sleep(Duration::from_millis(5)).await;
-            }
-        });
+        driver.start_dictation(DictationMode::Continuous).unwrap();
+        std::thread::sleep(Duration::from_millis(250));
+        assert_eq!(pipeline.state(), PipelineState::Listening);
+        driver.stop_dictation().unwrap();
 
+        let (text, _) = next_final(&runtime, &mut events, Duration::from_secs(5));
+        assert_eq!(text, "你好，世界。");
         wait_idle(&runtime, &pipeline);
+    }
+
+    #[test]
+    fn continuous_cancel_does_not_report_an_error() {
+        let backend = Arc::new(MockCaptureBackend::endless(
+            chunk(16_000, 0.3),
+            Duration::from_millis(20),
+        ));
+        let (runtime, pipeline, driver) = context(config(true), backend);
+        let mut events = pipeline.subscribe();
+
+        driver.start_dictation(DictationMode::Continuous).unwrap();
+        wait_state(&runtime, &pipeline, PipelineState::Listening);
+        std::thread::sleep(Duration::from_millis(100));
+        driver.cancel().unwrap();
+        wait_idle(&runtime, &pipeline);
+
         let mut errors = Vec::new();
         while let Ok(event) = events.try_recv() {
             if let CoreEvent::Error { message } = event {
                 errors.push(message);
             }
         }
-        assert!(
-            errors.is_empty(),
-            "focus no-speech timeout must be silent, got {errors:?}"
-        );
-        assert!(
-            pipeline.latest_transcript().is_none(),
-            "focus no-speech timeout must not commit a transcript"
-        );
+        assert!(errors.is_empty(), "cancel must stay quiet, got {errors:?}");
     }
 
     #[test]
-    fn focus_mode_without_vad_ignores_a_single_noise_chunk() {
-        // One loud 20 ms chunk (keyboard click, door) followed by silence must
-        // not latch the session as voiced for the whole recording budget.
-        let backend = Arc::new(MockCaptureBackend::fixed(vec![
-            chunk(16_000, 0.3),
-            chunk(16_000, 0.0),
-            chunk(16_000, 0.0),
-            chunk(16_000, 0.0),
-            chunk(16_000, 0.0),
-        ]));
-        let mut config = config(false);
-        config.audio.max_recording_seconds = 1;
-        let (runtime, pipeline, driver) = context(config, backend);
-        let driver = driver.with_focus_no_speech_timeout(Duration::from_millis(60));
-        let mut events = pipeline.subscribe();
-
-        driver.start_dictation(DictationMode::Focus).unwrap();
-        wait_idle(&runtime, &pipeline);
-        let mut errors = Vec::new();
-        while let Ok(event) = events.try_recv() {
-            if let CoreEvent::Error { message } = event {
-                errors.push(message);
-            }
-        }
-        assert!(
-            errors.is_empty(),
-            "single-chunk noise must time out silently, got {errors:?}"
-        );
-        assert!(
-            pipeline.latest_transcript().is_none(),
-            "single-chunk noise must not commit a transcript"
-        );
-    }
-
-    #[test]
-    fn focus_mode_without_vad_does_not_cut_a_voiced_utterance() {
-        let backend = Arc::new(MockCaptureBackend::endless(
-            chunk(16_000, 0.3),
-            Duration::from_millis(20),
-        ));
-        let mut config = config(false);
-        config.audio.max_recording_seconds = 1;
-        let (runtime, pipeline, driver) = context(config, backend);
-        let driver = driver.with_focus_no_speech_timeout(Duration::from_millis(100));
-
-        driver.start_dictation(DictationMode::Focus).unwrap();
-        wait_idle(&runtime, &pipeline);
-        assert!(
-            pipeline.latest_transcript().is_some(),
-            "the energy gate must keep a voiced utterance past the no-speech budget"
-        );
-    }
-
-    #[test]
-    fn toggle_mode_keeps_listening_past_the_focus_no_speech_budget() {
+    fn toggle_mode_keeps_the_maximum_recording_budget() {
         let backend = Arc::new(MockCaptureBackend::endless(
             chunk(16_000, 0.0),
             Duration::from_millis(20),
         ));
         let (_runtime, pipeline, driver) = context(config(true), backend);
-        let driver = driver.with_focus_no_speech_timeout(Duration::from_millis(60));
 
         driver.start_dictation(DictationMode::Toggle).unwrap();
         std::thread::sleep(Duration::from_millis(160));
@@ -1735,13 +2043,14 @@ mod tests {
             let mut slot = driver.active.lock();
             *slot = Some(ActiveSession {
                 id: 0,
+                mode: DictationMode::Toggle,
                 stop: Arc::new(AtomicBool::new(false)),
                 control: Some(CaptureHandle::Flag(Arc::new(AtomicBool::new(false)))),
                 join: None,
             });
         }
         assert_eq!(pipeline.state(), PipelineState::Idle);
-        driver.start_dictation(DictationMode::Focus).unwrap();
+        driver.start_dictation(DictationMode::Toggle).unwrap();
         driver.cancel().unwrap();
         assert_eq!(pipeline.state(), PipelineState::Idle);
     }

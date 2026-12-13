@@ -298,19 +298,23 @@ mod tests {
     }
 
     #[test]
-    fn idle_after_a_pending_focus_start_returns_a_request() {
+    fn idle_after_a_pending_start_returns_no_request() {
         let mut engine = EngineCore::new();
         let path = "/org/freedesktop/IBus/Engine/wrone/1";
         engine.enable(path);
+        engine.focus_in_id(
+            path,
+            "/org/freedesktop/IBus/InputContext_1",
+            "gtk4-im:gnome-text-editor",
+        );
+        engine.set_content_type(path, None, 0, 0);
         assert!(
             engine
-                .focus_in_id(path, "/org/freedesktop/IBus/InputContext_1")
+                .apply_action(crate::ImeAction::ToggleDictation)
                 .request
-                .is_none()
+                .is_some()
         );
-        assert!(engine.set_content_type(path, None, 0, 0).request.is_some());
-        // The start is waiting for Listening; a stale Idle must not disarm
-        // it, and a later Idle after Listening may trigger a new focus start.
+        // The start is waiting for Listening; a stale Idle must not disarm it.
         let core = Mutex::new(engine);
         let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
         let json = serde_json::json!({

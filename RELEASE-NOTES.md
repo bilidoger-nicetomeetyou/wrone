@@ -1,5 +1,15 @@
 # Wrone v1.0.1 发布说明
 
+> **后续版本（Unreleased）**：ADR-020 取消聚焦自动录音，改为
+> `Super+Alt+<letter>` 开关的连续会话，并使用应用白名单；终端听写不提供。
+> 当前行为以 `README.md`、`CHANGELOG.md` 与 ADR-020 为准。下面的 v1.0.1
+> 小节保留已发布 1.0.1 制品（聚焦自动听写 + 包元数据重切）的历史行为，
+> 不再代表 `main`-next。
+>
+> **升级说明**：`DictationMode::Focus` 已删除，daemon 与 IBus 引擎必须来自
+> 同一版本。升级后请重启 IBus/GNOME 会话或重新登录；新旧二进制混用时请求
+> 会被拒绝并显示错误，不会开麦录音。
+
 <!-- wrone-release-channel: ga -->
 
 > **版本**：`1.0.1`

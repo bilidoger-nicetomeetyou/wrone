@@ -6,6 +6,7 @@
 //! commands, mirrors preedit text and commits final text. It never loads ASR,
 //! LLM or TTS libraries and never blocks the D-Bus callback (F-04).
 
+pub mod atspi;
 pub mod bus;
 pub mod ipc;
 pub mod service;
@@ -13,16 +14,11 @@ pub mod service;
 use std::collections::HashMap;
 
 use wrone_foundation::contracts::PipelineState;
-pub use wrone_foundation::ipc::FOCUS_NO_SPEECH_TIMEOUT_MS;
 use wrone_foundation::ipc::{DictationMode, Event, Request, SpeakSource};
 
 pub const ENGINE_NAME: &str = "wrone";
 pub const ENGINE_LANGUAGE: &str = "zh";
 pub const ENGINE_RANK: u32 = 50;
-
-/// Grace period after a focus event while IBus may still deliver the matching
-/// write-only `ContentType` property (ADR-013).
-pub const FOCUS_CONTENT_TYPE_GRACE_MS: u64 = 50;
 
 /// Upper bound for distinct input-context caches. Reaching it fails closed:
 /// a context without a cached `ContentType` may not start dictation.
@@ -47,13 +43,15 @@ pub const KEYVAL_SPACE: u32 = 0x0020;
 pub const KEYVAL_ESCAPE: u32 = 0xff1b;
 pub const KEYVAL_R_LOWER: u32 = 0x0072;
 pub const KEYVAL_R_UPPER: u32 = 0x0052;
-pub const KEYVAL_S_LOWER: u32 = 0x0073;
-pub const KEYVAL_S_UPPER: u32 = 0x0053;
 
-/// IBus modifier bits (`IBusModifierType`).
+/// IBus modifier bits (`IBusModifierType`, IBus 1.5.34).
 pub const IBUS_SHIFT_MASK: u32 = 1 << 0;
 pub const IBUS_CONTROL_MASK: u32 = 1 << 2;
 pub const IBUS_MOD1_MASK: u32 = 1 << 3;
+/// Super is usually mapped to Mod4, but IBus also defines a distinct bit for
+/// it; accept both so a keyboard layout cannot silently disable the shortcut.
+pub const IBUS_MOD4_MASK: u32 = 1 << 6;
+pub const IBUS_SUPER_MASK: u32 = 1 << 26;
 pub const IBUS_RELEASE_MASK: u32 = 1 << 30;
 
 const SYNTHETIC_CONTEXT_PREFIX: &str = "@engine:";
@@ -98,76 +96,103 @@ impl Default for KeyBinding {
     }
 }
 
-/// Engine-local bindings. ADR-013 removes every chord except `Escape`, so the
-/// application keeps all other key combinations.
-pub fn default_bindings() -> [KeyBinding; 1] {
-    [KeyBinding {
-        action: ImeAction::Cancel,
-        accelerator: "Escape".to_string(),
-    }]
+/// Engine-local bindings. `Escape` cancels; the second entry documents the
+/// default continuous-dictation chord. The live chord comes from
+/// `ime.continuous_hotkey` and may use a different letter.
+pub fn default_bindings() -> [KeyBinding; 2] {
+    [
+        KeyBinding {
+            action: ImeAction::Cancel,
+            accelerator: "Escape".to_string(),
+        },
+        KeyBinding {
+            action: ImeAction::ToggleDictation,
+            accelerator: "Super+Alt+R".to_string(),
+        },
+    ]
 }
 
 /// Map an IBus key event to an engine action.
 ///
 /// Returns `None` for key releases and unbound keys so the application keeps
-/// receiving them. The caller decides whether `Escape` should be consumed
-/// (only while a dictation or preedit is active).
-pub fn map_key(keyval: u32, state: u32) -> Option<ImeAction> {
+/// receiving them. Only the configured `Super+Alt+<letter>` starts or stops
+/// continuous dictation; no focus event is a dictation trigger.
+pub fn map_key(keyval: u32, state: u32, hotkey_letter: char) -> Option<ImeAction> {
     if state & IBUS_RELEASE_MASK != 0 {
         return None;
     }
     if keyval == KEYVAL_ESCAPE {
         Some(ImeAction::Cancel)
+    } else if hotkey_matches(keyval, state, hotkey_letter) {
+        Some(ImeAction::ToggleDictation)
     } else {
         None
     }
 }
 
+fn is_hotkey_key(keyval: u32, hotkey_letter: char) -> bool {
+    let letter = hotkey_letter.to_ascii_lowercase();
+    keyval == u32::from(letter) || keyval == u32::from(letter.to_ascii_uppercase())
+}
+
+fn hotkey_matches(keyval: u32, state: u32, hotkey_letter: char) -> bool {
+    if !is_hotkey_key(keyval, hotkey_letter) {
+        return false;
+    }
+    let alt = state & IBUS_MOD1_MASK != 0;
+    // GNOME normally maps Super to Mod4; IBUS_SUPER_MASK is accepted for
+    // configurations that report the dedicated bit instead.
+    let super_key = state & (IBUS_MOD4_MASK | IBUS_SUPER_MASK) != 0;
+    let extra = state & (IBUS_CONTROL_MASK | IBUS_SHIFT_MASK) != 0;
+    alt && super_key && !extra
+}
+
 /// IME behaviour configured per user.
 ///
-/// Continuous dictation is the v1.0.1 default: one utterance per focus was
-/// the v1.0.0 behaviour and forced users to refocus after every sentence.
-/// Terminal fields stay excluded unless the user opts in explicitly, because
-/// committing speech into a shell can feed `sudo` prompts or destructive
-/// commands.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Continuous dictation is explicit: the user taps `Super+Alt+<letter>` while
+/// a whitelisted application holds focus. Focus alone never opens the
+/// microphone, and terminals are permanently excluded.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ImePolicy {
-    /// Re-arm dictation after a non-empty commit while the same input context
-    /// keeps focus.
-    pub continuous_dictation: bool,
-    /// Allow `IBUS_INPUT_PURPOSE_TERMINAL` fields. Password/PIN and
-    /// PRIVATE/HIDDEN_TEXT fields remain excluded.
-    pub allow_terminal: bool,
+    /// Lowercase letter in `Super+Alt+<letter>`.
+    pub hotkey_letter: char,
+    /// Applications allowed to start continuous dictation. Empty denies all.
+    pub continuous_apps: Vec<String>,
 }
 
 impl Default for ImePolicy {
     fn default() -> Self {
         Self {
-            continuous_dictation: true,
-            allow_terminal: false,
+            hotkey_letter: 'r',
+            continuous_apps: wrone_foundation::apps::default_continuous_apps(),
         }
     }
 }
 
 impl ImePolicy {
-    /// True when the reported input purpose/hints allow focus-triggered
-    /// dictation under this policy.
-    pub fn content_type_allowed(self, purpose: u32, hints: u32) -> bool {
-        if hints & (IBUS_INPUT_HINT_PRIVATE | IBUS_INPUT_HINT_HIDDEN_TEXT) != 0 {
-            return false;
-        }
-        match purpose {
-            IBUS_INPUT_PURPOSE_PASSWORD | IBUS_INPUT_PURPOSE_PIN => false,
-            IBUS_INPUT_PURPOSE_TERMINAL => self.allow_terminal,
-            _ => true,
+    pub fn from_config(config: &wrone_foundation::config::WroneConfig) -> Self {
+        Self {
+            hotkey_letter: wrone_foundation::apps::parse_hotkey_letter(
+                &config.ime.continuous_hotkey,
+            )
+            .unwrap_or('r'),
+            continuous_apps: config.ime.continuous_apps.clone(),
         }
     }
 }
 
-/// True when the reported input purpose/hints allow focus-triggered dictation
-/// under the default (conservative) policy.
+/// True when the reported input purpose/hints may receive dictation.
+///
+/// Terminals, password/PIN fields, PRIVATE and HIDDEN_TEXT are permanently
+/// excluded; there is no configuration switch that re-enables them.
 pub fn content_type_allowed(purpose: u32, hints: u32) -> bool {
-    ImePolicy::default().content_type_allowed(purpose, hints)
+    if hints & (IBUS_INPUT_HINT_PRIVATE | IBUS_INPUT_HINT_HIDDEN_TEXT) != 0 {
+        return false;
+    }
+    !matches!(
+        purpose,
+        IBUS_INPUT_PURPOSE_PASSWORD | IBUS_INPUT_PURPOSE_PIN | IBUS_INPUT_PURPOSE_TERMINAL
+    )
 }
 
 /// Side effects the D-Bus layer must perform, in order.
@@ -211,10 +236,6 @@ impl EngineEffect {
 pub struct EngineOutcome {
     pub effects: Vec<EngineEffect>,
     pub request: Option<Request>,
-    /// When set, the caller must call [`EngineCore::resolve_focus_start`] with
-    /// this token after [`FOCUS_CONTENT_TYPE_GRACE_MS`] if no fresh
-    /// `ContentType` arrives earlier.
-    pub resolve_after: Option<u64>,
 }
 
 impl EngineOutcome {
@@ -222,16 +243,6 @@ impl EngineOutcome {
         Self {
             request: Some(request),
             ..Self::default()
-        }
-    }
-
-    fn merge(&mut self, other: Self) {
-        self.effects.extend(other.effects);
-        if other.request.is_some() {
-            self.request = other.request;
-        }
-        if other.resolve_after.is_some() {
-            self.resolve_after = other.resolve_after;
         }
     }
 }
@@ -278,16 +289,8 @@ struct FocusTarget {
     /// True while only an id-less `FocusIn` has been seen. A later
     /// `FocusInId` upgrades this in place.
     synthetic: bool,
-}
-
-#[derive(Debug, Clone)]
-struct PendingStart {
-    engine: String,
-    context: String,
-    token: u64,
-    /// `Some(true/false)` once a fresh `ContentType` arrived or grace expired.
-    resolved: Option<bool>,
-    grace_elapsed: bool,
+    /// Raw `FocusInId` client description (`gtk4-im:firefox`, `gnome-shell`).
+    client: Option<String>,
 }
 
 /// Pure engine state machine. All methods are cheap: the D-Bus layer holds a
@@ -298,21 +301,34 @@ pub struct EngineCore {
     preedit: String,
     /// Opt-in IME behaviour loaded once by the engine process.
     policy: ImePolicy,
-    /// A successful, non-empty commit should start a new dictation for the
-    /// same focus once the daemon reports `Idle`.
-    rearm_after_idle: bool,
     /// A dictation was started by this engine and has not been committed or
     /// cancelled yet. Final text is only committed while this is true.
     dictation_active: bool,
-    /// Mode of the active session. Continuous re-arm is limited to
-    /// focus-triggered sessions.
+    /// Mode of the active session.
     active_mode: Option<DictationMode>,
     /// A `StartDictation` request was sent but the daemon has not confirmed it
     /// with `StateChanged(Listening)` yet. A terminal state arriving in this
     /// window was queued before the request and must not disarm the session.
     awaiting_start: bool,
+    /// The user tapped the shortcut a second time. The engine keeps the
+    /// session armed for the daemon's final sentence and final `Idle`.
+    stop_requested: bool,
+    /// The shortcut key is physically down. Auto-repeat presses are swallowed
+    /// so holding the chord cannot toggle the microphone rapidly.
+    shortcut_held: bool,
     enabled_for: Option<String>,
     focused: Option<FocusTarget>,
+    /// Identities of the foreground application as reported by AT-SPI.
+    ///
+    /// GNOME Wayland reports `gnome-shell` as the IBus client for every text
+    /// input, so the engine cannot name the app from `FocusInId` alone. An
+    /// empty list means the source is unavailable or no window is active and
+    /// fails closed.
+    environment_apps: Vec<String>,
+    /// Environment identities captured when the continuous session started.
+    /// Any later change is a foreground app switch and cancels the session so
+    /// audio can never cross into another application.
+    session_apps: Option<Vec<String>>,
     contexts: HashMap<String, ContextState>,
     /// Last `ContentType` received on each engine object. IBus caches the
     /// property on the engine proxy and skips `Properties.Set` when the next
@@ -321,8 +337,6 @@ pub struct EngineCore {
     engine_content_types: HashMap<String, (u32, u32)>,
     engine_content_type_capacity_exceeded: bool,
     focus_epoch: u64,
-    start_token: u64,
-    pending: Option<PendingStart>,
     active_engine: Option<String>,
     active_context: Option<String>,
     active_epoch: u64,
@@ -348,18 +362,19 @@ impl EngineCore {
             state: PipelineState::Idle,
             preedit: String::new(),
             policy,
-            rearm_after_idle: false,
             dictation_active: false,
             active_mode: None,
             awaiting_start: false,
+            stop_requested: false,
+            shortcut_held: false,
             enabled_for: None,
             focused: None,
+            environment_apps: Vec::new(),
+            session_apps: None,
             contexts: HashMap::new(),
             engine_content_types: HashMap::new(),
             engine_content_type_capacity_exceeded: false,
             focus_epoch: 0,
-            start_token: 0,
-            pending: None,
             active_engine: None,
             active_context: None,
             active_epoch: 0,
@@ -374,14 +389,20 @@ impl EngineCore {
         self.state
     }
 
-    pub fn policy(&self) -> ImePolicy {
-        self.policy
+    pub fn policy(&self) -> &ImePolicy {
+        &self.policy
     }
 
     /// Apply a policy read from the configuration file. Existing sessions are
     /// not retroactively re-scoped: a pending or active context was already
     /// checked against the policy in force when it started.
     pub fn set_policy(&mut self, policy: ImePolicy) {
+        if policy.hotkey_letter != self.policy.hotkey_letter {
+            // The user may hot-reload the letter while still holding the old
+            // chord. Without this the release would not be recognized and the
+            // next press of the new letter would be swallowed as auto-repeat.
+            self.shortcut_held = false;
+        }
         self.policy = policy;
     }
 
@@ -432,6 +453,8 @@ impl EngineCore {
                 if !self.awaiting_start {
                     self.dictation_active = false;
                     self.active_mode = None;
+                    self.session_apps = None;
+                    self.stop_requested = false;
                     self.active_engine = None;
                     self.active_context = None;
                 }
@@ -470,33 +493,77 @@ impl EngineCore {
         vec![Effect::HidePreedit]
     }
 
-    /// Start a new focus flow for an id-less `FocusIn`. The synthetic context
-    /// is upgraded in place if the daemon later confirms `FocusId`.
+    /// Record an id-less `FocusIn`. No dictation starts here; the context is
+    /// upgraded in place if IBus later confirms `FocusId`.
     pub fn focus_in(&mut self, engine: &str) -> EngineOutcome {
         let context = format!("{SYNTHETIC_CONTEXT_PREFIX}{engine}");
-        self.begin_focus(engine, context, true)
+        self.begin_focus(engine, context, true, None)
     }
 
-    /// Start or upgrade a focus flow for a `FocusInId` context.
-    pub fn focus_in_id(&mut self, engine: &str, context: &str) -> EngineOutcome {
+    /// Record or upgrade a focus flow for a `FocusInId` context.
+    ///
+    /// Starting dictation is exclusively the configured shortcut. Focus only
+    /// arms the app identity and cancels any session that belonged to the
+    /// previous field.
+    pub fn focus_in_id(&mut self, engine: &str, context: &str, client: &str) -> EngineOutcome {
         if let Some(focused) = self.focused.as_ref()
             && focused.engine == engine
         {
             if focused.synthetic && !context.starts_with(SYNTHETIC_CONTEXT_PREFIX) {
-                return self.upgrade_focus(engine, context);
+                return self.upgrade_focus(engine, context, client);
             }
             if !focused.synthetic && focused.context == context {
-                // Duplicate FocusInId for the same input context.
+                // Duplicate FocusInId for the same input context. Refresh the
+                // client description without restarting the focus.
+                if let Some(focused) = self.focused.as_mut() {
+                    focused.client = Some(client.to_string());
+                }
                 return EngineOutcome::default();
             }
         }
         // A different context is a new focus even when the global engine
         // object is shared. Treating it as a duplicate would attribute the
         // next `ContentType` to the previous (possibly password) context.
-        self.begin_focus(engine, context.to_string(), false)
+        self.begin_focus(engine, context.to_string(), false, Some(client))
     }
 
-    fn begin_focus(&mut self, engine: &str, context: String, synthetic: bool) -> EngineOutcome {
+    /// Publish the foreground application identities resolved over AT-SPI.
+    ///
+    /// The watcher polls independently of IBus focus, so an app switch while a
+    /// continuous session is recording cancels it immediately instead of
+    /// waiting for the next `FocusInId`. Failures and stale results are safe:
+    /// the value is only consulted together with the allowlist, and an empty
+    /// list denies every app.
+    pub fn set_environment_apps(&mut self, apps: Vec<String>) -> EngineOutcome {
+        let mut apps: Vec<String> = apps
+            .into_iter()
+            .map(|app| app.trim().to_string())
+            .filter(|app| !app.is_empty())
+            .collect();
+        apps.sort_by_key(|app| app.to_ascii_lowercase());
+        apps.dedup_by(|left, right| left.eq_ignore_ascii_case(right));
+        if self.environment_apps == apps {
+            return EngineOutcome::default();
+        }
+        self.environment_apps = apps;
+        if self.dictation_active
+            && self.active_mode == Some(DictationMode::Continuous)
+            && let Some(started) = &self.session_apps
+            && (started != &self.environment_apps || self.environment_apps.len() != 1)
+        {
+            return self
+                .cancel_continuous("foreground app changed, became ambiguous, or became unknown");
+        }
+        EngineOutcome::default()
+    }
+
+    fn begin_focus(
+        &mut self,
+        engine: &str,
+        context: String,
+        synthetic: bool,
+        client: Option<&str>,
+    ) -> EngineOutcome {
         if self
             .focused
             .as_ref()
@@ -517,11 +584,12 @@ impl EngineCore {
 
         let mut outcome = EngineOutcome::default();
         // Privacy-safe focus trace: context identity is an IBus-assigned
-        // number, never field content. W-038 evidence counts these lines to
-        // prove that a continuous re-arm needed no new focus.
+        // number, never field content. `client_known` distinguishes named GTK
+        // clients from the GNOME Wayland `gnome-shell` fallback.
         tracing::info!(
             context_chars = context.chars().count(),
             synthetic,
+            client_known = client.is_some(),
             "ime focus in"
         );
         let cancelled_target = self
@@ -533,14 +601,14 @@ impl EngineCore {
             outcome.request = Some(Request::Cancel);
             self.dictation_active = false;
             self.active_mode = None;
+            self.awaiting_start = false;
+            self.stop_requested = false;
+            self.session_apps = None;
             self.preedit.clear();
             self.active_engine = None;
             self.active_context = None;
         }
-        self.pending = None;
-        self.rearm_after_idle = false;
         self.focus_epoch = self.focus_epoch.wrapping_add(1);
-        self.start_token = self.start_token.wrapping_add(1);
         if had_preedit && let Some(target) = cancelled_target {
             outcome.effects.push(EngineEffect::targeted(
                 Some(target),
@@ -552,20 +620,13 @@ impl EngineCore {
             engine: engine.to_string(),
             context: context.clone(),
             synthetic,
+            client: client.map(str::to_string),
         });
         let _ = self.context_mut(&context);
-        self.pending = Some(PendingStart {
-            engine: engine.to_string(),
-            context,
-            token: self.start_token,
-            resolved: None,
-            grace_elapsed: false,
-        });
-        outcome.resolve_after = Some(self.start_token);
         outcome
     }
 
-    fn upgrade_focus(&mut self, engine: &str, context: &str) -> EngineOutcome {
+    fn upgrade_focus(&mut self, engine: &str, context: &str, client: &str) -> EngineOutcome {
         let Some(focused) = self.focused.as_mut() else {
             return EngineOutcome::default();
         };
@@ -574,6 +635,7 @@ impl EngineCore {
         }
         let old_context = std::mem::replace(&mut focused.context, context.to_string());
         focused.synthetic = false;
+        focused.client = Some(client.to_string());
 
         if let Some(old) = self.contexts.remove(&old_context) {
             if old.seen {
@@ -585,12 +647,6 @@ impl EngineCore {
             let _ = self.context_mut(context);
         }
 
-        if let Some(pending) = self.pending.as_mut()
-            && pending.engine == engine
-            && pending.context == old_context
-        {
-            pending.context = context.to_string();
-        }
         if self.active_engine.as_deref() == Some(engine)
             && self.active_context.as_deref() == Some(old_context.as_str())
         {
@@ -629,14 +685,6 @@ impl EngineCore {
             engine.is_none_or(|engine| focused.engine == engine)
                 && signal_matches_context(Some(&focused.context), focused.synthetic, context)
         });
-        let pending_matches = self.pending.as_ref().is_some_and(|pending| {
-            engine.is_none_or(|engine| pending.engine == engine)
-                && signal_matches_context(
-                    Some(&pending.context),
-                    pending.context.starts_with(SYNTHETIC_CONTEXT_PREFIX),
-                    context,
-                )
-        });
         let active_matches = self.active_engine.as_deref().is_some_and(|active_engine| {
             engine.is_none_or(|engine| active_engine == engine)
                 && signal_matches_context(
@@ -647,7 +695,7 @@ impl EngineCore {
                     context,
                 )
         });
-        if !(focus_matches || pending_matches || active_matches) {
+        if !(focus_matches || active_matches) {
             return EngineOutcome::default();
         }
 
@@ -658,18 +706,16 @@ impl EngineCore {
         };
         let had_preedit = !self.preedit.is_empty();
         self.focus_epoch = self.focus_epoch.wrapping_add(1);
-        self.start_token = self.start_token.wrapping_add(1);
         if focus_matches {
             self.focused = None;
-        }
-        if focus_matches || pending_matches {
-            self.pending = None;
         }
 
         let mut outcome = EngineOutcome::default();
         if active_matches {
             self.dictation_active = false;
             self.active_mode = None;
+            self.stop_requested = false;
+            self.session_apps = None;
             self.preedit.clear();
             self.active_engine = None;
             self.active_context = None;
@@ -686,13 +732,12 @@ impl EngineCore {
             }
         }
         self.awaiting_start = false;
-        self.rearm_after_idle = false;
         outcome
     }
 
     pub fn enable(&mut self, engine: &str) -> EngineOutcome {
         self.enabled_for = Some(engine.to_string());
-        self.maybe_start(engine)
+        EngineOutcome::default()
     }
 
     /// Apply the write-only `ContentType` property. `context == None` means
@@ -725,34 +770,7 @@ impl EngineCore {
             state.seen = true;
         }
         self.remember_engine_content_type(engine, purpose, hints);
-        let allowed = self.policy.content_type_allowed(purpose, hints);
-
-        let pending_matches = self
-            .pending
-            .as_ref()
-            .is_some_and(|pending| pending.engine == engine && pending.context == context);
-        if pending_matches {
-            if allowed {
-                if let Some(pending) = self.pending.as_mut() {
-                    pending.resolved = Some(true);
-                }
-                return self.maybe_start(engine);
-            }
-            // IBus replays the engine proxy's cached ContentType while the
-            // focus moves off a password field, so a disallowed value can
-            // belong to the previous context. Keep the pending start for the
-            // grace timer, which re-reads the cache and fails closed unless a
-            // fresh allowed value arrives. A field that was already allowed
-            // and then turns excluded must still revoke the start.
-            let was_allowed = self
-                .pending
-                .as_ref()
-                .is_some_and(|pending| pending.resolved == Some(true));
-            if was_allowed {
-                self.pending = None;
-            }
-            return EngineOutcome::default();
-        }
+        let allowed = content_type_allowed(purpose, hints);
 
         if !allowed && self.dictation_active {
             let active_matches = self.active_engine.as_deref() == Some(engine)
@@ -762,14 +780,13 @@ impl EngineCore {
                 let had_preedit = !self.preedit.is_empty();
                 self.dictation_active = false;
                 self.active_mode = None;
+                self.stop_requested = false;
+                self.session_apps = None;
                 self.preedit.clear();
                 self.active_engine = None;
                 self.active_context = None;
                 self.awaiting_start = false;
-                self.rearm_after_idle = false;
                 self.focus_epoch = self.focus_epoch.wrapping_add(1);
-                self.start_token = self.start_token.wrapping_add(1);
-                self.pending = None;
                 let mut outcome = EngineOutcome::request(Request::Cancel);
                 if had_preedit {
                     outcome.effects.push(EngineEffect::targeted(
@@ -782,30 +799,6 @@ impl EngineCore {
             }
         }
         EngineOutcome::default()
-    }
-
-    /// Called after the `ContentType` grace period. A stale token (focus moved
-    /// or cancelled) is ignored.
-    pub fn resolve_focus_start(&mut self, engine: &str, token: u64) -> EngineOutcome {
-        let Some(pending) = self.pending.as_ref() else {
-            return EngineOutcome::default();
-        };
-        if pending.engine != engine || pending.token != token {
-            return EngineOutcome::default();
-        }
-        let context = pending.context.clone();
-        let allowed = pending
-            .resolved
-            .unwrap_or_else(|| self.context_allowed(engine, &context));
-        let Some(pending) = self.pending.as_mut() else {
-            return EngineOutcome::default();
-        };
-        if pending.engine != engine || pending.token != token {
-            return EngineOutcome::default();
-        }
-        pending.grace_elapsed = true;
-        pending.resolved = Some(allowed);
-        self.maybe_start(engine)
     }
 
     fn context_mut(&mut self, context: &str) -> Option<&mut ContextState> {
@@ -833,7 +826,7 @@ impl EngineCore {
             return false;
         }
         match self.effective_content_type(engine, context) {
-            Some((purpose, hints)) => self.policy.content_type_allowed(purpose, hints),
+            Some((purpose, hints)) => content_type_allowed(purpose, hints),
             // No value was ever seen for this context or engine object. Treat
             // it as a normal text field, but only while both caches have room;
             // once a cap is hit we can no longer prove exclusion.
@@ -873,87 +866,105 @@ impl EngineCore {
             .insert(engine.to_string(), (purpose, hints));
     }
 
-    fn maybe_start(&mut self, engine: &str) -> EngineOutcome {
-        let Some(pending) = self.pending.as_ref() else {
-            return EngineOutcome::default();
-        };
-        if pending.engine != engine {
-            return EngineOutcome::default();
-        }
-        let focus_matches = self.focused.as_ref().is_some_and(|focused| {
-            focused.engine == pending.engine && focused.context == pending.context
-        });
-        if !focus_matches {
-            self.pending = None;
-            return EngineOutcome::default();
-        }
-        if self.enabled_for.as_deref() != Some(engine) {
-            return EngineOutcome::default();
-        }
-        if pending.resolved.is_none() && !pending.grace_elapsed {
-            return EngineOutcome::default();
-        }
-        let allowed = match pending.resolved {
-            Some(allowed) => allowed,
-            None => {
-                let context = pending.context.clone();
-                self.context_allowed(engine, &context)
-            }
-        };
-        if !allowed {
-            self.pending = None;
-            return EngineOutcome::default();
-        }
-        if self.dictation_active
-            || matches!(
-                self.state,
-                PipelineState::Listening
-                    | PipelineState::Finalizing
-                    | PipelineState::Rewriting
-                    | PipelineState::Committing
-            )
-        {
-            return EngineOutcome::default();
-        }
-
-        let pending = self.pending.take().expect("pending was checked above");
-        self.dictation_active = true;
-        self.active_mode = Some(DictationMode::Focus);
-        self.awaiting_start = true;
-        self.preedit.clear();
-        self.active_engine = Some(pending.engine);
-        self.active_context = Some(pending.context);
-        self.active_epoch = self.focus_epoch;
-        EngineOutcome::request(Request::StartDictation {
-            mode: DictationMode::Focus,
-        })
-    }
-
-    /// Schedule a fresh start for the focused context after a committed
-    /// utterance. The caller invokes this when the daemon reports `Idle`.
-    fn rearm_current_focus(&mut self) -> EngineOutcome {
-        let Some(focused) = self.focused.clone() else {
-            return EngineOutcome::default();
-        };
+    fn focused_target_allowed(&self, focused: &FocusTarget) -> bool {
         if self.enabled_for.as_deref() != Some(focused.engine.as_str()) {
-            return EngineOutcome::default();
+            return false;
         }
         if !self.context_allowed(&focused.engine, &focused.context) {
-            return EngineOutcome::default();
+            return false;
         }
-        self.start_token = self.start_token.wrapping_add(1);
-        self.pending = Some(PendingStart {
-            engine: focused.engine.clone(),
-            context: focused.context,
-            token: self.start_token,
-            resolved: Some(true),
-            grace_elapsed: true,
-        });
-        let outcome = self.maybe_start(&focused.engine);
-        if outcome.request.is_some() {
-            tracing::info!("ime continuous rearm");
+        // A named terminal client is permanently excluded even when an
+        // AT-SPI race names another, allowlisted application. On GNOME
+        // Wayland the client is `gnome-shell`, so this is an extra guard for
+        // X11 and named-GTK sessions rather than a replacement for AT-SPI.
+        if let Some(client) = focused.client.as_deref()
+            && wrone_foundation::apps::is_terminal_identity(client)
+        {
+            return false;
+        }
+        if !self.environment_apps.is_empty() {
+            // AT-SPI names the real foreground app on GNOME Wayland; prefer it
+            // over the ambiguous `gnome-shell` client string. More than one
+            // active app is ambiguous during an application switch, so fail
+            // closed instead of allowing any one allowlisted entry.
+            if self.environment_apps.len() != 1 {
+                return false;
+            }
+            return wrone_foundation::apps::app_allowed(
+                None,
+                &self.environment_apps,
+                &self.policy.continuous_apps,
+            );
+        }
+        wrone_foundation::apps::app_allowed(
+            focused.client.as_deref(),
+            &[],
+            &self.policy.continuous_apps,
+        )
+    }
+
+    /// Cancel the active continuous session because its application context
+    /// changed. Mirrors the focus/cancel paths: the daemon is told to stop and
+    /// any client-visible preedit is hidden for the current epoch.
+    fn cancel_continuous(&mut self, reason: &str) -> EngineOutcome {
+        let target = self.active_engine.clone();
+        let had_preedit = !self.preedit.is_empty();
+        self.dictation_active = false;
+        self.active_mode = None;
+        self.awaiting_start = false;
+        self.stop_requested = false;
+        self.preedit.clear();
+        self.active_engine = None;
+        self.active_context = None;
+        self.session_apps = None;
+        self.focus_epoch = self.focus_epoch.wrapping_add(1);
+        tracing::info!(reason, "continuous dictation cancelled");
+        let mut outcome = EngineOutcome::request(Request::Cancel);
+        if had_preedit {
+            outcome.effects.push(EngineEffect::targeted(
+                target,
+                self.focus_epoch,
+                Effect::HidePreedit,
+            ));
         }
         outcome
+    }
+
+    fn start_continuous(&mut self) -> ActionOutcome {
+        if !matches!(
+            self.state,
+            PipelineState::Idle | PipelineState::Error | PipelineState::Speaking
+        ) {
+            return ActionOutcome::ignored();
+        }
+        let Some(focused) = self.focused.clone() else {
+            return ActionOutcome::ignored();
+        };
+        if !self.focused_target_allowed(&focused) {
+            tracing::info!(
+                client_known = focused.client.is_some(),
+                atspi_apps = self.environment_apps.len(),
+                "continuous dictation denied: app is not whitelisted or field is excluded"
+            );
+            return ActionOutcome::ignored();
+        }
+        self.dictation_active = true;
+        self.active_mode = Some(DictationMode::Continuous);
+        self.awaiting_start = true;
+        self.stop_requested = false;
+        self.session_apps =
+            (!self.environment_apps.is_empty()).then(|| self.environment_apps.clone());
+        self.preedit.clear();
+        self.active_engine = Some(focused.engine);
+        self.active_context = Some(focused.context);
+        self.active_epoch = self.focus_epoch;
+        ActionOutcome {
+            effects: Vec::new(),
+            request: Some(Request::StartDictation {
+                mode: DictationMode::Continuous,
+            }),
+            handled: true,
+        }
     }
 
     /// Apply a daemon event. Returns the signals that must be emitted.
@@ -974,15 +985,6 @@ impl EngineCore {
                         Effect::HidePreedit,
                     ));
                 }
-                if *state == PipelineState::Idle && self.rearm_after_idle {
-                    self.rearm_after_idle = false;
-                    if self.policy.continuous_dictation {
-                        outcome.merge(self.rearm_current_focus());
-                    }
-                }
-                if let Some(engine) = self.focused.as_ref().map(|focused| focused.engine.clone()) {
-                    outcome.merge(self.maybe_start(&engine));
-                }
             }
             Event::PartialText { text } => {
                 // Ignore late partials after cancel/commit/focus loss. A
@@ -1002,21 +1004,22 @@ impl EngineCore {
             }
             Event::FinalText { text, .. } => {
                 let can_commit = self.dictation_active && self.active_matches();
-                if can_commit
-                    && !text.is_empty()
-                    && self.policy.continuous_dictation
-                    && self.active_mode == Some(DictationMode::Focus)
-                {
-                    self.rearm_after_idle = true;
-                }
+                let continuous = self.active_mode == Some(DictationMode::Continuous);
                 let target = self.active_engine.clone();
                 let epoch = self.active_epoch;
+                let had_preedit = !self.preedit.is_empty();
                 self.preedit.clear();
-                self.dictation_active = false;
-                self.active_mode = None;
                 self.awaiting_start = false;
-                self.active_engine = None;
-                self.active_context = None;
+                // A continuous session stays armed across every sentence. The
+                // daemon returns to `Listening` after each commit and only
+                // sends `Idle` when the user stopped (or the session failed).
+                if !continuous {
+                    self.dictation_active = false;
+                    self.active_mode = None;
+                    self.session_apps = None;
+                    self.active_engine = None;
+                    self.active_context = None;
+                }
                 if can_commit && let Some(target) = target {
                     if !text.is_empty() {
                         outcome.effects.push(EngineEffect::targeted(
@@ -1025,11 +1028,13 @@ impl EngineCore {
                             Effect::CommitText(text.clone()),
                         ));
                     }
-                    outcome.effects.push(EngineEffect::targeted(
-                        Some(target),
-                        epoch,
-                        Effect::HidePreedit,
-                    ));
+                    if had_preedit || !text.is_empty() {
+                        outcome.effects.push(EngineEffect::targeted(
+                            Some(target),
+                            epoch,
+                            Effect::HidePreedit,
+                        ));
+                    }
                 }
             }
             Event::Error { message } => {
@@ -1037,9 +1042,10 @@ impl EngineCore {
                 let epoch = self.active_epoch;
                 let had_preedit = !self.preedit.is_empty();
                 self.preedit.clear();
-                self.rearm_after_idle = false;
                 self.dictation_active = false;
                 self.active_mode = None;
+                self.session_apps = None;
+                self.stop_requested = false;
                 self.awaiting_start = false;
                 self.active_engine = None;
                 self.active_context = None;
@@ -1099,8 +1105,10 @@ impl EngineCore {
         let had_preedit = !self.preedit.is_empty();
         self.preedit.clear();
         self.dictation_active = false;
+        self.active_mode = None;
+        self.session_apps = None;
         self.awaiting_start = false;
-        self.rearm_after_idle = false;
+        self.stop_requested = false;
         self.active_engine = None;
         self.active_context = None;
         let mut effects = Vec::new();
@@ -1111,40 +1119,48 @@ impl EngineCore {
         effects
     }
 
+    /// Process one IBus key event, including shortcut auto-repeat suppression.
+    ///
+    /// Returns `None` when the key is not ours so the application keeps it.
+    pub fn key_event(&mut self, keyval: u32, state: u32) -> Option<ActionOutcome> {
+        if state & IBUS_RELEASE_MASK != 0 {
+            if is_hotkey_key(keyval, self.policy.hotkey_letter) {
+                self.shortcut_held = false;
+            }
+            return None;
+        }
+        if hotkey_matches(keyval, state, self.policy.hotkey_letter) {
+            if self.shortcut_held {
+                // Auto-repeat while the user holds the chord. Swallow the
+                // repeat without toggling the microphone again.
+                return Some(ActionOutcome::consumed());
+            }
+            self.shortcut_held = true;
+            return Some(self.apply_action(ImeAction::ToggleDictation));
+        }
+        if keyval == KEYVAL_ESCAPE {
+            return Some(self.apply_action(ImeAction::Cancel));
+        }
+        None
+    }
+
     /// Translate a key action into an IPC request plus preedit effects.
     pub fn apply_action(&mut self, action: ImeAction) -> ActionOutcome {
         match action {
-            ImeAction::ToggleDictation => match self.state {
-                PipelineState::Idle | PipelineState::Error | PipelineState::Speaking => {
-                    let Some(focused) = self.focused.clone() else {
-                        return ActionOutcome::ignored();
-                    };
-                    self.dictation_active = true;
-                    self.active_mode = Some(DictationMode::Toggle);
-                    self.awaiting_start = true;
-                    self.preedit.clear();
-                    self.active_engine = Some(focused.engine);
-                    self.active_context = Some(focused.context);
-                    self.active_epoch = self.focus_epoch;
-                    ActionOutcome {
-                        effects: Vec::new(),
-                        request: Some(Request::StartDictation {
-                            mode: DictationMode::Toggle,
-                        }),
-                        handled: true,
+            ImeAction::ToggleDictation => {
+                if self.dictation_active {
+                    if self.stop_requested {
+                        return ActionOutcome::consumed();
                     }
+                    self.stop_requested = true;
+                    return ActionOutcome {
+                        effects: Vec::new(),
+                        request: Some(Request::StopDictation),
+                        handled: true,
+                    };
                 }
-                PipelineState::Listening => ActionOutcome {
-                    effects: Vec::new(),
-                    request: Some(Request::StopDictation),
-                    handled: true,
-                },
-                // A second toggle while the transcript is being finalized is
-                // ignored: cancelling here would drop an almost-ready result.
-                PipelineState::Finalizing
-                | PipelineState::Rewriting
-                | PipelineState::Committing => ActionOutcome::consumed(),
-            },
+                self.start_continuous()
+            }
             ImeAction::Cancel => {
                 if !self.is_active() {
                     return ActionOutcome::ignored();
@@ -1154,7 +1170,8 @@ impl EngineCore {
                 self.dictation_active = false;
                 self.active_mode = None;
                 self.awaiting_start = false;
-                self.rearm_after_idle = false;
+                self.stop_requested = false;
+                self.session_apps = None;
                 self.preedit.clear();
                 self.active_engine = None;
                 self.active_context = None;
@@ -1201,38 +1218,58 @@ mod tests {
     const ENGINE_B: &str = "/org/freedesktop/IBus/Engine/wrone/2";
     const CONTEXT_A: &str = "/org/freedesktop/IBus/InputContext_1";
     const CONTEXT_B: &str = "/org/freedesktop/IBus/InputContext_2";
-    const CONTEXT_C: &str = "/org/freedesktop/IBus/InputContext_3";
+    const HOTKEY: u32 = IBUS_MOD4_MASK | IBUS_MOD1_MASK;
+    const KEYVAL_Q_LOWER: u32 = 0x0071;
 
-    fn focused_core(engine: &str, context: &str) -> EngineCore {
-        let mut core = EngineCore::new();
-        core.enable(engine);
-        core.focus_in_id(engine, context);
+    fn policy(apps: &[&str]) -> ImePolicy {
+        ImePolicy {
+            hotkey_letter: 'r',
+            continuous_apps: apps.iter().map(|app| (*app).to_string()).collect(),
+        }
+    }
+
+    fn focused_core(client: &str) -> EngineCore {
+        focused_core_with_policy(client, policy(&["gnome-text-editor", "soffice"]))
+    }
+
+    fn focused_core_with_policy(client: &str, policy: ImePolicy) -> EngineCore {
+        let mut core = EngineCore::with_policy(policy);
+        core.enable(ENGINE);
+        assert!(
+            core.focus_in_id(ENGINE, CONTEXT_A, client)
+                .request
+                .is_none()
+        );
+        assert!(core.set_content_type(ENGINE, None, 0, 0).request.is_none());
         core
+    }
+
+    fn press_hotkey(core: &mut EngineCore) -> ActionOutcome {
+        core.key_event(KEYVAL_R_LOWER, HOTKEY)
+            .expect("Super+Alt+R is bound")
+    }
+
+    fn release_hotkey(core: &mut EngineCore) {
+        assert!(core.key_event(KEYVAL_R_LOWER, IBUS_RELEASE_MASK).is_none());
     }
 
     fn started_core() -> EngineCore {
-        started_core_with_policy(ImePolicy::default())
+        started_core_with_policy("gtk4-im:gnome-text-editor", policy(&["gnome-text-editor"]))
     }
 
-    fn started_core_with_policy(policy: ImePolicy) -> EngineCore {
-        let mut core = EngineCore::with_policy(policy);
-        core.enable(ENGINE);
-        core.focus_in_id(ENGINE, CONTEXT_A);
-        let outcome = core.set_content_type(ENGINE, None, 0, 0);
+    fn started_core_with_policy(client: &str, policy: ImePolicy) -> EngineCore {
+        let mut core = focused_core_with_policy(client, policy);
+        let outcome = press_hotkey(&mut core);
         assert_eq!(
             outcome.request,
             Some(Request::StartDictation {
-                mode: DictationMode::Focus
+                mode: DictationMode::Continuous
             })
         );
+        assert!(outcome.handled);
+        release_hotkey(&mut core);
         core.set_state(PipelineState::Listening);
         core
-    }
-
-    fn token(outcome: &EngineOutcome) -> u64 {
-        outcome
-            .resolve_after
-            .expect("focus event must schedule a grace resolution")
     }
 
     #[test]
@@ -1243,33 +1280,54 @@ mod tests {
     }
 
     #[test]
-    fn default_bindings_keep_only_escape() {
+    fn default_bindings_include_escape_and_continuous_hotkey() {
         let binding = KeyBinding::default();
         assert_eq!(binding.action, ImeAction::Cancel);
         assert_eq!(binding.accelerator, "Escape");
         let bindings = default_bindings();
-        assert_eq!(bindings.len(), 1);
+        assert_eq!(bindings.len(), 2);
         assert_eq!(bindings[0].action, ImeAction::Cancel);
         assert_eq!(bindings[0].accelerator, "Escape");
+        assert_eq!(bindings[1].action, ImeAction::ToggleDictation);
+        assert_eq!(bindings[1].accelerator, "Super+Alt+R");
     }
 
     #[test]
-    fn maps_only_escape_and_ignores_releases() {
-        let ctrl_alt = IBUS_CONTROL_MASK | IBUS_MOD1_MASK;
-        assert_eq!(map_key(KEYVAL_ESCAPE, 0), Some(ImeAction::Cancel));
-        // ADR-013 removes every dictation chord from the engine.
-        assert_eq!(map_key(KEYVAL_SPACE, ctrl_alt), None);
-        assert_eq!(map_key(KEYVAL_R_LOWER, ctrl_alt), None);
-        assert_eq!(map_key(KEYVAL_R_UPPER, ctrl_alt), None);
-        assert_eq!(map_key(KEYVAL_S_LOWER, ctrl_alt), None);
-        assert_eq!(map_key(KEYVAL_S_UPPER, ctrl_alt), None);
-        assert_eq!(map_key(KEYVAL_ESCAPE, IBUS_RELEASE_MASK), None);
-        assert_eq!(map_key(KEYVAL_SPACE, 0), None);
-        assert_eq!(map_key(0x0061, ctrl_alt), None);
+    fn map_key_matches_only_super_alt_letter() {
+        assert_eq!(map_key(KEYVAL_ESCAPE, 0, 'r'), Some(ImeAction::Cancel));
+        assert_eq!(
+            map_key(KEYVAL_R_LOWER, HOTKEY, 'r'),
+            Some(ImeAction::ToggleDictation)
+        );
+        assert_eq!(
+            map_key(KEYVAL_R_UPPER, HOTKEY, 'r'),
+            Some(ImeAction::ToggleDictation)
+        );
+        // The dedicated Super bit is accepted next to Mod4.
+        assert_eq!(
+            map_key(KEYVAL_R_LOWER, IBUS_SUPER_MASK | IBUS_MOD1_MASK, 'r'),
+            Some(ImeAction::ToggleDictation)
+        );
+        for state in [
+            0,
+            IBUS_MOD1_MASK,
+            IBUS_MOD4_MASK,
+            HOTKEY | IBUS_CONTROL_MASK,
+            HOTKEY | IBUS_SHIFT_MASK,
+        ] {
+            assert_eq!(map_key(KEYVAL_R_LOWER, state, 'r'), None, "{state:#x}");
+        }
+        assert_eq!(map_key(KEYVAL_Q_LOWER, HOTKEY, 'r'), None);
+        assert_eq!(
+            map_key(KEYVAL_R_LOWER, IBUS_RELEASE_MASK, 'r'),
+            None,
+            "key releases are never toggles"
+        );
+        assert_eq!(map_key(KEYVAL_SPACE, HOTKEY, 'r'), None);
     }
 
     #[test]
-    fn content_type_filter_matches_adr_013() {
+    fn content_type_filter_excludes_sensitive_fields_permanently() {
         assert!(content_type_allowed(0, 0));
         assert!(!content_type_allowed(IBUS_INPUT_PURPOSE_PASSWORD, 0));
         assert!(!content_type_allowed(IBUS_INPUT_PURPOSE_PIN, 0));
@@ -1280,101 +1338,81 @@ mod tests {
     }
 
     #[test]
-    fn allowed_content_type_starts_focus_dictation() {
+    fn focus_and_content_type_never_start_dictation() {
         let mut core = EngineCore::new();
-        core.enable(ENGINE);
-        let outcome = core.focus_in_id(ENGINE, CONTEXT_A);
-        assert!(outcome.request.is_none());
-        assert!(outcome.effects.is_empty());
-        assert!(!core.is_active());
-        let outcome = core.set_content_type(ENGINE, None, 0, 0);
-        assert_eq!(
-            outcome.request,
-            Some(Request::StartDictation {
-                mode: DictationMode::Focus
-            })
-        );
-        assert!(core.is_active());
-    }
-
-    #[test]
-    fn stale_excluded_content_type_burst_does_not_block_allowed_focus() {
-        let mut core = EngineCore::new();
-        core.enable(ENGINE);
-        core.focus_in_id(ENGINE, CONTEXT_A);
-
-        // IBus replays the engine proxy's cached ContentType while switching
-        // away from a password field: PASSWORD|PRIVATE|HIDDEN_TEXT, then PIN,
-        // and only then the fresh FREE_FORM value of the new context.
-        let first = core.set_content_type(
-            ENGINE,
-            None,
-            IBUS_INPUT_PURPOSE_PASSWORD,
-            IBUS_INPUT_HINT_PRIVATE | IBUS_INPUT_HINT_HIDDEN_TEXT,
-        );
-        assert!(first.request.is_none());
-        let second = core.set_content_type(ENGINE, None, IBUS_INPUT_PURPOSE_PIN, 0);
-        assert!(second.request.is_none());
-
-        let outcome = core.set_content_type(ENGINE, None, 0, 0);
-        assert_eq!(
-            outcome.request,
-            Some(Request::StartDictation {
-                mode: DictationMode::Focus
-            }),
-            "a fresh FREE_FORM value must start after a stale excluded burst"
-        );
-        assert!(core.is_active());
-    }
-
-    #[test]
-    fn excluded_value_after_an_allow_revokes_the_pending_start() {
-        let mut core = EngineCore::new();
-        core.enable(ENGINE);
-        // A previous session is still finalizing, so the allow cannot start
-        // immediately and the pending entry survives the burst.
-        core.set_state(PipelineState::Listening);
-        let focus = core.focus_in_id(ENGINE, CONTEXT_A);
+        assert!(core.enable(ENGINE).request.is_none());
+        assert!(core.focus_in(ENGINE).request.is_none());
         assert!(core.set_content_type(ENGINE, None, 0, 0).request.is_none());
+        assert!(!core.is_active());
         assert!(
-            core.set_content_type(ENGINE, None, IBUS_INPUT_PURPOSE_PASSWORD, 0)
+            core.focus_in_id(ENGINE, CONTEXT_A, "gtk4-im:gnome-text-editor")
                 .request
                 .is_none()
         );
-        core.set_state(PipelineState::Idle);
-        let resolved = core.resolve_focus_start(ENGINE, token(&focus));
-        assert!(
-            resolved.request.is_none(),
-            "an excluded value seen after an allow must revoke the pending start"
-        );
-    }
-
-    #[test]
-    fn content_type_before_enable_waits_for_enable() {
-        let mut core = EngineCore::new();
-        core.focus_in_id(ENGINE, CONTEXT_A);
-        let outcome = core.set_content_type(ENGINE, None, 0, 0);
-        assert!(outcome.request.is_none());
+        assert!(core.set_content_type(ENGINE, None, 0, 0).request.is_none());
         assert!(!core.is_active());
-        let outcome = core.enable(ENGINE);
-        assert_eq!(
-            outcome.request,
-            Some(Request::StartDictation {
-                mode: DictationMode::Focus
+        assert!(
+            core.apply_event(&Event::StateChanged {
+                state: PipelineState::Listening
             })
+            .request
+            .is_none()
         );
+        assert!(!core.is_active(), "focus must never open the microphone");
     }
 
     #[test]
     fn enable_alone_never_starts_dictation() {
         let mut core = EngineCore::new();
-        let outcome = core.enable(ENGINE);
+        assert!(core.enable(ENGINE).request.is_none());
+        assert!(!core.is_active());
+    }
+
+    #[test]
+    fn shortcut_starts_continuous_dictation_for_an_allowlisted_app() {
+        let mut core = focused_core("gtk4-im:gnome-text-editor");
+        let outcome = press_hotkey(&mut core);
+        assert!(outcome.handled);
+        assert_eq!(
+            outcome.request,
+            Some(Request::StartDictation {
+                mode: DictationMode::Continuous
+            })
+        );
+        assert!(core.is_active());
+    }
+
+    #[test]
+    fn shortcut_is_passed_through_for_an_unlisted_app() {
+        let mut core = focused_core("gtk4-im:firefox");
+        let outcome = press_hotkey(&mut core);
+        assert!(!outcome.handled, "an unbound shortcut stays with the app");
         assert!(outcome.request.is_none());
         assert!(!core.is_active());
     }
 
     #[test]
-    fn password_pin_terminal_and_private_contexts_never_start() {
+    fn shortcut_denies_terminals_even_when_the_allowlist_names_them() {
+        let mut core =
+            focused_core_with_policy("gtk4-im:ptyxis", policy(&["ptyxis", "gnome-terminal"]));
+        let outcome = press_hotkey(&mut core);
+        assert!(!outcome.handled);
+        assert!(outcome.request.is_none());
+        assert!(!core.is_active());
+    }
+
+    #[test]
+    fn atspi_identity_cannot_override_a_named_terminal_client() {
+        let mut core = focused_core_with_policy("gtk4-im:ptyxis", policy(&["gnome-text-editor"]));
+        core.set_environment_apps(vec!["gnome-text-editor".into()]);
+        let outcome = press_hotkey(&mut core);
+        assert!(!outcome.handled);
+        assert!(outcome.request.is_none());
+        assert!(!core.is_active());
+    }
+
+    #[test]
+    fn shortcut_denies_sensitive_content_types() {
         for (purpose, hints) in [
             (IBUS_INPUT_PURPOSE_PASSWORD, 0),
             (IBUS_INPUT_PURPOSE_PIN, 0),
@@ -1382,160 +1420,111 @@ mod tests {
             (0, IBUS_INPUT_HINT_PRIVATE),
             (0, IBUS_INPUT_HINT_HIDDEN_TEXT),
         ] {
-            let mut core = EngineCore::new();
-            core.enable(ENGINE);
-            let focus = core.focus_in_id(ENGINE, CONTEXT_A);
-            let outcome = core.set_content_type(ENGINE, None, purpose, hints);
-            assert!(outcome.request.is_none(), "purpose={purpose} hints={hints}");
-            let resolved = core.resolve_focus_start(ENGINE, token(&focus));
-            assert!(
-                resolved.request.is_none(),
-                "purpose={purpose} hints={hints} started after grace"
+            let mut core = focused_core_with_policy(
+                "gtk4-im:gnome-text-editor",
+                policy(&["gnome-text-editor"]),
             );
+            core.set_content_type(ENGINE, None, purpose, hints);
+            let outcome = press_hotkey(&mut core);
+            assert!(!outcome.handled, "purpose={purpose} hints={hints}");
+            assert!(outcome.request.is_none());
             assert!(!core.is_active());
         }
     }
 
     #[test]
-    fn per_context_content_type_cache_is_isolated() {
-        let mut core = EngineCore::new();
+    fn shortcut_without_focus_is_ignored() {
+        let mut core = EngineCore::with_policy(policy(&["gnome-text-editor"]));
         core.enable(ENGINE);
-
-        core.focus_in_id(ENGINE, CONTEXT_A);
-        assert_eq!(
-            core.set_content_type(ENGINE, None, 0, 0).request,
-            Some(Request::StartDictation {
-                mode: DictationMode::Focus
-            })
-        );
-        core.focus_out_id(ENGINE, CONTEXT_A);
-
-        let password_focus = core.focus_in_id(ENGINE, CONTEXT_B);
-        core.set_content_type(ENGINE, None, IBUS_INPUT_PURPOSE_PASSWORD, 0);
-        assert!(!core.is_active());
-        assert!(
-            core.resolve_focus_start(ENGINE, token(&password_focus))
-                .request
-                .is_none()
-        );
-        core.focus_out_id(ENGINE, CONTEXT_B);
-
-        // Context A refocuses without a repeated ContentType (client cache).
-        let allowed_focus = core.focus_in_id(ENGINE, CONTEXT_A);
-        let outcome = core.resolve_focus_start(ENGINE, token(&allowed_focus));
-        assert_eq!(
-            outcome.request,
-            Some(Request::StartDictation {
-                mode: DictationMode::Focus
-            }),
-            "allowed context must reuse its own cache"
-        );
-
-        core.focus_out_id(ENGINE, CONTEXT_A);
-        // Context B refocuses without a repeated ContentType.
-        let password_focus = core.focus_in_id(ENGINE, CONTEXT_B);
-        let outcome = core.resolve_focus_start(ENGINE, token(&password_focus));
-        assert!(
-            outcome.request.is_none(),
-            "password context must not inherit context A's allow decision"
-        );
-    }
-
-    #[test]
-    fn grace_timeout_uses_cached_value_or_free_form() {
-        let mut core = EngineCore::new();
-        core.enable(ENGINE);
-
-        // Never-seen context: FREE_FORM after grace.
-        let focus = core.focus_in_id(ENGINE, CONTEXT_A);
-        let outcome = core.resolve_focus_start(ENGINE, token(&focus));
-        assert_eq!(
-            outcome.request,
-            Some(Request::StartDictation {
-                mode: DictationMode::Focus
-            })
-        );
-        core.focus_out_id(ENGINE, CONTEXT_A);
-
-        // Cached password context: excluded after grace.
-        core.focus_in_id(ENGINE, CONTEXT_B);
-        core.set_content_type(ENGINE, None, IBUS_INPUT_PURPOSE_PASSWORD, 0);
-        core.focus_out_id(ENGINE, CONTEXT_B);
-        let focus = core.focus_in_id(ENGINE, CONTEXT_B);
-        let outcome = core.resolve_focus_start(ENGINE, token(&focus));
+        let outcome = press_hotkey(&mut core);
+        assert!(!outcome.handled);
         assert!(outcome.request.is_none());
     }
 
     #[test]
-    fn unseen_context_inherits_the_engine_last_content_type() {
-        let mut core = EngineCore::new();
-        core.enable(ENGINE);
-
-        // Context A reports PASSWORD. The daemon caches (8, 0) on the engine
-        // proxy and will not send it again for context B when B has the same
-        // value.
-        core.focus_in_id(ENGINE, CONTEXT_A);
-        core.set_content_type(ENGINE, None, IBUS_INPUT_PURPOSE_PASSWORD, 0);
-        core.focus_out_id(ENGINE, CONTEXT_A);
-
-        let password_focus = core.focus_in_id(ENGINE, CONTEXT_B);
-        let outcome = core.resolve_focus_start(ENGINE, token(&password_focus));
-        assert!(
-            outcome.request.is_none(),
-            "an unseen context must inherit the engine's last excluded ContentType"
-        );
-        assert!(!core.is_active());
-
-        // A normal context after a password context starts once the daemon
-        // sends its fresh FREE_FORM value.
-        core.focus_out_id(ENGINE, CONTEXT_B);
-        core.focus_in_id(ENGINE, CONTEXT_C);
-        assert_eq!(
-            core.set_content_type(ENGINE, None, 0, 0).request,
-            Some(Request::StartDictation {
-                mode: DictationMode::Focus
-            })
-        );
+    fn shortcut_is_ignored_while_the_daemon_is_busy() {
+        let mut core = focused_core("gtk4-im:gnome-text-editor");
+        for state in [
+            PipelineState::Finalizing,
+            PipelineState::Rewriting,
+            PipelineState::Committing,
+            PipelineState::Listening,
+        ] {
+            core.set_state(state);
+            let outcome = press_hotkey(&mut core);
+            assert!(!outcome.handled, "{state:?}");
+            assert!(outcome.request.is_none(), "{state:?}");
+            release_hotkey(&mut core);
+        }
     }
 
     #[test]
-    fn unseen_context_inherits_an_allowed_engine_content_type() {
-        let mut core = EngineCore::new();
-        core.enable(ENGINE);
-
-        core.focus_in_id(ENGINE, CONTEXT_A);
-        core.set_content_type(ENGINE, None, 0, 0);
-        core.focus_out_id(ENGINE, CONTEXT_A);
-
-        let focus = core.focus_in_id(ENGINE, CONTEXT_B);
-        assert_eq!(
-            core.resolve_focus_start(ENGINE, token(&focus)).request,
-            Some(Request::StartDictation {
-                mode: DictationMode::Focus
-            }),
-            "an unseen context may reuse an allowed engine fallback"
-        );
-    }
-
-    #[test]
-    fn late_exclusion_cancels_the_active_session() {
+    fn second_shortcut_stops_and_keeps_the_last_sentence_armed() {
         let mut core = started_core();
-        core.apply_event(&Event::PartialText {
-            text: "秘密".into(),
-        });
-        let outcome = core.set_content_type(ENGINE, None, IBUS_INPUT_PURPOSE_PASSWORD, 0);
-        assert_eq!(outcome.request, Some(Request::Cancel));
-        assert_eq!(core.preedit(), "");
-        assert!(!core.is_active());
-        assert_eq!(
-            outcome.effects,
-            vec![EngineEffect::targeted(
-                Some(ENGINE.to_string()),
-                core.focus_epoch(),
-                Effect::HidePreedit,
-            )]
-        );
+        let outcome = press_hotkey(&mut core);
+        assert!(outcome.handled);
+        assert_eq!(outcome.request, Some(Request::StopDictation));
+        assert!(core.is_active(), "the final sentence still needs a commit");
 
+        // Repeated presses while the daemon drains are swallowed.
+        let repeated = press_hotkey(&mut core);
+        assert!(repeated.handled);
+        assert!(repeated.request.is_none());
+
+        release_hotkey(&mut core);
+        let final_text = core.apply_event(&Event::FinalText {
+            text: "最后一句。".into(),
+            used_llm: false,
+        });
+        assert!(final_text.effects.iter().any(|effect| matches!(
+            &effect.effect,
+            Effect::CommitText(text) if text == "最后一句。"
+        )));
+        assert!(core.is_active());
+
+        core.apply_event(&Event::StateChanged {
+            state: PipelineState::Idle,
+        });
+        assert!(!core.is_active(), "final Idle ends the continuous session");
+    }
+
+    #[test]
+    fn continuous_session_stays_armed_across_sentences() {
+        let mut core = started_core();
+        for (index, sentence) in ["第一句。", "第二句。", "第三句。"].iter().enumerate()
+        {
+            let outcome = core.apply_event(&Event::FinalText {
+                text: (*sentence).into(),
+                used_llm: false,
+            });
+            assert!(
+                outcome.request.is_none(),
+                "sentence {index} must not restart dictation"
+            );
+            assert!(outcome.effects.iter().any(|effect| matches!(
+                &effect.effect,
+                Effect::CommitText(text) if text == sentence
+            )));
+            assert!(core.is_active(), "sentence {index} must keep the mic open");
+            let state = core.apply_event(&Event::StateChanged {
+                state: PipelineState::Listening,
+            });
+            assert!(state.request.is_none());
+            assert!(core.is_active());
+        }
+    }
+
+    #[test]
+    fn final_idle_ends_the_session_without_a_late_commit() {
+        let mut core = started_core();
+        assert_eq!(
+            press_hotkey(&mut core).request,
+            Some(Request::StopDictation)
+        );
+        core.apply_event(&Event::StateChanged {
+            state: PipelineState::Idle,
+        });
+        assert!(!core.is_active());
         let late = core.apply_event(&Event::FinalText {
             text: "迟到结果".into(),
             used_llm: false,
@@ -1545,46 +1534,270 @@ mod tests {
     }
 
     #[test]
-    fn stale_grace_token_is_ignored() {
-        let mut core = EngineCore::new();
+    fn shortcut_auto_repeat_is_suppressed_until_release() {
+        let mut core = focused_core("gtk4-im:gnome-text-editor");
+        assert_eq!(
+            press_hotkey(&mut core).request,
+            Some(Request::StartDictation {
+                mode: DictationMode::Continuous
+            })
+        );
+        core.set_state(PipelineState::Listening);
+
+        // The key is still physically held: repeated press events must not
+        // stop and restart the microphone.
+        for _ in 0..5 {
+            let repeat = press_hotkey(&mut core);
+            assert!(repeat.handled);
+            assert!(repeat.request.is_none());
+        }
+        assert!(core.is_active());
+
+        release_hotkey(&mut core);
+        let stop = press_hotkey(&mut core);
+        assert_eq!(stop.request, Some(Request::StopDictation));
+    }
+
+    #[test]
+    fn only_the_release_of_the_hotkey_clears_the_held_flag() {
+        let mut core = focused_core("gtk4-im:gnome-text-editor");
+        assert!(press_hotkey(&mut core).request.is_some());
+        core.set_state(PipelineState::Listening);
+        // Releasing another key must not re-arm auto-repeat toggling.
+        assert!(core.key_event(KEYVAL_Q_LOWER, IBUS_RELEASE_MASK).is_none());
+        let repeat = press_hotkey(&mut core);
+        assert!(repeat.request.is_none());
+        release_hotkey(&mut core);
+        assert_eq!(
+            press_hotkey(&mut core).request,
+            Some(Request::StopDictation)
+        );
+    }
+
+    #[test]
+    fn hotkey_reload_clears_the_held_flag() {
+        let mut core = focused_core("gtk4-im:gnome-text-editor");
+        assert!(press_hotkey(&mut core).request.is_some());
+        core.set_state(PipelineState::Listening);
+        // The config hot-reloads to Q while R is still physically held. The
+        // old release is not recognized, so the new letter must not be
+        // swallowed as auto-repeat.
+        core.set_policy(ImePolicy {
+            hotkey_letter: 'q',
+            continuous_apps: vec!["gnome-text-editor".into()],
+        });
+        assert_eq!(
+            core.key_event(KEYVAL_Q_LOWER, HOTKEY)
+                .expect("Q is bound")
+                .request,
+            Some(Request::StopDictation)
+        );
+    }
+
+    #[test]
+    fn hotkey_letter_comes_from_the_policy() {
+        let mut core = EngineCore::with_policy(ImePolicy {
+            hotkey_letter: 'q',
+            continuous_apps: vec!["gnome-text-editor".into()],
+        });
         core.enable(ENGINE);
-        let first = core.focus_in_id(ENGINE, CONTEXT_A);
-        let old = token(&first);
-        core.focus_out_id(ENGINE, CONTEXT_A);
-        core.focus_in_id(ENGINE, CONTEXT_A);
-        let outcome = core.resolve_focus_start(ENGINE, old);
+        core.focus_in_id(ENGINE, CONTEXT_A, "gtk4-im:gnome-text-editor");
+        core.set_content_type(ENGINE, None, 0, 0);
+        assert!(
+            core.key_event(KEYVAL_R_LOWER, HOTKEY).is_none(),
+            "R is not the bound letter"
+        );
+        assert_eq!(
+            core.key_event(KEYVAL_Q_LOWER, HOTKEY)
+                .expect("Q is bound")
+                .request,
+            Some(Request::StartDictation {
+                mode: DictationMode::Continuous
+            })
+        );
+    }
+
+    #[test]
+    fn atspi_app_rescues_an_unnamed_gnome_shell_client() {
+        let mut core = focused_core_with_policy("gnome-shell", policy(&["org.gnome.TextEditor"]));
+        core.set_environment_apps(vec!["org.gnome.TextEditor".into()]);
+        assert_eq!(
+            press_hotkey(&mut core).request,
+            Some(Request::StartDictation {
+                mode: DictationMode::Continuous
+            })
+        );
+    }
+
+    #[test]
+    fn unnamed_client_without_resolved_identity_fails_closed() {
+        let mut core = focused_core_with_policy(
+            "gnome-shell",
+            policy(&["gnome-shell", "org.gnome.TextEditor"]),
+        );
+        let outcome = press_hotkey(&mut core);
+        assert!(!outcome.handled);
         assert!(outcome.request.is_none());
         assert!(!core.is_active());
     }
 
     #[test]
-    fn focus_out_drops_late_final_text_and_rejects_late_listening() {
-        let mut core = started_core();
-        let outcome = core.focus_out_id(ENGINE, CONTEXT_A);
-        assert_eq!(outcome.request, Some(Request::Cancel));
-        assert!(outcome.effects.is_empty());
+    fn ambiguous_foreground_apps_fail_closed() {
+        let mut core = focused_core_with_policy("gnome-shell", policy(&["org.gnome.TextEditor"]));
+        core.set_environment_apps(vec![
+            "org.gnome.TextEditor".into(),
+            "org.gnome.Ptyxis".into(),
+        ]);
+        let outcome = press_hotkey(&mut core);
+        assert!(!outcome.handled);
+        assert!(outcome.request.is_none());
+        assert!(!core.is_active());
+    }
 
-        let rearm = core.apply_event(&Event::StateChanged {
+    #[test]
+    fn app_switch_cancels_a_continuous_session() {
+        let mut core = focused_core_with_policy("gnome-shell", policy(&["org.gnome.TextEditor"]));
+        core.set_environment_apps(vec!["org.gnome.TextEditor".into()]);
+        assert!(press_hotkey(&mut core).request.is_some());
+        core.apply_event(&Event::StateChanged {
             state: PipelineState::Listening,
         });
-        assert!(rearm.request.is_none());
-        assert!(rearm.effects.is_empty());
+
+        let outcome = core.set_environment_apps(vec!["firefox".into()]);
+        assert_eq!(outcome.request, Some(Request::Cancel));
         assert!(!core.is_active());
+    }
+
+    #[test]
+    fn terminal_becoming_active_cancels_a_continuous_session() {
+        let mut core = focused_core_with_policy("gnome-shell", policy(&["org.gnome.TextEditor"]));
+        core.set_environment_apps(vec!["org.gnome.TextEditor".into()]);
+        assert!(press_hotkey(&mut core).request.is_some());
+        core.apply_event(&Event::StateChanged {
+            state: PipelineState::Listening,
+        });
+
+        let outcome = core.set_environment_apps(vec!["ptyxis".into()]);
+        assert_eq!(outcome.request, Some(Request::Cancel));
+        assert!(!core.is_active());
+    }
+
+    #[test]
+    fn app_list_becoming_ambiguous_cancels_a_continuous_session() {
+        let mut core = focused_core_with_policy("gnome-shell", policy(&["org.gnome.TextEditor"]));
+        core.set_environment_apps(vec!["org.gnome.TextEditor".into()]);
+        assert!(press_hotkey(&mut core).request.is_some());
+        core.apply_event(&Event::StateChanged {
+            state: PipelineState::Listening,
+        });
+
+        let outcome = core.set_environment_apps(vec![
+            "org.gnome.TextEditor".into(),
+            "org.gnome.Ptyxis".into(),
+        ]);
+        assert_eq!(outcome.request, Some(Request::Cancel));
+        assert!(!core.is_active());
+    }
+
+    #[test]
+    fn atspi_identities_take_precedence_over_the_client_string() {
+        // The client says Firefox, but the foreground app is the allowlisted
+        // editor. AT-SPI wins so a stale `FocusInId` cannot block the user.
+        let mut core =
+            focused_core_with_policy("gtk4-im:firefox", policy(&["org.gnome.TextEditor"]));
+        core.set_environment_apps(vec!["org.gnome.TextEditor".into()]);
+        assert!(press_hotkey(&mut core).request.is_some());
+
+        // The opposite direction must deny: the client is allowlisted but the
+        // real foreground app is not.
+        let mut core = focused_core_with_policy(
+            "gtk4-im:org.gnome.TextEditor",
+            policy(&["org.gnome.TextEditor"]),
+        );
+        core.set_environment_apps(vec!["firefox".into()]);
+        let outcome = press_hotkey(&mut core);
+        assert!(!outcome.handled);
+        assert!(outcome.request.is_none());
+    }
+
+    #[test]
+    fn focus_out_cancels_the_session_and_drops_late_final_text() {
+        let mut core = started_core();
+        core.apply_event(&Event::PartialText {
+            text: "秘密".into(),
+        });
+        let outcome = core.focus_out_id(ENGINE, CONTEXT_A);
+        assert_eq!(outcome.request, Some(Request::Cancel));
+        assert!(!core.is_active());
+        assert_eq!(core.preedit(), "");
 
         let late = core.apply_event(&Event::FinalText {
             text: "不该提交".into(),
             used_llm: false,
         });
         assert!(late.effects.is_empty(), "late final must not commit");
+        assert!(late.request.is_none());
+    }
+
+    #[test]
+    fn moving_focus_to_another_context_cancels_the_session() {
+        let mut core = started_core();
+        core.apply_event(&Event::PartialText {
+            text: "旧上下文".into(),
+        });
+        let outcome = core.focus_in_id(ENGINE, CONTEXT_B, "gtk4-im:gnome-text-editor");
+        assert_eq!(outcome.request, Some(Request::Cancel));
+        assert!(!core.is_active());
         assert!(
-            !core
-                .apply_event(&Event::PartialText {
-                    text: "迟到".into()
-                })
+            outcome
                 .effects
                 .iter()
-                .any(|effect| matches!(effect.effect, Effect::UpdatePreedit { .. }))
+                .any(|effect| matches!(effect.effect, Effect::HidePreedit))
         );
+    }
+
+    #[test]
+    fn late_focus_out_for_another_context_keeps_the_session() {
+        let mut core = started_core();
+        core.apply_event(&Event::PartialText {
+            text: "你好".into(),
+        });
+        let epoch = core.focus_epoch();
+        let outcome = core.focus_out_id(ENGINE, CONTEXT_B);
+        assert!(outcome.request.is_none());
+        assert!(outcome.effects.is_empty());
+        assert_eq!(core.focus_epoch(), epoch);
+        assert!(core.is_active());
+        assert_eq!(core.preedit(), "你好");
+    }
+
+    #[test]
+    fn focus_out_hides_the_client_preedit() {
+        let mut core = started_core();
+        core.apply_event(&Event::PartialText {
+            text: "你好".into(),
+        });
+        let outcome = core.focus_out_id(ENGINE, CONTEXT_A);
+        let hide = outcome
+            .effects
+            .iter()
+            .find(|effect| matches!(effect.effect, Effect::HidePreedit))
+            .expect("focus loss must hide the client-visible preedit");
+        assert_eq!(hide.target.as_deref(), Some(ENGINE));
+        assert_eq!(hide.epoch, core.focus_epoch());
+    }
+
+    #[test]
+    fn duplicate_focus_events_do_not_cancel_the_session() {
+        let mut core = started_core();
+        let epoch = core.focus_epoch();
+        let duplicate = core.focus_in_id(ENGINE, CONTEXT_A, "gtk4-im:gnome-text-editor");
+        assert!(duplicate.request.is_none());
+        assert_eq!(core.focus_epoch(), epoch);
+        assert!(core.is_active());
+        let synthetic = core.focus_in(ENGINE);
+        assert!(synthetic.request.is_none());
+        assert!(core.is_active());
     }
 
     #[test]
@@ -1606,231 +1819,6 @@ mod tests {
     }
 
     #[test]
-    fn id_less_focus_in_is_upgraded_in_place() {
-        let mut core = EngineCore::new();
-        core.enable(ENGINE);
-        let fallback = core.focus_in(ENGINE);
-        let outcome = core.set_content_type(ENGINE, None, 0, 0);
-        assert_eq!(
-            outcome.request,
-            Some(Request::StartDictation {
-                mode: DictationMode::Focus
-            })
-        );
-        assert!(core.is_active());
-        let epoch = core.focus_epoch();
-
-        let upgrade = core.focus_in_id(ENGINE, CONTEXT_A);
-        assert!(upgrade.request.is_none(), "upgrade must not cancel");
-        assert!(upgrade.effects.is_empty());
-        assert!(core.is_active());
-        assert_eq!(core.focus_epoch(), epoch);
-
-        let outcome = core.focus_out_id(ENGINE, CONTEXT_A);
-        assert_eq!(outcome.request, Some(Request::Cancel));
-        assert!(!core.is_active());
-        // The old fallback token must not restart anything.
-        assert!(
-            core.resolve_focus_start(ENGINE, token(&fallback))
-                .request
-                .is_none()
-        );
-    }
-
-    #[test]
-    fn duplicate_focus_events_are_deduplicated() {
-        let mut core = EngineCore::new();
-        core.enable(ENGINE);
-        let first = core.focus_in_id(ENGINE, CONTEXT_A);
-        let epoch = core.focus_epoch();
-        let duplicate = core.focus_in_id(ENGINE, CONTEXT_A);
-        assert!(duplicate.request.is_none());
-        assert!(duplicate.resolve_after.is_none());
-        assert_eq!(core.focus_epoch(), epoch);
-        assert!(core.set_content_type(ENGINE, None, 0, 0).request.is_some());
-        assert_eq!(token(&first), core.focus_epoch().max(1));
-    }
-
-    #[test]
-    fn focus_in_id_for_a_new_context_is_not_deduped_against_a_password_field() {
-        let mut core = EngineCore::new();
-        core.enable(ENGINE);
-
-        // B is a password field.
-        core.focus_in_id(ENGINE, CONTEXT_B);
-        core.set_content_type(ENGINE, None, IBUS_INPUT_PURPOSE_PASSWORD, 0);
-        assert!(!core.is_active());
-        let epoch_b = core.focus_epoch();
-
-        // C gains focus before B's FocusOut arrives. A different context is a
-        // new focus, even though both contexts share the global engine object.
-        core.focus_in_id(ENGINE, CONTEXT_C);
-        assert_ne!(core.focus_epoch(), epoch_b);
-        assert!(!core.is_active());
-        assert_eq!(
-            core.set_content_type(ENGINE, None, 0, 0).request,
-            Some(Request::StartDictation {
-                mode: DictationMode::Focus
-            }),
-            "C's FREE_FORM ContentType must be cached on C, not on B"
-        );
-
-        // B's late FocusOut must not cancel C.
-        let late = core.focus_out_id(ENGINE, CONTEXT_B);
-        assert!(late.request.is_none());
-        assert!(late.effects.is_empty());
-        assert!(core.is_active());
-
-        // B kept its password decision; C's FREE_FORM did not overwrite it.
-        core.focus_out_id(ENGINE, CONTEXT_C);
-        core.set_state(PipelineState::Idle);
-        let focus_b = core.focus_in_id(ENGINE, CONTEXT_B);
-        assert!(
-            core.resolve_focus_start(ENGINE, token(&focus_b))
-                .request
-                .is_none(),
-            "password context B must stay excluded"
-        );
-    }
-
-    #[test]
-    fn late_focus_out_for_another_context_keeps_a_pending_start() {
-        let mut core = EngineCore::new();
-        core.enable(ENGINE);
-        core.focus_in_id(ENGINE, CONTEXT_A);
-        core.set_content_type(ENGINE, None, 0, 0);
-        core.set_state(PipelineState::Listening);
-        core.focus_out_id(ENGINE, CONTEXT_A);
-        core.set_state(PipelineState::Idle);
-
-        let focus_b = core.focus_in_id(ENGINE, CONTEXT_B);
-        let token_b = token(&focus_b);
-        let epoch_b = core.focus_epoch();
-
-        let late = core.focus_out_id(ENGINE, CONTEXT_A);
-        assert!(
-            late.request.is_none(),
-            "a late FocusOut for A must not cancel B"
-        );
-        assert!(late.effects.is_empty());
-        assert_eq!(core.focus_epoch(), epoch_b);
-
-        // B may have sent a duplicate FocusInId while A's FocusOut raced it.
-        // That duplicate is still deduped and must not consume B's pending
-        // start.
-        assert!(core.focus_in_id(ENGINE, CONTEXT_B).resolve_after.is_none());
-        assert_eq!(
-            core.resolve_focus_start(ENGINE, token_b).request,
-            Some(Request::StartDictation {
-                mode: DictationMode::Focus
-            })
-        );
-    }
-
-    #[test]
-    fn late_focus_out_for_another_context_keeps_an_active_session() {
-        let mut core = started_core();
-        core.apply_event(&Event::PartialText {
-            text: "你好".into(),
-        });
-        let epoch = core.focus_epoch();
-
-        let outcome = core.focus_out_id(ENGINE, CONTEXT_B);
-        assert!(outcome.request.is_none());
-        assert!(outcome.effects.is_empty());
-        assert_eq!(core.focus_epoch(), epoch);
-        assert!(core.is_active());
-        assert_eq!(core.preedit(), "你好");
-    }
-
-    #[test]
-    fn focus_out_hides_the_client_preedit() {
-        let mut core = started_core();
-        core.apply_event(&Event::PartialText {
-            text: "你好".into(),
-        });
-
-        let outcome = core.focus_out_id(ENGINE, CONTEXT_A);
-        assert_eq!(outcome.request, Some(Request::Cancel));
-        assert_eq!(core.preedit(), "");
-        let hide = outcome
-            .effects
-            .iter()
-            .find(|effect| matches!(effect.effect, Effect::HidePreedit))
-            .expect("focus loss must hide the client-visible preedit");
-        assert_eq!(hide.target.as_deref(), Some(ENGINE));
-        assert_eq!(hide.epoch, core.focus_epoch());
-    }
-
-    #[test]
-    fn focus_out_id_closes_an_unupgraded_synthetic_focus() {
-        let mut core = EngineCore::new();
-        core.enable(ENGINE);
-        core.focus_in(ENGINE);
-        assert_eq!(
-            core.set_content_type(ENGINE, None, 0, 0).request,
-            Some(Request::StartDictation {
-                mode: DictationMode::Focus
-            })
-        );
-        core.apply_event(&Event::PartialText {
-            text: "你好".into(),
-        });
-
-        let outcome = core.focus_out_id(ENGINE, CONTEXT_A);
-        assert_eq!(outcome.request, Some(Request::Cancel));
-        assert!(!core.is_active());
-        assert_eq!(core.preedit(), "");
-        assert!(
-            outcome
-                .effects
-                .iter()
-                .any(|effect| matches!(effect.effect, Effect::HidePreedit))
-        );
-    }
-
-    #[test]
-    fn cross_context_focus_hides_the_old_preedit() {
-        let mut core = started_core();
-        core.apply_event(&Event::PartialText {
-            text: "旧上下文".into(),
-        });
-
-        let outcome = core.focus_in_id(ENGINE, CONTEXT_C);
-        assert_eq!(outcome.request, Some(Request::Cancel));
-        assert_eq!(core.preedit(), "");
-        let hide = outcome
-            .effects
-            .iter()
-            .find(|effect| matches!(effect.effect, Effect::HidePreedit))
-            .expect("moving to another context must hide the old preedit");
-        assert_eq!(hide.target.as_deref(), Some(ENGINE));
-        assert_eq!(hide.epoch, core.focus_epoch());
-    }
-
-    #[test]
-    fn focus_during_finalization_waits_for_idle() {
-        let mut core = started_core();
-        core.focus_out_id(ENGINE, CONTEXT_A);
-        let focus = core.focus_in_id(ENGINE, CONTEXT_B);
-        core.set_content_type(ENGINE, None, 0, 0);
-        core.set_state(PipelineState::Finalizing);
-        let outcome = core.resolve_focus_start(ENGINE, token(&focus));
-        assert!(outcome.request.is_none(), "must not race finalization");
-
-        let outcome = core.apply_event(&Event::StateChanged {
-            state: PipelineState::Idle,
-        });
-        assert_eq!(
-            outcome.request,
-            Some(Request::StartDictation {
-                mode: DictationMode::Focus
-            }),
-            "still-focused pending dictation must start after Idle"
-        );
-    }
-
-    #[test]
     fn stale_effects_are_not_current() {
         let core = started_core();
         let epoch = core.focus_epoch();
@@ -1842,28 +1830,6 @@ mod tests {
         core.focus_out_id(ENGINE, CONTEXT_A);
         assert!(!core.effect_is_current(Some(ENGINE), epoch, &text));
         assert!(core.effect_is_current(None, 0, &text));
-    }
-
-    #[test]
-    fn hide_preedit_survives_focus_loss_but_text_effects_do_not() {
-        let mut core = started_core();
-        core.apply_event(&Event::PartialText {
-            text: "你好".into(),
-        });
-        let outcome = core.focus_out_id(ENGINE, CONTEXT_A);
-        let hide = outcome
-            .effects
-            .iter()
-            .find(|effect| matches!(effect.effect, Effect::HidePreedit))
-            .expect("focus loss must hide preedit");
-        assert!(
-            core.effect_is_current(hide.target.as_deref(), hide.epoch, &hide.effect),
-            "the hide generated by focus loss must be emitted"
-        );
-        assert!(
-            !core.effect_is_current(Some(ENGINE), hide.epoch, &Effect::CommitText("迟到".into())),
-            "commit text may never outlive its focus"
-        );
     }
 
     #[test]
@@ -1879,42 +1845,11 @@ mod tests {
             .find(|effect| matches!(effect.effect, Effect::HidePreedit))
             .expect("focus loss must hide preedit");
 
-        // A focus in another context advances the epoch before the service
-        // task drains the queued hide. The old client must still be cleared.
         core.set_state(PipelineState::Idle);
-        core.focus_in_id(ENGINE, CONTEXT_B);
+        core.focus_in_id(ENGINE, CONTEXT_B, "gtk4-im:gnome-text-editor");
         assert!(
             core.effect_is_current(hide.target.as_deref(), hide.epoch, &hide.effect),
             "a focus-loss hide may outlive the epoch that generated it"
-        );
-    }
-
-    #[test]
-    fn focus_loss_hide_for_another_engine_survives_new_preedit() {
-        let mut core = started_core();
-        core.apply_event(&Event::PartialText {
-            text: "旧上下文".into(),
-        });
-        let outcome = core.focus_out_id(ENGINE, CONTEXT_A);
-        let hide = outcome
-            .effects
-            .iter()
-            .find(|effect| matches!(effect.effect, Effect::HidePreedit))
-            .expect("focus loss must hide preedit");
-
-        core.set_state(PipelineState::Idle);
-        core.focus_in_id(ENGINE_B, CONTEXT_B);
-        core.set_content_type(ENGINE_B, None, 0, 0);
-        let start = core.enable(ENGINE_B);
-        assert!(start.request.is_some());
-        core.set_state(PipelineState::Listening);
-        core.apply_event(&Event::PartialText {
-            text: "新引擎".into(),
-        });
-
-        assert!(
-            core.effect_is_current(hide.target.as_deref(), hide.epoch, &hide.effect),
-            "a hide for the old engine object cannot clear the new engine's preedit"
         );
     }
 
@@ -1932,9 +1867,9 @@ mod tests {
             .expect("focus loss must hide preedit");
 
         core.set_state(PipelineState::Idle);
-        core.focus_in_id(ENGINE, CONTEXT_B);
-        let start = core.set_content_type(ENGINE, None, 0, 0);
-        assert!(start.request.is_some());
+        core.focus_in_id(ENGINE, CONTEXT_B, "gtk4-im:gnome-text-editor");
+        core.set_content_type(ENGINE, None, 0, 0);
+        assert!(press_hotkey(&mut core).request.is_some());
         core.set_state(PipelineState::Listening);
         core.apply_event(&Event::PartialText {
             text: "新上下文".into(),
@@ -1944,42 +1879,6 @@ mod tests {
             !core.effect_is_current(hide.target.as_deref(), hide.epoch, &hide.effect),
             "a stale hide must never clear the new context's preedit"
         );
-    }
-
-    #[test]
-    fn stale_effect_is_dropped_when_the_same_engine_refocuses() {
-        let mut core = started_core();
-        let old_epoch = core.focus_epoch();
-
-        assert_eq!(
-            core.focus_out_id(ENGINE, CONTEXT_A).request,
-            Some(Request::Cancel)
-        );
-        core.set_state(PipelineState::Idle);
-        let outcome = core.focus_in_id(ENGINE, CONTEXT_B);
-        assert_eq!(outcome.request, None);
-        let outcome = core.set_content_type(ENGINE, None, 0, 0);
-        assert_eq!(
-            outcome.request,
-            Some(Request::StartDictation {
-                mode: DictationMode::Focus
-            })
-        );
-
-        assert_ne!(core.focus_epoch(), old_epoch);
-        assert!(
-            !core.effect_is_current(
-                Some(ENGINE),
-                old_epoch,
-                &Effect::CommitText("旧上下文".into())
-            ),
-            "an effect from the previous context must not pass on the same engine"
-        );
-        assert!(core.effect_is_current(
-            Some(ENGINE),
-            core.focus_epoch(),
-            &Effect::CommitText("新上下文".into())
-        ));
     }
 
     #[test]
@@ -2003,7 +1902,7 @@ mod tests {
     }
 
     #[test]
-    fn final_text_commits_then_clears_preedit() {
+    fn final_text_commits_in_a_continuous_session() {
         let mut core = started_core();
         core.apply_event(&Event::PartialText {
             text: "你好".into(),
@@ -2013,7 +1912,7 @@ mod tests {
             used_llm: true,
         });
         assert_eq!(core.preedit(), "");
-        assert!(!core.is_active());
+        assert!(core.is_active());
         assert_eq!(
             outcome.effects,
             vec![
@@ -2032,178 +1931,55 @@ mod tests {
     }
 
     #[test]
-    fn committed_sentence_rearms_dictation_in_the_same_focus() {
+    fn empty_final_text_does_not_commit_but_clears_preedit_and_keeps_the_session() {
         let mut core = started_core();
+        core.apply_event(&Event::PartialText {
+            text: "stale partial".into(),
+        });
+        let outcome = core.apply_event(&Event::FinalText {
+            text: String::new(),
+            used_llm: false,
+        });
+        assert!(
+            outcome
+                .effects
+                .iter()
+                .any(|effect| matches!(&effect.effect, Effect::HidePreedit))
+        );
+        assert!(
+            !outcome
+                .effects
+                .iter()
+                .any(|effect| matches!(&effect.effect, Effect::CommitText(_)))
+        );
+        assert!(outcome.request.is_none());
+        assert!(core.is_active());
+    }
+
+    #[test]
+    fn idle_before_start_confirmation_does_not_disarm_the_pending_session() {
+        let mut core = focused_core("gtk4-im:gnome-text-editor");
+        assert!(press_hotkey(&mut core).request.is_some());
+        release_hotkey(&mut core);
+        core.apply_event(&Event::StateChanged {
+            state: PipelineState::Idle,
+        });
+        assert!(
+            core.is_active(),
+            "an Idle queued before Start must not disarm"
+        );
+        core.apply_event(&Event::StateChanged {
+            state: PipelineState::Listening,
+        });
+        assert!(core.is_active());
         let outcome = core.apply_event(&Event::FinalText {
             text: "第一句。".into(),
             used_llm: false,
         });
-        assert!(matches!(
-            outcome.effects.first(),
-            Some(EngineEffect {
-                effect: Effect::CommitText(_),
-                ..
-            })
-        ));
-        assert!(!core.is_active());
-
-        let outcome = core.apply_event(&Event::StateChanged {
-            state: PipelineState::Idle,
-        });
-        assert_eq!(
-            outcome.request,
-            Some(Request::StartDictation {
-                mode: DictationMode::Focus
-            })
-        );
-        assert!(core.is_active());
-        assert!(core.policy().continuous_dictation);
-
-        // The re-armed session commits a second sentence as well.
-        core.set_state(PipelineState::Listening);
-        let outcome = core.apply_event(&Event::FinalText {
-            text: "第二句。".into(),
-            used_llm: false,
-        });
         assert!(outcome.effects.iter().any(|effect| matches!(
             &effect.effect,
-            Effect::CommitText(text) if text == "第二句。"
+            Effect::CommitText(text) if text == "第一句。"
         )));
-    }
-
-    #[test]
-    fn continuous_dictation_can_be_disabled() {
-        let mut core = started_core_with_policy(ImePolicy {
-            continuous_dictation: false,
-            allow_terminal: false,
-        });
-        core.apply_event(&Event::FinalText {
-            text: "只此一句。".into(),
-            used_llm: false,
-        });
-        let outcome = core.apply_event(&Event::StateChanged {
-            state: PipelineState::Idle,
-        });
-        assert_eq!(outcome.request, None);
-        assert!(!core.is_active());
-    }
-
-    #[test]
-    fn empty_final_text_does_not_rearm() {
-        let mut core = started_core();
-        core.apply_event(&Event::FinalText {
-            text: String::new(),
-            used_llm: false,
-        });
-        let outcome = core.apply_event(&Event::StateChanged {
-            state: PipelineState::Idle,
-        });
-        assert_eq!(outcome.request, None);
-        assert!(!core.is_active());
-    }
-
-    #[test]
-    fn focus_loss_cancels_a_pending_rearm() {
-        let mut core = started_core();
-        core.apply_event(&Event::FinalText {
-            text: "你好。".into(),
-            used_llm: false,
-        });
-        let outcome = core.focus_out_id(ENGINE, CONTEXT_A);
-        assert_eq!(outcome.request, None);
-        let outcome = core.apply_event(&Event::StateChanged {
-            state: PipelineState::Idle,
-        });
-        assert_eq!(outcome.request, None);
-        assert!(!core.is_active());
-    }
-
-    #[test]
-    fn manual_toggle_does_not_rearm_after_commit() {
-        let mut core = EngineCore::new();
-        core.enable(ENGINE);
-        core.focus_in_id(ENGINE, CONTEXT_A);
-        let started = core.apply_action(ImeAction::ToggleDictation);
-        assert_eq!(
-            started.request,
-            Some(Request::StartDictation {
-                mode: DictationMode::Toggle
-            })
-        );
-        core.set_state(PipelineState::Listening);
-        core.apply_event(&Event::FinalText {
-            text: "手动。".into(),
-            used_llm: false,
-        });
-        let outcome = core.apply_event(&Event::StateChanged {
-            state: PipelineState::Idle,
-        });
-        assert_eq!(outcome.request, None);
-        assert!(!core.is_active());
-    }
-
-    #[test]
-    fn terminal_dictation_requires_the_explicit_policy() {
-        let mut denied = EngineCore::new();
-        denied.enable(ENGINE);
-        denied.focus_in_id(ENGINE, CONTEXT_A);
-        assert!(
-            denied
-                .set_content_type(ENGINE, None, IBUS_INPUT_PURPOSE_TERMINAL, 0)
-                .request
-                .is_none()
-        );
-
-        let mut allowed = EngineCore::with_policy(ImePolicy {
-            continuous_dictation: true,
-            allow_terminal: true,
-        });
-        allowed.enable(ENGINE);
-        allowed.focus_in_id(ENGINE, CONTEXT_A);
-        assert_eq!(
-            allowed
-                .set_content_type(ENGINE, None, IBUS_INPUT_PURPOSE_TERMINAL, 0)
-                .request,
-            Some(Request::StartDictation {
-                mode: DictationMode::Focus
-            })
-        );
-    }
-
-    #[test]
-    fn terminal_policy_still_excludes_password_and_hidden_fields() {
-        let mut core = EngineCore::with_policy(ImePolicy {
-            continuous_dictation: true,
-            allow_terminal: true,
-        });
-        for (purpose, hints) in [
-            (IBUS_INPUT_PURPOSE_PASSWORD, 0),
-            (IBUS_INPUT_PURPOSE_PIN, 0),
-            (IBUS_INPUT_PURPOSE_TERMINAL, IBUS_INPUT_HINT_PRIVATE),
-            (IBUS_INPUT_PURPOSE_TERMINAL, IBUS_INPUT_HINT_HIDDEN_TEXT),
-        ] {
-            core.enable(ENGINE);
-            core.focus_in_id(ENGINE, CONTEXT_A);
-            let outcome = core.set_content_type(ENGINE, None, purpose, hints);
-            assert!(outcome.request.is_none(), "purpose={purpose} hints={hints}");
-            core.focus_out_id(ENGINE, CONTEXT_A);
-        }
-    }
-
-    #[test]
-    fn rearm_is_not_started_while_the_daemon_is_not_idle() {
-        let mut core = started_core();
-        core.apply_event(&Event::FinalText {
-            text: "你好。".into(),
-            used_llm: false,
-        });
-        // A stale `Committing` broadcast after FinalText must not open the mic;
-        // only `Idle` re-arms.
-        let outcome = core.apply_event(&Event::StateChanged {
-            state: PipelineState::Committing,
-        });
-        assert_eq!(outcome.request, None);
-        assert!(!core.is_active());
     }
 
     #[test]
@@ -2215,15 +1991,6 @@ mod tests {
         let outcome = core.apply_action(ImeAction::Cancel);
         assert!(outcome.handled);
         assert_eq!(outcome.request, Some(Request::Cancel));
-        assert_eq!(
-            outcome.effects,
-            vec![EngineEffect::targeted(
-                Some(ENGINE.to_string()),
-                core.focus_epoch(),
-                Effect::HidePreedit,
-            )]
-        );
-
         let late = core.apply_event(&Event::FinalText {
             text: "迟到结果".into(),
             used_llm: false,
@@ -2232,60 +1999,80 @@ mod tests {
     }
 
     #[test]
-    fn partial_after_cancel_is_ignored() {
-        let mut core = started_core();
-        core.apply_action(ImeAction::Cancel);
-        let outcome = core.apply_event(&Event::PartialText {
-            text: "迟到".into(),
-        });
-        assert!(outcome.effects.is_empty());
-        assert_eq!(core.preedit(), "");
-    }
-
-    #[test]
     fn escape_is_only_consumed_while_active() {
         let mut core = EngineCore::new();
-        assert!(!core.apply_action(ImeAction::Cancel).handled);
+        assert!(
+            !core
+                .key_event(KEYVAL_ESCAPE, 0)
+                .expect("Escape is bound")
+                .handled
+        );
 
         let mut core = started_core();
-        let outcome = core.apply_action(ImeAction::Cancel);
+        let outcome = core.key_event(KEYVAL_ESCAPE, 0).expect("Escape is bound");
         assert!(outcome.handled);
         assert_eq!(outcome.request, Some(Request::Cancel));
-        assert!(core.apply_action(ImeAction::Cancel).request.is_none());
+        assert!(
+            !core
+                .key_event(KEYVAL_ESCAPE, 0)
+                .expect("Escape is bound")
+                .handled
+        );
     }
 
     #[test]
-    fn toggle_starts_and_stops_dictation() {
-        let mut core = focused_core(ENGINE, CONTEXT_A);
-        let outcome = core.apply_action(ImeAction::ToggleDictation);
+    fn sensitive_content_type_seen_after_start_cancels_the_session() {
+        let mut core = started_core();
+        let outcome = core.set_content_type(ENGINE, None, IBUS_INPUT_PURPOSE_PASSWORD, 0);
+        assert_eq!(outcome.request, Some(Request::Cancel));
+        assert!(!core.is_active());
+    }
+
+    #[test]
+    fn daemon_error_clears_and_recovers_for_the_next_attempt() {
+        let mut core = started_core();
+        let effects = core.daemon_error("daemon unavailable");
+        assert!(matches!(
+            effects.last().map(|effect| &effect.effect),
+            Some(Effect::Notify(message)) if message == "daemon unavailable"
+        ));
+        assert!(!core.is_active());
+        assert_eq!(core.state(), PipelineState::Listening);
+        assert_eq!(core.preedit(), "");
+
+        core.set_state(PipelineState::Idle);
+        core.focus_in_id(ENGINE, CONTEXT_B, "gtk4-im:gnome-text-editor");
+        core.set_content_type(ENGINE, None, 0, 0);
         assert_eq!(
-            outcome.request,
+            press_hotkey(&mut core).request,
             Some(Request::StartDictation {
-                mode: DictationMode::Toggle
+                mode: DictationMode::Continuous
             })
         );
-        assert!(core.is_active());
-
-        core.set_state(PipelineState::Listening);
-        let outcome = core.apply_action(ImeAction::ToggleDictation);
-        assert_eq!(outcome.request, Some(Request::StopDictation));
     }
 
     #[test]
-    fn toggle_without_focus_is_ignored() {
-        let mut core = EngineCore::new();
-        let outcome = core.apply_action(ImeAction::ToggleDictation);
-        assert!(!outcome.handled);
-        assert!(outcome.request.is_none());
-    }
-
-    #[test]
-    fn toggle_is_ignored_while_finalizing() {
-        let mut core = EngineCore::new();
-        core.set_state(PipelineState::Finalizing);
-        let outcome = core.apply_action(ImeAction::ToggleDictation);
-        assert!(outcome.handled);
-        assert!(outcome.request.is_none());
+    fn error_notifies_and_clears_preedit() {
+        let mut core = started_core();
+        core.apply_event(&Event::PartialText {
+            text: "你好".into(),
+        });
+        let outcome = core.apply_event(&Event::Error {
+            message: "daemon unavailable".into(),
+        });
+        assert_eq!(
+            outcome.effects,
+            vec![
+                EngineEffect::targeted(
+                    Some(ENGINE.to_string()),
+                    core.focus_epoch(),
+                    Effect::HidePreedit,
+                ),
+                EngineEffect::notification("daemon unavailable"),
+            ]
+        );
+        assert_eq!(core.preedit(), "");
+        assert!(!core.is_active());
     }
 
     #[test]
@@ -2328,66 +2115,6 @@ mod tests {
     }
 
     #[test]
-    fn error_notifies_and_clears_preedit() {
-        let mut core = started_core();
-        core.apply_event(&Event::PartialText {
-            text: "你好".into(),
-        });
-        let outcome = core.apply_event(&Event::Error {
-            message: "daemon unavailable".into(),
-        });
-        assert_eq!(
-            outcome.effects,
-            vec![
-                EngineEffect::targeted(
-                    Some(ENGINE.to_string()),
-                    core.focus_epoch(),
-                    Effect::HidePreedit,
-                ),
-                EngineEffect::notification("daemon unavailable"),
-            ]
-        );
-        assert_eq!(core.preedit(), "");
-        assert!(!core.is_active());
-    }
-
-    #[test]
-    fn focus_in_then_daemon_error_recovers_for_the_next_focus() {
-        let mut core = EngineCore::new();
-        core.enable(ENGINE);
-        core.focus_in_id(ENGINE, CONTEXT_A);
-        let start = core.set_content_type(ENGINE, None, 0, 0);
-        assert_eq!(
-            start.request,
-            Some(Request::StartDictation {
-                mode: DictationMode::Focus
-            })
-        );
-        core.set_state(PipelineState::Listening);
-
-        let effects = core.daemon_error("daemon unavailable");
-        assert!(matches!(
-            effects.last().map(|effect| &effect.effect),
-            Some(Effect::Notify(message)) if message == "daemon unavailable"
-        ));
-        assert!(!core.is_active());
-        assert_eq!(core.state(), PipelineState::Listening);
-        assert_eq!(core.preedit(), "");
-
-        // The failed focus must not wedge the engine: once the recovered
-        // daemon reports Idle, a new focus context starts dictation again.
-        core.set_state(PipelineState::Idle);
-        core.focus_in_id(ENGINE, CONTEXT_B);
-        let retry = core.set_content_type(ENGINE, None, 0, 0);
-        assert_eq!(
-            retry.request,
-            Some(Request::StartDictation {
-                mode: DictationMode::Focus
-            })
-        );
-    }
-
-    #[test]
     fn reset_clears_preedit_without_commit() {
         let mut core = started_core();
         core.apply_event(&Event::PartialText {
@@ -2399,31 +2126,23 @@ mod tests {
     }
 
     #[test]
-    fn context_capacity_fails_closed() {
+    fn context_capacity_fails_closed_for_the_shortcut() {
         let mut core = EngineCore::new();
         core.enable(ENGINE);
-        for index in 0..=MAX_CONTEXTS {
+        for index in 0..MAX_CONTEXTS {
             let context = format!("/org/freedesktop/IBus/InputContext_cap_{index}");
-            let focus = core.focus_in_id(ENGINE, &context);
-            let started = core.set_content_type(ENGINE, None, 0, 0);
-            let resolved = core.resolve_focus_start(ENGINE, token(&focus));
-            if index < MAX_CONTEXTS {
-                assert_eq!(
-                    started.request,
-                    Some(Request::StartDictation {
-                        mode: DictationMode::Focus
-                    }),
-                    "context {index} should start"
-                );
-                assert!(resolved.request.is_none());
-                core.focus_out_id(ENGINE, &context);
-            } else {
-                assert!(
-                    started.request.is_none() && resolved.request.is_none(),
-                    "overflow context must fail closed"
-                );
-            }
+            core.focus_in_id(ENGINE, &context, "gtk4-im:gnome-text-editor");
+            core.set_content_type(ENGINE, None, 0, 0);
         }
+        core.focus_in_id(
+            ENGINE,
+            "/org/freedesktop/IBus/InputContext_overflow",
+            "gtk4-im:gnome-text-editor",
+        );
         assert!(core.context_capacity_exceeded());
+        let outcome = press_hotkey(&mut core);
+        assert!(!outcome.handled, "overflow must fail closed");
+        assert!(outcome.request.is_none());
+        assert!(!core.is_active());
     }
 }

@@ -17,10 +17,7 @@ use tokio::sync::mpsc::UnboundedSender;
 use wrone_foundation::ipc::Request;
 use zbus::zvariant::{DynamicType, ObjectPath, OwnedObjectPath, StructureBuilder, Value};
 
-use crate::{
-    Effect, EngineCore, EngineEffect, EngineOutcome, FOCUS_CONTENT_TYPE_GRACE_MS, ImeAction,
-    MAX_ENGINE_OBJECTS, map_key,
-};
+use crate::{Effect, EngineCore, EngineEffect, EngineOutcome, MAX_ENGINE_OBJECTS};
 
 pub const FACTORY_PATH: &str = "/org/freedesktop/IBus/Factory";
 pub const ENGINE_PATH_PREFIX: &str = "/org/freedesktop/IBus/Engine/wrone";
@@ -32,7 +29,7 @@ pub const IBUS_PATH: &str = "/org/freedesktop/IBus";
 /// time. This bounds, but cannot eliminate, the global-engine commit race.
 const CONTEXT_QUERY_TIMEOUT: Duration = Duration::from_millis(250);
 
-/// Shared state for one engine object. Cheap to clone into grace timers.
+/// Shared state for one engine object.
 #[derive(Clone)]
 struct EngineHandle {
     path: String,
@@ -51,9 +48,6 @@ impl EngineHandle {
 
     fn dispatch(&self, outcome: EngineOutcome) {
         self.dispatch_parts(outcome.effects, outcome.request);
-        if let Some(token) = outcome.resolve_after {
-            self.schedule_grace_resolution(token);
-        }
     }
 
     fn dispatch_parts(&self, effects: Vec<EngineEffect>, request: Option<Request>) {
@@ -67,15 +61,6 @@ impl EngineHandle {
                 "wrone: IPC worker is not running",
             ));
         }
-    }
-
-    fn schedule_grace_resolution(&self, token: u64) {
-        let handle = self.clone();
-        tokio::spawn(async move {
-            tokio::time::sleep(Duration::from_millis(FOCUS_CONTENT_TYPE_GRACE_MS)).await;
-            let outcome = handle.with_core(|core| core.resolve_focus_start(&handle.path, token));
-            handle.dispatch(outcome);
-        });
     }
 }
 
@@ -146,8 +131,12 @@ pub struct IbusEngine {
 impl IbusEngine {
     #[zbus(name = "ProcessKeyEvent")]
     fn process_key_event(&self, keyval: u32, _keycode: u32, state: u32) -> bool {
-        match map_key(keyval, state) {
-            Some(action) => self.dispatch_action(action),
+        match self.handle.with_core(|core| core.key_event(keyval, state)) {
+            Some(outcome) => {
+                let handled = outcome.handled;
+                self.handle.dispatch_parts(outcome.effects, outcome.request);
+                handled
+            }
             None => false,
         }
     }
@@ -161,10 +150,10 @@ impl IbusEngine {
     }
 
     #[zbus(name = "FocusInId")]
-    fn focus_in_id(&self, object_path: String, _client: String) {
+    fn focus_in_id(&self, object_path: String, client: String) {
         let outcome = self
             .handle
-            .with_core(|core| core.focus_in_id(&self.handle.path, &object_path));
+            .with_core(|core| core.focus_in_id(&self.handle.path, &object_path, &client));
         self.handle.dispatch(outcome);
     }
 
@@ -252,15 +241,6 @@ impl IbusEngine {
             .handle
             .with_core(|core| core.set_content_type(&self.handle.path, None, purpose, hints));
         self.handle.dispatch(outcome);
-    }
-}
-
-impl IbusEngine {
-    fn dispatch_action(&self, action: ImeAction) -> bool {
-        let outcome = self.handle.with_core(|core| core.apply_action(action));
-        let handled = outcome.handled;
-        self.handle.dispatch_parts(outcome.effects, outcome.request);
-        handled
     }
 }
 

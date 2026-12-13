@@ -3,7 +3,7 @@
 **Offline voice input for Ubuntu.** IBus-native dictation with streaming Chinese/English recognition (sherpa-onnx), local rewriting with llama.cpp, and local speech output with Kokoro. Audio, transcripts, and prompts stay on your machine: no cloud, no account, no telemetry.
 
 - **Platform:** Ubuntu 26.04 LTS · GNOME 50 Wayland · IBus 1.5.34+
-- **Status:** 1.0.1 stable (GA). `v1.0.0` passed the W-032 GA gate; 1.0.1 is a packaging/metadata recut with unchanged product binaries. Known limits are in [RELEASE-NOTES.md](RELEASE-NOTES.md).
+- **Status:** 1.0.1 stable (GA). `v1.0.0` passed the W-032 GA gate; 1.0.1 is a packaging/metadata recut with unchanged product binaries. Unreleased `main`-next adds hotkey-driven continuous dictation with an app allowlist (ADR-020); it is not released until real GNOME Wayland acceptance passes. Known limits are in [RELEASE-NOTES.md](RELEASE-NOTES.md).
 - **Download:** [v1.0.1 release](https://github.com/bilidoger-nicetomeetyou/wrone/releases/tag/v1.0.1) — signed `.deb`, no model weights.
 - **Install:** user-level `.deb`, no sudo — see “安装与卸载” below, then run `wrone doctor` and download the models.
 - **Docs:** [architecture](framework/docs/PROJECT-000/) · [changelog](CHANGELOG.md) · [release notes](RELEASE-NOTES.md)
@@ -18,8 +18,10 @@
 - 平台：Ubuntu 26.04 LTS / GNOME 50 Wayland / IBus 1.5.34+
 - 状态：**1.0.1 稳定版（GA）**。`v1.0.0` 已通过 W-032 GA 门禁
   （`PASS=20 FAIL=0 NOT_RUN=0`）；`1.0.1` 是包元数据、README 与发布文档的
-  重切，产品二进制不变（仅版本字符串与一处等价 clippy 简化）。安装步骤、
-  验证范围与已知限制见 [`RELEASE-NOTES.md`](RELEASE-NOTES.md)。
+  重切，产品二进制不变（仅版本字符串与一处等价 clippy 简化）。未发布的
+  `main`-next 增加快捷键连续听写与应用白名单（ADR-020），真实 GNOME
+  Wayland 验收通过前不进入发布。安装步骤、验证范围与已知限制见
+  [`RELEASE-NOTES.md`](RELEASE-NOTES.md)。
 - 下载：[v1.0.1 Release](https://github.com/bilidoger-nicetomeetyou/wrone/releases/tag/v1.0.1)
   — 已签名 `.deb`，不含模型权重。
 - 变更记录：[`CHANGELOG.md`](CHANGELOG.md)
@@ -88,31 +90,80 @@ sha256sum -c SHA256SUMS
 `--require-reproducible` 只用于确实来自可复现构建的 GA 制品；发布门禁生成
 manifest、provenance 与 SBOM，并做分离签名。
 
-## 使用：聚焦自动听写（ADR-013，1.0.1）
+## 使用：快捷键连续听写（ADR-020，Unreleased）
 
-以下描述 `1.0.1` 制品的行为。`0.2.0-preview.2` 是旧的全局热键版本，不再推荐。
+以下描述 `feat/w-040-continuous-shortcut` 上的未发布行为，不在 `1.0.1`
+制品中；真实 GNOME Wayland KVM 验收通过前不得把它写成已发布能力。
+`0.2.0-preview.2` 是旧的全局热键版本，不再推荐。
 
-Wrone 不注册任何全局快捷键。把 Wrone 选为当前 IBus 输入法后，焦点进入
-可编辑输入框即自动开麦；停顿后自动转写并经 IBus 提交到同一输入框。`Esc`
-只取消当前听写，空闲时交还应用。
+Wrone 不注册 XDG 全局快捷键，也不会因为输入框获得焦点而自动录音。把
+Wrone 选为当前 IBus 输入法后，按 `Win/Super+Alt+R`（默认值，可在设置或
+`ime.continuous_hotkey` 中改字母）开始连续听写；再按一次结束。
 
 1. 安装并启动 `wrone-daemon.service` 与 `wrone-tray.service`（见下文）。
 2. 在 GNOME“键盘 → 输入源”中添加 Wrone，并切换到它（IBus engine 名
    `wrone`）。
-3. 聚焦任意可编辑输入框；托盘状态变为 `Listening` 后直接说话。
-4. 焦点离开输入框会立即取消本次听写并清空预编辑；迟到结果会被 epoch
-   校验丢弃，提交前还会核对 daemon 当前上下文。受 IBus 全局引擎限制，
-   仍存在无法原子消除的 TOCTOU 窗口（见下）。
+3. 打开受支持的应用（默认 GNOME Text Editor、LibreOffice Writer、
+   Thunderbird），点进输入框，按一次快捷键；托盘状态变为 `Listening` 后
+   直接说话。
+4. 每个停顿（`asr.endpoint_silence_ms`，默认 600 ms）自动提交一句，麦克风
+   保持开启。没有整段会话时长上限；单句仍受
+   `audio.max_recording_seconds`（默认 60 s）约束。
+5. 再按一次快捷键：停止采集、排空已排队音频、提交最后一句并关闭麦克风。
+   最后一句为空时不提交。
+6. 焦点移动到另一个输入框或应用，或前台应用不再属于白名单时，立即取消、
+   清空预编辑并关闭麦克风；不会把文本提交到新应用。
 
-以下上下文默认不自动录音：
+默认白名单与修改方式：
 
-- IBus `ContentType` 的 purpose 为 `PASSWORD`、`PIN`、`TERMINAL`；
-- hints 含 `PRIVATE` 或 `HIDDEN_TEXT`。
+```bash
+# 查看当前值
+wrone config get ime.continuous_hotkey
+wrone config get ime.continuous_apps
+
+# 改字母（必须是 Super/Win + Alt + 一个 ASCII 字母）
+wrone config set ime.continuous_hotkey 'Super+Alt+Q'
+
+# 数组使用 JSON；留空数组表示拒绝所有应用
+wrone config set ime.continuous_apps '["gnome-text-editor","thunderbird"]'
+```
+
+默认白名单包含 GNOME Text Editor、LibreOffice Writer 和 Thunderbird 的
+原生名、Flatpak ID 与 LibreOffice 二进制名；精确匹配，忽略大小写。
+LibreOffice 在 AT-SPI 中只暴露 `soffice`/`soffice.bin` 一个应用名，无法
+区分 Writer、Calc、Impress；默认白名单会允许整个 LibreOffice 套件。
+
+永久排除，与白名单无关：
+
+- 终端（Ptyxis、GNOME Terminal、kgx、xterm、kitty、alacritty、wezterm、
+  konsole、foot 等）。把终端写入 `ime.continuous_apps` 会被配置校验直接
+  拒绝；没有“允许终端”的开关。
+- IBus `ContentType` 的 purpose 为 `PASSWORD`、`PIN`，或 hints 含
+  `PRIVATE`、`HIDDEN_TEXT`。
 
 该判定依赖客户端上报 `ContentType`。如果某个应用从不报告输入用途，引擎
-无法把它与普通输入框区分，可能仍会按普通输入框启动；这类应用请先切回其他
-输入法。真实 GNOME Wayland（KVM guest）逐项验收见 W-023（`PASS`，使用
-虚拟 PipeWire 声源；物理麦克风与噪声环境仍为 `NOT_RUN`）。
+无法把它与普通输入框区分；这类应用请先切回其他输入法。
+
+应用身份来源：
+
+- IBus 明确给出命名客户端时（`gtk4-im:<program>`、`gtk3-im:<program>`、
+  Flatpak ID、可执行文件路径），使用 `FocusInId` 的 client。
+- GNOME Wayland 对所有 Wayland 文本输入上报 `gnome-shell`，此时使用
+  AT-SPI 观测到的前台应用根名称（只读应用名与 `ACTIVE` 状态位，不读取
+  文本或输入值）。
+- 两者都无法命名应用时失败关闭：不会因为 `gnome-shell`、`Qt`、`xim`
+  等占位名而开麦。关闭辅助功能总线或应用不暴露 AT-SPI 时，连续听写
+  无法识别该应用，只能使用命名客户端（X11 或设置了
+  `GTK_IM_MODULE=ibus` 的 GTK 应用）。AT-SPI 同时报告多个 `ACTIVE` 应用
+  时按身份不唯一处理：拒绝启动，已开始的会话立即取消。
+
+快捷键由 Wrone 的 IBus 引擎在 `ProcessKeyEvent` 中处理，因此 Wrone 必须
+是当前输入法；被 GNOME 占用的组合需要改字母。按住产生的自动重复会被
+吞掉，必须松开后才能再次切换。
+
+删除的旧键：`ime.continuous_dictation` 与 `ime.allow_terminal`。旧配置
+文件中的这两个键会被忽略，不会恢复自动录音或终端听写。新键由
+`wrone-ibus` 在约 2 秒内热加载，不需要重启 IBus。
 
 跨应用提交边界：提交最终文本前，引擎会查询 ibus-daemon 的
 `CurrentInputContext` 并与当前焦点上下文比对；不一致、无焦点、查询失败或
@@ -125,14 +176,18 @@ W-023 已在真实 GNOME Wayland（KVM guest）做了 140 次切换压力测试�
 （“140 次中未观察到”，不是绝对零）；另有 5 次 `CommitText` 在
 `FocusOutId` 前 2.2–5.5 ms 发出并被客户端丢弃，未插入任何窗口。
 
-无声与 VAD：
+连续模式与 VAD：
 
-- 聚焦后 3 秒内没有检测到语音时静默回到 `Idle`，不弹错误通知，也不提交
-  空转写。
-- 关闭 VAD（`audio.vad_enabled = false`）时，Focus 模式仍使用同一 3 秒
-  预算，并以能量门限判断是否听到语音：需连续 3 个 20 ms chunk（60 ms）
-  超过门限，单个噪声 chunk 不会锁存录音。检测到语音后按既有语义录到最长
-  录音上限，不会把 3 秒当作硬截断；持续超过 60 ms 的噪声仍可能锁存。
+- 连续模式强制启用 VAD，即使 `audio.vad_enabled = false`；停顿就是句子
+  边界。检测器在切分点之后的采样会交给下一句，不会静默丢弃。
+- 不说话时保持 `Listening` 但不提交，没有旧的 3 秒无语音退出；麦克风
+  只在用户第二次按键或取消条件出现时关闭。
+- 采集与提交解耦，提交上一句时继续读取音频。积压队列有界；溢出会显式
+  报错并中止会话，不会静默丢音频。
+- 单句达到 `audio.max_recording_seconds` 时结束该句并继续下一句，不结束
+  整段会话。
+
+单手鼠标操作是独立输入模式，本版本不提供、也不假设鼠标侧键或宏存在。
 
 ## 运行 daemon（W-015）
 
@@ -170,7 +225,7 @@ systemctl --user status wrone-daemon
 ```
 
 `wrone daemon` 默认后台启动并等待 socket 就绪；`--no-hotkeys` 是已废弃的
-兼容 no-op，仅用于旧自动化脚本，不影响聚焦自动听写。
+兼容 no-op，仅用于旧自动化脚本，不影响 `ime.continuous_hotkey` 连续听写。
 
 ## 安装与卸载（W-018）
 

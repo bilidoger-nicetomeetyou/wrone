@@ -2588,11 +2588,13 @@ bash scripts/verify-card.sh W-037
 ## W-038 连续听写与终端显式开关
 
 - owner：IME（ARCH 集成与冻结面）
-- 状态：IN_PROGRESS（2026-11-27；等待 W-038 门禁与 QA/SEC 复核）
+- 状态：SUPERSEDED（2026-12-13；连续再启动与终端显式开关由 W-040/ADR-020 取消；
+  代码在 `feat/w-040-continuous-shortcut` 上重做）
 - 依赖：W-004、W-005、W-034、W-036
-- 分支：`feat/w-038-continuous-terminal`
+- 分支：`feat/w-038-continuous-terminal`（历史；W-040 基于其末提交
+  `9756583`）
 - ADR：`framework/docs/adr/ADR-019-continuous-dictation-and-terminal-opt-in.md`
-  （修订 ADR-013 第 2/4/5 节与 F-11）
+  （已被 ADR-020 取代）
 
 **范围**
 
@@ -2742,6 +2744,102 @@ bash scripts/verify-card.sh W-039
 
 ---
 
+## W-040 快捷键连续听写与应用白名单
+
+- owner：IME（ARCH 集成；SEC 复核终端/白名单边界）
+- 状态：IN_PROGRESS（2026-12-13；代码、单元/集成门禁绿色；真实 GNOME
+  Wayland 快捷键投递与 AT-SPI 验收 `NOT_RUN`）
+- 依赖：W-038（分支与连续采集设计）
+- 分支：`feat/w-040-continuous-shortcut`，基于
+  `feat/w-038-continuous-terminal` 的 `9756583`
+- ADR：`framework/docs/adr/ADR-020-continuous-shortcut-and-app-allowlist.md`
+  （取代 ADR-013 第 1/2/4/5 节与 ADR-019）
+
+**范围**
+
+- 删除聚焦自动录音、`DictationMode::Focus`、3 s 无语音预算与
+  `ime.continuous_dictation`。
+- 新增 `ime.continuous_hotkey`（默认 `Super+Alt+R`）：IBus
+  `ProcessKeyEvent` 内的按下/松开开关；自动重复抑制。
+- 新增 `ime.continuous_apps`：默认 GNOME Text Editor、LibreOffice Writer、
+  Thunderbird；配置校验拒绝终端身份；空列表拒绝所有应用。
+- 连续会话：一次采集、强制 VAD、每 `asr.endpoint_silence_ms` 自动提交
+  一句、无整段时长上限；第二次按键排空并提交最后一句后回 `Idle`。
+- 采集/提交解耦的有界队列；溢出显式报错；VAD 切分点尾部交给下一句。
+- AT-SPI 前台应用监视器：GNOME Wayland 下用应用根名称替代
+  `gnome-shell` 客户端名；应用切换取消会话；未知身份失败关闭。
+- 删除 `ime.allow_terminal`；终端、密码/PIN、PRIVATE/HIDDEN_TEXT 永久
+  排除。
+- 设置窗口改为快捷键文本框 + 白名单文本框；热更新分类、示例配置、
+  README、ADR、F-11 同步。
+
+**非范围**
+
+- 单手鼠标操作/鼠标侧键/宏（独立输入模式，未实现）。
+- XDG GlobalShortcuts portal 或合成器全局抓键。
+- 终端听写（永久取消）。
+- 整段会话硬上限（按用户会议要求改为有界队列）。
+
+**触达文件**
+
+- `crates/wrone-foundation/src/apps.rs`、`config.rs`、`ipc.rs`、
+  `contracts.rs`
+- `crates/wrone-ime/src/{lib,service,main,atspi}.rs`
+- `crates/wrone-ime/tests/focus_dictation_dbus.rs`
+- `crates/wrone-core/src/{pipeline,runtime,config_apply,daemon}.rs`
+- `crates/wrone-audio/src/vad.rs`
+- `crates/wrone-ui/src/settings/{form,gtk_ui}.rs`
+- `framework/docs/adr/ADR-013-*.md`、`ADR-019-*.md`、`ADR-020-*.md`
+- `framework/freeze/FROZEN-baseline.yaml`、`README.md`、`CHANGELOG.md`、
+  `packaging/config.toml.example`
+
+**验收断言**
+
+1. 聚焦任意输入框（包括白名单应用）不发送 `StartDictation`、不开麦。
+2. `Super+Alt+R` 第一次按下/松开发送
+   `StartDictation { mode: Continuous }`；第二次发送 `StopDictation`；
+   按住产生的自动重复不重复切换。
+3. 连续会话每句提交后回到 `Listening`，可提交至少两句；第二次按键后
+   最后一句提交并回到 `Idle`。
+4. 非白名单应用、终端、PASSWORD/PIN/PRIVATE/HIDDEN_TEXT 上下文拒绝快捷
+   键；终端条目被配置校验拒绝。
+5. 焦点切换到另一上下文/应用、`FocusOut`、`Disable`、`Reset` 会取消并
+   丢弃未提交文本；应用切换（AT-SPI 观测）同样取消。
+6. 连续模式在 `audio.vad_enabled=false` 时仍按停顿切句；60 s 单句上限
+   只结束当前句；采集队列溢出显式报错。
+7. VAD 切分点之后的采样归属下一句，回归测试通过。
+8. `ime.continuous_hotkey`/`ime.continuous_apps` 热更新分类与设置窗口
+   往返保存通过。
+9. `cargo fmt --all -- --check`、`cargo clippy --workspace --all-targets
+   -- -D warnings`、`cargo test --workspace`、`bash scripts/verify-all.sh`
+   全部 PASS；`bash scripts/verify-card.sh W-040` 无 FAIL。
+10. 真实 GNOME Wayland（KVM guest）：快捷键投递、AT-SPI 识别、多句提交、
+    第二次按键收尾、终端/非白名单拒绝。本机无 daemon/托盘，记为
+    `NOT_RUN`，完成前不得把 W-040 标为 DONE。
+
+**验证命令**
+
+```bash
+RUSTUP_TOOLCHAIN=stable cargo fmt --all -- --check
+RUSTUP_TOOLCHAIN=stable cargo clippy --workspace --all-targets -- -D warnings
+RUSTUP_TOOLCHAIN=stable cargo test --workspace
+RUSTUP_TOOLCHAIN=stable cargo check -p wrone-ui --features gui
+bash scripts/verify-all.sh
+bash scripts/verify-card.sh W-040
+# 需要桌面会话；不在无头门禁中运行：
+cargo test -p wrone-ime --lib atspi -- --ignored --nocapture
+```
+
+**证据**
+
+- `framework/evidence/W-040/README.md`：范围、设计、宿主复现步骤与结果。
+- `framework/evidence/W-040/verify.sh`：有界自动断言。
+- `framework/evidence/W-040/logs/`：有界门禁与宿主 AT-SPI 实时读取日志；
+  真实 Wayland 快捷键/多句/收尾日志待 KVM guest 运行。
+- `framework/evidence/W-040/qa-review.md`、`sec-review.md`：非作者复核。
+
+---
+
 ## 附录：状态汇总
 
 | 卡 | owner | 状态 |
@@ -2783,5 +2881,6 @@ bash scripts/verify-card.sh W-039
 | W-035 | QA | DONE |
 | W-036 | ARCH | DONE |
 | W-037 | UI | DONE（有界断言；原始选中文本断言 NOT_RUN） |
-| W-038 | IME | IN_PROGRESS（连续听写 + 终端显式开关；等待门禁与 QA/SEC 复核） |
+| W-038 | IME | SUPERSEDED（由 W-040/ADR-020 取代） |
 | W-039 | UI | DONE（卸载完整性；自测、打包接线与宿主清理 PASS） |
+| W-040 | IME | IN_PROGRESS（快捷键连续听写 + 应用白名单；门禁绿色，KVM 验收 NOT_RUN） |

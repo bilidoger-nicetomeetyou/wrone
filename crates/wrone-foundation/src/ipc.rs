@@ -7,11 +7,6 @@ use crate::contracts::{PipelineState, PlaybackState};
 use crate::error::{Result, WroneError};
 use crate::models::ModelProfile;
 
-/// Silent no-speech cutoff for focus-triggered dictation (ADR-013). A focus
-/// session that hears nothing within this budget returns to `Idle` without an
-/// error notification.
-pub const FOCUS_NO_SPEECH_TIMEOUT_MS: u64 = 3_000;
-
 /// Hard cap for one newline-delimited IPC packet. Requests are small; final
 /// transcripts are the largest legitimate payload. Both the daemon and the
 /// IBus client enforce this before allocating a full line.
@@ -22,8 +17,10 @@ pub const MAX_IPC_LINE_BYTES: usize = 1024 * 1024;
 pub enum DictationMode {
     Toggle,
     PushToTalk,
-    /// Automatic dictation started by an IBus input-context focus event.
-    Focus,
+    /// Session started by the `Super+Alt+<letter>` shortcut in an allowlisted
+    /// application. The microphone stays open across sentences until the
+    /// shortcut is pressed again.
+    Continuous,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -191,15 +188,15 @@ mod tests {
     }
 
     #[test]
-    fn focus_mode_round_trips_as_an_additive_value() {
+    fn continuous_mode_round_trips_as_an_additive_value() {
         let envelope = Envelope::request(
             Uuid::new_v4(),
             Request::StartDictation {
-                mode: DictationMode::Focus,
+                mode: DictationMode::Continuous,
             },
         );
         let line = encode_line(&envelope).unwrap();
-        assert!(line.contains("\"focus\""));
+        assert!(line.contains("\"continuous\""));
         assert_eq!(decode_line(&line).unwrap(), envelope);
     }
 

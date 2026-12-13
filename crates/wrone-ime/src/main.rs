@@ -80,7 +80,13 @@ async fn main() -> Result<()> {
 
     // Export the factory before owning the well-known name so no early
     // `CreateEngine` call can race the interface setup.
-    service::register(&connection, Arc::clone(&core), commands, effects.clone()).await?;
+    service::register(
+        &connection,
+        Arc::clone(&core),
+        commands.clone(),
+        effects.clone(),
+    )
+    .await?;
 
     let reply = connection
         .request_name_with_flags(
@@ -104,6 +110,9 @@ async fn main() -> Result<()> {
         connection.clone(),
         Arc::clone(&core),
     ));
+    // Resolve the foreground app over AT-SPI. Without it, GNOME Wayland only
+    // reports `gnome-shell` and the continuous allowlist fails closed.
+    wrone_ime::atspi::spawn(Arc::clone(&core), commands.clone(), effects.clone());
     if args.no_ipc {
         drop(command_rx);
         tracing::warn!("running without IPC; dictation commands will not reach the daemon");
@@ -130,10 +139,7 @@ async fn main() -> Result<()> {
 }
 
 fn policy_from_config(config: &WroneConfig) -> ImePolicy {
-    ImePolicy {
-        continuous_dictation: config.ime.continuous_dictation,
-        allow_terminal: config.ime.allow_terminal,
-    }
+    ImePolicy::from_config(config)
 }
 
 async fn load_ime_policy(path: &Path) -> ImePolicy {
@@ -165,12 +171,14 @@ fn spawn_policy_watch(core: Arc<Mutex<EngineCore>>, path: PathBuf) {
             }
             last = stamp;
             let policy = load_ime_policy(&path).await;
+            let hotkey = policy.hotkey_letter;
+            let apps = policy.continuous_apps.len();
             match core.lock() {
                 Ok(mut core) => {
                     core.set_policy(policy);
                     tracing::info!(
-                        continuous = policy.continuous_dictation,
-                        allow_terminal = policy.allow_terminal,
+                        hotkey = %hotkey,
+                        apps,
                         "IME policy reloaded from config"
                     );
                 }
@@ -197,13 +205,19 @@ mod tests {
     #[test]
     fn policy_mapping_uses_config_values() {
         let mut config = WroneConfig::default();
-        assert!(policy_from_config(&config).continuous_dictation);
-        assert!(!policy_from_config(&config).allow_terminal);
-
-        config.ime.continuous_dictation = false;
-        config.ime.allow_terminal = true;
         let policy = policy_from_config(&config);
-        assert!(!policy.continuous_dictation);
-        assert!(policy.allow_terminal);
+        assert_eq!(policy.hotkey_letter, 'r');
+        assert!(
+            policy
+                .continuous_apps
+                .iter()
+                .any(|app| app == "thunderbird")
+        );
+
+        config.ime.continuous_hotkey = "Super+Alt+Q".into();
+        config.ime.continuous_apps = vec!["firefox".into()];
+        let policy = policy_from_config(&config);
+        assert_eq!(policy.hotkey_letter, 'q');
+        assert_eq!(policy.continuous_apps, vec!["firefox".to_string()]);
     }
 }

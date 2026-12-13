@@ -1,10 +1,16 @@
 # Wrone 能力地图与架构基线（Capability Map）
 
-- 状态：**DRAFT — 基线；触发方式已由 ADR-013 更新**
+- 状态：**DRAFT — 基线；触发方式已由 ADR-020 取代**
 - 基线：`WRONE-000`
 - 日期：2026-11-09
 - 目标平台：Ubuntu 26.04 LTS / GNOME 50 Wayland / IBus 1.5.34
 - 一句话：**完全离线的 Ubuntu 语音输入法**——IBus 直接提交，流式 ASR 实时预编辑，llama.cpp 本地润色，Kokoro 本地朗读。
+
+> **2026-12-13 触发方式说明**：本文件保留 WRONE-000 基线原文，其中
+> “输入框聚焦即自动听写”已被 ADR-020 取代。当前产品行为是：焦点不会开麦；
+> 仅当 Wrone 为当前 IBus 引擎时，`Super+Alt+<letter>` 在
+> `ime.continuous_apps` 白名单应用内开关连续听写。冻结面以
+> `framework/freeze/FROZEN-baseline.yaml` 的 F-11 为准。
 
 > 本文件只定义能力边界、依赖方向与构建顺序。**评审通过前不写模块规格、不写实现代码。**
 > 评审通过后，按模块逐个执行 Specify → Plan → Tasks → Implement；任务卡与门禁沿用 naoacrtoc 体例并适配桌面。
@@ -16,7 +22,7 @@
 | 决策点 | 取值 | 理由 |
 |---|---|---|
 | 文本提交 | **IBus 引擎** | GNOME 原生；`commit_text` 直接写入焦点应用；Wayland 下最稳定 |
-| 触发方式 | **IBus 焦点触发** | Wrone 为当前输入法时，可编辑输入框聚焦即自动听写；不注册全局快捷键，不依赖 uinput/ydotool |
+| 触发方式 | **IBus 焦点触发（历史；已由 ADR-020 改为快捷键开关）** | Wrone 为当前输入法时，可编辑输入框聚焦即自动听写；不注册全局快捷键，不依赖 uinput/ydotool |
 | ASR | **流式 zipformer + 停止后 SenseVoice 二次识别** | 边说边出字；停止后用更高质量模型重解码，兼顾延迟与准确率 |
 | TTS | **Kokoro 低延迟档 / Qwen3-TTS HQ 档（auto 优先 HQ）** | 默认高质量；模型缺失/显存不足时显式降档并提示，不回落系统 TTS |
 | llama.cpp | **llama-server 边车** | 复用现有 CUDA 二进制；崩溃隔离；模型热切换；HTTP 回环 |
@@ -24,7 +30,7 @@
 
 ### 0.1 “全局高质量语音”补充要求（用户直授 2026-10-30）
 
-1. **任意应用聚焦即用**：Wrone 作为当前 IBus 输入法时，焦点进入可编辑输入框
+1. **任意应用聚焦即用（历史；已被 ADR-020 取消自动开麦）**：Wrone 作为当前 IBus 输入法时，焦点进入可编辑输入框
    即自动开始听写；不注册全局快捷键，也不需要先切换引擎。
    - 密码、PIN、终端等敏感上下文由 `ContentType` 排除，不自动开麦。
    - 焦点离开立即取消，未提交文本不得落到其他应用。
@@ -63,7 +69,7 @@
 
 ### 1.1 v1 目标
 
-1. **任意应用聚焦触发**：Wrone 是当前 IBus 输入法时，焦点进入可编辑输入框即自动开始听写；不注册全局快捷键，不提供托盘手动开始/停止听写。
+1. **任意应用聚焦触发（历史；已被 ADR-020 取代）**：Wrone 是当前 IBus 输入法时，焦点进入可编辑输入框即自动开始听写；不注册全局快捷键，不提供托盘手动开始/停止听写。
 2. 说话时在焦点输入框内用 IBus preedit 实时显示中间结果；停止后**两遍识别**，高质量 final 在 1 秒内提交；中英混合可用。
 3. 本地 LLM 做标点、断句、去口水词；LLM 超时/失败时**回退原始转写**，不阻断输入。
 4. 托盘“朗读选中文本/最近一次听写”与“停止朗读”可用；`auto` 档优先 Qwen3-TTS HQ，失败则显式降档 Kokoro；可随时停止。
@@ -93,7 +99,7 @@
 | `llm` | llama-server 生命周期、健康检查、prompt、润色、超时/回退、输出校验 | `foundation` | 固定文本 → 润色文本；超时回退 |
 | `tts` | Kokoro 低延迟合成 + Qwen3-TTS HQ 档；句级流式、播放队列、停止、缓存 | `foundation` | 固定文本 → WAV/扬声器；可停止 |
 | `core` | 听写状态机、会话编排、取消、历史、TTS 与听写互斥 | `foundation`, `audio`, `asr`, `llm`, `tts` | `wrone-cli selftest` 全链路（fake 模型） |
-| `ime` | IBus 引擎、组件 XML、焦点触发、preedit、commit、取消 | `core`（IPC） | 在 GNOME 文本框中聚焦即提交语音文本 |
+| `ime` | IBus 引擎、组件 XML、快捷键连续听写、preedit、commit、取消 | `core`（IPC） | 白名单应用内 `Super+Alt+<letter>` 多句提交 |
 | `ui` | GTK4/libadwaita 设置、托盘、状态、模型/设备/历史、诊断 | `core`（IPC） | 设置页可改设备并持久化 |
 | `cli` | 无头命令：transcribe / rewrite / speak / bench / doctor / selftest | `core` | CI 可跑的全链路门禁 |
 | `packaging` | 构建、`.deb`、systemd user service、IBus 注册、自启动、卸载、文档 | 全部 | 新机器安装后 3 条命令可用 |
@@ -200,6 +206,10 @@ GNOME/Mutter 不实现 `wlr-layer-shell`，Wayland 下无法可靠地做全局�
 后续若确实需要波形悬浮层，单独立项做 GNOME Shell 扩展，不污染核心。
 
 ### 3.5 触发方式
+
+> ADR-020 已取代本节：焦点不再自动开麦；连续听写由
+> `Super+Alt+<letter>` 在 Wrone 为当前 IBus 引擎时开关，并受应用白名单与
+> 终端永久排除约束。以下为 WRONE-000 基线原文。
 
 - 唯一自动触发：Wrone 作为当前 IBus 输入法时的输入框焦点。
 - 不注册 XDG `GlobalShortcuts`，不切换全局引擎，不依赖 uinput/ydotool。
@@ -367,7 +377,7 @@ DRAFT → READY → IN_PROGRESS → VERIFIED → DONE
 | F-08 | 性能预算按发布实测；不达标不得进默认档 | 体验 |
 | F-09 | GNOME Wayland 优先；不依赖 wlr-layer-shell | 平台现实 |
 | F-10 | 任务卡未过门禁不得 `DONE`；证据可复现 | 交付纪律 |
-| F-11 | 自动听写由 Wrone 为当前 IBus 引擎时的焦点触发；排除 PASSWORD/PIN/TERMINAL/PRIVATE/HIDDEN_TEXT；`FocusOut` 必须取消且不得跨应用提交 | 防止文本丢到未知焦点，避免敏感输入被录音 |
+| F-11 | 禁止焦点触发自动录音；连续听写仅由 Wrone 为当前 IBus 引擎时 `ime.continuous_hotkey` 的按下/松开开关启动；仅 `ime.continuous_apps` 白名单应用可启动，终端永久排除；PASSWORD/PIN/PRIVATE/HIDDEN_TEXT 继续排除；焦点/应用切换必须取消且不得跨应用提交 | 防止文本丢到未知焦点，避免敏感输入被录音 |
 | F-12 | 高质量二次 ASR 不得阻塞 partial；失败/超时沿用流式 final，并记录原因 | 质量与可用性平衡 |
 | F-13 | HQ TTS 不静默降档；`auto` 降档必须可见；禁止回落系统 TTS | 质量契约与 F-02 |
 
@@ -382,7 +392,7 @@ DRAFT → READY → IN_PROGRESS → VERIFIED → DONE
 | M2 听写 | audio + 流式 asr + SenseVoice 二次识别 + preedit + commit | 中英混合各 10 条；5s 语音 <1s 提交；两遍 p95 记录 |
 | M3 润色 | llama-server 管理 + prompt + 校验 + 回退 | 润色 p95 <900ms；断网/超时原文可用 |
 | M4 朗读 | Kokoro + Qwen3-TTS HQ + 播放/停止 + 选中/最近 | Kokoro 首包 <800ms；HQ 首包 <2s；停止 <200ms |
-| M5 全局产品 | 焦点自动听写 + settings/tray/model manager/history | 任意可编辑输入框聚焦即用；密码框排除；焦点切换不跨应用提交 |
+| M5 全局产品 | 焦点自动听写 + settings/tray/model manager/history（触发方式已由 ADR-020 改为快捷键 + 白名单） | 任意可编辑输入框聚焦即用；密码框排除；焦点切换不跨应用提交 |
 | M6 交付 | `.deb`、systemd、IBus 注册、性能/安全/恢复 | 新机安装 3 条命令可用；门禁全绿 |
 | M6 交付 | `.deb`、systemd、IBus 注册、性能/安全/恢复 | 新机安装 3 条命令可用；门禁全绿 |
 
@@ -419,6 +429,6 @@ DRAFT → READY → IN_PROGRESS → VERIFIED → DONE
 5. **项目命名/命名空间**：仓库名 `wrone`；D-Bus/服务前缀建议 `io.github.<USER>.wrone` 或 `dev.wrone`，请指定偏好。
 6. **开发期模型复用**：允许通过 `wrone-cli models import` 引用现有 `naoacrtoc/models` 资产（不复制、不提交），是否认可。
 7. **TTS 触发策略**：默认仅托盘命令触发朗读，不自动朗读每次听写，是否认可。
-8. **触发方式**：不注册全局快捷键；Wrone 为当前 IBus 输入法时聚焦自动听写，`Esc` 取消，是否认可。
+8. **触发方式**：不注册全局快捷键；Wrone 为当前 IBus 输入法时聚焦自动听写，`Esc` 取消，是否认可。（已由 ADR-020 取代：改为 `Super+Alt+<letter>` 开关 + 应用白名单。）
 
 > 批准后下一步：建立 `PROJECT-000` 基线（ADR-001 进程拓扑、ADR-002 IBus 提交、ADR-003 模型与运行时、ADR-004 隐私与日志、ADR-005 任务卡门禁），然后按 S0 拆出 W-001..W-00x 任务卡。
