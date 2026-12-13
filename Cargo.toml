@@ -34,6 +34,7 @@ repository = "https://github.com/bilidoger-nicetomeetyou/wrone"
 anyhow = "1.0"
 async-trait = "0.1"
 clap = { version = "4.5", features = ["derive", "env"] }
+clap_complete = "4.5"
 crossbeam-channel = "0.5"
 directories = "6.0"
 futures = "0.3"
