@@ -214,8 +214,8 @@ F-11 标题同步改为“连续听写快捷键与焦点安全”。
 - `crates/wrone-core/src/config_apply.rs`：新键热更新分类与合并。
 - `crates/wrone-ui/src/settings/*`：快捷键与白名单的往返保存。
 - 真实 GNOME Wayland（KVM guest）验收：快捷键投递、AT-SPI 应用识别、
-  多句提交、第二次按键收尾、非白名单/终端拒绝。本机无 daemon/托盘，
-  该项记为 `NOT_RUN`，不得写成 PASS。
+  多句提交、第二次按键收尾、非白名单/终端拒绝。2026-12-13 在独立 KVM
+  guest 完成 10/10 PASS，证据见 `framework/evidence/W-040/README.md` §3。
 
 ## 签字
 
@@ -223,5 +223,10 @@ F-11 标题同步改为“连续听写快捷键与焦点安全”。
 |---|---|---|---|
 | 用户/产品 | 已确认 | 2026-12-13 | 快捷键开关、连续提交、白名单、终端永久排除 |
 | ARCH | 已起草并实现 | 2026-12-13 | 负责冻结面与集成 |
-| QA | 有界自动范围 PASS；真实桌面 NOT_RUN | 2026-12-13 | 见 `framework/evidence/W-040/qa-review.md`（acting） |
-| SEC | SIGN-OFF（限有界自动范围） | 2026-12-13 | 见 `framework/evidence/W-040/sec-review.md`（acting）；真实 KVM 验收仍 NOT_RUN |
+| QA | 有界自动范围 PASS；真实桌面 NOT_RUN（复核当时） | 2026-12-13 | 见 `framework/evidence/W-040/qa-review.md`（acting） |
+| SEC | SIGN-OFF（限有界自动范围） | 2026-12-13 | 见 `framework/evidence/W-040/sec-review.md`（acting）；复核当时真实 KVM 验收未运行 |
+
+2026-12-13 追加：独立 GNOME Wayland KVM guest 的真实桌面验收 10/10 PASS
+（快捷键开关、多句提交与收尾、白名单/终端/密码拒绝、应用切换取消、长会话、
+a11y 总线不可用失败关闭），证据见 `framework/evidence/W-040/README.md` §3；
+QA-11 由 `NOT_RUN` 更新为 PASS。

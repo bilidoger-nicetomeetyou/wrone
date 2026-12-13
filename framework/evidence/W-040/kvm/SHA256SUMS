@@ -1,0 +1,11 @@
+# W-040 KVM screenshots, 2026-12-13. PNGs are not committed to the public
+# repository (public wrone evidence excludes media); hashes identify the
+# private copies used for this run.
+08623a785dece68c56812bfa6866ff541205da9fe50c22765afa64c41f5b834c  w040-s10-no-a11y.png
+532d55abe766c2793589424433ae8fbde8d2c6a8edbdd1543507552c01ca93de  w040-s1-listening.png
+ff84d7908d73adca5250ec5b28bfa04d83bc511b11d410037ff047725ce58b4d  w040-s3-idle.png
+979aede8646a65c9447708426b69fa178ea835143eddaf1fbaa74d5390df9db3  w040-s4-calculator.png
+ab007bb38a4235c31d497bf4a9d6689e8b1168942aa4f47a95162b78da79dd12  w040-s5-terminal.png
+9de63118ca455c7b6fd931511d4d060a58739d1ca26b8cdead7003ae9a1caf95  w040-s6-password.png
+d598a01100c8f274a812e8a9e42494218e411e0e82d68a74489fcbc78d9219b4  w040-s8-settings.png
+8233963db8d2479895f9b5048b45de5abd8e5c2c2ce57931edda83173a0e3550  w040-s9-mid.png

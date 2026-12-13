@@ -13,8 +13,8 @@
 
 ## 1. 结论
 
-**SIGN-OFF（限 W-040 有界自动范围）；真实 GNOME Wayland KVM 验收
-NOT_RUN；W-040 保持 IN_PROGRESS。**
+**SIGN-OFF（限 W-040 有界自动范围）；复核当时真实 GNOME Wayland KVM
+验收 NOT_RUN，W-040 保持 IN_PROGRESS（后续结果见 §6）。**
 
 没有发现默认配置下“终端听写”或“聚焦自动开麦”的可用路径；仍有三项需要
 在真实桌面或后续卡片中确认/收紧的残余风险（SEC-2、SEC-3、SEC-4）。
@@ -88,3 +88,10 @@ NOT_RUN；W-040 保持 IN_PROGRESS。**
 - 真实 GNOME Wayland KVM 验收完成前，W-040 不得标记 DONE；完成时至少
   复测快速应用切换、终端白名单拒绝、关闭辅助功能总线后的失败关闭、第二次
   按键收尾。
+
+## 6. 追加：真实 KVM 验收（2026-12-13）
+
+真实 GNOME Wayland KVM guest 的 10 项验收全部 PASS（
+`logs/kvm-20261213/results.jsonl`）：终端配置校验拒绝且运行时拒绝、非白名单
+应用拒绝、应用切换取消且迟到文本 0 字符、辅助功能总线被真正阻断时热键失败
+关闭、恢复后可重新开始。未发现新的安全阻断项；SEC-1/SEC-2 仍为已披露残余。

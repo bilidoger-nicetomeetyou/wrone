@@ -2747,8 +2747,8 @@ bash scripts/verify-card.sh W-039
 ## W-040 快捷键连续听写与应用白名单
 
 - owner：IME（ARCH 集成；SEC 复核终端/白名单边界）
-- 状态：IN_PROGRESS（2026-12-13；代码、单元/集成门禁绿色；真实 GNOME
-  Wayland 快捷键投递与 AT-SPI 验收 `NOT_RUN`）
+- 状态：DONE（2026-12-13；代码、单元/集成门禁绿色；真实 GNOME Wayland
+  KVM 验收 10/10 PASS，见 `framework/evidence/W-040/README.md` §3）
 - 依赖：W-038（分支与连续采集设计）
 - 分支：`feat/w-040-continuous-shortcut`，基于
   `feat/w-038-continuous-terminal` 的 `9756583`
@@ -2814,8 +2814,8 @@ bash scripts/verify-card.sh W-039
    -- -D warnings`、`cargo test --workspace`、`bash scripts/verify-all.sh`
    全部 PASS；`bash scripts/verify-card.sh W-040` 无 FAIL。
 10. 真实 GNOME Wayland（KVM guest）：快捷键投递、AT-SPI 识别、多句提交、
-    第二次按键收尾、终端/非白名单拒绝。本机无 daemon/托盘，记为
-    `NOT_RUN`，完成前不得把 W-040 标为 DONE。
+    第二次按键收尾、终端/非白名单拒绝。2026-12-13 已在独立 KVM guest
+    完成 10/10 PASS（含密码框、应用切换、长会话与 a11y 失败关闭）。
 
 **验证命令**
 
@@ -2834,8 +2834,9 @@ cargo test -p wrone-ime --lib atspi -- --ignored --nocapture
 
 - `framework/evidence/W-040/README.md`：范围、设计、宿主复现步骤与结果。
 - `framework/evidence/W-040/verify.sh`：有界自动断言。
-- `framework/evidence/W-040/logs/`：有界门禁与宿主 AT-SPI 实时读取日志；
-  真实 Wayland 快捷键/多句/收尾日志待 KVM guest 运行。
+- `framework/evidence/W-040/logs/`：有界门禁、宿主 AT-SPI 实时读取日志，
+  以及 `kvm-20261213/` 的真实 KVM 10 项结果与驱动日志；截图按公开仓
+  媒体排除规则不提交，哈希见 `framework/evidence/W-040/kvm/SHA256SUMS`。
 - `framework/evidence/W-040/qa-review.md`、`sec-review.md`：非作者复核。
 
 ---
@@ -2883,4 +2884,4 @@ cargo test -p wrone-ime --lib atspi -- --ignored --nocapture
 | W-037 | UI | DONE（有界断言；原始选中文本断言 NOT_RUN） |
 | W-038 | IME | SUPERSEDED（由 W-040/ADR-020 取代） |
 | W-039 | UI | DONE（卸载完整性；自测、打包接线与宿主清理 PASS） |
-| W-040 | IME | IN_PROGRESS（快捷键连续听写 + 应用白名单；门禁绿色，KVM 验收 NOT_RUN） |
+| W-040 | IME | DONE（快捷键连续听写 + 应用白名单；门禁绿色，KVM 验收 10/10 PASS） |

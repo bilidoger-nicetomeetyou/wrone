@@ -91,7 +91,7 @@ else
   skip "AT-SPI live registry (no GNOME Wayland session / accessibility bus)"
 fi
 
-skip "real GNOME Wayland shortcut delivery, multi-sentence commits, second-tap finalization, terminal/non-allowlist denial (no daemon+desktop guest available)"
+skip "real GNOME Wayland shortcut delivery, multi-sentence commits, second-tap finalization, terminal/non-allowlist denial (headless host; KVM proof in logs/kvm-20261213, 10/10 PASS)"
 
 echo ""
 echo "W-040 checks: PASS=$PASS FAIL=$FAIL NOT_RUN=$NOT_RUN"

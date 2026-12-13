@@ -16,7 +16,7 @@
 
 ## 1. 结论
 
-**有界自动范围 PASS；W-040 保持 IN_PROGRESS。**
+**有界自动范围 PASS；W-040 复核当时保持 IN_PROGRESS（后续 KVM 结果见 §6）。**
 
 自动化断言、静态契约与定向测试均通过；真实 GNOME Wayland KVM 上的快捷键
 投递、多句提交、第二次按键收尾和终端/非白名单拒绝仍是 `NOT_RUN`（见
@@ -37,7 +37,7 @@ PASS。
 | QA-8 | 残余风险 | AT-SPI 每 250 ms 轮询；应用切换后短时间内可能仍看到旧身份。查询失败/超时发布空身份，按未知处理。 | 已记录在 README 与证据；真实 KVM 验收需覆盖快速切换。 |
 | QA-9 | 残余风险 | 终端排除是有限名单；用户若把未列入名单的终端加入白名单，仍可能被允许。默认白名单不含终端。 | 默认路径安全；建议后续用 AT-SPI 角色/进程身份增强，本卡不以“完整终端枚举”冒充绝对保证。 |
 | QA-10 | 已知限制 | LibreOffice 在 AT-SPI 只有应用级身份，默认白名单覆盖整个套件，不能只限 Writer。 | README 已明示；要收紧需窗口级身份，非本卡范围。 |
-| QA-11 | NOT_RUN | 真实 GNOME Wayland KVM：`Super+Alt+R` 投递、多句提交、第二次按键收尾、终端/非白名单拒绝、密码框拒绝、应用切换取消。 | 本机无 `virsh`/KVM guest、无已安装的 wrone daemon/tray/IBus 引擎；保持 `NOT_RUN`。 |
+| QA-11 | PASS（2026-12-13） | 真实 GNOME Wayland KVM：`Super+Alt+R` 投递、多句提交、第二次按键收尾、终端/非白名单拒绝、密码框拒绝、应用切换取消。 | 复核当时记为 `NOT_RUN`；后续在独立 KVM guest 完成 10/10 PASS，见 §6 与 `logs/kvm-20261213/results.jsonl`。 |
 
 ## 3. 断言复核
 
@@ -78,7 +78,14 @@ PASS。
 ## 5. 放行意见
 
 - 自动化/有界范围：**PASS**。
-- 真实桌面范围：**NOT_RUN**，W-040 继续 `IN_PROGRESS`。
+- 真实桌面范围：**NOT_RUN**（复核当时），W-040 继续 `IN_PROGRESS`。
 - 建议在 KVM 验收时优先复测：快速应用切换（Text Editor ↔ Ptyxis）、
   LibreOffice/Thunderbird 的 AT-SPI 名称、第二次按键最后一句提交、关闭
   辅助功能总线后的失败关闭。
+
+## 6. 追加：真实 KVM 验收（2026-12-13）
+
+真实 GNOME Wayland KVM guest 的 10 项验收已完成并全部 PASS，原始结果见
+`logs/kvm-20261213/results.jsonl` 与 `README.md` §3。覆盖本复核列出的
+第二次按键最后一句提交、非白名单/终端拒绝、快速应用切换取消与 a11y 总线
+不可用失败关闭。QA-11 由 `NOT_RUN` 更新为 PASS；W-040 转 `DONE`。

@@ -1,0 +1,26 @@
+14:28:11 W-040 acceptance start: checks=['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'] engine='wrone' clip=/home/user/wrone-assets/media/speech.wav sink=wrone-vm-sink bridge=10.0.2.2:8877
+14:28:11 warmup before checks
+14:28:25 warmup: commits 0 -> 1
+14:28:27 --- check 1 ---
+14:28:34 engine='wrone' active=['gnome-text-editor']
+14:28:35 [PASS] 1 hotkey starts continuous dictation :: {"state": "Listening", "pids": ["36505"], "engine": "wrone", "active": ["gnome-text-editor"]}
+14:28:36 --- check 2 ---
+14:28:51 [PASS] 2 two pauses commit two sentences without dropping capture :: {"commits_before": 1, "after_first": 2, "after_second": 3, "state_between": "Listening", "state_after": "Listening", "capture_pids": ["36505"], "text_chars": 44}
+14:28:52 --- check 3 ---
+14:28:56 [PASS] 3 second hotkey stops capture and drains :: {"stop_idle": true, "capture_stopped": true, "stop_mid_speech": true, "commits_before": 3, "commits_after": 4, "text_chars": 54}
+14:28:57 --- check 4 ---
+14:29:04 [PASS] 4 non-allowlisted app: hotkey does not start dictation :: {"state": "Idle", "pids": [], "active": ["gnome-calculator"]}
+14:29:05 --- check 5 ---
+14:29:11 [PASS] 5 terminal rejected even when allowlisted :: {"config_rc": 1, "config_out": "Error: configuration error: ime.continuous_apps cannot contain terminal app \"gnome-terminal\"; terminals are permanently excluded", "state": "Idle", "pids": [], "active": ["org.gnome.Terminal"]}
+14:29:12 --- check 6 ---
+14:29:25 [PASS] 6 password and PIN clients reject the hotkey :: {"state": "Idle", "pids": [], "password_inserts": 0, "pin_state": "Idle", "pin_pids": [], "pin_inserts": 0}
+14:29:26 --- check 7 ---
+14:29:40 [PASS] 7 app switch cancels session and drops late text :: {"switched": true, "cancelled": true, "commits_before": 4, "commits_after": 4, "late_text_chars": 0}
+14:29:41 --- check 8 ---
+14:29:45 [PASS] 8 settings window renders the dictation fields :: {"active": ["wrone-settings"], "shot": "w040-s8-settings.png"}
+14:29:46 --- check 9 ---
+14:33:02 [PASS] 9 multi-minute session without timeout :: {"commits": 20, "state_samples": ["Listening"], "capture_pids_start": ["37133"], "capture_pids_end": ["37133"], "failures": [], "stopped": true, "shots": 1}
+14:33:03 --- check 10 ---
+14:33:47 a11y unavailable=True mask_rc=0 chmod_rc=0
+14:36:10 [PASS] 10 AT-SPI unavailable fails closed :: {"unavailable": true, "mask_rc": 0, "chmod_rc": 0, "state_without_a11y": "Idle", "pids_without_a11y": [], "recovered": true, "active": ["gnome-text-editor"]}
+14:36:11 W-040 acceptance done: failures=0

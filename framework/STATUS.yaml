@@ -4,7 +4,7 @@
 project: WRONE
 baseline: WRONE-000
 updated: 2026-12-13
-phase: M7 GA 发布（v1.0.0 GA 与 v1.0.1 均已发布）；W-040 快捷键连续听写与应用白名单 IN_PROGRESS（真实 KVM 验收 NOT_RUN，未发布）
+phase: M7 GA 发布（v1.0.0 GA 与 v1.0.1 均已发布）；W-040 快捷键连续听写与应用白名单 DONE（2026-12-13，KVM 验收 10/10 PASS）
 overall: IN_PROGRESS
 
 environment:
@@ -25,7 +25,7 @@ milestones:
   M2: { name: 两遍语音听写, status: IN_PROGRESS }
   M3: { name: LLM 润色, status: DONE }
   M4: { name: TTS 朗读（Kokoro + HQ）, status: DONE }
-  M5: { name: 触发架构与产品化（ADR-020 快捷键连续听写 + 应用白名单）, status: IN_PROGRESS }
+  M5: { name: 触发架构与产品化（ADR-020 快捷键连续听写 + 应用白名单）, status: DONE }
   M6: { name: 打包与交付（preview.2）, status: DONE }
   M7: { name: GA 验收与 v1.0.0 发布, status: IN_PROGRESS }
 
@@ -69,7 +69,7 @@ cards:
   W-037: { title: 托盘朗读选中文本/最近转写闭环（缺陷卡）, owner: UI, status: DONE, depends: W-017/W-024, note: "删除始终失败的 Read selection aloud，替换为 Read latest transcript；无数据通知、提交后朗读、Stop speaking 与隐私边界 PASS；可听播放/物理点击/原始选中文本断言 NOT_RUN", evidence: framework/evidence/W-037/ }
   W-038: { title: 连续听写与终端显式开关, owner: IME, status: SUPERSEDED, depends: W-004/W-005/W-034/W-036, note: "ADR-019；连续再启动与终端显式开关由 W-040/ADR-020 取消；历史实现保留在 feat/w-038-continuous-terminal", evidence: framework/evidence/W-038/ }
   W-039: { title: 卸载完整性与用户级状态清理（缺陷卡）, owner: UI, status: DONE, depends: W-018/W-025, note: "apt remove 只删 /usr；wrone-uninstall 停止/禁用用户单元、结束残留进程、按清单删除并支持 --purge-data；包内 postrm 提示用户级路径", evidence: framework/evidence/W-039/ }
-  W-040: { title: 快捷键连续听写与应用白名单, owner: IME, status: IN_PROGRESS, depends: W-038, note: "ADR-020；删除聚焦自动录音与终端听写；ime.continuous_hotkey 默认 Super+Alt+R；ime.continuous_apps 默认 Text Editor/LibreOffice/Thunderbird；有界队列；AT-SPI 应用切换取消；自动化门禁 PASS，真实 GNOME Wayland KVM 验收 NOT_RUN", evidence: framework/evidence/W-040/ }
+  W-040: { title: 快捷键连续听写与应用白名单, owner: IME, status: DONE, depends: W-038, note: "ADR-020；删除聚焦自动录音与终端听写；ime.continuous_hotkey 默认 Super+Alt+R；ime.continuous_apps 默认 Text Editor/LibreOffice/Thunderbird；有界队列；AT-SPI 应用切换取消；自动化门禁 PASS，真实 GNOME Wayland KVM 验收 10/10 PASS（快捷键开关/多句/收尾/白名单/终端/密码/切换/长会话/a11y 失败关闭）", evidence: framework/evidence/W-040/ }
 
 releases:
   current: 0.2.0-preview.2
