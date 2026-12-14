@@ -31,7 +31,7 @@ limitations.
   It remains limited to `ime.continuous_apps`, excludes terminals and
   sensitive fields, and the checkbox resets to off on every new focus,
   session end, error or app change.
-- Only a plain primary-button click is accepted; panel sender, focus epoch and
+- Only a plain primary-button click is accepted; `ibus-daemon` sender, focus epoch and
   bar visibility are validated, and repeated or late clicks are ignored.
 - Tray controls still expose no dictation entry point.
 
