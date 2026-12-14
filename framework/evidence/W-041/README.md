@@ -88,6 +88,8 @@ bash framework/evidence/W-041/verify.sh
   `logs/kvm-20261214/SHA256SUMS`，文本日志见同目录
   `journal-rc6.txt`、`journal-rc7-debug.txt`、`journal-rc7-release.txt`、
   `ibus-engine-debug.txt`、`forged-sender.txt`、`release-reset.txt`。
+- 文本日志按公开仓脱敏规则只替换了验收机家目录和主机名（`/home/user`、
+  `wrone-host`）；命令、时间、输出与判定未改。
 - 口径说明：rc6 的合成 GTK4 测试窗在 rc7 引擎替换并重启后不再获得带
   `FocusIn` 的 IBus context（打字仍可用，`context_chars=0`），这是测试
   harness 的回归，不是产品回归。非白名单/密码字段的 rc7 代码路径与本
