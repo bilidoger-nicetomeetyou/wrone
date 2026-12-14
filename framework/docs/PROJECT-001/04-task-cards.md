@@ -2885,3 +2885,137 @@ cargo test -p wrone-ime --lib atspi -- --ignored --nocapture
 | W-038 | IME | SUPERSEDED（由 W-040/ADR-020 取代） |
 | W-039 | UI | DONE（卸载完整性；自测、打包接线与宿主清理 PASS） |
 | W-040 | IME | DONE（快捷键连续听写 + 应用白名单；门禁绿色，KVM 验收 10/10 PASS） |
+| W-041 | IME | DONE（浮窗单句/连续听写；ADR-021；KVM 断言 1–18 PASS，两个环境项 NOT_RUN） |
+
+---
+
+## W-041 浮窗单句/连续听写（移除快捷键）
+
+- owner：IME（UI 协作；QA/SEC 复核）
+- 状态：DONE（2026-12-14；ADR-021 Accepted；有界门禁 PASS=24 FAIL=0
+  NOT_RUN=4；真实 GNOME Wayland KVM 断言 1–18 PASS。LibreOffice/
+  Thunderbird 未安装、托盘图标无 StatusNotifierWatcher，均 `NOT_RUN`；
+  独立第三方签字不可得）
+- 依赖：W-040（连续听写、白名单、焦点守卫）
+- 分支：`feat/w-041-floating-dictation-bar`
+- ADR：`framework/docs/adr/ADR-021-floating-dictation-bar.md`
+
+## 范围
+
+- 在 Wrone 为当前 IBus 引擎且输入框聚焦时，用 IBus lookup table 显示
+  两行浮窗：
+  - 第一行：`▶ 开始听写` / `■ 停止听写`，选中高亮、较宽；
+  - 第二行：`☐ 连续` / `☑ 连续`，小号复选框，只有连续可用时显示。
+- 新增 `DictationMode::Single`：强制 VAD，一句自动停、提交；也支持
+  用户点停止提前收尾。
+- 单句不检查 `ime.continuous_apps`；终端、非白名单应用、普通输入框都可用。
+- PASSWORD/PIN/PRIVATE/HIDDEN_TEXT 字段也允许单句，但走 raw 模式：
+  不发送 partial preedit、不经过 LLM、不写转写历史，只提交最终 ASR 原文；
+  浮窗只显示开始/停止，不显示连续行。
+- 连续仍走 `DictationMode::Continuous`，只在白名单应用、非终端、非
+  PASSWORD/PIN/PRIVATE/HIDDEN_TEXT 时显示勾选。
+- 连续勾选每次重置为关闭；取消勾选等同停止。
+- 移除 `ime.continuous_hotkey` 及 `Super+Alt+R` 的引擎处理、设置 UI、
+  配置示例和文档；旧 TOML 忽略该键。
+- 浮窗点击只接受标准左键；校验 `ibus-daemon`（当前 `org.freedesktop.IBus`
+  所有者）发送者、当前焦点、浮窗可见性；忽略启动/收尾中的重复点击与
+  迟到点击。
+- 浮窗只在 Wrone 已是当前输入法时出现；不做自动切换/恢复输入法。
+- 托盘不提供单句/连续启动入口，避免绕过 IME 策略。
+
+## 非范围
+
+- GNOME Shell 扩展、`wlr-layer-shell`、XWayland override-redirect 窗口。
+- 自动 `SetGlobalEngine` 切换/恢复输入法。
+- 连续勾选持久化、浮窗位置/自动隐藏偏好。
+- 侧键、宏键、触摸板手势、托盘手势。
+- 终端连续听写（仍永久排除）。
+- 纯键盘启动入口/a11y 替代方案（已知缺口，后续任务/GFI）。
+
+## 触达文件
+
+- `crates/wrone-foundation/src/ipc.rs`：`DictationMode::Single`；
+  `StartDictation { mode, raw }`（`raw` 带 serde 默认 false）及往返测试。
+- `crates/wrone-foundation/src/config.rs`：删除 `continuous_hotkey`；
+  `ImeConfig`/校验/默认值/测试更新；旧 TOML 兼容。
+- `crates/wrone-foundation/src/apps.rs`：删除 `parse_hotkey_letter` 及测试
+  （若不再被其他调用方使用）。
+- `crates/wrone-ime/src/lib.rs`：浮窗状态、单句/连续启动、勾选重置、
+  左键/迟到点击过滤、焦点取消、移除快捷键状态；敏感内容识别与 raw 标记；
+  raw 会话不发送 `UpdatePreedit`。
+- `crates/wrone-ime/src/service.rs`：`IBusLookupTable` 序列化、
+  `UpdateLookupTable`/`HideLookupTable`/`UpdateAuxiliaryText` 效果、
+  `CandidateClicked` 订阅与 sender 校验。
+- `crates/wrone-ime/src/main.rs`：策略加载不再读取 hotkey；测试更新。
+- `crates/wrone-ime/tests/focus_dictation_dbus.rs`：浮窗 D-Bus 集成测试。
+- `crates/wrone-core/src/runtime.rs`：`Single` 强制 VAD、一句结束、
+  停止收尾；raw 会话跳过 LLM/历史；既有 continuous 测试保持。
+- `crates/wrone-core/src/pipeline.rs`：raw 路径复用现有状态迁移，但跳过
+  `rewrite_or_passthrough` 与 `record_history`，`FinalText.used_llm=false`。
+- `crates/wrone-core/src/daemon.rs`：`StartDictation { mode: Single, raw }`
+  路由与测试；`DictationOperations::start_dictation` 签名更新。
+- `crates/wrone-core/src/config_apply.rs`：热更新字段从 8 个改为 7 个；
+  删除 hotkey 合并/测试。
+- `crates/wrone-ui/src/settings/{form,gtk_ui}.rs`：删除快捷键输入框；
+  更新连续白名单说明。
+- `crates/wrone-ui/src/tray/*`：确认无听写启动入口（只保留状态/朗读）。
+- `packaging/config.toml.example`、`README.md`、`CHANGELOG.md`、
+  `RELEASE-NOTES.md`：入口/快捷键/浮窗说明。
+- `framework/freeze/FROZEN-baseline.yaml`：F-09/F-11 修订。
+- `framework/docs/adr/ADR-020-continuous-shortcut-and-app-allowlist.md`：
+  标注第 2 节被 ADR-021 取代。
+- `framework/evidence/W-041/`：证据与 KVM 验收索引。
+
+## 验收断言
+
+1. Wrone 为当前 IBus 引擎时，聚焦任意文本输入框会出现两行浮窗；
+   不点击不发送 `StartDictation`、不开麦。
+2. 未勾连续点“开始”发送 `StartDictation { mode: Single, raw: false }`
+   （普通字段）；说一句后强制 VAD 自动停止、提交、按钮回“开始”；
+   点“停止”可提前收尾。
+3. 单句在终端、非白名单应用、普通输入框都可用；连续行在这些地方隐藏。
+4. PASSWORD/PIN/PRIVATE/HIDDEN_TEXT 字段可单句，但发送
+   `StartDictation { mode: Single, raw: true }`；不产生 `UpdatePreedit`
+   效果；不调用 LLM；`privacy.retain_history=true` 时也不写历史；
+   `FinalText` 等于 ASR 原文；连续行隐藏。
+5. 连续行只在前台应用匹配 `ime.continuous_apps`、非终端、非
+   PASSWORD/PIN/PRIVATE/HIDDEN_TEXT 时显示；勾选后点“开始”发送
+   `Continuous`；每句提交后回到监听；点“停止”或取消勾选后收尾回 Idle。
+6. 连续勾选在新焦点/`FocusOut`/`Disable`/`Reset`/单句结束/连续停止/
+   错误/应用切换后为关闭。
+7. 浮窗点击只接受 `button == 1`、无修饰键；中键/右键/侧键/宏键忽略；
+   `CandidateClicked` 不是来自当前 `org.freedesktop.IBus` 所有者（由
+   `ibus-daemon` 转发）时忽略；浮窗已隐藏或焦点 epoch 已变化时忽略。
+8. `Super+Alt+R` 不再启动/停止听写；`ime.continuous_hotkey` 从配置、
+   设置 UI、示例和文档移除；旧 TOML 仍能加载。
+9. 托盘没有单句/连续启动入口；CLI 诊断入口不作为产品路径。
+10. 焦点切换/`FocusOut`/`Disable`/`Reset`/应用切换取消并丢弃迟到文本；
+    现有 epoch/`CurrentInputContext` 提交守卫不回归。
+11. `cargo fmt --all -- --check`、`cargo clippy --workspace --all-targets
+    -- -D warnings`、`cargo test --workspace`、`bash scripts/verify-all.sh`
+    全部 PASS；`bash scripts/verify-card.sh W-041` 无 FAIL。
+12. 真实 GNOME Wayland KVM：浮窗出现/点击/单句自动提交/连续多句/
+    取消勾选/停止/终端/非白名单/敏感字段 raw/快捷键失效/托盘无绕过，
+    全部有截图或日志证据（截图按媒体排除规则不提交）。
+
+## 验证命令
+
+```bash
+RUSTUP_TOOLCHAIN=stable cargo fmt --all -- --check
+RUSTUP_TOOLCHAIN=stable cargo clippy --workspace --all-targets -- -D warnings
+RUSTUP_TOOLCHAIN=stable cargo test --workspace
+RUSTUP_TOOLCHAIN=stable cargo check -p wrone-ui --features gui
+bash scripts/verify-all.sh
+bash scripts/verify-card.sh W-041
+```
+
+真实桌面验收复用 `framework/evidence/W-040/kvm/` 的 QEMU/GNOME Wayland
+harness；新增鼠标点击桥（QMP 绝对坐标）与浮窗截图/OCR/提交断言。
+
+## 证据
+
+- `framework/evidence/W-041/README.md`：范围、设计、复现步骤、结果。
+- `framework/evidence/W-041/verify.sh`：有界自动断言。
+- `framework/evidence/W-041/logs/`：门禁与 KVM 日志。
+- 截图按公开仓媒体排除规则不提交，哈希入 `SHA256SUMS`。
+- `qa-review.md`、`sec-review.md`：非作者复核。

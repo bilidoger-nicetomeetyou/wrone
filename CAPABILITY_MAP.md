@@ -377,7 +377,7 @@ DRAFT → READY → IN_PROGRESS → VERIFIED → DONE
 | F-08 | 性能预算按发布实测；不达标不得进默认档 | 体验 |
 | F-09 | GNOME Wayland 优先；不依赖 wlr-layer-shell | 平台现实 |
 | F-10 | 任务卡未过门禁不得 `DONE`；证据可复现 | 交付纪律 |
-| F-11 | 禁止焦点触发自动录音；连续听写仅由 Wrone 为当前 IBus 引擎时 `ime.continuous_hotkey` 的按下/松开开关启动；仅 `ime.continuous_apps` 白名单应用可启动，终端永久排除；PASSWORD/PIN/PRIVATE/HIDDEN_TEXT 继续排除；焦点/应用切换必须取消且不得跨应用提交 | 防止文本丢到未知焦点，避免敏感输入被录音 |
+| F-11 | 禁止焦点触发自动录音；听写仅由 Wrone 为当前 IBus 引擎时浮窗的“开始”按钮启动；单句可用于任意字段，敏感字段走 raw（无 partial preedit、无 LLM、无历史）；连续仅 `ime.continuous_apps` 白名单应用可启动，终端与敏感字段永久排除；`Super+Alt+R`/`ime.continuous_hotkey` 已移除；浮窗只接受标准左键并校验 `ibus-daemon`（当前 `org.freedesktop.IBus` 所有者）发送者/焦点/可见性；焦点/应用切换必须取消且不得跨应用提交 | 防止文本丢到未知焦点，避免敏感输入被录音 |
 | F-12 | 高质量二次 ASR 不得阻塞 partial；失败/超时沿用流式 final，并记录原因 | 质量与可用性平衡 |
 | F-13 | HQ TTS 不静默降档；`auto` 降档必须可见；禁止回落系统 TTS | 质量契约与 F-02 |
 

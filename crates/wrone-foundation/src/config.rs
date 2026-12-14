@@ -158,9 +158,6 @@ impl Default for PrivacyConfig {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct ImeConfig {
-    /// Toggle continuous dictation with `Super+Alt+<letter>`. The default is
-    /// `Super+Alt+R`; only one ASCII letter is accepted.
-    pub continuous_hotkey: String,
     /// Applications allowed to start continuous dictation. Entries match the
     /// IBus client description (`gtk4-im:<program>`), a Flatpak app ID, a Snap
     /// name or an executable basename. Terminals are rejected even when
@@ -171,7 +168,6 @@ pub struct ImeConfig {
 impl Default for ImeConfig {
     fn default() -> Self {
         Self {
-            continuous_hotkey: "Super+Alt+R".to_string(),
             continuous_apps: crate::apps::default_continuous_apps(),
         }
     }
@@ -311,7 +307,6 @@ impl WroneConfig {
                 "privacy.history_limit must be <= 10000".into(),
             ));
         }
-        crate::apps::parse_hotkey_letter(&self.ime.continuous_hotkey)?;
         if self.ime.continuous_apps.len() > 64 {
             return Err(WroneError::Config(
                 "ime.continuous_apps must contain at most 64 entries".into(),
@@ -526,9 +521,8 @@ mod tests {
     }
 
     #[test]
-    fn continuous_shortcut_defaults_are_scoped() {
+    fn continuous_allowlist_defaults_are_scoped() {
         let config = WroneConfig::default();
-        assert_eq!(config.ime.continuous_hotkey, "Super+Alt+R");
         for app in [
             "gnome-text-editor",
             "soffice",
@@ -545,15 +539,7 @@ mod tests {
     }
 
     #[test]
-    fn config_rejects_invalid_hotkey_and_terminal_apps() {
-        let mut config = WroneConfig::default();
-        config.ime.continuous_hotkey = "Ctrl+Alt+R".into();
-        assert!(config.validate().is_err());
-
-        let mut config = WroneConfig::default();
-        config.ime.continuous_hotkey = "Super+Alt+1".into();
-        assert!(config.validate().is_err());
-
+    fn config_rejects_terminal_apps() {
         let mut config = WroneConfig::default();
         config.ime.continuous_apps.push("ptyxis".into());
         let error = config.validate().unwrap_err().to_string();
@@ -576,14 +562,27 @@ mod tests {
     }
 
     #[test]
-    fn continuous_keys_round_trip_through_toml() {
+    fn continuous_apps_round_trip_through_toml() {
         let mut config = WroneConfig::default();
-        config.ime.continuous_hotkey = "Super+Alt+Q".into();
         config.ime.continuous_apps = vec!["firefox".into(), "org.mozilla.Thunderbird".into()];
         let text = toml::to_string_pretty(&config).unwrap();
         let loaded: WroneConfig = toml::from_str(&text).unwrap();
         loaded.validate().unwrap();
         assert_eq!(loaded.ime, config.ime);
+    }
+
+    #[test]
+    fn removed_hotkey_key_is_ignored_on_load() {
+        let text = r#"
+[ime]
+continuous_hotkey = "Super+Alt+Q"
+continuous_apps = ["firefox"]
+"#;
+        let config: WroneConfig = toml::from_str(text).unwrap();
+        config.validate().unwrap();
+        assert_eq!(config.ime.continuous_apps, vec!["firefox".to_string()]);
+        let saved = toml::to_string_pretty(&config).unwrap();
+        assert!(!saved.contains("continuous_hotkey"), "{saved}");
     }
 
     #[test]

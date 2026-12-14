@@ -125,7 +125,6 @@ fn build_form_window(app: &adw::Application, options: &SettingsOptions, draft: S
     let dictation = adw::PreferencesGroup::builder()
         .title(SETTINGS_GROUPS[5])
         .build();
-    dictation.add(&widgets.continuous_hotkey);
     dictation.add(&widgets.continuous_apps);
     page.add(&dictation);
 
@@ -290,7 +289,6 @@ struct FormWidgets {
     log_transcripts: adw::SwitchRow,
     retain_history: adw::SwitchRow,
     history_limit: NumericRow,
-    continuous_hotkey: adw::EntryRow,
     continuous_apps: adw::EntryRow,
 }
 
@@ -370,10 +368,6 @@ impl FormWidgets {
                 0,
                 default_u32(&draft.history_limit, 100) as f64,
             ),
-            continuous_hotkey: entry_row(
-                "Continuous dictation shortcut (Super+Alt+letter)",
-                &draft.continuous_hotkey,
-            ),
             continuous_apps: entry_row(
                 "Allowed apps (comma-separated; terminals are always excluded)",
                 &draft.continuous_apps,
@@ -399,7 +393,6 @@ impl FormWidgets {
         draft.log_transcripts = self.log_transcripts.is_active();
         draft.retain_history = self.retain_history.is_active();
         draft.history_limit = format!("{:.0}", self.history_limit.value());
-        draft.continuous_hotkey = self.continuous_hotkey.text().to_string();
         draft.continuous_apps = self.continuous_apps.text().to_string();
     }
 }

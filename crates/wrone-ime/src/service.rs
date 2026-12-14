@@ -15,6 +15,7 @@ use anyhow::{Context, Result, bail};
 use serde::Serialize;
 use tokio::sync::mpsc::UnboundedSender;
 use wrone_foundation::ipc::Request;
+use zbus::names::BusName;
 use zbus::zvariant::{DynamicType, ObjectPath, OwnedObjectPath, StructureBuilder, Value};
 
 use crate::{Effect, EngineCore, EngineEffect, EngineOutcome, MAX_ENGINE_OBJECTS};
@@ -61,6 +62,25 @@ impl EngineHandle {
                 "wrone: IPC worker is not running",
             ));
         }
+    }
+
+    /// GNOME Shell closes the candidate popup on the click that gives a text
+    /// field focus, and may also close it on the click that lands on a row.
+    /// Re-send the table shortly after the pointer event so the bar stays
+    /// visible for mouse users, without a periodic refresh.
+    fn refresh_bar_after_click(&self) {
+        let handle = self.clone();
+        let epoch = self.with_core(|core| core.focus_epoch());
+        tokio::spawn(async move {
+            tokio::time::sleep(Duration::from_millis(300)).await;
+            let outcome = handle.with_core(|core| {
+                if core.focus_epoch() != epoch {
+                    return EngineOutcome::default();
+                }
+                core.refresh_ui()
+            });
+            handle.dispatch(outcome);
+        });
     }
 }
 
@@ -141,12 +161,47 @@ impl IbusEngine {
         }
     }
 
+    /// Candidate clicks are forwarded by `ibus-daemon`, which owns
+    /// `org.freedesktop.IBus`; reject direct calls from any other peer. The
+    /// engine core additionally checks that the bar is visible and that the
+    /// focus/session still match.
+    #[zbus(name = "CandidateClicked")]
+    async fn candidate_clicked(
+        &self,
+        #[zbus(header)] header: zbus::message::Header<'_>,
+        #[zbus(connection)] connection: &zbus::Connection,
+        index: u32,
+        button: u32,
+        state: u32,
+    ) {
+        if !sender_is_ibus_daemon(connection, header.sender()).await {
+            tracing::warn!(
+                sender = header
+                    .sender()
+                    .map(|name| name.as_str())
+                    .unwrap_or("<none>"),
+                local = connection
+                    .unique_name()
+                    .map(|name| name.as_str())
+                    .unwrap_or("<none>"),
+                "rejecting CandidateClicked from a non-IBus peer"
+            );
+            return;
+        }
+        let outcome = self
+            .handle
+            .with_core(|core| core.candidate_clicked(index, button, state));
+        self.handle.dispatch_parts(outcome.effects, outcome.request);
+        self.handle.refresh_bar_after_click();
+    }
+
     #[zbus(name = "FocusIn")]
     fn focus_in(&self) {
         let outcome = self
             .handle
             .with_core(|core| core.focus_in(&self.handle.path));
         self.handle.dispatch(outcome);
+        self.handle.refresh_bar_after_click();
     }
 
     #[zbus(name = "FocusInId")]
@@ -155,6 +210,7 @@ impl IbusEngine {
             .handle
             .with_core(|core| core.focus_in_id(&self.handle.path, &object_path, &client));
         self.handle.dispatch(outcome);
+        self.handle.refresh_bar_after_click();
     }
 
     #[zbus(name = "FocusOut")]
@@ -177,6 +233,10 @@ impl IbusEngine {
     fn reset(&self) {
         let outcome = self.handle.with_core(|core| core.reset(&self.handle.path));
         self.handle.dispatch(outcome);
+        // Applications send `Reset` on a click inside the same field, and
+        // GNOME Shell closes the candidate popup on that click. Re-send the
+        // bar shortly afterwards so it does not disappear until focus moves.
+        self.handle.refresh_bar_after_click();
     }
 
     #[zbus(name = "Enable")]
@@ -299,7 +359,7 @@ pub async fn emit_effects_on(
                 Err(poisoned) => poisoned.into_inner(),
             };
             (
-                core.effect_is_current(effect.target.as_deref(), effect.epoch, &effect.effect),
+                core.effect_is_current(&effect),
                 core.focused_context().map(str::to_owned),
             )
         };
@@ -335,7 +395,7 @@ pub async fn emit_effects_on(
                     Ok(core) => core,
                     Err(poisoned) => poisoned.into_inner(),
                 };
-                core.effect_is_current(effect.target.as_deref(), effect.epoch, &effect.effect)
+                core.effect_is_current(&effect)
             };
             if !still_current {
                 continue;
@@ -389,6 +449,48 @@ async fn current_input_context(connection: &zbus::Connection, bus_name: &str) ->
     Some(reply.to_string())
 }
 
+/// Whether `sender` is allowed to drive the floating bar.
+///
+/// Ubuntu's ibus-daemon runs a private D-Bus bus for its engines and is also
+/// the bus daemon itself. A forwarded `CandidateClicked` therefore carries the
+/// reserved sender `org.freedesktop.DBus`, and the daemon may not own the
+/// well-known `org.freedesktop.IBus` name on that private bus, so an owner-only
+/// check rejects every real click. The reserved name cannot be claimed by an
+/// ordinary client, and all other peers still have to match the current
+/// `org.freedesktop.IBus` owner (the session-bus topology).
+fn is_ibus_sender(sender: Option<&zbus::names::UniqueName<'_>>, owner: Option<&str>) -> bool {
+    let Some(sender) = sender else {
+        return false;
+    };
+    if sender.as_str() == "org.freedesktop.DBus" {
+        return true;
+    }
+    owner.is_some_and(|owner| owner == sender.as_str())
+}
+
+async fn sender_is_ibus_daemon(
+    connection: &zbus::Connection,
+    sender: Option<&zbus::names::UniqueName<'_>>,
+) -> bool {
+    if is_ibus_sender(sender, None) {
+        return true;
+    }
+    let Ok(bus_name) = BusName::try_from(IBUS_BUS_NAME) else {
+        return false;
+    };
+    let Ok(dbus) = zbus::fdo::DBusProxy::new(connection).await else {
+        tracing::warn!("cannot query the bus daemon for the IBus owner");
+        return false;
+    };
+    match dbus.get_name_owner(bus_name).await {
+        Ok(owner) => is_ibus_sender(sender, Some(owner.as_str())),
+        Err(err) => {
+            tracing::warn!(error = %err, "cannot resolve the IBus daemon owner");
+            false
+        }
+    }
+}
+
 async fn emit_one(connection: &zbus::Connection, effect: &EngineEffect) {
     let path = match effect.target.as_deref() {
         Some(target) => match ObjectPath::try_from(target) {
@@ -425,6 +527,36 @@ async fn emit_one(connection: &zbus::Connection, effect: &EngineEffect) {
             let body = (ibus_text(text),);
             emit(connection, &path, "CommitText", &body).await;
         }
+        Effect::UpdateLookupTable(table) => {
+            let Some(path) = path else {
+                tracing::warn!("lookup-table effect without a target engine");
+                return;
+            };
+            let body = (ibus_lookup_table(table), true);
+            emit(connection, &path, "UpdateLookupTable", &body).await;
+        }
+        Effect::HideLookupTable => {
+            let Some(path) = path else {
+                tracing::warn!("lookup-table effect without a target engine");
+                return;
+            };
+            emit(connection, &path, "HideLookupTable", &()).await;
+        }
+        Effect::UpdateAuxiliaryText(text) => {
+            let Some(path) = path else {
+                tracing::warn!("auxiliary-text effect without a target engine");
+                return;
+            };
+            let body = (ibus_text(text), true);
+            emit(connection, &path, "UpdateAuxiliaryText", &body).await;
+        }
+        Effect::HideAuxiliaryText => {
+            let Some(path) = path else {
+                tracing::warn!("auxiliary-text effect without a target engine");
+                return;
+            };
+            emit(connection, &path, "HideAuxiliaryText", &()).await;
+        }
         Effect::Notify(message) => notify(message),
     }
 }
@@ -455,6 +587,33 @@ fn ibus_text(text: &str) -> Value<'static> {
     Value::Value(Box::new(Value::Structure(text)))
 }
 
+/// Serialize the floating bar as a native `IBusLookupTable`.
+///
+/// The wire format is `(s a{sv} u u b b i av av)`: class name, attachments,
+/// page size, cursor position, cursor visibility, round, orientation,
+/// candidates and labels. Each candidate/label is a variant holding an
+/// `IBusText`.
+fn ibus_lookup_table(table: &crate::LookupTable) -> Value<'static> {
+    let attachments = || Value::from(HashMap::<String, Value<'static>>::new());
+    let candidates: Vec<Value<'static>> =
+        table.rows.iter().map(|row| ibus_text(&row.text)).collect();
+    let labels: Vec<Value<'static>> = table.rows.iter().map(|row| ibus_text(&row.label)).collect();
+    let lookup = StructureBuilder::new()
+        .add_field("IBusLookupTable")
+        .append_field(attachments())
+        .add_field(table.rows.len() as u32)
+        .add_field(table.cursor_pos)
+        .add_field(table.cursor_visible)
+        .add_field(false)
+        // Vertical orientation: GNOME Shell stacks the rows.
+        .add_field(1i32)
+        .append_field(Value::from(candidates))
+        .append_field(Value::from(labels))
+        .build()
+        .expect("IBusLookupTable is a non-empty structure");
+    Value::Value(Box::new(Value::Structure(lookup)))
+}
+
 async fn emit<B>(connection: &zbus::Connection, path: &ObjectPath<'_>, member: &str, body: &B)
 where
     B: Serialize + DynamicType,
@@ -480,6 +639,22 @@ fn notify(message: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_ibus_daemon_or_the_private_bus_may_drive_the_bar() {
+        let bus = zbus::names::UniqueName::try_from("org.freedesktop.DBus").unwrap();
+        let owner = zbus::names::UniqueName::try_from(":1.4").unwrap();
+        let other = zbus::names::UniqueName::try_from(":1.5").unwrap();
+
+        assert!(is_ibus_sender(Some(&bus), None), "private bus daemon");
+        assert!(is_ibus_sender(Some(&owner), Some(":1.4")), "IBus owner");
+        assert!(
+            !is_ibus_sender(Some(&owner), Some(":1.5")),
+            "owner mismatch"
+        );
+        assert!(!is_ibus_sender(Some(&other), None), "unowned peer");
+        assert!(!is_ibus_sender(None, Some(":1.4")), "missing sender");
+    }
 
     #[test]
     fn ibus_text_uses_the_serialized_object_wire_format() {
@@ -512,5 +687,44 @@ mod tests {
         assert_eq!(commit.signature().to_string(), "(v)");
         let preedit = (ibus_text("你好"), 2u32, true, 0u32);
         assert_eq!(preedit.signature().to_string(), "(vubu)");
+    }
+
+    #[test]
+    fn lookup_table_uses_the_serialized_object_wire_format() {
+        let table = crate::LookupTable {
+            rows: vec![
+                crate::LookupRow {
+                    label: "\u{200b}".into(),
+                    text: "▶ 开始听写".into(),
+                },
+                crate::LookupRow {
+                    label: "☐".into(),
+                    text: "连续".into(),
+                },
+            ],
+            cursor_pos: 0,
+            cursor_visible: true,
+        };
+        let value = ibus_lookup_table(&table);
+        let Value::Value(inner) = value else {
+            panic!("IBusLookupTable payload must be a variant");
+        };
+        let Value::Structure(lookup) = *inner else {
+            panic!("IBusLookupTable variant must hold a structure");
+        };
+        assert_eq!(lookup.signature().to_string(), "(sa{sv}uubbiavav)");
+        let fields = lookup.fields();
+        assert_eq!(fields[0], Value::from("IBusLookupTable"));
+        assert_eq!(fields[2], Value::from(2u32), "page size");
+        assert_eq!(fields[3], Value::from(0u32), "cursor position");
+        assert_eq!(fields[4], Value::from(true), "cursor visible");
+        assert_eq!(fields[5], Value::from(false), "round");
+        assert_eq!(fields[6], Value::from(1i32), "vertical orientation");
+        assert_eq!(fields[7].value_signature().to_string(), "av");
+        assert_eq!(fields[8].value_signature().to_string(), "av");
+        assert_eq!(
+            (ibus_lookup_table(&table), true).signature().to_string(),
+            "(vb)"
+        );
     }
 }

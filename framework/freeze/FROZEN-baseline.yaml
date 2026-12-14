@@ -44,13 +44,13 @@ freeze:
     rule: ASR RTF、LLM p95、TTS 首包、峰值 RSS/VRAM 必须实测；不达标不得进入默认档。
   - id: F-09
     title: GNOME Wayland 优先
-    rule: 不依赖 wlr-layer-shell；反馈使用 IBus preedit、托盘与通知。
+    rule: 不依赖 wlr-layer-shell；允许使用 IBus lookup table 作为输入法浮窗；浮窗只在 Wrone 为当前 IBus 引擎且输入框聚焦时显示，不创建抢焦点窗口，不做自动输入法切换；其余反馈使用 IBus preedit、托盘与通知。
   - id: F-10
     title: 证据与门禁纪律
     rule: 任务卡未过门禁不得 DONE；NOT_RUN 不得写 PASS；证据必须可复现。
   - id: F-11
-    title: 连续听写快捷键与焦点安全
-    rule: 禁止焦点触发自动录音。连续听写仅允许用户在 Wrone 为当前 IBus 引擎时按下并松开配置的 Super/Win+Alt+字母快捷键开启；再次按下并松开必须停止采集、提交最后一句并关闭麦克风。连续会话保持麦克风开启，每个 VAD 停顿自动提交一句；无整段会话时长上限，单句受 audio.max_recording_seconds 约束；采集队列溢出必须显式报错并中止，禁止静默丢音频。仅 ime.continuous_apps 中的应用可以启动；终端身份永久排除，即使写入配置也无效；PASSWORD/PIN 或含 PRIVATE/HIDDEN_TEXT hint 时不得启动。ContentType 必须按输入上下文 id 隔离；启动后才到达的排除值必须立即取消并丢弃。焦点切换、应用切换、FocusOut/Disable/Reset 必须取消并丢弃未提交文本。全局引擎模式下每次 CommitText 前必须查询 CurrentInputContext 并与当前焦点上下文比对；不一致、无焦点、查询失败或超过 250 ms 未响应即丢弃。该残余按次数有界（每次听写最多一个已生成的 final 文本），时间窗无硬实时上界，不得宣称绝对零跨应用提交。
+    title: 浮窗听写入口与焦点安全
+    rule: 禁止聚焦触发自动录音。单句听写仅由用户在 Wrone 浮窗上显式点击“开始”启动，强制 VAD，一句结束自动提交；在 PASSWORD/PIN/PRIVATE/HIDDEN_TEXT 字段中单句必须走 raw 模式：不发送 partial preedit、不经过 LLM、不写入转写历史，只提交最终 ASR 原文。连续听写仅由用户勾选“连续”后点击“开始”启动，仅限 ime.continuous_apps 白名单应用且非终端、非 PASSWORD/PIN/PRIVATE/HIDDEN_TEXT；点“停止”或取消勾选必须停止采集、提交最后一句并关闭麦克风。连续会话保持麦克风开启，每个 VAD 停顿自动提交一句；无整段会话时长上限，单句受 audio.max_recording_seconds 约束；采集队列溢出必须显式报错并中止，禁止静默丢音频。Super+Alt+<letter> 快捷键已移除，不得恢复全局热键、托盘、宏或侧键入口。浮窗点击必须校验 `ibus-daemon`（当前 `org.freedesktop.IBus` 所有者）发送者、当前焦点和浮窗可见性，不得绕过白名单或焦点守卫。ContentType 必须按输入上下文 id 隔离；启动后才到达的排除值必须立即取消并丢弃。焦点切换、应用切换、FocusOut/Disable/Reset 必须取消并丢弃未提交文本。全局引擎模式下每次 CommitText 前必须查询 CurrentInputContext 并与当前焦点上下文比对；不一致、无焦点、查询失败或超过 250 ms 未响应即丢弃。该残余按次数有界（每次听写最多一个已生成的 final 文本），时间窗无硬实时上界，不得宣称绝对零跨应用提交。
   - id: F-12
     title: 二次 ASR 不阻塞
     rule: 高质量二次识别不得阻塞 partial；失败或超时沿用流式 final 并记录原因。

@@ -721,6 +721,21 @@ impl Pipeline {
     /// validated passthrough fallback. This method owns the
     /// Finalizing→Rewriting→Committing→Idle transitions.
     pub async fn process_transcript(&self, transcript: Transcript) -> Result<RewriteResult> {
+        self.process_transcript_with(transcript, false).await
+    }
+
+    /// Commit a single-shot transcript without the LLM or history. Used for
+    /// password/PIN/private fields, where the text must never be shown as a
+    /// partial preedit, sent to the model, or retained.
+    pub async fn process_transcript_raw(&self, transcript: Transcript) -> Result<RewriteResult> {
+        self.process_transcript_with(transcript, true).await
+    }
+
+    async fn process_transcript_with(
+        &self,
+        transcript: Transcript,
+        raw: bool,
+    ) -> Result<RewriteResult> {
         match self.state.current() {
             PipelineState::Finalizing => {}
             PipelineState::Listening => self.state.transition(PipelineState::Finalizing)?,
@@ -755,9 +770,12 @@ impl Pipeline {
             return Err(err);
         }
 
-        let result = self
-            .rewrite_or_passthrough(&text, transcript.language)
-            .await;
+        let result = if raw {
+            Ok(RewriteResult::passthrough(text.clone(), "raw single-shot"))
+        } else {
+            self.rewrite_or_passthrough(&text, transcript.language)
+                .await
+        };
 
         if self.state.current() == PipelineState::Idle {
             self.active.store(false, Ordering::Release);
@@ -781,13 +799,16 @@ impl Pipeline {
 
         match result {
             Ok(result) => {
-                self.record_history(&result.text, result.used_llm);
+                if !raw {
+                    self.record_history(&result.text, result.used_llm);
+                }
                 // Timing anchor for the W-023 focus-switch matrix. Never log
                 // the transcript: only a character count and the LLM flag.
                 tracing::info!(
                     event = "final_text_ready",
                     chars = result.text.chars().count(),
                     used_llm = result.used_llm,
+                    raw,
                     "final text is ready for commit"
                 );
                 self.state.emit(CoreEvent::FinalText {

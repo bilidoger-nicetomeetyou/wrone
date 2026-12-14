@@ -15,10 +15,9 @@ use wrone_foundation::Result;
 use wrone_foundation::config::WroneConfig;
 
 /// Fields that the running daemon can apply without a restart.
-pub const HOT_APPLY_FIELDS: [&str; 8] = [
+pub const HOT_APPLY_FIELDS: [&str; 7] = [
     "asr.endpoint_silence_ms",
     "ime.continuous_apps",
-    "ime.continuous_hotkey",
     "privacy.log_transcripts",
     "privacy.retain_history",
     "tts.quality",
@@ -93,7 +92,6 @@ pub fn merge_hot_fields(effective: &mut WroneConfig, desired: &WroneConfig) {
     effective.tts.speed = desired.tts.speed;
     effective.privacy.log_transcripts = desired.privacy.log_transcripts;
     effective.privacy.retain_history = desired.privacy.retain_history;
-    effective.ime.continuous_hotkey = desired.ime.continuous_hotkey.clone();
     effective.ime.continuous_apps = desired.ime.continuous_apps.clone();
 }
 
@@ -113,15 +111,12 @@ mod tests {
 
     #[test]
     fn every_hot_field_is_classified_as_applied() {
-        let cases: [FieldMutation; 8] = [
+        let cases: [FieldMutation; 7] = [
             ("asr.endpoint_silence_ms", |config| {
                 config.asr.endpoint_silence_ms = 900
             }),
             ("ime.continuous_apps", |config| {
                 config.ime.continuous_apps = vec!["firefox".into()]
-            }),
-            ("ime.continuous_hotkey", |config| {
-                config.ime.continuous_hotkey = "Super+Alt+Q".into()
             }),
             ("tts.quality", |config| {
                 config.tts.quality = wrone_foundation::contracts::TtsQuality::High
@@ -186,13 +181,11 @@ mod tests {
         desired.tts.speed = 1.25;
         desired.audio.sample_rate = 48_000;
         desired.llm.timeout_ms = 900;
-        desired.ime.continuous_hotkey = "Super+Alt+Q".into();
         desired.ime.continuous_apps = vec!["firefox".into()];
 
         merge_hot_fields(&mut effective, &desired);
         assert_eq!(effective.asr.endpoint_silence_ms, 900);
         assert!((effective.tts.speed - 1.25).abs() < f32::EPSILON);
-        assert_eq!(effective.ime.continuous_hotkey, "Super+Alt+Q");
         assert_eq!(effective.ime.continuous_apps, vec!["firefox".to_string()]);
         assert_eq!(effective.audio.sample_rate, 16_000);
         assert_eq!(effective.llm.timeout_ms, 1500);

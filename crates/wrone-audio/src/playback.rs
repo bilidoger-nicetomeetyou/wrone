@@ -263,13 +263,32 @@ mod tests {
         }
     }
 
+    /// Executing a script immediately after writing it can transiently fail
+    /// with ETXTBSY when the test harness forks from another thread. Retry
+    /// the spawn window instead of treating the test filesystem race as a
+    /// playback bug.
+    fn play_with_busy_retry(
+        sink: &PwPlaySink,
+        audio: &AudioBuffer,
+    ) -> Result<Box<dyn PlaybackHandle>> {
+        for _ in 0..100 {
+            match sink.play(audio) {
+                Err(WroneError::Audio(message)) if message.contains("Text file busy") => {
+                    std::thread::sleep(Duration::from_millis(2));
+                }
+                result => return result,
+            }
+        }
+        sink.play(audio)
+    }
+
     #[test]
     fn failing_pw_play_is_reported_instead_of_silent_playback() {
         let _guard = FAKE_PLAYER_LOCK
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
         let (_dir, sink) = fake_player("#!/bin/sh\necho 'no such device' >&2\nexit 4\n");
-        let err = match sink.play(&buffer()) {
+        let err = match play_with_busy_retry(&sink, &buffer()) {
             Ok(_) => panic!("a failing pw-play was reported as successful playback"),
             Err(err) => err,
         };
@@ -284,7 +303,7 @@ mod tests {
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
         let (_dir, sink) = fake_player("#!/bin/sh\nexit 0\n");
-        let handle = sink.play(&buffer()).unwrap();
+        let handle = play_with_busy_retry(&sink, &buffer()).unwrap();
         assert!(!handle.is_playing());
     }
 
@@ -294,7 +313,7 @@ mod tests {
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
         let (_dir, sink) = fake_player("#!/bin/sh\nexec sleep 30\n");
-        let mut handle = sink.play(&buffer()).unwrap();
+        let mut handle = play_with_busy_retry(&sink, &buffer()).unwrap();
         assert!(handle.is_playing());
         handle.stop().unwrap();
         assert!(!handle.is_playing());

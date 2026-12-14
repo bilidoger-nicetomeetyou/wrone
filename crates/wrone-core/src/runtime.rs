@@ -39,7 +39,7 @@ use wrone_tts::{CachedTts, HqConfig, LlamaTtsEngine, TtsEngine};
 /// Implemented by [`Pipeline`] (state only) and by [`DictationDriver`]
 /// (state + capture worker).
 pub trait DictationOperations: Send + Sync {
-    fn start_dictation(&self, mode: DictationMode) -> Result<()>;
+    fn start_dictation(&self, mode: DictationMode, raw: bool) -> Result<()>;
     fn stop_dictation(&self) -> Result<()>;
     fn cancel(&self) -> Result<()>;
     fn toggle_dictation(&self) -> Result<()>;
@@ -49,7 +49,7 @@ pub trait DictationOperations: Send + Sync {
 }
 
 impl DictationOperations for Pipeline {
-    fn start_dictation(&self, _mode: DictationMode) -> Result<()> {
+    fn start_dictation(&self, _mode: DictationMode, _raw: bool) -> Result<()> {
         self.begin_dictation()
     }
 
@@ -337,18 +337,36 @@ impl DictationDriver {
         &self.pipeline
     }
 
-    fn start_impl(&self, mode: DictationMode) -> Result<()> {
+    fn start_impl(&self, mode: DictationMode, raw: bool) -> Result<()> {
+        if raw && mode != DictationMode::Single {
+            return Err(WroneError::Unsupported(
+                "raw dictation is only available in single-shot mode".into(),
+            ));
+        }
         let id = self.next_id.fetch_add(1, Ordering::AcqRel) + 1;
         let stop = Arc::new(AtomicBool::new(false));
         let (ready_tx, ready_rx) = mpsc::sync_channel::<Result<CaptureHandle>>(1);
+
+        // Single-shot always forces VAD: the first endpoint is the end of the
+        // request. The user can still stop earlier from the floating bar.
+        let vad = if mode == DictationMode::Single {
+            Some(VadOptions {
+                endpoint_silence_ms: self.pipeline.config().asr.endpoint_silence_ms.max(1),
+                max_seconds: self.max_seconds,
+                ..VadOptions::default()
+            })
+        } else {
+            self.vad_options()
+        };
 
         let worker = AudioWorker {
             pipeline: Arc::clone(&self.pipeline),
             backend: Arc::clone(&self.backend),
             runtime: self.runtime.clone(),
-            vad: self.vad_options(),
+            vad,
             max_seconds: self.max_seconds,
             mode,
+            raw,
             id,
             stop: Arc::clone(&stop),
             active: Arc::clone(&self.active),
@@ -483,8 +501,8 @@ impl DictationDriver {
 }
 
 impl DictationOperations for DictationDriver {
-    fn start_dictation(&self, mode: DictationMode) -> Result<()> {
-        self.start_impl(mode)
+    fn start_dictation(&self, mode: DictationMode, raw: bool) -> Result<()> {
+        self.start_impl(mode, raw)
     }
 
     fn stop_dictation(&self) -> Result<()> {
@@ -538,7 +556,7 @@ impl DictationOperations for DictationDriver {
     fn toggle_dictation(&self) -> Result<()> {
         match self.pipeline.state() {
             PipelineState::Listening | PipelineState::Finalizing => self.stop_dictation(),
-            _ => self.start_dictation(DictationMode::Toggle),
+            _ => self.start_dictation(DictationMode::Toggle, false),
         }
     }
 
@@ -562,6 +580,7 @@ struct AudioWorker {
     vad: Option<VadOptions>,
     max_seconds: f32,
     mode: DictationMode,
+    raw: bool,
     id: u64,
     stop: Arc<AtomicBool>,
     active: Arc<Mutex<Option<ActiveSession>>>,
@@ -678,10 +697,14 @@ impl AudioWorker {
 
         match self.pipeline.finish_stream(stream) {
             Ok(outcome) => {
-                if let Err(err) = self
-                    .runtime
-                    .block_on(self.pipeline.process_transcript(outcome.transcript))
-                {
+                let result = if self.raw {
+                    self.runtime
+                        .block_on(self.pipeline.process_transcript_raw(outcome.transcript))
+                } else {
+                    self.runtime
+                        .block_on(self.pipeline.process_transcript(outcome.transcript))
+                };
+                if let Err(err) = result {
                     warn!(error = %err, "dictation commit failed");
                 }
             }
@@ -1811,7 +1834,9 @@ mod tests {
         let (_runtime, pipeline, driver) = context(config(false), backend);
         let mut events = pipeline.subscribe();
 
-        driver.start_dictation(DictationMode::Toggle).unwrap();
+        driver
+            .start_dictation(DictationMode::Toggle, false)
+            .unwrap();
         let (text, used_llm) = next_final(&_runtime, &mut events, Duration::from_secs(5));
         assert_eq!(text, "你好，世界。");
         assert!(used_llm);
@@ -1831,7 +1856,9 @@ mod tests {
         let (_runtime, pipeline, driver) = context(config(false), backend);
         let mut events = pipeline.subscribe();
 
-        driver.start_dictation(DictationMode::Toggle).unwrap();
+        driver
+            .start_dictation(DictationMode::Toggle, false)
+            .unwrap();
         std::thread::sleep(Duration::from_millis(80));
         assert_eq!(pipeline.state(), PipelineState::Listening);
         driver.stop_dictation().unwrap();
@@ -1850,7 +1877,9 @@ mod tests {
         let (_runtime, pipeline, driver) = context(config(false), backend);
         let mut events = pipeline.subscribe();
 
-        driver.start_dictation(DictationMode::Toggle).unwrap();
+        driver
+            .start_dictation(DictationMode::Toggle, false)
+            .unwrap();
         driver.cancel().unwrap();
         assert_eq!(pipeline.state(), PipelineState::Idle);
         std::thread::sleep(Duration::from_millis(150));
@@ -1883,7 +1912,9 @@ mod tests {
         let (runtime, pipeline, driver) = context(config(true), backend);
         let mut events = pipeline.subscribe();
 
-        driver.start_dictation(DictationMode::Continuous).unwrap();
+        driver
+            .start_dictation(DictationMode::Continuous, false)
+            .unwrap();
         for index in 0..2 {
             let (text, used_llm) = next_final(&runtime, &mut events, Duration::from_secs(5));
             assert_eq!(text, "你好，世界。", "sentence {index}");
@@ -1916,7 +1947,9 @@ mod tests {
         let (runtime, pipeline, driver) = context(config(false), backend);
         let mut events = pipeline.subscribe();
 
-        driver.start_dictation(DictationMode::Continuous).unwrap();
+        driver
+            .start_dictation(DictationMode::Continuous, false)
+            .unwrap();
         for _ in 0..2 {
             let (text, _) = next_final(&runtime, &mut events, Duration::from_secs(5));
             assert_eq!(text, "你好，世界。");
@@ -1933,7 +1966,9 @@ mod tests {
         let (runtime, pipeline, driver) = context(config(false), backend);
         let mut events = pipeline.subscribe();
 
-        driver.start_dictation(DictationMode::Continuous).unwrap();
+        driver
+            .start_dictation(DictationMode::Continuous, false)
+            .unwrap();
         std::thread::sleep(Duration::from_millis(120));
         driver.stop_dictation().unwrap();
         wait_idle(&runtime, &pipeline);
@@ -1961,7 +1996,9 @@ mod tests {
         let (runtime, pipeline, driver) = context(config(true), backend);
         let mut events = pipeline.subscribe();
 
-        driver.start_dictation(DictationMode::Continuous).unwrap();
+        driver
+            .start_dictation(DictationMode::Continuous, false)
+            .unwrap();
         std::thread::sleep(Duration::from_millis(250));
         assert_eq!(pipeline.state(), PipelineState::Listening);
         driver.stop_dictation().unwrap();
@@ -1980,7 +2017,9 @@ mod tests {
         let (runtime, pipeline, driver) = context(config(true), backend);
         let mut events = pipeline.subscribe();
 
-        driver.start_dictation(DictationMode::Continuous).unwrap();
+        driver
+            .start_dictation(DictationMode::Continuous, false)
+            .unwrap();
         wait_state(&runtime, &pipeline, PipelineState::Listening);
         std::thread::sleep(Duration::from_millis(100));
         driver.cancel().unwrap();
@@ -2003,7 +2042,9 @@ mod tests {
         ));
         let (_runtime, pipeline, driver) = context(config(true), backend);
 
-        driver.start_dictation(DictationMode::Toggle).unwrap();
+        driver
+            .start_dictation(DictationMode::Toggle, false)
+            .unwrap();
         std::thread::sleep(Duration::from_millis(160));
         assert_eq!(
             pipeline.state(),
@@ -2021,8 +2062,12 @@ mod tests {
         ));
         let (_runtime, pipeline, driver) = context(config(false), backend);
 
-        driver.start_dictation(DictationMode::Toggle).unwrap();
-        let err = driver.start_dictation(DictationMode::Toggle).unwrap_err();
+        driver
+            .start_dictation(DictationMode::Toggle, false)
+            .unwrap();
+        let err = driver
+            .start_dictation(DictationMode::Toggle, false)
+            .unwrap_err();
         assert!(matches!(err, WroneError::Busy(_)), "{err}");
         driver.cancel().unwrap();
         assert_eq!(pipeline.state(), PipelineState::Idle);
@@ -2050,7 +2095,9 @@ mod tests {
             });
         }
         assert_eq!(pipeline.state(), PipelineState::Idle);
-        driver.start_dictation(DictationMode::Toggle).unwrap();
+        driver
+            .start_dictation(DictationMode::Toggle, false)
+            .unwrap();
         driver.cancel().unwrap();
         assert_eq!(pipeline.state(), PipelineState::Idle);
     }
@@ -2068,7 +2115,9 @@ mod tests {
         let (_runtime, pipeline, driver) = context(config(true), backend);
         let mut events = pipeline.subscribe();
 
-        driver.start_dictation(DictationMode::Toggle).unwrap();
+        driver
+            .start_dictation(DictationMode::Toggle, false)
+            .unwrap();
         let (text, _) = next_final(&_runtime, &mut events, Duration::from_secs(5));
         assert_eq!(text, "你好，世界。");
         wait_idle(&_runtime, &pipeline);
@@ -2087,6 +2136,65 @@ mod tests {
 
         let vad = driver.vad_options().expect("VAD should be enabled");
         assert_eq!(vad.endpoint_silence_ms, 4_321);
+    }
+
+    #[test]
+    fn single_mode_forces_vad_even_when_the_config_disables_it() {
+        let mut chunks = Vec::new();
+        for _ in 0..50 {
+            chunks.push(chunk(16_000, 0.3));
+        }
+        for _ in 0..40 {
+            chunks.push(chunk(16_000, 0.0));
+        }
+        let backend = Arc::new(MockCaptureBackend::fixed(chunks));
+        let (_runtime, pipeline, driver) = context(config(false), backend);
+        let mut events = pipeline.subscribe();
+
+        driver
+            .start_dictation(DictationMode::Single, false)
+            .unwrap();
+        let (text, _) = next_final(&_runtime, &mut events, Duration::from_secs(5));
+        assert_eq!(text, "你好，世界。");
+        wait_idle(&_runtime, &pipeline);
+    }
+
+    #[test]
+    fn raw_single_skips_the_rewriter_and_history() {
+        let mut chunks = Vec::new();
+        for _ in 0..50 {
+            chunks.push(chunk(16_000, 0.3));
+        }
+        for _ in 0..40 {
+            chunks.push(chunk(16_000, 0.0));
+        }
+        let backend = Arc::new(MockCaptureBackend::fixed(chunks));
+        let (_runtime, pipeline, driver) = context(config(false), backend);
+        let mut events = pipeline.subscribe();
+
+        driver.start_dictation(DictationMode::Single, true).unwrap();
+        let (text, used_llm) = next_final(&_runtime, &mut events, Duration::from_secs(5));
+        assert_eq!(text, "你好世界");
+        assert!(!used_llm);
+        assert!(pipeline.history().is_empty());
+        wait_idle(&_runtime, &pipeline);
+    }
+
+    #[test]
+    fn raw_mode_is_rejected_outside_single_shot() {
+        let backend = Arc::new(MockCaptureBackend::endless(
+            chunk(16_000, 0.0),
+            Duration::from_millis(20),
+        ));
+        let (_runtime, _pipeline, driver) = context(config(false), backend);
+        for mode in [
+            DictationMode::Toggle,
+            DictationMode::PushToTalk,
+            DictationMode::Continuous,
+        ] {
+            let err = driver.start_dictation(mode, true).unwrap_err();
+            assert!(err.to_string().contains("raw dictation"), "{err}");
+        }
     }
 
     #[test]
@@ -2121,6 +2229,7 @@ mod tests {
                 &socket,
                 Request::StartDictation {
                     mode: DictationMode::Toggle,
+                    raw: false,
                 },
             ))
             .unwrap();

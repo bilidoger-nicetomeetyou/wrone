@@ -60,7 +60,6 @@ pub struct SettingsDraft {
     pub log_transcripts: bool,
     pub retain_history: bool,
     pub history_limit: String,
-    pub continuous_hotkey: String,
     pub continuous_apps: String,
 }
 
@@ -85,7 +84,6 @@ impl SettingsDraft {
             log_transcripts: config.privacy.log_transcripts,
             retain_history: config.privacy.retain_history,
             history_limit: config.privacy.history_limit.to_string(),
-            continuous_hotkey: config.ime.continuous_hotkey.clone(),
             continuous_apps: config.ime.continuous_apps.join(", "),
         }
     }
@@ -119,7 +117,6 @@ impl SettingsDraft {
         config.privacy.log_transcripts = self.log_transcripts;
         config.privacy.retain_history = self.retain_history;
         config.privacy.history_limit = parse_usize("privacy.history_limit", &self.history_limit)?;
-        config.ime.continuous_hotkey = self.continuous_hotkey.trim().to_string();
         config.ime.continuous_apps = parse_app_list(&self.continuous_apps);
         config.validate()?;
         Ok(config)
@@ -359,7 +356,6 @@ mod tests {
         draft.log_transcripts = true;
         draft.retain_history = false;
         draft.history_limit = "25".into();
-        draft.continuous_hotkey = "Super+Alt+Q".into();
         draft.continuous_apps = "firefox, thunderbird\norg.gnome.TextEditor".into();
 
         let updated = draft.to_config().unwrap();
@@ -380,7 +376,6 @@ mod tests {
         assert!(updated.privacy.log_transcripts);
         assert!(!updated.privacy.retain_history);
         assert_eq!(updated.privacy.history_limit, 25);
-        assert_eq!(updated.ime.continuous_hotkey, "Super+Alt+Q");
         assert_eq!(
             updated.ime.continuous_apps,
             vec!["firefox", "thunderbird", "org.gnome.TextEditor"]

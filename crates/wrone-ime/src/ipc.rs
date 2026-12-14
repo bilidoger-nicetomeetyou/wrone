@@ -308,12 +308,7 @@ mod tests {
             "gtk4-im:gnome-text-editor",
         );
         engine.set_content_type(path, None, 0, 0);
-        assert!(
-            engine
-                .apply_action(crate::ImeAction::ToggleDictation)
-                .request
-                .is_some()
-        );
+        assert!(engine.candidate_clicked(0, 1, 0).request.is_some());
         // The start is waiting for Listening; a stale Idle must not disarm it.
         let core = Mutex::new(engine);
         let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();

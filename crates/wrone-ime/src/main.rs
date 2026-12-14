@@ -171,16 +171,11 @@ fn spawn_policy_watch(core: Arc<Mutex<EngineCore>>, path: PathBuf) {
             }
             last = stamp;
             let policy = load_ime_policy(&path).await;
-            let hotkey = policy.hotkey_letter;
             let apps = policy.continuous_apps.len();
             match core.lock() {
                 Ok(mut core) => {
                     core.set_policy(policy);
-                    tracing::info!(
-                        hotkey = %hotkey,
-                        apps,
-                        "IME policy reloaded from config"
-                    );
+                    tracing::info!(apps, "IME policy reloaded from config");
                 }
                 Err(_) => return,
             }
@@ -204,9 +199,8 @@ mod tests {
 
     #[test]
     fn policy_mapping_uses_config_values() {
-        let mut config = WroneConfig::default();
+        let config = WroneConfig::default();
         let policy = policy_from_config(&config);
-        assert_eq!(policy.hotkey_letter, 'r');
         assert!(
             policy
                 .continuous_apps
@@ -214,10 +208,9 @@ mod tests {
                 .any(|app| app == "thunderbird")
         );
 
-        config.ime.continuous_hotkey = "Super+Alt+Q".into();
+        let mut config = WroneConfig::default();
         config.ime.continuous_apps = vec!["firefox".into()];
         let policy = policy_from_config(&config);
-        assert_eq!(policy.hotkey_letter, 'q');
         assert_eq!(policy.continuous_apps, vec!["firefox".to_string()]);
     }
 }

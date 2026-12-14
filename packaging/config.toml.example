@@ -56,11 +56,9 @@ retain_history = true
 history_limit = 100
 
 [ime]
-# Win/Super+Alt+<letter> toggles continuous dictation. The first tap starts;
-# the second tap drains the last sentence, commits it and closes the
-# microphone. Only one ASCII letter is accepted.
-continuous_hotkey = "Super+Alt+R"
-# Only these applications may start continuous dictation. Entries match the
+# Only these applications may start continuous dictation from the floating
+# bar. Single-shot dictation works in every text field; this list gates the
+# continuous checkbox only. Entries match the
 # IBus client (gtk4-im:<program>), a Flatpak app ID or the AT-SPI application
 # name; matching is exact and case-insensitive. An empty list denies every
 # app. Terminal identities are rejected by config validation even if listed.

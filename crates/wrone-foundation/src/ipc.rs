@@ -17,9 +17,13 @@ pub const MAX_IPC_LINE_BYTES: usize = 1024 * 1024;
 pub enum DictationMode {
     Toggle,
     PushToTalk,
-    /// Session started by the `Super+Alt+<letter>` shortcut in an allowlisted
-    /// application. The microphone stays open across sentences until the
-    /// shortcut is pressed again.
+    /// One sentence started from the floating IBus bar. VAD is forced; the
+    /// session stops and commits at the first endpoint. Available in every
+    /// focused text field, including terminal and sensitive fields.
+    Single,
+    /// Session started from the floating IBus bar with the continuous
+    /// checkbox enabled. The microphone stays open across sentences until the
+    /// user stops or clears the checkbox.
     Continuous,
 }
 
@@ -40,6 +44,11 @@ pub enum Request {
     GetState,
     StartDictation {
         mode: DictationMode,
+        /// Sensitive-field single-shot mode: the daemon must skip the LLM and
+        /// history, and the engine must not send preedit. Defaults to false
+        /// so older clients and persisted test fixtures keep working.
+        #[serde(default)]
+        raw: bool,
     },
     StopDictation,
     Cancel,
@@ -180,6 +189,7 @@ mod tests {
             id,
             Request::StartDictation {
                 mode: DictationMode::Toggle,
+                raw: false,
             },
         );
         let line = encode_line(&envelope).unwrap();
@@ -188,11 +198,43 @@ mod tests {
     }
 
     #[test]
+    fn single_raw_mode_round_trips_as_an_additive_value() {
+        let envelope = Envelope::request(
+            Uuid::new_v4(),
+            Request::StartDictation {
+                mode: DictationMode::Single,
+                raw: true,
+            },
+        );
+        let line = encode_line(&envelope).unwrap();
+        assert!(line.contains("\"single\""), "{line}");
+        assert!(line.contains("\"raw\":true"), "{line}");
+        assert_eq!(decode_line(&line).unwrap(), envelope);
+    }
+
+    #[test]
+    fn old_start_requests_default_raw_to_false() {
+        let line = r#"{"version":1,"packet":{"kind":"request","id":"00000000-0000-0000-0000-000000000001","request":{"type":"start_dictation","mode":"single"}}}"#;
+        let envelope = decode_line(line).unwrap();
+        let Packet::Request { request, .. } = envelope.packet else {
+            panic!("expected a request");
+        };
+        assert_eq!(
+            request,
+            Request::StartDictation {
+                mode: DictationMode::Single,
+                raw: false,
+            }
+        );
+    }
+
+    #[test]
     fn continuous_mode_round_trips_as_an_additive_value() {
         let envelope = Envelope::request(
             Uuid::new_v4(),
             Request::StartDictation {
                 mode: DictationMode::Continuous,
+                raw: false,
             },
         );
         let line = encode_line(&envelope).unwrap();

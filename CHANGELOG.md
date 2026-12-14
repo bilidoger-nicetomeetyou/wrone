@@ -5,6 +5,36 @@ All notable user-facing changes to Wrone are recorded here. The project uses
 [RELEASE-NOTES.md](RELEASE-NOTES.md) for the verification scope and known
 limitations.
 
+## [Unreleased] - floating dictation bar (W-041)
+
+### Removed
+
+- `ime.continuous_hotkey` and the `Super+Alt+R` entry point. Old TOML files
+  still load; the key is ignored. The input method no longer intercepts key
+  events for dictation.
+
+### Added
+
+- Native IBus lookup-table floating bar while Wrone is the current input
+  method: a wide, highlighted Start/Stop row and a compact continuous
+  checkbox row that only appears where continuous dictation is allowed.
+- `DictationMode::Single`: one Start click opens the microphone, VAD stops
+  after one sentence, commits it and returns the button to Start. Single-shot
+  works in every focused text field, including terminals and
+  PASSWORD/PIN/PRIVATE/HIDDEN_TEXT fields.
+- Sensitive single-shot fields use raw mode: no partial preedit, no local
+  rewriting, no transcript history, only the final ASR text is committed.
+
+### Changed
+
+- Continuous dictation starts only after checking `连续` and clicking Start.
+  It remains limited to `ime.continuous_apps`, excludes terminals and
+  sensitive fields, and the checkbox resets to off on every new focus,
+  session end, error or app change.
+- Only a plain primary-button click is accepted; panel sender, focus epoch and
+  bar visibility are validated, and repeated or late clicks are ignored.
+- Tray controls still expose no dictation entry point.
+
 ## [1.1.0] - 2026-12-13
 
 ### Removed

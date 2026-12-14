@@ -51,7 +51,7 @@ IBus 直接提交，sherpa-onnx 流式中英识别，llama.cpp 本地润色，Ko
 | F-08 | 性能预算按发布实测：ASR RTF、LLM p95、TTS 首包、峰值 RSS/VRAM；不达标不得进默认档 |
 | F-09 | GNOME Wayland 优先；不依赖 `wlr-layer-shell`；反馈用 IBus preedit + 托盘 + 通知 |
 | F-10 | 任务卡未过门禁不得 `DONE`；`NOT_RUN` 不得写 `PASS`；证据必须可复现 |
-| F-11 | 禁止聚焦触发自动录音；连续听写仅由 Wrone 为当前 IBus 引擎时 `ime.continuous_hotkey`（默认 `Super+Alt+R`）的按下/松开开关启动和停止；仅 `ime.continuous_apps` 白名单应用可启动，终端身份永久排除；第二次按键必须停止采集、提交最后一句并关闭麦克风；采集队列溢出必须显式报错并中止 |
+| F-11 | 禁止聚焦触发自动录音；听写仅由 Wrone 为当前 IBus 引擎时浮窗的“开始”按钮启动；单句可用于任意字段，敏感字段走 raw（无 partial preedit、无 LLM、无历史）；连续仅 `ime.continuous_apps` 白名单应用可启动，终端身份与敏感字段永久排除；`Super+Alt+R`/`ime.continuous_hotkey` 已移除；浮窗只接受标准左键并校验 `ibus-daemon`（当前 `org.freedesktop.IBus` 所有者）发送者、焦点与可见性；焦点/应用切换必须取消且不得跨应用提交；采集队列溢出必须显式报错并中止 |
 | F-12 | 高质量二次 ASR 不得阻塞 partial；失败/超时沿用流式 final，并记录原因 |
 | F-13 | HQ TTS 不静默降档；`auto` 降档必须可见；任何档位禁止回落系统 TTS |
 

@@ -1,4 +1,4 @@
-//! Continuous-dictation app allowlist and hotkey parsing (ADR-020).
+//! Continuous-dictation app allowlist (ADR-020/ADR-021).
 //!
 //! The IBus engine receives the client description in
 //! `FocusInId(input_context_path, client)`. IBus 1.5.34 documents the value as
@@ -12,8 +12,6 @@
 //! `.bin`/`.desktop` stems added as candidates. There is no fuzzy or substring
 //! matching. Terminal identities additionally cover dot-separated variants
 //! such as Flatpak `.Devel` IDs, but only at a dot boundary.
-
-use crate::{Result, WroneError};
 
 /// Client names that must never start continuous dictation, even if a user
 /// adds them to `ime.continuous_apps`. Terminals are excluded by product
@@ -71,55 +69,6 @@ pub fn default_continuous_apps() -> Vec<String> {
         .iter()
         .map(|app| (*app).to_string())
         .collect()
-}
-
-/// Parse `Super+Alt+<letter>` (also accepts `Win`/`Meta`).
-///
-/// Only one ASCII letter is accepted as the key. The return value is the
-/// lowercase letter; the engine matches both cases because Caps Lock changes
-/// the keysym without changing the physical key.
-pub fn parse_hotkey_letter(value: &str) -> Result<char> {
-    let mut super_seen = false;
-    let mut alt_seen = false;
-    let mut letter = None;
-    for raw in value.split('+') {
-        let token = raw.trim();
-        if token.is_empty() {
-            return Err(invalid_hotkey(value));
-        }
-        let lower = token.to_ascii_lowercase();
-        match lower.as_str() {
-            "super" | "win" | "meta" | "mod4" => {
-                if super_seen {
-                    return Err(invalid_hotkey(value));
-                }
-                super_seen = true;
-            }
-            "alt" | "mod1" => {
-                if alt_seen {
-                    return Err(invalid_hotkey(value));
-                }
-                alt_seen = true;
-            }
-            _ if token.len() == 1 && token.as_bytes()[0].is_ascii_alphabetic() => {
-                if letter.is_some() {
-                    return Err(invalid_hotkey(value));
-                }
-                letter = Some(token.as_bytes()[0].to_ascii_lowercase() as char);
-            }
-            _ => return Err(invalid_hotkey(value)),
-        }
-    }
-    match (super_seen, alt_seen, letter) {
-        (true, true, Some(letter)) => Ok(letter),
-        _ => Err(invalid_hotkey(value)),
-    }
-}
-
-fn invalid_hotkey(value: &str) -> WroneError {
-    WroneError::Config(format!(
-        "ime.continuous_hotkey must look like Super+Alt+R (Super/Win/Meta + Alt + one letter), got {value:?}"
-    ))
 }
 
 /// True when any identity names a terminal. Checked before the allowlist so a
@@ -255,25 +204,6 @@ mod tests {
 
     fn allow(apps: &[&str]) -> Vec<String> {
         apps.iter().map(|app| (*app).to_string()).collect()
-    }
-
-    #[test]
-    fn parses_super_alt_letter_variants() {
-        assert_eq!(parse_hotkey_letter("Super+Alt+R").unwrap(), 'r');
-        assert_eq!(parse_hotkey_letter("win + alt + r").unwrap(), 'r');
-        assert_eq!(parse_hotkey_letter("META+MOD1+Z").unwrap(), 'z');
-        for bad in [
-            "",
-            "Super+R",
-            "Alt+R",
-            "Ctrl+Alt+R",
-            "Super+Alt+Shift+R",
-            "Super+Alt+1",
-            "Super+Alt+RR",
-            "Super+Super+Alt+R",
-        ] {
-            assert!(parse_hotkey_letter(bad).is_err(), "{bad:?}");
-        }
     }
 
     #[test]

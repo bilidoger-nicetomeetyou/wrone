@@ -15,6 +15,12 @@
 
 <!-- wrone-release-channel: ga -->
 
+> **未发布变更（ADR-021 / W-041）**：本文描述稳定版 1.1.0。后续分支用
+> IBus 浮窗的“开始听写”按钮和“连续”勾选取代 `Super+Alt+R`；快捷键与
+> `ime.continuous_hotkey` 已移除。浮窗行为见 [README.md](README.md) 与
+> `framework/docs/adr/ADR-021-floating-dictation-bar.md`。
+
+
 Wrone 是一个完全离线的中英语音输入法。它通过 IBus 把文本直接提交到焦点
 应用，使用 sherpa-onnx 流式识别、可选的 SenseVoice 二次识别、llama.cpp
 本地润色，以及 Kokoro 本地朗读。语音、润色和朗读都在本机完成，不调用

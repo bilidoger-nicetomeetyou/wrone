@@ -3,8 +3,8 @@
 
 project: WRONE
 baseline: WRONE-000
-updated: 2026-12-13
-phase: M7 GA 发布（v1.0.0 GA 与 v1.0.1 均已发布）；W-040 快捷键连续听写与应用白名单 DONE（2026-12-13，KVM 验收 10/10 PASS）
+updated: 2026-12-14
+phase: M7 GA 发布（v1.0.0 GA 与 v1.0.1 均已发布）；W-041 浮窗单句/连续听写 DONE（ADR-021，2026-12-14；KVM 断言 1–18 PASS）
 overall: IN_PROGRESS
 
 environment:
@@ -69,7 +69,8 @@ cards:
   W-037: { title: 托盘朗读选中文本/最近转写闭环（缺陷卡）, owner: UI, status: DONE, depends: W-017/W-024, note: "删除始终失败的 Read selection aloud，替换为 Read latest transcript；无数据通知、提交后朗读、Stop speaking 与隐私边界 PASS；可听播放/物理点击/原始选中文本断言 NOT_RUN", evidence: framework/evidence/W-037/ }
   W-038: { title: 连续听写与终端显式开关, owner: IME, status: SUPERSEDED, depends: W-004/W-005/W-034/W-036, note: "ADR-019；连续再启动与终端显式开关由 W-040/ADR-020 取消；历史实现保留在 feat/w-038-continuous-terminal", evidence: framework/evidence/W-038/ }
   W-039: { title: 卸载完整性与用户级状态清理（缺陷卡）, owner: UI, status: DONE, depends: W-018/W-025, note: "apt remove 只删 /usr；wrone-uninstall 停止/禁用用户单元、结束残留进程、按清单删除并支持 --purge-data；包内 postrm 提示用户级路径", evidence: framework/evidence/W-039/ }
-  W-040: { title: 快捷键连续听写与应用白名单, owner: IME, status: DONE, depends: W-038, note: "ADR-020；删除聚焦自动录音与终端听写；ime.continuous_hotkey 默认 Super+Alt+R；ime.continuous_apps 默认 Text Editor/LibreOffice/Thunderbird；有界队列；AT-SPI 应用切换取消；自动化门禁 PASS，真实 GNOME Wayland KVM 验收 10/10 PASS（快捷键开关/多句/收尾/白名单/终端/密码/切换/长会话/a11y 失败关闭）", evidence: framework/evidence/W-040/ }
+  W-040: { title: 快捷键连续听写与应用白名单, owner: IME, status: DONE, depends: W-038, note: "ADR-020；删除聚焦自动录音与终端听写；ime.continuous_hotkey 默认 Super+Alt+R；ime.continuous_apps 默认 Text Editor/LibreOffice/Thunderbird；有界队列；AT-SPI 应用切换取消；自动化门禁 PASS，真实 GNOME Wayland KVM 验收 10/10 PASS（快捷键开关/多句/收尾/白名单/终端/密码/切换/长会话/a11y 失败关闭）。2026-12-14 快捷键入口由 ADR-021/W-041 取代。", evidence: framework/evidence/W-040/ }
+  W-041: { title: 浮窗单句/连续听写（移除快捷键）, owner: IME, status: DONE, depends: W-040, note: "ADR-021；IBus lookup table 浮窗；单句强制 VAD；敏感字段 raw 模式；连续白名单保留；移除 ime.continuous_hotkey。有界门禁 PASS=24 FAIL=0 NOT_RUN=4；真实 GNOME Wayland KVM 断言 1–18 PASS（浮窗/点击/单句/连续/取消勾选/停止/Reset/终端/非白名单/密码 raw/右键中键/热键失效/伪造发送者/托盘菜单契约/发布包）。LibreOffice、Thunderbird 未安装，托盘图标无 StatusNotifierWatcher，均 NOT_RUN；独立第三方签字不可得。", evidence: framework/evidence/W-041/ }
 
 releases:
   current: 0.2.0-preview.2

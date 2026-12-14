@@ -396,8 +396,8 @@ async fn handle_request(
             state: dictation.map_or_else(|| pipeline.state(), |ops| ops.state()),
             playback: playback_state(pipeline.state()),
         }),
-        Request::StartDictation { mode } => match dictation {
-            Some(operations) => operations.start_dictation(mode).map(|()| Response::Ok),
+        Request::StartDictation { mode, raw } => match dictation {
+            Some(operations) => operations.start_dictation(mode, raw).map(|()| Response::Ok),
             None => pipeline.begin_dictation().map(|()| Response::Ok),
         },
         Request::StopDictation => match dictation {
@@ -673,12 +673,12 @@ mod tests {
 
     #[derive(Default)]
     struct RecordingDictation {
-        started: std::sync::Mutex<Option<DictationMode>>,
+        started: std::sync::Mutex<Option<(DictationMode, bool)>>,
     }
 
     impl DictationOperations for RecordingDictation {
-        fn start_dictation(&self, mode: DictationMode) -> wrone_foundation::Result<()> {
-            *self.started.lock().unwrap() = Some(mode);
+        fn start_dictation(&self, mode: DictationMode, raw: bool) -> wrone_foundation::Result<()> {
+            *self.started.lock().unwrap() = Some((mode, raw));
             Ok(())
         }
 
@@ -716,13 +716,14 @@ mod tests {
             None,
             Request::StartDictation {
                 mode: DictationMode::Continuous,
+                raw: false,
             },
         )
         .await;
         assert!(matches!(response, Response::Ok));
         assert_eq!(
             *dictation.started.lock().unwrap(),
-            Some(DictationMode::Continuous)
+            Some((DictationMode::Continuous, false))
         );
     }
 
@@ -785,6 +786,7 @@ mod tests {
             &path,
             Request::StartDictation {
                 mode: DictationMode::Toggle,
+                raw: false,
             },
         )
         .await
@@ -1015,6 +1017,7 @@ mod tests {
             &socket,
             Request::StartDictation {
                 mode: DictationMode::Toggle,
+                raw: false,
             },
         )
         .await
