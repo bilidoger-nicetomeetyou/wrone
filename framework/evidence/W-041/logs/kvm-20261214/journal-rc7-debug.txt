@@ -1,0 +1,16 @@
+Dec 14 22:30:16 wrone-vm wrone[1994]: 2026-12-14T14:30:16.977868Z  INFO continuous sentence is ready for commit event="final_text_ready" chars=22 used_llm=false continuous=true
+Dec 14 22:34:53 wrone-vm wrone[1994]: 2026-12-14T14:34:53.783449Z  INFO continuous sentence is ready for commit event="final_text_ready" chars=22 used_llm=false continuous=true
+Dec 14 22:38:06 wrone-vm wrone[1994]: 2026-12-14T14:38:06.309513Z  INFO shutdown signal received
+Dec 14 22:38:06 wrone-vm wrone[1994]: 2026-12-14T14:38:06.322562Z  INFO socket server stopped
+Dec 14 22:38:06 wrone-vm wrone[1994]: 2026-12-14T14:38:06.333585Z  INFO daemon stopped
+Dec 14 22:38:20 wrone-vm wrone[1949]: 2026-12-14T14:38:20.369419Z  INFO streaming ASR model loaded encoder=/home/user/.local/share/wrone/models/asr-streaming-zipformer-bilingual-zh-en/encoder-epoch-99-avg-1.int8.onnx threads=2 decoding=greedy_search
+Dec 14 22:38:22 wrone-vm wrone[1949]: 2026-12-14T14:38:22.319892Z  INFO second-pass ASR model loaded model=/home/user/.local/share/wrone/models/asr-sensevoice-small-int8/model.int8.onnx language=auto itn=true
+Dec 14 22:40:19 wrone-vm wrone[1949]: 2026-12-14T14:40:19.888834Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false raw=false
+Dec 14 22:41:13 wrone-vm wrone[1949]: 2026-12-14T14:41:13.007168Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false raw=false
+Dec 14 22:42:20 wrone-vm wrone[1949]: 2026-12-14T14:42:20.077148Z  INFO final text is ready for commit event="final_text_ready" chars=7 used_llm=false raw=false
+Dec 14 22:42:53 wrone-vm wrone[1949]: 2026-12-14T14:42:53.309953Z  INFO continuous sentence is ready for commit event="final_text_ready" chars=22 used_llm=false continuous=true
+Dec 14 22:43:21 wrone-vm wrone[1949]: 2026-12-14T14:43:21.936027Z  INFO continuous sentence is ready for commit event="final_text_ready" chars=22 used_llm=false continuous=true
+Dec 14 22:54:58 wrone-vm wrone[1949]: 2026-12-14T14:54:58.535995Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false raw=false
+Dec 14 23:01:35 wrone-vm wrone[1949]: 2026-12-14T15:01:35.095919Z  INFO continuous sentence is ready for commit event="final_text_ready" chars=10 used_llm=false continuous=true
+Dec 14 23:02:48 wrone-vm wrone[1949]: 2026-12-14T15:02:48.103002Z  INFO continuous sentence is ready for commit event="final_text_ready" chars=22 used_llm=false continuous=true
+Dec 14 23:04:42 wrone-vm wrone[1949]: 2026-12-14T15:04:42.907664Z  INFO continuous sentence is ready for commit event="final_text_ready" chars=22 used_llm=false continuous=true

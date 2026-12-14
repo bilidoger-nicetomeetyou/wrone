@@ -1,0 +1,28 @@
+Dec 14 21:55:26 wrone-vm wrone[15312]: 2026-12-14T13:55:26.803327Z DEBUG streaming ASR finished bytes=382720 end_ms=5980 chars=31
+Dec 14 21:55:27 wrone-vm wrone[15312]: 2026-12-14T13:55:27.027787Z DEBUG second-pass ASR decoded elapsed_ms=224 audio_ms=5980
+Dec 14 21:55:27 wrone-vm wrone[15312]: 2026-12-14T13:55:27.027977Z DEBUG high-quality second pass replaced the streaming final budget_ms=800
+Dec 14 21:55:27 wrone-vm wrone[15312]: 2026-12-14T13:55:27.028062Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false raw=false
+Dec 14 21:56:39 wrone-vm wrone[15312]: 2026-12-14T13:56:39.925872Z DEBUG streaming ASR finished bytes=382720 end_ms=5980 chars=31
+Dec 14 21:56:40 wrone-vm wrone[15312]: 2026-12-14T13:56:40.125959Z DEBUG second-pass ASR decoded elapsed_ms=199 audio_ms=5980
+Dec 14 21:56:40 wrone-vm wrone[15312]: 2026-12-14T13:56:40.126091Z DEBUG high-quality second pass replaced the streaming final budget_ms=800
+Dec 14 21:56:40 wrone-vm wrone[15312]: 2026-12-14T13:56:40.126184Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false raw=true
+Dec 14 21:57:44 wrone-vm wrone[15312]: 2026-12-14T13:57:44.843089Z DEBUG streaming ASR finished bytes=307200 end_ms=4800 chars=31
+Dec 14 21:57:45 wrone-vm wrone[15312]: 2026-12-14T13:57:45.003997Z DEBUG second-pass ASR decoded elapsed_ms=160 audio_ms=4800
+Dec 14 21:57:45 wrone-vm wrone[15312]: 2026-12-14T13:57:45.004095Z DEBUG high-quality second pass replaced the streaming final budget_ms=800
+Dec 14 21:57:45 wrone-vm wrone[15312]: 2026-12-14T13:57:45.004217Z  INFO continuous sentence is ready for commit event="final_text_ready" chars=22 used_llm=false continuous=true
+Dec 14 21:57:52 wrone-vm wrone[15312]: 2026-12-14T13:57:52.267213Z DEBUG streaming ASR finished bytes=308480 end_ms=4820 chars=34
+Dec 14 21:57:52 wrone-vm wrone[15312]: 2026-12-14T13:57:52.424644Z DEBUG second-pass ASR decoded elapsed_ms=157 audio_ms=4820
+Dec 14 21:57:52 wrone-vm wrone[15312]: 2026-12-14T13:57:52.424747Z DEBUG high-quality second pass replaced the streaming final budget_ms=800
+Dec 14 21:57:52 wrone-vm wrone[15312]: 2026-12-14T13:57:52.424832Z  INFO continuous sentence is ready for commit event="final_text_ready" chars=22 used_llm=false continuous=true
+Dec 14 22:00:15 wrone-vm wrone[15312]: 2026-12-14T14:00:15.150392Z DEBUG streaming ASR finished bytes=382720 end_ms=5980 chars=31
+Dec 14 22:00:15 wrone-vm wrone[15312]: 2026-12-14T14:00:15.350816Z DEBUG second-pass ASR decoded elapsed_ms=200 audio_ms=5980
+Dec 14 22:00:15 wrone-vm wrone[15312]: 2026-12-14T14:00:15.350950Z DEBUG high-quality second pass replaced the streaming final budget_ms=800
+Dec 14 22:00:15 wrone-vm wrone[15312]: 2026-12-14T14:00:15.351026Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false raw=false
+Dec 14 22:07:56 wrone-vm wrone[15312]: 2026-12-14T14:07:56.456928Z DEBUG streaming ASR finished bytes=381440 end_ms=5960 chars=31
+Dec 14 22:07:56 wrone-vm wrone[15312]: 2026-12-14T14:07:56.656164Z DEBUG second-pass ASR decoded elapsed_ms=199 audio_ms=5960
+Dec 14 22:07:56 wrone-vm wrone[15312]: 2026-12-14T14:07:56.656330Z DEBUG high-quality second pass replaced the streaming final budget_ms=800
+Dec 14 22:07:56 wrone-vm wrone[15312]: 2026-12-14T14:07:56.656424Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false raw=false
+Dec 14 22:09:15 wrone-vm wrone[15312]: 2026-12-14T14:09:15.292665Z DEBUG streaming ASR finished bytes=385280 end_ms=6020 chars=31
+Dec 14 22:09:15 wrone-vm wrone[15312]: 2026-12-14T14:09:15.493885Z DEBUG second-pass ASR decoded elapsed_ms=200 audio_ms=6020
+Dec 14 22:09:15 wrone-vm wrone[15312]: 2026-12-14T14:09:15.494211Z DEBUG high-quality second pass replaced the streaming final budget_ms=800
+Dec 14 22:09:15 wrone-vm wrone[15312]: 2026-12-14T14:09:15.494384Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false raw=false

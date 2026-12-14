@@ -1,0 +1,9 @@
+card: W-041
+date: 2026-12-14T20:04:55+08:00
+toolchain: stable
+root: /tmp/opencode/worktrees/w-041
+no verification commands found for W-041
+
+total_elapsed_ms=20
+summary: PASS=0 FAIL=1 NOT_RUN=0
+FAIL     no-commands 

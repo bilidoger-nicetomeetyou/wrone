@@ -1,0 +1,6 @@
+Dec 14 23:06:56 wrone-vm wrone[1949]: 2026-12-14T15:06:56.997353Z  INFO shutdown signal received
+Dec 14 23:06:57 wrone-vm wrone[1949]: 2026-12-14T15:06:57.005360Z  INFO socket server stopped
+Dec 14 23:06:57 wrone-vm wrone[1949]: 2026-12-14T15:06:57.005402Z  INFO daemon stopped
+Dec 14 23:07:10 wrone-vm wrone[1843]: 2026-12-14T15:07:10.024913Z  INFO streaming ASR model loaded encoder=/home/user/.local/share/wrone/models/asr-streaming-zipformer-bilingual-zh-en/encoder-epoch-99-avg-1.int8.onnx threads=2 decoding=greedy_search
+Dec 14 23:07:12 wrone-vm wrone[1843]: 2026-12-14T15:07:12.352392Z  INFO second-pass ASR model loaded model=/home/user/.local/share/wrone/models/asr-sensevoice-small-int8/model.int8.onnx language=auto itn=true
+Dec 14 23:08:23 wrone-vm wrone[1843]: 2026-12-14T15:08:23.853311Z  INFO final text is ready for commit event="final_text_ready" chars=22 used_llm=false raw=false

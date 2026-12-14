@@ -1,0 +1,137 @@
+wrone-ibus: engine 'wrone' ready on org.freedesktop.IBus.wrone (socket: /run/user/1000/wrone/daemon.sock)
+2026-12-14T14:38:19.570683Z  INFO ime focus in context_chars=44 synthetic=true client_known=false
+2026-12-14T14:38:19.573172Z  INFO AT-SPI watcher connected
+2026-12-14T14:38:57.383041Z  INFO ime focus in context_chars=36 synthetic=false client_known=true
+2026-12-14T14:39:15.980674Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:39:30.952313Z  INFO candidate clicked index=1 button=1 state=0 visible=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:39:32.291198Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=true
+2026-12-14T14:40:12.938570Z  INFO candidate clicked index=0 button=1 state=0 visible=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:40:12.938687Z  INFO single dictation start requested raw=false
+2026-12-14T14:40:19.890492Z  INFO ime final text event can_commit=true continuous=false active=true target_known=true raw=false
+2026-12-14T14:40:40.872521Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:40:42.620240Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:41:07.000928Z  INFO candidate clicked index=0 button=1 state=0 visible=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:41:07.001048Z  INFO single dictation start requested raw=false
+2026-12-14T14:41:13.007433Z  INFO ime final text event can_commit=true continuous=false active=true target_known=true raw=false
+2026-12-14T14:41:34.317092Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:41:49.777849Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:41:51.127653Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:42:18.663968Z  INFO candidate clicked index=0 button=1 state=0 visible=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:42:18.664056Z  INFO single dictation start requested raw=false
+2026-12-14T14:42:20.011785Z  INFO candidate clicked index=0 button=1 state=0 visible=true active=true awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:42:20.078187Z  INFO ime final text event can_commit=true continuous=false active=true target_known=true raw=false
+2026-12-14T14:42:45.795727Z  INFO candidate clicked index=1 button=1 state=0 visible=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:42:47.149852Z  INFO candidate clicked index=0 button=1 state=0 visible=true active=false awaiting_start=false stop_requested=false checked=true
+2026-12-14T14:42:47.150019Z  INFO continuous dictation start requested atspi_apps=1
+2026-12-14T14:42:53.310836Z  INFO ime final text event can_commit=true continuous=true active=true target_known=true raw=false
+2026-12-14T14:43:21.937245Z  INFO ime final text event can_commit=true continuous=true active=true target_known=true raw=false
+2026-12-14T14:43:28.587631Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=true awaiting_start=false stop_requested=false checked=true
+2026-12-14T14:44:45.792563Z  INFO candidate clicked index=1 button=1 state=0 visible=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:44:47.156668Z  INFO candidate clicked index=0 button=1 state=0 visible=true active=false awaiting_start=false stop_requested=false checked=true
+2026-12-14T14:44:47.156846Z  INFO continuous dictation start requested atspi_apps=1
+2026-12-14T14:44:48.629249Z  INFO candidate clicked index=0 button=1 state=0 visible=true active=true awaiting_start=false stop_requested=false checked=true
+2026-12-14T14:45:14.407329Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:45:14.407742Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:45:14.407976Z  INFO ime focus in context_chars=36 synthetic=false client_known=true
+2026-12-14T14:45:14.422350Z  INFO ime focus in context_chars=36 synthetic=false client_known=true
+2026-12-14T14:45:14.696006Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:45:14.697489Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:45:14.697681Z  INFO ime focus in context_chars=36 synthetic=false client_known=true
+2026-12-14T14:45:14.711610Z  INFO ime focus in context_chars=36 synthetic=false client_known=true
+2026-12-14T14:45:35.661829Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:45:35.662466Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:45:35.663900Z  INFO ime focus in context_chars=36 synthetic=false client_known=true
+2026-12-14T14:45:35.672667Z  INFO ime focus in context_chars=36 synthetic=false client_known=true
+2026-12-14T14:45:35.676602Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:45:35.678011Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:45:35.678515Z  INFO ime focus in context_chars=36 synthetic=false client_known=true
+2026-12-14T14:45:35.790958Z  INFO ime focus in context_chars=36 synthetic=false client_known=true
+2026-12-14T14:45:56.958790Z  INFO candidate clicked index=1 button=1 state=0 visible=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:45:58.068418Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=true
+2026-12-14T14:45:58.069655Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:45:58.069847Z  INFO ime focus in context_chars=36 synthetic=false client_known=true
+2026-12-14T14:45:58.104770Z  INFO ime focus in context_chars=36 synthetic=false client_known=true
+2026-12-14T14:45:59.258614Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:45:59.259059Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:45:59.259586Z  INFO ime focus in context_chars=36 synthetic=false client_known=true
+2026-12-14T14:45:59.298163Z  INFO ime focus in context_chars=36 synthetic=false client_known=true
+2026-12-14T14:46:32.677995Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:46:50.767839Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:46:50.768122Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:46:50.768615Z  INFO ime focus in context_chars=36 synthetic=false client_known=true
+2026-12-14T14:46:50.798882Z  INFO ime focus in context_chars=36 synthetic=false client_known=true
+2026-12-14T14:47:00.838302Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:47:41.620809Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:47:58.178954Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:49:31.793717Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:49:31.916033Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:49:31.916431Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:49:31.917006Z  INFO ime focus in context_chars=36 synthetic=false client_known=true
+2026-12-14T14:49:31.931962Z  INFO ime focus in context_chars=36 synthetic=false client_known=true
+2026-12-14T14:50:16.963837Z  INFO ime focus in context_chars=36 synthetic=false client_known=true
+2026-12-14T14:51:21.800225Z  INFO ime focus in context_chars=36 synthetic=false client_known=true
+2026-12-14T14:51:21.815046Z  INFO ime focus in context_chars=36 synthetic=false client_known=true
+2026-12-14T14:52:34.377160Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:53:15.464229Z  INFO candidate clicked index=1 button=1 state=0 visible=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:53:16.411875Z  INFO candidate clicked index=0 button=1 state=0 visible=true active=false awaiting_start=false stop_requested=false checked=true
+2026-12-14T14:53:16.412051Z  INFO continuous dictation start requested atspi_apps=1
+2026-12-14T14:53:16.789606Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=true awaiting_start=false stop_requested=false checked=true
+2026-12-14T14:54:34.894974Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:54:34.896207Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:54:34.896390Z  INFO ime focus in context_chars=36 synthetic=false client_known=true
+2026-12-14T14:54:34.907231Z  INFO ime focus in context_chars=36 synthetic=false client_known=true
+2026-12-14T14:54:52.540817Z  INFO candidate clicked index=0 button=1 state=0 visible=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:54:52.540908Z  INFO single dictation start requested raw=false
+2026-12-14T14:54:58.536233Z  INFO ime final text event can_commit=true continuous=false active=true target_known=true raw=false
+2026-12-14T14:56:16.289856Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:56:16.290138Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:56:16.290773Z  INFO ime focus in context_chars=36 synthetic=false client_known=true
+2026-12-14T14:56:16.298450Z  INFO ime focus in context_chars=36 synthetic=false client_known=true
+2026-12-14T14:56:35.420839Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:56:36.368380Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:56:50.319588Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:56:50.320778Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:56:50.321162Z  INFO ime focus in context_chars=36 synthetic=false client_known=true
+2026-12-14T14:56:50.332003Z  INFO ime focus in context_chars=36 synthetic=false client_known=true
+2026-12-14T14:56:50.533641Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:57:58.143458Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:57:58.143736Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:57:58.143871Z  INFO ime focus in context_chars=36 synthetic=false client_known=true
+2026-12-14T14:57:58.153379Z  INFO ime focus in context_chars=36 synthetic=false client_known=true
+2026-12-14T14:58:18.536657Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:58:43.983546Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:58:43.984714Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:58:43.985065Z  INFO ime focus in context_chars=36 synthetic=false client_known=true
+2026-12-14T14:58:43.994985Z  INFO ime focus in context_chars=36 synthetic=false client_known=true
+2026-12-14T14:58:44.699130Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:59:04.772287Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:59:04.772481Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:59:04.772931Z  INFO ime focus in context_chars=36 synthetic=false client_known=true
+2026-12-14T14:59:04.783458Z  INFO ime focus in context_chars=36 synthetic=false client_known=true
+2026-12-14T14:59:05.919643Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:59:21.735356Z  INFO candidate clicked index=0 button=3 state=0 visible=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T14:59:39.450908Z  INFO candidate clicked index=0 button=2 state=0 visible=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T15:01:31.513031Z  INFO candidate clicked index=1 button=1 state=0 visible=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T15:01:32.574038Z  INFO candidate clicked index=0 button=1 state=0 visible=true active=false awaiting_start=false stop_requested=false checked=true
+2026-12-14T15:01:32.574191Z  INFO continuous dictation start requested atspi_apps=1
+2026-12-14T15:01:35.034562Z  INFO candidate clicked index=0 button=1 state=0 visible=true active=true awaiting_start=false stop_requested=false checked=true
+2026-12-14T15:01:35.096296Z  INFO ime final text event can_commit=true continuous=true active=true target_known=true raw=false
+2026-12-14T15:02:01.274860Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T15:02:02.225075Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T15:02:04.685828Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T15:02:26.053510Z  INFO candidate clicked index=1 button=1 state=0 visible=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T15:02:41.940721Z  INFO candidate clicked index=0 button=1 state=0 visible=true active=false awaiting_start=false stop_requested=false checked=true
+2026-12-14T15:02:41.940876Z  INFO continuous dictation start requested atspi_apps=1
+2026-12-14T15:02:48.103441Z  INFO ime final text event can_commit=true continuous=true active=true target_known=true raw=false
+2026-12-14T15:03:01.681218Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=true awaiting_start=false stop_requested=false checked=true
+2026-12-14T15:03:35.769596Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T15:04:19.527817Z  INFO candidate clicked index=1 button=1 state=0 visible=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T15:04:36.934148Z  INFO candidate clicked index=0 button=1 state=0 visible=true active=false awaiting_start=false stop_requested=false checked=true
+2026-12-14T15:04:36.934301Z  INFO continuous dictation start requested atspi_apps=1
+2026-12-14T15:04:42.908521Z  INFO ime final text event can_commit=true continuous=true active=true target_known=true raw=false
+2026-12-14T15:04:58.130277Z  INFO candidate clicked index=1 button=1 state=0 visible=true active=true awaiting_start=false stop_requested=false checked=true
+2026-12-14T15:06:57.004488Z  WARN wrone daemon closed the connection; reconnecting
+2026-12-14T15:06:57.004712Z  INFO wrone-ime notification wrone 守护进程连接中断，正在重连…
+2026-12-14T15:06:57.090180Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T15:06:57.093064Z  INFO ime reset engine="/org/freedesktop/IBus/Engine/wrone/1" focus_matches=true active=false awaiting_start=false stop_requested=false checked=false
+2026-12-14T15:06:57.093264Z  INFO ime focus in context_chars=36 synthetic=false client_known=true

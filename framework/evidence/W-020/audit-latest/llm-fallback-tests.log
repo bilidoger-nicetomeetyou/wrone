@@ -1,5 +1,5 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s
-     Running unittests src/lib.rs (target/debug/deps/wrone_llm-be554047868863c5)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/deps/wrone_llm-cd665acbb0d15229)
 
 running 1 test
 test rewriter::tests::rejected_output_falls_back_to_raw_text ... ok

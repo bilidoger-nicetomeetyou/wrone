@@ -1,0 +1,23 @@
+# Release-package Reset during an active continuous session
+
+Date: 2026-12-14 23:19 local (guest)
+Package: 1.2.0~w041rc7 (sha256 7b1a2fb18387feb3848a389f6518d2d01eabaeb968bf8ecf75232861d21d2c87)
+Engine: shipped /usr/bin/wrone-ibus; daemon wrone-daemon pid 1843
+App: gnome-text-editor, /tmp/w041/editor.txt
+
+Steps (QMP pointer bridge):
+
+1. click the Continuous row (420,422): checkbox becomes checked;
+2. click Start (420,386);
+3. after 1.2 s `wrone status` shows `state: Listening`
+   (screenshot rel-05-cont-listening.png: `■ 停止听写`, `☑ 连续`);
+4. click inside the text field (800,450), which closes GNOME Shell's
+   candidate popup and delivers IBus `Reset`;
+5. after 1.2 s `wrone status` shows `state: Idle`;
+   `journalctl --user -u wrone-daemon --since 23:19:37` has no entries
+   (the recording was cancelled, no text committed);
+   screenshot rel-06-reset-cancelled.png shows the bar still present,
+   back to `▶ 开始听写` with `☐ 连续` (the reset cleared the checkbox).
+
+This exercises assertion 6 (Reset closes the continuous choice while the
+bar survives) and the cancellation branch on the shipped package.

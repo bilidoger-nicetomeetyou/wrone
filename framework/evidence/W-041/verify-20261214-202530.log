@@ -1,0 +1,927 @@
+card: W-041
+date: 2026-12-14T20:25:30+08:00
+toolchain: stable
+root: /tmp/opencode/worktrees/w-041
+using card-specific framework/evidence/W-041/verify.sh
+
++ cargo fmt --all -- --check
+PASS: fmt
+
++ cargo clippy --workspace --all-targets -- -D warnings
+    Checking wrone-ime v1.1.0 (/tmp/opencode/worktrees/w-041/crates/wrone-ime)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.77s
+PASS: clippy
+
++ cargo test --workspace
+   Compiling wrone-ime v1.1.0 (/tmp/opencode/worktrees/w-041/crates/wrone-ime)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.87s
+     Running unittests src/lib.rs (target/debug/deps/wrone_asr-64c67016aff0866c)
+
+running 10 tests
+test model::tests::missing_directory_is_reported ... ok
+test model::tests::garbage_tokens_are_rejected ... ok
+test model::tests::garbage_onnx_is_rejected_before_sherpa ... ok
+test model::tests::missing_offline_model_is_reported ... ok
+test model::tests::graph_without_nodes_is_rejected ... ok
+test model::tests::duplicate_token_ids_are_rejected ... ok
+test tests::mock_engine_emits_partial_then_final ... ok
+test model::tests::truncated_onnx_is_rejected ... ok
+test model::tests::discovers_epoch_suffixed_zipformer_files ... ok
+test model::tests::valid_fixture_passes_validation ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/sherpa_real.rs (target/debug/deps/sherpa_real-4ab467ba9a73f681)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/wrone_audio-9872134d22dac108)
+
+running 28 tests
+test capture::tests::converts_s16le_to_normalized_f32 ... ok
+test capture::tests::args_are_arrays_and_include_device ... ok
+test capture::tests::rejects_bad_sample_rate ... ok
+test playback::tests::empty_buffer_is_rejected ... ok
+test devices::tests::parses_sources_and_ignores_sinks ... ok
+test devices::tests::matches_name_nick_description_and_serial ... ok
+test devices::tests::unknown_device_lists_available_sources ... ok
+test playback::tests::null_sink_reports_not_playing ... ok
+test resample::tests::same_rate_is_identity ... ok
+test resample::tests::rejects_zero_rate ... ok
+test resample::tests::preserves_dc_approximately ... ok
+test vad::tests::chunk_tail_after_endpoint_belongs_to_the_next_detector ... ok
+test vad::tests::pre_roll_is_included_in_the_recording ... ok
+test vad::tests::max_duration_stops_a_long_utterance ... ok
+test resample::tests::downsamples_length ... ok
+test wav::tests::rejects_missing_file ... ok
+test capture::tests::failing_capture_reports_device_and_exit_code ... ok
+test wav::tests::rejects_stereo_input ... ok
+test wav::tests::rejects_truncated_wav_payload ... ok
+test vad::tests::no_speech_has_a_clear_error ... ok
+test wav::tests::wav_source_round_trips_samples ... ok
+test vad::tests::pure_silence_is_not_speech ... ok
+test vad::tests::tone_starts_and_endpoint_silence_stops ... ok
+test capture::tests::stop_reaps_the_capture_process ... ok
+test capture::tests::external_control_stops_a_blocked_reader ... ok
+test playback::tests::running_pw_play_is_returned_and_can_be_stopped ... ok
+test playback::tests::successful_short_pw_play_is_not_an_error ... ok
+test playback::tests::failing_pw_play_is_reported_instead_of_silent_playback ... ok
+
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/vad_pipeline.rs (target/debug/deps/vad_pipeline-8ca53eeb1a3db50b)
+
+running 3 tests
+test silent_wav_reports_no_speech ... ok
+test fixed_duration_capture_is_sample_accurate ... ok
+test endpoint_detection_trims_a_wav_utterance ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src/main.rs (target/debug/deps/wrone-6fc9283a67fd5e37)
+
+running 18 tests
+test bench::tests::budget_boundary_is_inclusive ... ok
+test bench::tests::missing_values_are_none_not_zero ... ok
+test bench::tests::parses_second_pass_and_both_tts_tiers ... ok
+test bench::tests::parses_asr_rtf_and_rss ... ok
+test bench::tests::not_run_metric_never_passes ... ok
+test bench::tests::parses_llm_summary ... ok
+test bench::tests::parses_tts_tier_and_cache_state ... ok
+test bench::tests::vram_without_a_gpu_stage_is_not_run_even_if_samples_exist ... ok
+test bench::tests::overall_status_prefers_fail_then_incomplete ... ok
+test cli_tests::completions_rejects_an_unknown_shell ... ok
+test doctor::tests::exit_code_is_one_only_when_a_check_fails ... ok
+test doctor::tests::hints_are_optional_and_kept_when_set ... ok
+test doctor::tests::redacts_home_only_at_path_boundaries ... ok
+test doctor::tests::status_serializes_as_snake_case ... ok
+test doctor::tests::report_has_the_stable_schema_and_counted_summary ... ok
+test cli_tests::no_hotkeys_flag_is_accepted_but_hidden_from_help ... ok
+test cli_tests::completions_subcommand_is_hidden_and_parses_a_shell ... ok
+test cli_tests::completions_emits_a_script_for_each_supported_shell ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/config_models.rs (target/debug/deps/config_models-aceee51cbbd28323)
+
+running 21 tests
+test config_list_prints_dotted_effective_values ... ok
+test models_download_rejects_a_plaintext_remote_base_before_running_curl ... ok
+test doctor_reports_model_guidance_and_the_download_helper ... ok
+test models_import_does_not_create_a_link_for_an_unknown_profile ... ok
+test models_import_is_idempotent_for_the_same_source ... ok
+test legacy_hotkeys_table_is_tolerated_but_not_part_of_the_config_contract ... ok
+test models_bundle_verify_rejects_tampering_and_symlinks ... ok
+test config_output_redacts_the_llama_api_key ... ok
+test models_import_rejects_a_bad_checksum_without_linking ... ok
+test models_import_refuses_to_replace_a_real_directory ... ok
+test models_list_reports_missing_profiles_and_the_manifest_path ... ok
+test models_manifest_can_come_from_the_environment ... ok
+test models_bundle_create_verify_and_import_roundtrip ... ok
+test models_import_links_a_verified_directory_and_verifies_it ... ok
+test invalid_config_values_are_rejected_without_writing ... ok
+test config_unset_clears_optional_keys_only ... ok
+test models_verify_detects_content_corruption ... ok
+test models_download_verifies_and_installs_a_complete_directory ... ok
+test models_download_rejects_a_bad_hash_and_cleans_staging ... ok
+test models_download_resumes_a_partial_file_with_an_http_range ... ok
+test config_set_persists_and_reads_back_with_private_permissions ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/doctor.rs (target/debug/deps/doctor-93ec5359c7c6315b)
+
+running 4 tests
+test doctor_without_the_flag_keeps_human_output ... ok
+test doctor_json_emits_the_stable_schema_and_redacts_home ... ok
+test doctor_json_reports_a_missing_model_as_a_warning ... ok
+test doctor_json_exits_one_when_a_check_fails ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/selftest.rs (target/debug/deps/selftest-9d58b3a068f5ec17)
+
+running 2 tests
+test selftest_still_rejects_invalid_user_config ... ok
+test selftest_ignores_disabled_llm_and_tts_in_user_config ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/wrone_core-3e780d2d4779f87f)
+
+running 86 tests
+test config_apply::tests::merge_only_copies_hot_fields ... ok
+test config_apply::tests::identity_change_is_empty ... ok
+test config_apply::tests::restart_required_fields_are_never_applied ... ok
+test config_apply::tests::every_hot_field_is_classified_as_applied ... ok
+test daemon::tests::limited_lines_keeps_partial_bytes_when_cancelled ... ok
+test daemon::tests::bad_protocol_version_is_rejected ... ok
+test daemon::tests::hello_and_state_round_trip ... ok
+test daemon::tests::concurrent_clients_are_served ... ok
+test daemon::tests::start_dictation_forwards_continuous_mode_to_the_driver ... ok
+test daemon::tests::speak_without_data_returns_explicit_errors ... ok
+test ibus_control::tests::ibus_address_file_is_parsed ... ok
+test ibus_control::tests::live_ibus_read_when_configured ... ok
+test daemon::tests::set_config_rejects_invalid_values_without_touching_the_file ... ok
+test notify::tests::null_notifier_is_a_no_op ... ok
+test daemon::tests::set_config_tts_rebuild_failure_is_reported_as_tts ... ok
+test pipeline::tests::apply_config_invalid_document_is_rejected_before_persisting ... ok
+test pipeline::tests::apply_config_is_busy_while_listening ... ok
+test pipeline::tests::apply_config_disabling_retention_clears_history_and_stops_recording ... ok
+test pipeline::tests::apply_config_merges_hot_fields_and_persists_the_full_document ... ok
+test pipeline::tests::apply_config_is_busy_while_speaking ... ok
+test pipeline::tests::apply_config_maps_a_missing_tts_model_to_tts ... ok
+test daemon::tests::set_config_persistence_failure_is_reported_as_config ... ok
+test pipeline::tests::apply_config_persistence_failure_keeps_the_old_configuration ... ok
+test pipeline::tests::apply_config_persists_restart_required_fields_without_using_them ... ok
+test pipeline::tests::apply_config_quality_change_without_factory_is_unsupported ... ok
+test pipeline::tests::asr_failure_returns_to_idle_and_releases_the_guard ... ok
+test pipeline::tests::apply_config_rebuilds_tts_and_surfaces_policy_notices ... ok
+test pipeline::tests::apply_config_rejected_tts_rebuild_keeps_the_old_engine ... ok
+test pipeline::tests::cancel_in_listening_and_finalizing_returns_idle ... ok
+test pipeline::tests::cancelled_synthesis_cannot_play_over_a_newer_speech ... ok
+test pipeline::tests::cancelling_during_synthesis_prevents_playback_and_unblocks_dictation ... ok
+test pipeline::tests::apply_config_reenabling_retention_uses_the_current_limit_until_restart ... ok
+test daemon::tests::security_socket_permissions_are_private ... ok
+test pipeline::tests::commit_releases_the_guard_for_continuous_restart ... ok
+test pipeline::tests::empty_continuous_sentence_clears_preedit_without_committing ... ok
+test pipeline::tests::empty_transcript_does_not_call_llm ... ok
+test pipeline::tests::falls_back_when_llm_answers_instead_of_rewriting ... ok
+test pipeline::tests::falls_back_when_llm_fails ... ok
+test pipeline::tests::fast_quality_skips_finalizer ... ok
+test pipeline::tests::history_is_bounded_and_keeps_latest ... ok
+test pipeline::tests::config_update_succeeds_after_cancelling_dictation ... ok
+test pipeline::tests::concurrent_config_updates_are_busy_instead_of_blocking ... ok
+test pipeline::tests::second_dictation_is_busy_and_can_restart_after_cancel ... ok
+test pipeline::tests::second_pass_failure_falls_back_to_streaming_final ... ok
+test pipeline::tests::hot_apply_values_reach_the_next_dictation_and_tts_request ... ok
+test daemon::tests::set_config_applies_hot_fields_and_persists_restart_required_fields ... ok
+test pipeline::tests::second_pass_is_used_and_rewritten ... ok
+test pipeline::tests::speaking_while_dictating_is_busy ... ok
+test pipeline::tests::speak_and_stop_return_to_idle ... ok
+test pipeline::tests::stop_returns_quickly_while_hq_synthesis_is_still_running ... ok
+test pipeline::tests::transcribe_source_reaches_finalizing ... ok
+test pipeline::tests::speaking_is_stopped_when_dictation_starts ... ok
+test pipeline::tests::tts_failure_returns_to_idle ... ok
+test pipeline::tests::uses_valid_llm_output ... ok
+test daemon::tests::set_config_is_busy_during_dictation ... ok
+test runtime::tests::backlog_overflow_is_an_explicit_error_even_after_drain ... ok
+test runtime::tests::a_finished_worker_slot_is_reclaimed_for_continuous_restart ... ok
+test runtime::tests::assemble_without_features_requires_explicit_mock ... ok
+test daemon::tests::oversized_line_is_rejected_without_killing_the_daemon ... ok
+test daemon::tests::set_config_without_a_config_path_is_unsupported ... ok
+test daemon::tests::state_events_are_broadcast_to_all_clients ... ok
+test runtime::tests::continuous_mode_forces_vad_even_when_config_disables_it ... ok
+test runtime::tests::continuous_session_commits_each_sentence_and_stays_armed ... ok
+test runtime::tests::double_start_is_rejected_until_the_worker_exits ... ok
+test runtime::tests::driver_commits_the_rewritten_transcript ... ok
+test runtime::tests::pid_file_is_private_and_removed_on_drop ... ok
+test runtime::tests::raw_mode_is_rejected_outside_single_shot ... ok
+test runtime::tests::raw_single_skips_the_rewriter_and_history ... ok
+test runtime::tests::single_mode_forces_vad_even_when_the_config_disables_it ... ok
+test daemon::tests::shutdown_removes_socket ... ok
+test daemon::tests::limited_lines_caps_oversized_packets ... ok
+test runtime::tests::vad_endpoint_stops_capture_without_a_stop_request ... ok
+test runtime::tests::vad_options_follow_the_hot_endpoint_silence_value ... ok
+test state::tests::allows_valid_transitions_and_rejects_invalid ... ok
+test state::tests::emits_state_events ... ok
+test runtime::tests::stop_finalizes_a_blocked_capture ... ok
+test pipeline::tests::second_pass_timeout_respects_budget ... ok
+test pipeline::tests::cancel_during_rewrite_does_not_commit ... ok
+test runtime::tests::continuous_cancel_does_not_report_an_error ... ok
+test runtime::tests::daemon_routes_dictation_through_the_driver ... ok
+test runtime::tests::continuous_without_speech_returns_to_idle_silently ... ok
+test runtime::tests::cancel_commits_nothing ... ok
+test runtime::tests::toggle_mode_keeps_the_maximum_recording_budget ... ok
+test runtime::tests::continuous_stop_finalizes_the_last_sentence ... ok
+test pipeline::tests::partials_are_not_blocked_by_the_second_pass ... ok
+test pipeline::tests::stop_speaking_cannot_race_a_finishing_synthesis_into_playback ... ok
+
+test result: ok. 86 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
+
+     Running unittests src/lib.rs (target/debug/deps/wrone_foundation-06d8216bb49113a4)
+
+running 53 tests
+test apps::tests::empty_allowlist_denies_everything ... ok
+test apps::tests::terminals_are_never_allowed ... ok
+test config::tests::continuous_allowlist_defaults_are_scoped ... ok
+test apps::tests::unnamed_clients_fail_closed ... ok
+test apps::tests::terminal_families_cover_flatpak_and_binary_aliases ... ok
+test bundle::tests::bundle_refuses_to_overwrite_an_existing_output ... ok
+test apps::tests::matches_flatpak_ids_case_insensitively ... ok
+test config::tests::entries_are_sorted_dotted_paths ... ok
+test config::tests::invalid_save_never_touches_the_file ... ok
+test apps::tests::matches_external_app_identities_for_gnome_shell_clients ... ok
+test config::tests::default_config_is_valid ... ok
+test config::tests::rejects_bad_sample_rate_and_speed ... ok
+test config::tests::rejects_unknown_tts_quality ... ok
+test config::tests::llm_context_is_bounded_to_protect_vram ... ok
+test config::tests::config_rejects_terminal_apps ... ok
+test config::tests::removed_hotkey_key_is_ignored_on_load ... ok
+test config::tests::continuous_apps_round_trip_through_toml ... ok
+test config::tests::failed_replacement_preserves_the_previous_complete_file ... ok
+test config::tests::tts_quality_defaults_to_balanced_and_parses_names ... ok
+test apps::tests::matches_named_gtk_clients ... ok
+test config::tests::save_tightens_permissions_of_an_existing_file ... ok
+test contracts::tests::audio_chunk_rejects_empty_and_zero_rate ... ok
+test bundle::tests::bundle_rejects_symlinked_files ... ok
+test config::tests::security_rejects_non_loopback_llama_server ... ok
+test contracts::tests::state_machine_rejects_illegal_jumps ... ok
+test contracts::tests::silence_rms_is_zero ... ok
+test config::tests::save_writes_private_file_without_temp_leftovers ... ok
+test error::tests::missing_model_error_names_the_recovery_commands ... ok
+test ipc::tests::config_applied_round_trips_with_restart_and_notice_fields ... ok
+test ipc::tests::continuous_mode_round_trips_as_an_additive_value ... ok
+test ipc::tests::event_round_trips ... ok
+test ipc::tests::old_start_requests_default_raw_to_false ... ok
+test ipc::tests::rejects_wrong_protocol_version ... ok
+test logging::tests::security_log_redaction_does_not_leak_content ... ok
+test config::tests::invalid_values_do_not_mutate_the_config ... ok
+test ipc::tests::request_round_trips ... ok
+test ipc::tests::single_raw_mode_round_trips_as_an_additive_value ... ok
+test logging::tests::summary_counts_shape_only ... ok
+test models::tests::rejects_duplicate_ids ... ok
+test models::tests::parses_valid_manifest ... ok
+test models::tests::rejects_insecure_or_ambiguous_download_bases ... ok
+test models::tests::rejects_profile_ids_that_escape_the_models_directory ... ok
+test paths::tests::discovers_paths_and_builds_children ... ok
+test config::tests::dotted_paths_infer_types_and_round_trip ... ok
+test config::tests::unset_clears_optional_keys_only ... ok
+test bundle::tests::bundle_roundtrip_and_tamper_detection ... ok
+test config::tests::round_trips_through_toml ... ok
+test config::tests::legacy_hotkeys_table_is_ignored_and_unknown_to_dotted_paths ... ok
+test models::tests::resolves_modelscope_download_bases_and_encodes_paths ... ok
+test models::tests::unknown_sources_require_an_explicit_download_base ... ok
+test models::tests::rejects_unsafe_paths_and_bad_hashes ... ok
+test config::tests::tts_quality_round_trips_through_toml ... ok
+test config::tests::concurrent_readers_never_observe_a_partial_file ... ok
+
+test result: ok. 53 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running unittests src/lib.rs (target/debug/deps/wrone_ime-b2c3a8a0e89bc663)
+
+running 63 tests
+test atspi::tests::live_registry_reports_the_active_application ... ignored, requires a live AT-SPI session
+test atspi::tests::state_active_uses_bit_one_of_the_first_word ... ok
+test bus::tests::parses_address_file ... ok
+test service::tests::ibus_text_uses_the_serialized_object_wire_format ... ok
+test ipc::tests::state_response_syncs_engine_core ... ok
+test ipc::tests::closed_command_channel_is_a_shutdown ... ok
+test ipc::tests::error_response_is_surfaced_to_the_user ... ok
+test ipc::tests::daemon_eof_is_a_connection_loss ... ok
+test service::tests::lookup_table_uses_the_serialized_object_wire_format ... ok
+test tests::ambiguous_foreground_apps_fail_closed ... ok
+test tests::content_type_filter_excludes_sensitive_fields_permanently ... ok
+test tests::app_list_becoming_ambiguous_cancels_a_continuous_session ... ok
+test ipc::tests::idle_after_a_pending_start_returns_no_request ... ok
+test ipc::tests::run_reconnects_after_the_daemon_closes_the_socket ... ok
+test tests::atspi_app_rescues_an_unnamed_gnome_shell_client ... ok
+test tests::app_switch_cancels_a_continuous_session ... ok
+test tests::clearing_the_checkbox_stops_continuous_and_keeps_the_last_sentence ... ok
+test tests::checked_continuous_starts_continuous_and_clears_after_final_idle ... ok
+test tests::continuous_checkbox_is_hidden_outside_allowlisted_apps ... ok
+test tests::atspi_identities_take_precedence_over_the_client_string ... ok
+test tests::continuous_session_stays_armed_across_sentences ... ok
+test tests::enable_alone_never_starts_dictation ... ok
+test tests::engine_identity_is_stable ... ok
+test tests::continuous_checkbox_toggles_and_resets_on_focus_change ... ok
+test tests::daemon_error_restores_the_start_row_and_clears_raw_mode ... ok
+test tests::duplicate_focus_events_do_not_cancel_the_session ... ok
+test tests::empty_final_text_does_not_commit_but_clears_preedit_and_keeps_the_session ... ok
+test tests::error_notifies_and_clears_preedit ... ok
+test tests::escape_is_only_consumed_while_active ... ok
+test tests::final_idle_ends_the_session_without_a_late_commit ... ok
+test tests::floating_bar_is_visible_on_focus_and_hidden_on_focus_loss ... ok
+test tests::final_text_after_cancel_is_not_committed ... ok
+test tests::continuous_stays_unavailable_in_sensitive_fields_and_terminals ... ok
+test tests::focus_and_content_type_never_start_dictation ... ok
+test tests::disable_and_reset_cancel_and_clear_focus ... ok
+test tests::final_text_commits_in_a_continuous_session ... ok
+test tests::daemon_error_clears_and_recovers_for_the_next_attempt ... ok
+test tests::focus_out_cancels_the_session_and_drops_late_final_text ... ok
+test tests::primary_button_only_and_visible_bar_only ... ok
+test tests::focus_loss_hide_survives_a_refocus_before_the_effect_is_emitted ... ok
+test tests::focus_out_hides_the_client_preedit ... ok
+test tests::selection_is_clamped_to_text_length ... ok
+test tests::idle_before_start_confirmation_does_not_disarm_the_pending_session ... ok
+test tests::raw_single_never_shows_partial_preedit_but_commits_the_final_text ... ok
+test tests::password_arriving_mid_session_cancels_normal_single_but_not_raw_single ... ok
+test tests::repeated_start_click_while_starting_does_not_send_stop ... ok
+test tests::late_focus_out_for_another_context_keeps_the_session ... ok
+test tests::speak_falls_back_to_last_transcript_without_selection ... ok
+test tests::partial_text_updates_preedit_with_char_cursor ... ok
+test tests::speak_uses_selection_when_available ... ok
+test tests::moving_focus_to_another_context_cancels_the_session ... ok
+test tests::unnamed_client_without_resolved_identity_fails_closed ... ok
+test tests::reset_clears_preedit_without_commit ... ok
+test tests::terminal_becoming_active_cancels_a_continuous_session ... ok
+test tests::single_shot_starts_unchecked_and_ends_after_one_sentence ... ok
+test tests::sensitive_content_type_seen_after_start_cancels_the_session ... ok
+test tests::single_shot_is_normal_in_a_terminal_and_raw_in_other_sensitive_fields ... ok
+test tests::stale_effects_are_not_current ... ok
+test tests::stale_focus_loss_hide_is_dropped_after_new_preedit ... ok
+test tests::start_button_is_the_highlighted_first_row_in_every_field ... ok
+test ipc::tests::limited_lines_keeps_partial_bytes_when_cancelled ... ok
+test tests::context_capacity_fails_closed_for_the_shortcut ... ok
+test ipc::tests::limited_lines_caps_oversized_packets ... ok
+
+test result: ok. 62 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running unittests src/main.rs (target/debug/deps/wrone_ibus-d0086d05116baacc)
+
+running 1 test
+test tests::policy_mapping_uses_config_values ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/focus_dictation_dbus.rs (target/debug/deps/focus_dictation_dbus-4e6ec4e4a3659724)
+
+running 20 tests
+test clearing_the_checkbox_stops_and_keeps_the_last_sentence ... ok
+test introspection_and_focus_id_match_the_ibus_contract ... ok
+test moving_focus_to_another_context_cancels_the_session ... ok
+test multi_sentence_session_commits_each_sentence_and_stays_armed ... ok
+test focus_shows_the_floating_bar_without_opening_the_microphone ... ok
+test continuous_checkbox_then_start_runs_until_stop_and_resets ... ok
+test clicks_from_a_non_ibus_peer_are_rejected ... ok
+test a_click_without_a_visible_bar_is_ignored ... ok
+test non_primary_or_modified_clicks_do_not_activate_the_bar ... ok
+test terminals_allow_normal_single_but_hide_continuous ... ok
+test id_less_focus_upgrade_keeps_the_bar_available ... ok
+test unlisted_apps_hide_continuous_but_allow_single_shot ... ok
+test commit_is_dropped_when_the_daemon_reports_no_focused_context ... ok
+test commit_requires_the_daemon_to_confirm_the_focused_context ... ok
+test context_capacity_fails_closed_across_engine_objects ... ok
+test focus_loss_cancels_the_continuous_session ... ok
+test preedit_signals_follow_the_focus_epoch_and_stale_commits_are_dropped ... ok
+test commit_is_dropped_when_focus_changes_during_the_context_query ... ok
+test commit_is_dropped_when_the_context_query_times_out ... ok
+test password_pin_private_and_hidden_fields_start_raw_single_only ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.19s
+
+     Running unittests src/lib.rs (target/debug/deps/wrone_llm-4022dcd7f189b213)
+
+running 10 tests
+test validate::tests::accepts_a_normal_cleanup ... ok
+test validate::tests::rejects_assistant_answers ... ok
+test validate::tests::rejects_empty ... ok
+test validate::tests::rejects_inserted_or_changed_words ... ok
+test validate::tests::rejects_language_flip ... ok
+test validate::tests::rejects_unrequested_translation ... ok
+test validate::tests::strips_code_fences_and_quotes ... ok
+test validate::tests::rejects_runaway_expansion ... ok
+test validate::tests::accepts_punctuation_case_and_filler_removal ... ok
+test tests::mock_rewriter_returns_configured_text ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/wrone_tts-207925884a887bcd)
+
+running 35 tests
+test cache::tests::key_changes_with_voice_and_speed ... ok
+test cache::tests::security_cache_files_are_private ... ok
+test cache::tests::missing_cache_returns_none ... ok
+test llama::tests::language_auto_prefers_zh_for_mixed_text ... ok
+test llama::tests::prompt_file_is_private_and_contains_the_text ... ok
+test llama::tests::preflight_rejects_a_non_executable_binary ... ok
+test llama::tests::preflight_fails_closed_on_memory ... ok
+test llama::tests::preflight_reports_missing_model_and_binary ... ok
+test cached::tests::trait_synthesis_uses_the_cache ... ok
+test quality::tests::auto_fallback_constructs_only_kokoro_and_keeps_the_reason ... ok
+test quality::tests::auto_ready_constructs_only_the_hq_backend ... ok
+test quality::tests::cache_namespaces_separate_the_backends ... ok
+test quality::tests::empty_report_is_not_ready ... ok
+test quality::tests::fast_ignores_a_failed_hq_report ... ok
+test quality::tests::high_failure_never_constructs_kokoro ... ok
+test quality::tests::high_success_constructs_only_the_hq_backend ... ok
+test segment::tests::closing_quotes_stay_with_the_sentence ... ok
+test quality::tests::quality_matrix_matches_adr_004 ... ok
+test segment::tests::empty_and_punctuation_only_inputs_have_no_segments ... ok
+test cached::tests::second_request_is_served_from_cache ... ok
+test segment::tests::english_never_splits_words ... ok
+test cached::tests::voice_and_speed_changes_miss ... ok
+test segment::tests::first_segment_ends_at_the_earliest_soft_stop ... ok
+test segment::tests::later_segments_stay_within_budget ... ok
+test segment::tests::long_text_is_fully_covered ... ok
+test segment::tests::mixed_chinese_and_english ... ok
+test cache::tests::stores_and_loads_audio ... ok
+test segment::tests::oversized_word_is_kept_whole ... ok
+test segment::tests::english_word_keeps_its_trailing_comma ... ok
+test segment::tests::first_segment_honours_the_small_budget ... ok
+test tests::mock_tts_generates_audible_length ... ok
+test llama::tests::rejects_an_unreadable_wav ... ok
+test llama::tests::security_failure_diagnostics_are_redacted ... ok
+test llama::tests::synthesizes_through_a_prompt_file ... ok
+test llama::tests::timeout_kills_and_reaps_the_child ... ok
+
+test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+     Running unittests src/lib.rs (target/debug/deps/wrone_ui-410e2d28114279a7)
+
+running 37 tests
+test settings::form::tests::quality_helpers_cover_every_variant ... ok
+test settings::form::tests::settings_groups_include_dictation_and_have_no_hotkeys_group ... ok
+test settings::tests::headless_settings_run_explains_the_missing_gui ... ok
+test tests::headless_frontend_explains_the_gtk_gap ... ok
+test settings::form::tests::rejects_non_numeric_and_out_of_range_values ... ok
+test settings::form::tests::round_trips_editable_fields_and_preserves_hidden_ones ... ok
+test settings::form::tests::save_with_daemon_never_writes_when_the_socket_is_stale ... ok
+test tests::gui_feature_flag_matches_the_build_configuration ... ok
+test tray::ipc::tests::request_once_reports_a_missing_daemon ... ok
+test settings::form::tests::empty_optional_text_becomes_none ... ok
+test tray::menu::tests::all_actions_have_unique_ids_and_labels ... ok
+test settings::form::tests::save_with_daemon_refuses_to_write_when_a_live_daemon_rejects ... ok
+test tray::menu::tests::menu_items_trigger_the_expected_ipc_requests ... ok
+test tray::ipc::tests::request_once_returns_the_matching_response ... ok
+test tray::menu::tests::only_click_events_dispatch_actions ... ok
+test tray::service::tests::every_remote_action_has_a_request ... ok
+test tray::menu::tests::properties_and_events_are_exposed_for_known_items ... ok
+test tray::menu::tests::layout_contains_all_actions_and_a_separator ... ok
+test settings::form::tests::loads_defaults_when_the_file_is_absent_and_refuses_broken_toml ... ok
+test tray::ipc::tests::transcript_events_do_not_cross_the_tray_channel ... ok
+test tray::service::tests::rejected_actions_have_visible_content_free_messages ... ok
+test tray::service::tests::missing_settings_sibling_falls_back_to_path ... ok
+test tray::service::tests::settings_and_quit_are_local_actions ... ok
+test tray::sni::tests::bus_name_matches_the_status_notifier_convention ... ok
+test tray::sni::tests::state_is_shared_and_updated ... ok
+test tray::sni::tests::tooltip_follows_the_status ... ok
+test tray::status::tests::busy_states_exclude_idle_and_error ... ok
+test tray::service::tests::settings_binary_prefers_the_tray_sibling ... ok
+test tray::status::tests::every_pipeline_state_has_a_distinct_visual_status ... ok
+test tray::status::tests::only_error_needs_attention ... ok
+test settings::form::tests::save_with_daemon_reports_applied_and_restart_required_fields ... ok
+test settings::form::tests::custom_config_without_a_socket_writes_that_file ... ok
+test settings::form::tests::save_writes_a_loadable_private_config ... ok
+test settings::form::tests::save_with_daemon_writes_directly_only_when_the_socket_is_absent ... ok
+test tray::ipc::tests::config_request_deadline_covers_the_whole_exchange ... ok
+test tray::ipc::tests::event_loop_reports_state_and_reconnects ... ok
+test tray::ipc::tests::set_config_waits_longer_than_the_general_request_timeout ... ok
+
+test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.20s
+
+     Running unittests src/bin/wrone-tray.rs (target/debug/deps/wrone_tray-de9c9bdd0855c003)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/tray_dbus.rs (target/debug/deps/tray_dbus-f9d7ada065fcc0df)
+
+running 2 tests
+test tray_degrades_without_a_watcher ... ok
+test tray_registers_menu_clicks_and_status_updates ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+   Doc-tests wrone_asr
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests wrone_audio
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests wrone_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests wrone_foundation
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests wrone_ime
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests wrone_llm
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests wrone_tts
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests wrone_ui
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+PASS: workspace tests
+
++ cargo check -p wrone-ui --features gui
+warning: wrone-ui@1.1.0: GTK4/libadwaita headers detected; building the W-022 GTK settings window
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.08s
+PASS: GUI feature check
+
++ bash scripts/verify-all.sh
+
+=== environment ===
+root: /tmp/opencode/worktrees/w-041
+date: 2026-12-14T20:25:38+08:00
+rustup toolchain: stable
+rustc 1.99.0 (b940084d7 2026-09-28)
+cargo 1.99.0 (5f94df478 2026-08-27)
+Linux wrone-host 7.0.0-48-generic #48-Ubuntu SMP PREEMPT_DYNAMIC Wed Dec  2 13:12:37 UTC 2026 x86_64 GNU/Linux
+
+=== governance files ===
+PASS    file AGENTS.md
+PASS    file framework/freeze/FROZEN-baseline.yaml
+PASS    file framework/STATUS.yaml
+PASS    file tasks/plan.md
+PASS    file framework/docs/PROJECT-001/04-task-cards.md
+PASS    file framework/models.toml
+freeze clauses: 13 (expect >=13)
+adrs:           18 (expect >=8)
+task cards:     41 (expect >=20)
+PASS    governance counts
+
+=== G0 fmt ===
++ cargo fmt --all -- --check
+PASS    G0 fmt (230 ms)
+
+=== G0 clippy ===
++ cargo clippy --workspace --all-targets -- -D warnings
+PASS    G0 clippy (100 ms)
+
+=== G1 tests ===
++ cargo test --workspace
+FAIL    G1 tests (exit 101, 160 ms)
+
+=== G2 selftest ===
++ cargo run -p wrone-cli -- selftest
+PASS    G2 selftest (70 ms)
+
+=== W-020 security audit ===
++ bash scripts/audit-security.sh
+PASS    W-020 security audit (1100 ms)
+
+=== evidence completeness (DONE cards) ===
+PASS    evidence W-001
+PASS    evidence W-002
+PASS    evidence W-003
+PASS    evidence W-004
+PASS    evidence W-005
+PASS    evidence W-006
+PASS    evidence W-007
+PASS    evidence W-008
+PASS    evidence W-010
+PASS    evidence W-011
+PASS    evidence W-012
+PASS    evidence W-013
+PASS    evidence W-014
+PASS    evidence W-015
+PASS    evidence W-016
+PASS    evidence W-017
+PASS    evidence W-018
+PASS    evidence W-019
+PASS    evidence W-020
+PASS    evidence W-021
+PASS    evidence W-022
+PASS    evidence W-023
+PASS    evidence W-024
+PASS    evidence W-025
+PASS    evidence W-026
+PASS    evidence W-027
+PASS    evidence W-029
+PASS    evidence W-030
+PASS    evidence W-031
+PASS    evidence W-034
+PASS    evidence W-035
+PASS    evidence W-036
+PASS    evidence W-037
+PASS    evidence W-039
+PASS    evidence W-040
+PASS    evidence completeness
+
+=== F-05 model assets not tracked ===
+PASS    no tracked model assets
+
+=== summary ===
+PASS=13 FAIL=1 NOT_RUN=0
+total_elapsed_ms=1840 (1.840 s)
+log: /tmp/opencode/worktrees/w-041/framework/evidence/_gates/verify-all-20261214-202538.log
+PASS     file:AGENTS.md                                       
+PASS     file:framework/freeze/FROZEN-baseline.yaml           
+PASS     file:framework/STATUS.yaml                           
+PASS     file:tasks/plan.md                                   
+PASS     file:framework/docs/PROJECT-001/04-task-cards.md     
+PASS     file:framework/models.toml                           
+PASS     governance-counts                                    
+PASS     G0 fmt                                               230 ms
+PASS     G0 clippy                                            100 ms
+FAIL     G1 tests                                             exit 101, 160 ms
+PASS     G2 selftest                                          70 ms
+PASS     W-020 security audit                                 1100 ms
+PASS     evidence-completeness                                
+PASS     F-05-model-assets                                    
+FAIL: verify-all
+
++ cargo test -p wrone-foundation ipc::tests::single_raw_mode_round_trips_as_an_additive_value
+   Compiling wrone-foundation v1.1.0 (/tmp/opencode/worktrees/w-041/crates/wrone-foundation)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.49s
+     Running unittests src/lib.rs (target/debug/deps/wrone_foundation-9063c1da60d92275)
+
+running 1 test
+test ipc::tests::single_raw_mode_round_trips_as_an_additive_value ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 52 filtered out; finished in 0.00s
+
+PASS: IPC Single/raw round-trip
+
++ cargo test -p wrone-foundation config::tests::removed_hotkey_key_is_ignored_on_load
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running unittests src/lib.rs (target/debug/deps/wrone_foundation-9063c1da60d92275)
+
+running 1 test
+test config::tests::removed_hotkey_key_is_ignored_on_load ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 52 filtered out; finished in 0.00s
+
+PASS: legacy hotkey TOML is ignored
+
++ cargo test -p wrone-ime --lib
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/deps/wrone_ime-b2c3a8a0e89bc663)
+
+running 63 tests
+test atspi::tests::live_registry_reports_the_active_application ... ignored, requires a live AT-SPI session
+test bus::tests::parses_address_file ... ok
+test atspi::tests::state_active_uses_bit_one_of_the_first_word ... ok
+test ipc::tests::error_response_is_surfaced_to_the_user ... ok
+test ipc::tests::state_response_syncs_engine_core ... ok
+test ipc::tests::daemon_eof_is_a_connection_loss ... ok
+test service::tests::ibus_text_uses_the_serialized_object_wire_format ... ok
+test service::tests::lookup_table_uses_the_serialized_object_wire_format ... ok
+test ipc::tests::closed_command_channel_is_a_shutdown ... ok
+test tests::ambiguous_foreground_apps_fail_closed ... ok
+test ipc::tests::idle_after_a_pending_start_returns_no_request ... ok
+test ipc::tests::run_reconnects_after_the_daemon_closes_the_socket ... ok
+test tests::app_list_becoming_ambiguous_cancels_a_continuous_session ... ok
+test tests::app_switch_cancels_a_continuous_session ... ok
+test tests::atspi_app_rescues_an_unnamed_gnome_shell_client ... ok
+test tests::content_type_filter_excludes_sensitive_fields_permanently ... ok
+test tests::atspi_identities_take_precedence_over_the_client_string ... ok
+test tests::daemon_error_restores_the_start_row_and_clears_raw_mode ... ok
+test tests::continuous_checkbox_is_hidden_outside_allowlisted_apps ... ok
+test tests::clearing_the_checkbox_stops_continuous_and_keeps_the_last_sentence ... ok
+test tests::enable_alone_never_starts_dictation ... ok
+test tests::continuous_session_stays_armed_across_sentences ... ok
+test tests::engine_identity_is_stable ... ok
+test tests::continuous_checkbox_toggles_and_resets_on_focus_change ... ok
+test tests::checked_continuous_starts_continuous_and_clears_after_final_idle ... ok
+test tests::duplicate_focus_events_do_not_cancel_the_session ... ok
+test tests::continuous_stays_unavailable_in_sensitive_fields_and_terminals ... ok
+test tests::empty_final_text_does_not_commit_but_clears_preedit_and_keeps_the_session ... ok
+test tests::daemon_error_clears_and_recovers_for_the_next_attempt ... ok
+test tests::error_notifies_and_clears_preedit ... ok
+test tests::disable_and_reset_cancel_and_clear_focus ... ok
+test tests::escape_is_only_consumed_while_active ... ok
+test tests::floating_bar_is_visible_on_focus_and_hidden_on_focus_loss ... ok
+test tests::final_idle_ends_the_session_without_a_late_commit ... ok
+test tests::focus_and_content_type_never_start_dictation ... ok
+test tests::final_text_commits_in_a_continuous_session ... ok
+test tests::focus_out_cancels_the_session_and_drops_late_final_text ... ok
+test tests::focus_out_hides_the_client_preedit ... ok
+test tests::focus_loss_hide_survives_a_refocus_before_the_effect_is_emitted ... ok
+test tests::idle_before_start_confirmation_does_not_disarm_the_pending_session ... ok
+test tests::primary_button_only_and_visible_bar_only ... ok
+test tests::moving_focus_to_another_context_cancels_the_session ... ok
+test tests::selection_is_clamped_to_text_length ... ok
+test tests::raw_single_never_shows_partial_preedit_but_commits_the_final_text ... ok
+test tests::late_focus_out_for_another_context_keeps_the_session ... ok
+test tests::final_text_after_cancel_is_not_committed ... ok
+test tests::speak_uses_selection_when_available ... ok
+test tests::repeated_start_click_while_starting_does_not_send_stop ... ok
+test tests::password_arriving_mid_session_cancels_normal_single_but_not_raw_single ... ok
+test tests::partial_text_updates_preedit_with_char_cursor ... ok
+test tests::sensitive_content_type_seen_after_start_cancels_the_session ... ok
+test tests::speak_falls_back_to_last_transcript_without_selection ... ok
+test tests::single_shot_starts_unchecked_and_ends_after_one_sentence ... ok
+test tests::reset_clears_preedit_without_commit ... ok
+test tests::unnamed_client_without_resolved_identity_fails_closed ... ok
+test tests::terminal_becoming_active_cancels_a_continuous_session ... ok
+test tests::stale_effects_are_not_current ... ok
+test tests::single_shot_is_normal_in_a_terminal_and_raw_in_other_sensitive_fields ... ok
+test tests::stale_focus_loss_hide_is_dropped_after_new_preedit ... ok
+test tests::start_button_is_the_highlighted_first_row_in_every_field ... ok
+test ipc::tests::limited_lines_keeps_partial_bytes_when_cancelled ... ok
+test tests::context_capacity_fails_closed_for_the_shortcut ... ok
+test ipc::tests::limited_lines_caps_oversized_packets ... ok
+
+test result: ok. 62 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+PASS: IME floating-bar state machine
+
++ cargo test -p wrone-ime --test focus_dictation_dbus
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running tests/focus_dictation_dbus.rs (target/debug/deps/focus_dictation_dbus-4e6ec4e4a3659724)
+
+running 20 tests
+test clearing_the_checkbox_stops_and_keeps_the_last_sentence ... ok
+test introspection_and_focus_id_match_the_ibus_contract ... ok
+test moving_focus_to_another_context_cancels_the_session ... ok
+test multi_sentence_session_commits_each_sentence_and_stays_armed ... ok
+test focus_shows_the_floating_bar_without_opening_the_microphone ... ok
+test continuous_checkbox_then_start_runs_until_stop_and_resets ... ok
+test clicks_from_a_non_ibus_peer_are_rejected ... ok
+test a_click_without_a_visible_bar_is_ignored ... ok
+test non_primary_or_modified_clicks_do_not_activate_the_bar ... ok
+test terminals_allow_normal_single_but_hide_continuous ... ok
+test id_less_focus_upgrade_keeps_the_bar_available ... ok
+test unlisted_apps_hide_continuous_but_allow_single_shot ... ok
+test commit_is_dropped_when_the_daemon_reports_no_focused_context ... ok
+test commit_requires_the_daemon_to_confirm_the_focused_context ... ok
+test context_capacity_fails_closed_across_engine_objects ... ok
+test focus_loss_cancels_the_continuous_session ... ok
+test preedit_signals_follow_the_focus_epoch_and_stale_commits_are_dropped ... ok
+test commit_is_dropped_when_focus_changes_during_the_context_query ... ok
+test commit_is_dropped_when_the_context_query_times_out ... ok
+test password_pin_private_and_hidden_fields_start_raw_single_only ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.19s
+
+PASS: IME D-Bus bar/commit contract
+
++ cargo test -p wrone-core single_mode_forces_vad
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/deps/wrone_core-7425e76455fcbcf0)
+
+running 1 test
+test runtime::tests::single_mode_forces_vad_even_when_the_config_disables_it ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 85 filtered out; finished in 0.00s
+
+PASS: single-shot forces VAD
+
++ cargo test -p wrone-core raw_single_skips
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/deps/wrone_core-7425e76455fcbcf0)
+
+running 1 test
+test runtime::tests::raw_single_skips_the_rewriter_and_history ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 85 filtered out; finished in 0.00s
+
+PASS: raw single skips LLM/history
+
++ cargo test -p wrone-core raw_mode_is_rejected_outside_single_shot
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/deps/wrone_core-7425e76455fcbcf0)
+
+running 1 test
+test runtime::tests::raw_mode_is_rejected_outside_single_shot ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 85 filtered out; finished in 0.00s
+
+PASS: raw is rejected outside Single
+
++ cargo test -p wrone-ui settings::form
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/deps/wrone_ui-410e2d28114279a7)
+
+running 12 tests
+test settings::form::tests::quality_helpers_cover_every_variant ... ok
+test settings::form::tests::rejects_non_numeric_and_out_of_range_values ... ok
+test settings::form::tests::round_trips_editable_fields_and_preserves_hidden_ones ... ok
+test settings::form::tests::settings_groups_include_dictation_and_have_no_hotkeys_group ... ok
+test settings::form::tests::empty_optional_text_becomes_none ... ok
+test settings::form::tests::loads_defaults_when_the_file_is_absent_and_refuses_broken_toml ... ok
+test settings::form::tests::save_with_daemon_never_writes_when_the_socket_is_stale ... ok
+test settings::form::tests::save_with_daemon_refuses_to_write_when_a_live_daemon_rejects ... ok
+test settings::form::tests::save_with_daemon_reports_applied_and_restart_required_fields ... ok
+test settings::form::tests::save_writes_a_loadable_private_config ... ok
+test settings::form::tests::custom_config_without_a_socket_writes_that_file ... ok
+test settings::form::tests::save_with_daemon_writes_directly_only_when_the_socket_is_absent ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.00s
+
+     Running unittests src/bin/wrone-tray.rs (target/debug/deps/wrone_tray-de9c9bdd0855c003)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/tray_dbus.rs (target/debug/deps/tray_dbus-f9d7ada065fcc0df)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+PASS: settings round-trip tests
+
++ cargo test -p wrone-core config_apply
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/deps/wrone_core-7425e76455fcbcf0)
+
+running 4 tests
+test config_apply::tests::merge_only_copies_hot_fields ... ok
+test config_apply::tests::identity_change_is_empty ... ok
+test config_apply::tests::restart_required_fields_are_never_applied ... ok
+test config_apply::tests::every_hot_field_is_classified_as_applied ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 82 filtered out; finished in 0.00s
+
+PASS: config hot-apply classification
+
++ check: no hotkey handling remains in the engine
+PASS: no hotkey handling remains in the engine
+
++ check: config example has no hotkey key
+PASS: config example has no hotkey key
+
++ check: Single mode and raw request exist
+FAIL: Single mode and raw request exist
+
++ check: lookup table effects are serialized
+PASS: lookup table effects are serialized
+
++ check: candidate sender is validated
+PASS: candidate sender is validated
+
++ check: raw path skips the rewriter and history
+PASS: raw path skips the rewriter and history
+
++ check: F-11 text is the ADR-021 revision
+PASS: F-11 text is the ADR-021 revision
+
++ check: W-041 card and ADR-021 are linked
+PASS: W-041 card and ADR-021 are linked
+
++ check: ADR-021 is accepted
+PASS: ADR-021 is accepted
+
++ check: review files exist
+PASS: review files exist
+NOT_RUN: real GNOME Wayland KVM floating-bar acceptance (appearance, pointer click, single-shot auto-stop, continuous multi-sentence, uncheck/stop, terminal/non-allowlist/invalid-sender, raw sensitive fields, hotkey no-op, tray bypass)
+NOT_RUN: independent non-author QA/SEC/UI/ARCH signatures (this repository currently has acting single-agent reviews only)
+NOT_RUN: non-GNOME IBus panel rendering/click compatibility (outside W-041; GNOME Shell 50 is the target)
+NOT_RUN: keyboard-only activation for the floating bar (known a11y gap; explicitly out of scope in ADR-021)
+
+W-041 checks: PASS=22 FAIL=2 NOT_RUN=4
+FAIL(1, 12250ms): card-specific verify.sh
+
+total_elapsed_ms=12280
+summary: PASS=0 FAIL=1 NOT_RUN=4
+FAIL     card-specific verify.sh exit 1, 12250 ms
+NOT_RUN  NOT_RUN: real GNOME Wayland KVM floating-bar acceptance (appearance, pointer click, single-shot auto-stop, continuous multi-sentence, uncheck/stop, terminal/non-allowlist/invalid-sender, raw sensitive fields, hotkey no-op, tray bypass) 
+NOT_RUN  NOT_RUN: independent non-author QA/SEC/UI/ARCH signatures (this repository currently has acting single-agent reviews only) 
+NOT_RUN  NOT_RUN: non-GNOME IBus panel rendering/click compatibility (outside W-041; GNOME Shell 50 is the target) 
+NOT_RUN  NOT_RUN: keyboard-only activation for the floating bar (known a11y gap; explicitly out of scope in ADR-021) 
