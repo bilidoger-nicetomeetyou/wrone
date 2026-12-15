@@ -1,11 +1,11 @@
 # Changelog
 
 All notable user-facing changes to Wrone are recorded here. The project uses
-`MAJOR.MINOR.PATCH` versions; the current artifact is `1.1.0` (GA). See
+`MAJOR.MINOR.PATCH` versions; the current artifact is `1.2.0` (GA). See
 [RELEASE-NOTES.md](RELEASE-NOTES.md) for the verification scope and known
 limitations.
 
-## [Unreleased] - floating dictation bar (W-041)
+## [1.2.0] - 2026-12-15
 
 ### Removed
 

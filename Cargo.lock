@@ -2126,7 +2126,7 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 
 [[package]]
 name = "wrone-asr"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "hound",
  "serde",
@@ -2139,7 +2139,7 @@ dependencies = [
 
 [[package]]
 name = "wrone-audio"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "hound",
  "serde_json",
@@ -2151,7 +2151,7 @@ dependencies = [
 
 [[package]]
 name = "wrone-cli"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -2174,7 +2174,7 @@ dependencies = [
 
 [[package]]
 name = "wrone-core"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "async-trait",
  "parking_lot",
@@ -2194,7 +2194,7 @@ dependencies = [
 
 [[package]]
 name = "wrone-foundation"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "directories",
  "hex",
@@ -2211,7 +2211,7 @@ dependencies = [
 
 [[package]]
 name = "wrone-ime"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "anyhow",
  "futures",
@@ -2228,7 +2228,7 @@ dependencies = [
 
 [[package]]
 name = "wrone-llm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "async-trait",
  "reqwest",
@@ -2243,7 +2243,7 @@ dependencies = [
 
 [[package]]
 name = "wrone-tts"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "hound",
  "serde",
@@ -2257,7 +2257,7 @@ dependencies = [
 
 [[package]]
 name = "wrone-ui"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "anyhow",
  "futures",

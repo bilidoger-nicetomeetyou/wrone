@@ -3,8 +3,8 @@
 **Offline voice input for Ubuntu.** IBus-native dictation with streaming Chinese/English recognition (sherpa-onnx), local rewriting with llama.cpp, and local speech output with Kokoro. Audio, transcripts, and prompts stay on your machine: no cloud, no account, no telemetry.
 
 - **Platform:** Ubuntu 26.04 LTS · GNOME 50 Wayland · IBus 1.5.34+
-- **Status:** 1.1.0 stable (GA). The next, unreleased change replaces the `Super+Alt+R` shortcut with an IBus floating dictation bar (ADR-021/W-041). 1.1.0 itself adds hotkey-driven continuous dictation with an app allowlist (ADR-020), removes focus-triggered auto-dictation and terminal dictation, and completes the per-user uninstaller. Real GNOME Wayland acceptance for 1.1.0 passed 10/10 in a KVM guest. Known limits are in [RELEASE-NOTES.md](RELEASE-NOTES.md).
-- **Download:** [v1.1.0 release](https://github.com/bilidoger-nicetomeetyou/wrone/releases/tag/v1.1.0) — signed `.deb`, no model weights.
+- **Status:** 1.2.0 stable (GA). The floating dictation bar replaces the `Super+Alt+R` shortcut (ADR-021/W-041): click `▶ 开始听写` for one sentence, or check `连续` first for continuous dictation. Only a standard primary-button click is accepted; side buttons and macro keys are ignored. Real GNOME Wayland KVM acceptance passed assertions 1–18; LibreOffice/Thunderbird and tray-icon rendering remain NOT_RUN and are disclosed in the release notes. Known limits are in [RELEASE-NOTES.md](RELEASE-NOTES.md).
+- **Download:** [v1.2.0 release](https://github.com/bilidoger-nicetomeetyou/wrone/releases/tag/v1.2.0) — signed `.deb`, no model weights.
 - **Install:** user-level `.deb`, no sudo — see “安装与卸载” below, then run `wrone doctor` and download the models.
 - **Docs:** [architecture](framework/docs/PROJECT-000/) · [changelog](CHANGELOG.md) · [release notes](RELEASE-NOTES.md)
 - **中文说明:** 见下方 [中文说明](#中文说明)。
@@ -16,11 +16,12 @@
 **Ubuntu 离线语音输入法**：IBus 直接提交，sherpa-onnx 流式识别，llama.cpp 本地润色，Kokoro 本地朗读。
 
 - 平台：Ubuntu 26.04 LTS / GNOME 50 Wayland / IBus 1.5.34+
-- 状态：**1.1.0 稳定版（GA）**。1.1.0 增加快捷键连续听写与应用白名单
-  （ADR-020），删除聚焦自动录音与终端听写，并补全 per-user 卸载；真实
-  GNOME Wayland KVM 验收 10/10 PASS。安装步骤、验证范围与已知限制见
-  [`RELEASE-NOTES.md`](RELEASE-NOTES.md)。
-- 下载：[v1.1.0 Release](https://github.com/bilidoger-nicetomeetyou/wrone/releases/tag/v1.1.0)
+- 状态：**1.2.0 稳定版（GA）**。用 IBus 浮窗的“开始听写”按钮和“连续”
+  勾选取代 `Super+Alt+R`：单句点一下即可，连续先勾选再开始；只接受标准
+  左键，不使用鼠标侧键或宏键。真实 GNOME Wayland KVM 断言 1–18 PASS；
+  LibreOffice/Thunderbird 与托盘图标渲染为 NOT_RUN，按发布说明披露。
+  安装步骤、验证范围与已知限制见 [`RELEASE-NOTES.md`](RELEASE-NOTES.md)。
+- 下载：[v1.2.0 Release](https://github.com/bilidoger-nicetomeetyou/wrone/releases/tag/v1.2.0)
   — 已签名 `.deb`，不含模型权重。
 - 变更记录：[`CHANGELOG.md`](CHANGELOG.md)
 - 发布检查表：[`framework/docs/PROJECT-000/05-release-readiness.md`](framework/docs/PROJECT-000/05-release-readiness.md)
@@ -52,10 +53,11 @@ wrone completions fish > ~/.config/fish/completions/wrone.fish
 
 ## 发布（W-032 / W-021）
 
-当前产物是 `wrone_1.1.0_amd64.deb`。`1.1.0` 包含 W-040 快捷键连续听写与
-应用白名单、完整卸载修复，以及 shell 补全和 `doctor --json` 等 CLI 改进；
-聚焦自动录音与终端听写已删除。W-040 的 KVM 验收证据见
-`framework/evidence/W-040/`，发布说明见 [`RELEASE-NOTES.md`](RELEASE-NOTES.md)。
+当前产物是 `wrone_1.2.0_amd64.deb`。`1.2.0` 用 IBus 浮窗取代
+`Super+Alt+R`：单句点“开始听写”，连续先勾选再开始；只接受标准左键，
+不使用侧键或宏键。连续白名单、raw 敏感字段和托盘无听写入口保持不变。
+W-041 的 KVM 验收证据见 `framework/evidence/W-041/`，发布说明见
+[`RELEASE-NOTES.md`](RELEASE-NOTES.md)。
 
 发布构建必须显式重建真实引擎包（`package-deb.sh` 默认拒绝覆盖已有制品）：
 
@@ -63,7 +65,7 @@ wrone completions fish > ~/.config/fish/completions/wrone.fish
 bash scripts/package-deb.sh --force
 bash scripts/release-check.sh
 (cd dist && sha256sum -c SHA256SUMS)
-cat dist/wrone-1.1.0-release-manifest.txt
+cat dist/wrone-1.2.0-release-manifest.txt
 ```
 
 已知限制（8 h 墙钟、HQ 首包、内网镜像、GA 密钥信任锚等）见
@@ -88,11 +90,10 @@ sha256sum -c SHA256SUMS
 `--require-reproducible` 只用于确实来自可复现构建的 GA 制品；发布门禁生成
 manifest、provenance 与 SBOM，并做分离签名。
 
-## 使用：浮窗听写（ADR-021 / W-041，未发布）
+## 使用：浮窗听写（ADR-021 / W-041）
 
-> 当前稳定版 1.1.0 仍使用 `Super+Alt+R`。本分支（`feat/w-041-floating-dictation-bar`）
-> 用 IBus 浮窗取代该快捷键；浮窗行为尚未发布。W-040 的 1.1.0 KVM 证据见
-> `framework/evidence/W-040/`。
+> 1.2.0 用 IBus 浮窗取代 `Super+Alt+R`。W-041 的 KVM 验收证据见
+> `framework/evidence/W-041/`。
 
 Wrone 不注册 XDG 全局快捷键，也不会因为输入框获得焦点而自动录音。把
 Wrone 选为当前 IBus 输入法后，任何文本输入框获得焦点时，IBus 候选浮窗
@@ -199,7 +200,7 @@ W-023 已在真实 GNOME Wayland（KVM guest）做了 140 次切换压力测试�
 - 单句达到 `audio.max_recording_seconds` 时结束该句并继续下一句，不结束
   整段会话。
 
-单手鼠标操作是独立输入模式，本版本不提供、也不假设鼠标侧键或宏存在。
+单手鼠标操作只需要标准左键单击；不假设鼠标侧键、宏键或额外按键存在。
 
 ## 运行 daemon（W-015）
 
@@ -246,11 +247,11 @@ systemctl --user status wrone-daemon
 
 ```bash
 bash scripts/package-deb.sh
-dpkg-deb --info dist/wrone_1.1.0_amd64.deb
-dpkg-deb --contents dist/wrone_1.1.0_amd64.deb
+dpkg-deb --info dist/wrone_1.2.0_amd64.deb
+dpkg-deb --contents dist/wrone_1.2.0_amd64.deb
 
 # 无 sudo，安装到 ~/.local；不会覆盖已有 config.toml/daemon.env
-bash scripts/install-user.sh --from-deb dist/wrone_1.1.0_amd64.deb
+bash scripts/install-user.sh --from-deb dist/wrone_1.2.0_amd64.deb
 ```
 
 安装会写入：
