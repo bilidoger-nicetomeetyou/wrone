@@ -289,18 +289,21 @@ if [[ -n "$DOC_SRC" ]]; then
   MIT_SRC="$DOC_SRC/LICENSE-MIT"
   APACHE_SRC="$DOC_SRC/LICENSE-APACHE"
   README_SRC="$DOC_SRC/README.md"
+  PRIVACY_SRC="$DOC_SRC/PRIVACY.md"
 else
   COPYRIGHT_SRC="$ROOT/packaging/copyright"
   MIT_SRC="$ROOT/LICENSE-MIT"
   APACHE_SRC="$ROOT/LICENSE-APACHE"
   README_SRC="$ROOT/README.md"
+  PRIVACY_SRC="$ROOT/PRIVACY.md"
 fi
-for name in copyright LICENSE-MIT LICENSE-APACHE README.md; do
+for name in copyright LICENSE-MIT LICENSE-APACHE README.md PRIVACY.md; do
   case "$name" in
     copyright) src="$COPYRIGHT_SRC" ;;
     LICENSE-MIT) src="$MIT_SRC" ;;
     LICENSE-APACHE) src="$APACHE_SRC" ;;
     README.md) src="$README_SRC" ;;
+    PRIVACY.md) src="$PRIVACY_SRC" ;;
   esac
   install_public "$src" "$DOC_DIR/$name"
   record "$DOC_DIR/$name"

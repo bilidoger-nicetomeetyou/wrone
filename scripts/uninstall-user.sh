@@ -92,6 +92,7 @@ else
     "$DOC_DIR/LICENSE-MIT"
     "$DOC_DIR/LICENSE-APACHE"
     "$DOC_DIR/README.md"
+    "$DOC_DIR/PRIVACY.md"
     "$MANIFEST_DIR/config.toml.example"
     "$MANIFEST_DIR/daemon.env.example"
     "$MANIFEST_DIR/models.toml"
@@ -113,7 +114,8 @@ allowed_path() {
     "$DROPIN") ;;
     "$UNIT_DIR/wrone-daemon.service" | "$UNIT_DIR/wrone-tray.service") ;;
     "$DOC_DIR/copyright" | "$DOC_DIR/LICENSE-MIT" | \
-      "$DOC_DIR/LICENSE-APACHE" | "$DOC_DIR/README.md") ;;
+      "$DOC_DIR/LICENSE-APACHE" | "$DOC_DIR/README.md" | \
+      "$DOC_DIR/PRIVACY.md") ;;
     "$MANIFEST_DIR/config.toml.example" | "$MANIFEST_DIR/daemon.env.example" | \
       "$MANIFEST_DIR/models.toml") ;;
     "$LOCALE_DIR/en/LC_MESSAGES/wrone.mo" | \

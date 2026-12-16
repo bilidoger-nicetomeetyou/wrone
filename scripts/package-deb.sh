@@ -240,6 +240,7 @@ install -m 0644 LICENSE-APACHE "$DOC/LICENSE-APACHE"
 install -m 0644 packaging/licenses/LICENSE-sherpa-onnx "$DOC/LICENSE-SHERPA-ONNX"
 install -m 0644 packaging/licenses/LICENSE-onnxruntime "$DOC/LICENSE-ONNXRUNTIME"
 install -m 0644 README.md "$DOC/README.md"
+install -m 0644 PRIVACY.md "$DOC/PRIVACY.md"
 
 # `du` counts filesystem allocation, which depends on the host filesystem and
 # build directory and breaks byte-for-byte reproducibility. Debian defines
@@ -341,7 +342,9 @@ for path in \
   ./usr/share/doc/wrone/LICENSE-MIT \
   ./usr/share/doc/wrone/LICENSE-APACHE \
   ./usr/share/doc/wrone/LICENSE-SHERPA-ONNX \
-  ./usr/share/doc/wrone/LICENSE-ONNXRUNTIME; do
+  ./usr/share/doc/wrone/LICENSE-ONNXRUNTIME \
+  ./usr/share/doc/wrone/README.md \
+  ./usr/share/doc/wrone/PRIVACY.md; do
   grep -qxF "$path" <<<"$CONTENTS" || die "package is missing $path"
 done
 if [[ "$MOCK" -eq 0 ]]; then

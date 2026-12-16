@@ -6,7 +6,7 @@
 - **Status:** 1.2.0 stable (GA). The floating dictation bar replaces the `Super+Alt+R` shortcut (ADR-021/W-041): click `▶ 开始听写` for one sentence, or check `连续` first for continuous dictation. Only a standard primary-button click is accepted; side buttons and macro keys are ignored. Real GNOME Wayland KVM acceptance passed assertions 1–18; LibreOffice/Thunderbird and tray-icon rendering remain NOT_RUN and are disclosed in the release notes. Known limits are in [RELEASE-NOTES.md](RELEASE-NOTES.md).
 - **Download:** [v1.2.0 release](https://github.com/bilidoger-nicetomeetyou/wrone/releases/tag/v1.2.0) — signed `.deb`, no model weights.
 - **Install:** user-level `.deb`, no sudo — see “安装与卸载” below, then run `wrone doctor` and download the models.
-- **Docs:** [architecture](framework/docs/PROJECT-000/) · [changelog](CHANGELOG.md) · [release notes](RELEASE-NOTES.md)
+- **Docs:** [architecture](framework/docs/PROJECT-000/) · [privacy](PRIVACY.md) · [changelog](CHANGELOG.md) · [release notes](RELEASE-NOTES.md)
 - **中文说明:** 见下方 [中文说明](#中文说明)。
 
 ---
@@ -24,6 +24,7 @@
 - 下载：[v1.2.0 Release](https://github.com/bilidoger-nicetomeetyou/wrone/releases/tag/v1.2.0)
   — 已签名 `.deb`，不含模型权重。
 - 变更记录：[`CHANGELOG.md`](CHANGELOG.md)
+- 隐私政策：[`PRIVACY.md`](PRIVACY.md)（英文；无遥测、本地数据、模型下载与权限边界）
 - 发布检查表：[`framework/docs/PROJECT-000/05-release-readiness.md`](framework/docs/PROJECT-000/05-release-readiness.md)
 - 规划：[`CAPABILITY_MAP.md`](CAPABILITY_MAP.md)
 - 架构基线：[`framework/docs/PROJECT-000/`](framework/docs/PROJECT-000/)
@@ -345,6 +346,10 @@ sudo，本机不可用。
 
 ## 隐私与安全（W-020）
 
+完整英文隐私政策见 [`PRIVACY.md`](PRIVACY.md)（`.deb` 与用户级安装也会在文档目录
+放置副本）；技术威胁模型与残余风险见
+[`framework/docs/PROJECT-000/03-security.md`](framework/docs/PROJECT-000/03-security.md)。
+
 - **无账号、无遥测、无云端上传**：音频、转写文本和 prompt 只在本机处理；
   默认只有模型下载需要联网，也可改用离线 bundle 或手动 import。
 - **默认不记录内容**：不保存音频或转写全文；日志只记录长度、耗时、状态和
@@ -356,7 +361,7 @@ sudo，本机不可用。
   录音；单句结束或停止/取消连续听写后关闭麦克风。
 - **本地 LLM 只连回环**：`llama-server` 绑定 `127.0.0.1`，随机端口和每次
   启动的 API key；模型缺失或 SHA-256 不匹配时显式失败，不回落到云端。
-- 完整威胁模型、残余风险与审计步骤见
+- 威胁模型、残余风险与审计步骤见
   [`framework/docs/PROJECT-000/03-security.md`](framework/docs/PROJECT-000/03-security.md)；
   可复跑 `bash scripts/audit-security.sh`。
 

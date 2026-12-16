@@ -2,7 +2,8 @@
 
 Wrone is a local, offline voice input method. It handles microphone audio,
 transcripts, local model files, and a local llama-server API key. Security and
-privacy bugs are treated seriously.
+privacy bugs are treated seriously. See [PRIVACY.md](PRIVACY.md) for the
+data-handling and local-storage policy.
 
 ## Supported versions
 

@@ -52,6 +52,7 @@ OWNED=(
   "$UNIT_DIR/wrone-daemon.service"
   "$UNIT_DIR/wrone-tray.service"
   "$DOC_DIR/README.md"
+  "$DOC_DIR/PRIVACY.md"
   "$MANIFEST_DIR/models.toml"
   "$MANIFEST_DIR/locale/en/LC_MESSAGES/wrone.mo"
   "$MANIFEST_DIR/locale/zh_CN/LC_MESSAGES/wrone.mo"

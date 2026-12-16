@@ -73,17 +73,20 @@ settings window (or a daemon restart) to reach a running daemon.
 | `tts.voice` | string or null | `null` | voice name supported by the model, or null for the default | hot | Used by the next read-aloud request. |
 | `tts.speed` | float | `1.0` | 0.5 to 2.0 | hot | Playback speed for the next read-aloud request. |
 | `tts.cache_enabled` | boolean | `true` | `true` / `false` | restart | Caches synthesized audio under `$XDG_CACHE_HOME/wrone/tts/` (files `0600`, directory `0700`). Disable it if you do not want speech kept on disk. |
-| `privacy.log_transcripts` | boolean | `false` | `true` / `false` | hot | Allows transcript logging; the default keeps transcripts out of logs. Leave it `false` unless you are diagnosing a problem, and scrub logs before sharing. |
+| `privacy.log_transcripts` | boolean | `false` | `true` / `false` | hot | Compatibility switch; defaults to `false`, and current releases have no code path that logs transcript content even when enabled. Leave it `false` and scrub paths/tokens before sharing logs. |
 | `privacy.retain_history` | boolean | `true` | `true` / `false` | hot | Keeps the in-memory transcript history (never written to disk). Turning it off clears the history immediately; the submitted `history_limit` applies to re-enabling only after a restart. |
 | `privacy.history_limit` | integer | `100` | 0 to 10000 | restart | Maximum entries in the in-memory history. `0` disables it. |
 
 ## Privacy notes
 
+See [`PRIVACY.md`](../PRIVACY.md) for the full English privacy policy and data
+table.
+
 - Audio, transcripts, and prompts stay on the machine. There is no cloud ASR or
   TTS fallback (F-02).
-- History is memory only and disappears when the daemon exits. Nothing is
-  written to disk unless `tts.cache_enabled` is on (synthesized speech) or you
-  explicitly turn on `privacy.log_transcripts`.
+- History is memory only and disappears when the daemon exits. Audio and
+  transcript content are not written to disk; synthesized speech is cached only
+  when `tts.cache_enabled` is on, and logs stay content-free by default.
 - `llm.api_key` and the whole config file are secrets-grade: the file is
   `0600`, and the CLI redacts the key.
 - `llm.host` must be loopback, and the daemon always binds the local
