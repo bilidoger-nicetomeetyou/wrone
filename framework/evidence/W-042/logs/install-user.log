@@ -1,0 +1,24 @@
+== binaries ==
+== locale catalogs ==
+installed 2 locale catalog(s) into /tmp/opencode/wrone-bo018-install-check/home/.local/share/wrone/locale
+== IBus component ==
+== systemd user units ==
+== configuration (existing files are preserved) ==
+created: /tmp/opencode/wrone-bo018-install-check/home/.config/wrone/config.toml
+created: /tmp/opencode/wrone-bo018-install-check/home/.config/wrone/daemon.env
+== documentation and licenses ==
+systemd: skipped (--no-systemd or systemctl unavailable)
+
+installed Wrone into /tmp/opencode/wrone-bo018-install-check/home/.local
+  binaries: /tmp/opencode/wrone-bo018-install-check/home/.local/bin
+  locales:  /tmp/opencode/wrone-bo018-install-check/home/.local/share/wrone/locale
+  config:   /tmp/opencode/wrone-bo018-install-check/home/.config/wrone/config.toml (preserved on upgrades)
+  models:   /tmp/opencode/wrone-bo018-install-check/home/.local/share/wrone/models (not installed)
+
+next steps:
+  1. /tmp/opencode/wrone-bo018-install-check/home/.local/bin/wrone doctor
+  2. import models (example):
+     /tmp/opencode/wrone-bo018-install-check/home/.local/bin/wrone models import asr-streaming-zipformer-bilingual-zh-en /path/to/model
+     /tmp/opencode/wrone-bo018-install-check/home/.local/bin/wrone models import asr-sensevoice-small-int8 /path/to/sensevoice
+     /tmp/opencode/wrone-bo018-install-check/home/.local/bin/wrone models import tts-kokoro-multi-lang-v1-1-fp32 /path/to/kokoro
+  3. systemctl --user start wrone-daemon.service wrone-tray.service

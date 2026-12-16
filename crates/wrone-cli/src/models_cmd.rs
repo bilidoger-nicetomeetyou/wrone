@@ -14,6 +14,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use anyhow::{Context, Result};
 use clap::Subcommand;
 use wrone_foundation::bundle::{self, BUNDLE_LICENSE};
+use wrone_foundation::i18n::{gettext, gettext_args};
 use wrone_foundation::models::{ModelKind, ModelManifest, ModelProfile};
 use wrone_foundation::paths::WronePaths;
 
@@ -132,19 +133,24 @@ pub fn run(action: ModelsAction) -> Result<()> {
 
 pub(crate) fn manifest_path(explicit: Option<PathBuf>) -> Result<PathBuf> {
     if let Some(path) = explicit {
+        let display = path.display().to_string();
         anyhow::ensure!(
             path.is_file(),
-            "model manifest not found: {}",
-            path.display()
+            "{}",
+            gettext_args("model manifest not found: {path}", &[("path", &display)])
         );
         return Ok(path);
     }
     if let Some(value) = std::env::var_os("WRONE_MODELS_MANIFEST") {
         let path = PathBuf::from(value);
+        let display = path.display().to_string();
         anyhow::ensure!(
             path.is_file(),
-            "WRONE_MODELS_MANIFEST={} is not a file",
-            path.display()
+            "{}",
+            gettext_args(
+                "WRONE_MODELS_MANIFEST={path} is not a file",
+                &[("path", &display)]
+            )
         );
         return Ok(path);
     }
@@ -171,7 +177,11 @@ pub(crate) fn manifest_path(explicit: Option<PathBuf>) -> Result<PathBuf> {
         .collect::<Vec<_>>()
         .join(", ");
     anyhow::bail!(
-        "model manifest not found (looked at {looked_at}); pass --manifest or set WRONE_MODELS_MANIFEST"
+        "{}",
+        gettext_args(
+            "model manifest not found (looked at {looked_at}); pass --manifest or set WRONE_MODELS_MANIFEST",
+            &[("looked_at", &looked_at)]
+        )
     )
 }
 
@@ -184,15 +194,28 @@ pub(crate) fn models_root() -> Result<PathBuf> {
 
 fn load_manifest(explicit: Option<PathBuf>) -> Result<ModelManifest> {
     let path = manifest_path(explicit)?;
-    ModelManifest::load(&path)
-        .with_context(|| format!("cannot load model manifest {}", path.display()))
+    ModelManifest::load(&path).with_context(|| {
+        gettext_args(
+            "cannot load model manifest {path}",
+            &[("path", &path.display().to_string())],
+        )
+    })
 }
 
 fn list(explicit: Option<PathBuf>, deep: bool) -> Result<()> {
     let manifest = load_manifest(explicit)?;
     let root = models_root()?;
-    println!("manifest: {} profiles", manifest.profiles.len());
-    println!("models:   {}", root.display());
+    println!(
+        "{}",
+        gettext_args(
+            "manifest: {count} profiles",
+            &[("count", &manifest.profiles.len().to_string())]
+        )
+    );
+    println!(
+        "{}",
+        gettext_args("models:   {root}", &[("root", &root.display().to_string())])
+    );
 
     for profile in &manifest.profiles {
         let path = root.join(&profile.id);
@@ -200,20 +223,52 @@ fn list(explicit: Option<PathBuf>, deep: bool) -> Result<()> {
         let total_size: u64 = profile.files.iter().map(|file| file.size).sum();
         println!();
         println!("{}  [{}]", profile.id, profile.kind.as_str());
-        println!("  license: {}", profile.license);
-        println!("  runtime: {}", profile.runtime);
         println!(
-            "  files:   {}, {}",
-            profile.files.len(),
-            format_size(total_size)
+            "{}",
+            gettext_args("  license: {license}", &[("license", &profile.license)])
         );
-        println!("  path:    {}", path.display());
+        println!(
+            "{}",
+            gettext_args("  runtime: {runtime}", &[("runtime", &profile.runtime)])
+        );
+        println!(
+            "{}",
+            gettext_args(
+                "  files:   {count}, {size}",
+                &[
+                    ("count", &profile.files.len().to_string()),
+                    ("size", &format_size(total_size)),
+                ]
+            )
+        );
+        println!(
+            "{}",
+            gettext_args(
+                "  path:    {path}",
+                &[("path", &path.display().to_string())]
+            )
+        );
         if let Some(source) = &inspection.linked_from {
-            println!("  link:    {}", source.display());
+            println!(
+                "{}",
+                gettext_args(
+                    "  link:    {link}",
+                    &[("link", &source.display().to_string())]
+                )
+            );
         }
-        println!("  state:   {}", inspection.summary());
+        println!(
+            "{}",
+            gettext_args("  state:   {state}", &[("state", &inspection.summary())])
+        );
         if deep {
-            println!("  sha256:  {}", inspection.checksum_summary());
+            println!(
+                "{}",
+                gettext_args(
+                    "  sha256:  {checksum}",
+                    &[("checksum", &inspection.checksum_summary())]
+                )
+            );
         }
     }
     Ok(())
@@ -224,7 +279,14 @@ fn verify(profile_id: Option<&str>, explicit: Option<PathBuf>) -> Result<()> {
     let root = models_root()?;
     let profiles: Vec<&ModelProfile> = match profile_id {
         Some(id) => vec![manifest.find(id).ok_or_else(|| {
-            anyhow::anyhow!("unknown model profile {id:?}; run `wrone models list`")
+            let id = format!("{id:?}");
+            anyhow::anyhow!(
+                "{}",
+                gettext_args(
+                    "unknown model profile {id}; run `wrone models list`",
+                    &[("id", &id)]
+                )
+            )
         })?],
         None => manifest.profiles.iter().collect(),
     };
@@ -235,53 +297,95 @@ fn verify(profile_id: Option<&str>, explicit: Option<PathBuf>) -> Result<()> {
         let inspection = inspect_profile(profile, &path, true)?;
         if inspection.is_ok() {
             println!(
-                "PASS {} ({} files, {})",
-                profile.id,
-                profile.files.len(),
-                format_size(profile.files.iter().map(|file| file.size).sum())
+                "{}",
+                gettext_args(
+                    "PASS {profile} ({files} files, {size})",
+                    &[
+                        ("profile", &profile.id),
+                        ("files", &profile.files.len().to_string()),
+                        (
+                            "size",
+                            &format_size(profile.files.iter().map(|file| file.size).sum())
+                        ),
+                    ]
+                )
             );
         } else {
             failed += 1;
-            println!("FAIL {} ({})", profile.id, path.display());
+            println!(
+                "{}",
+                gettext_args(
+                    "FAIL {profile} ({path})",
+                    &[
+                        ("profile", &profile.id),
+                        ("path", &path.display().to_string()),
+                    ]
+                )
+            );
             if !inspection.dir_exists {
-                println!("  - directory is missing");
+                println!("  - {}", gettext("directory is missing"));
             }
             for issue in &inspection.issues {
                 println!("  - {issue}");
             }
         }
     }
-    anyhow::ensure!(failed == 0, "{failed} model profile(s) failed verification");
+    anyhow::ensure!(
+        failed == 0,
+        "{}",
+        gettext_args(
+            "{failed} model profile(s) failed verification",
+            &[("failed", &failed.to_string())]
+        )
+    );
     Ok(())
 }
 
 fn import(profile_id: &str, source: &Path, explicit: Option<PathBuf>, force: bool) -> Result<()> {
     let manifest = load_manifest(explicit)?;
     let profile = manifest.find(profile_id).ok_or_else(|| {
-        anyhow::anyhow!("unknown model profile {profile_id:?}; run `wrone models list`")
+        let id = format!("{profile_id:?}");
+        anyhow::anyhow!(
+            "{}",
+            gettext_args(
+                "unknown model profile {id}; run `wrone models list`",
+                &[("id", &id)]
+            )
+        )
     })?;
 
-    let source = fs::canonicalize(source)
-        .with_context(|| format!("model source {} is not accessible", source.display()))?;
+    let source = fs::canonicalize(source).with_context(|| {
+        gettext_args(
+            "model source {source} is not accessible",
+            &[("source", &source.display().to_string())],
+        )
+    })?;
+    let source_display = source.display().to_string();
     anyhow::ensure!(
         source.is_dir(),
-        "model source {} is not a directory",
-        source.display()
+        "{}",
+        gettext_args(
+            "model source {source} is not a directory",
+            &[("source", &source_display)]
+        )
     );
 
     // Verify everything before touching the target: a failed import must not
     // leave a link that points at an unverified tree.
     let inspection = inspect_profile(profile, &source, true)?;
+    let issues = inspection
+        .issues
+        .iter()
+        .map(|issue| format!("  - {issue}"))
+        .collect::<Vec<_>>()
+        .join("\n");
     anyhow::ensure!(
         inspection.is_ok(),
-        "refusing to import {}; nothing was linked:\n{}",
-        profile.id,
-        inspection
-            .issues
-            .iter()
-            .map(|issue| format!("  - {issue}"))
-            .collect::<Vec<_>>()
-            .join("\n")
+        "{}",
+        gettext_args(
+            "refusing to import {profile}; nothing was linked:\n{issues}",
+            &[("profile", &profile.id), ("issues", &issues)]
+        )
     );
 
     link_verified(profile, &source, force)
@@ -290,60 +394,125 @@ fn import(profile_id: &str, source: &Path, explicit: Option<PathBuf>, force: boo
 /// Link an already verified source directory into the models root.
 fn link_verified(profile: &ModelProfile, source: &Path, force: bool) -> Result<()> {
     let root = models_root()?;
-    fs::create_dir_all(&root)
-        .with_context(|| format!("cannot create model directory {}", root.display()))?;
+    fs::create_dir_all(&root).with_context(|| {
+        gettext_args(
+            "cannot create model directory {root}",
+            &[("root", &root.display().to_string())],
+        )
+    })?;
     let target = root.join(&profile.id);
 
     match fs::symlink_metadata(&target) {
         Ok(metadata) if metadata.file_type().is_symlink() => {
             let existing = fs::canonicalize(&target).unwrap_or_else(|_| target.clone());
             if existing == source {
-                println!("{} is already linked to {}", profile.id, source.display());
+                println!(
+                    "{}",
+                    gettext_args(
+                        "{profile} is already linked to {source}",
+                        &[
+                            ("profile", &profile.id),
+                            ("source", &source.display().to_string()),
+                        ]
+                    )
+                );
                 return Ok(());
             }
             anyhow::ensure!(
                 force,
-                "{} already links to {}; pass --force to replace the link",
-                target.display(),
-                existing.display()
+                "{}",
+                gettext_args(
+                    "{target} already links to {existing}; pass --force to replace the link",
+                    &[
+                        ("target", &target.display().to_string()),
+                        ("existing", &existing.display().to_string()),
+                    ]
+                )
             );
             fs::remove_file(&target)?;
         }
         Ok(metadata) if metadata.is_dir() => {
             anyhow::bail!(
-                "{} is a real directory; refusing to replace it (move it away or use WRONE_MODELS_DIR)",
-                target.display()
+                "{}",
+                gettext_args(
+                    "{target} is a real directory; refusing to replace it (move it away or use WRONE_MODELS_DIR)",
+                    &[("target", &target.display().to_string())]
+                )
             );
         }
         Ok(_) => {
             anyhow::bail!(
-                "{} already exists and is not a symlink; refusing to replace it",
-                target.display()
+                "{}",
+                gettext_args(
+                    "{target} already exists and is not a symlink; refusing to replace it",
+                    &[("target", &target.display().to_string())]
+                )
             );
         }
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
         Err(err) => {
-            return Err(err).with_context(|| format!("cannot inspect {}", target.display()));
+            return Err(err).with_context(|| {
+                gettext_args(
+                    "cannot inspect {target}",
+                    &[("target", &target.display().to_string())],
+                )
+            });
         }
     }
 
     #[cfg(unix)]
-    std::os::unix::fs::symlink(source, &target)
-        .with_context(|| format!("cannot link {} -> {}", target.display(), source.display()))?;
+    std::os::unix::fs::symlink(source, &target).with_context(|| {
+        gettext_args(
+            "cannot link {target} -> {source}",
+            &[
+                ("target", &target.display().to_string()),
+                ("source", &source.display().to_string()),
+            ],
+        )
+    })?;
     #[cfg(not(unix))]
-    anyhow::bail!("model imports use symlinks and require a Unix target");
+    anyhow::bail!(
+        "{}",
+        gettext("model imports use symlinks and require a Unix target")
+    );
 
-    println!("imported {}", profile.id);
-    println!("  source:  {}", source.display());
-    println!("  target:  {}", target.display());
-    println!("  license: {}", profile.license);
     println!(
-        "  files:   {} verified, {}",
-        profile.files.len(),
-        format_size(profile.files.iter().map(|file| file.size).sum())
+        "{}",
+        gettext_args("imported {profile}", &[("profile", &profile.id)])
+    );
+    println!(
+        "{}",
+        gettext_args(
+            "  source:  {source}",
+            &[("source", &source.display().to_string())]
+        )
+    );
+    println!(
+        "{}",
+        gettext_args(
+            "  target:  {target}",
+            &[("target", &target.display().to_string())]
+        )
+    );
+    println!(
+        "{}",
+        gettext_args("  license: {license}", &[("license", &profile.license)])
+    );
+    println!(
+        "{}",
+        gettext_args(
+            "  files:   {files} verified, {size}",
+            &[
+                ("files", &profile.files.len().to_string()),
+                (
+                    "size",
+                    &format_size(profile.files.iter().map(|file| file.size).sum())
+                ),
+            ]
+        )
     );
     if let Some(hint) = config_hint(profile, &target) {
-        println!("  config:  {hint}");
+        println!("{}", gettext_args("  config:  {hint}", &[("hint", &hint)]));
     }
     Ok(())
 }
@@ -355,12 +524,22 @@ fn download(
 ) -> Result<()> {
     let manifest = load_manifest(explicit)?;
     let profile = manifest.find(profile_id).ok_or_else(|| {
-        anyhow::anyhow!("unknown model profile {profile_id:?}; run `wrone models list`")
+        let id = format!("{profile_id:?}");
+        anyhow::anyhow!(
+            "{}",
+            gettext_args(
+                "unknown model profile {id}; run `wrone models list`",
+                &[("id", &id)]
+            )
+        )
     })?;
     anyhow::ensure!(
         !profile.files.is_empty(),
-        "model profile {} has no files to download",
-        profile.id
+        "{}",
+        gettext_args(
+            "model profile {profile} has no files to download",
+            &[("profile", &profile.id)]
+        )
     );
     let base = profile.resolved_download_base(base_override)?;
     let root = models_root()?;
@@ -368,35 +547,47 @@ fn download(
 
     if fs::symlink_metadata(&target).is_ok() {
         let inspection = inspect_profile(profile, &target, true)?;
+        let issues = inspection.issues.join("; ");
         anyhow::ensure!(
             inspection.is_ok(),
-            "{} already exists but failed verification ({}); move it away before downloading",
-            target.display(),
-            inspection
-                .issues
-                .iter()
-                .map(String::as_str)
-                .collect::<Vec<_>>()
-                .join("; ")
+            "{}",
+            gettext_args(
+                "{target} already exists but failed verification ({issues}); move it away before downloading",
+                &[
+                    ("target", &target.display().to_string()),
+                    ("issues", &issues),
+                ]
+            )
         );
         println!(
-            "{} is already installed and verified at {}",
-            profile.id,
-            target.display()
+            "{}",
+            gettext_args(
+                "{profile} is already installed and verified at {target}",
+                &[
+                    ("profile", &profile.id),
+                    ("target", &target.display().to_string()),
+                ]
+            )
         );
         return Ok(());
     }
 
     let curl = find_command("curl").ok_or_else(|| {
         anyhow::anyhow!(
-            "`curl` is required for model downloads; install curl, use a mirror, \
-             or use `wrone models bundle import` for offline installs"
+            "{}",
+            gettext(
+                "`curl` is required for model downloads; install curl, use a mirror, or use `wrone models bundle import` for offline installs"
+            )
         )
     })?;
 
     let staging = root.join(".downloads").join(&profile.id);
-    fs::create_dir_all(&staging)
-        .with_context(|| format!("cannot create download staging {}", staging.display()))?;
+    fs::create_dir_all(&staging).with_context(|| {
+        gettext_args(
+            "cannot create download staging {staging}",
+            &[("staging", &staging.display().to_string())],
+        )
+    })?;
     ensure_inside(&root, &staging)?;
     #[cfg(unix)]
     {
@@ -404,23 +595,39 @@ fn download(
         fs::set_permissions(&staging, fs::Permissions::from_mode(0o700))?;
     }
 
-    println!("downloading {}", profile.id);
-    println!("  source:  {base}");
-    println!("  license: {}", profile.license);
+    println!(
+        "{}",
+        gettext_args("downloading {profile}", &[("profile", &profile.id)])
+    );
+    println!("{}", gettext_args("  source:  {base}", &[("base", &base)]));
+    println!(
+        "{}",
+        gettext_args("  license: {license}", &[("license", &profile.license)])
+    );
 
     for file in &profile.files {
         let url = profile.file_download_url(file, &base)?;
         let dest = staging.join(&file.path);
         if let Some(parent) = dest.parent() {
-            fs::create_dir_all(parent)
-                .with_context(|| format!("cannot create {}", parent.display()))?;
+            fs::create_dir_all(parent).with_context(|| {
+                gettext_args(
+                    "cannot create {path}",
+                    &[("path", &parent.display().to_string())],
+                )
+            })?;
             ensure_inside(&staging, parent)?;
         }
         if fs::symlink_metadata(&dest)
             .map(|metadata| metadata.file_type().is_symlink())
             .unwrap_or(false)
         {
-            anyhow::bail!("download target {} is a symlink; refusing", dest.display());
+            anyhow::bail!(
+                "{}",
+                gettext_args(
+                    "download target {target} is a symlink; refusing",
+                    &[("target", &dest.display().to_string())]
+                )
+            );
         }
 
         // A completed byte count with the right hash needs no transfer; a
@@ -429,7 +636,10 @@ fn download(
             if metadata.len() == file.size {
                 let actual = bundle::sha256_file(&dest)?;
                 if actual.eq_ignore_ascii_case(&file.sha256) {
-                    println!("  {} already complete", file.path);
+                    println!(
+                        "  {}",
+                        gettext_args("{path} already complete", &[("path", &file.path)])
+                    );
                     continue;
                 }
                 fs::remove_file(&dest)?;
@@ -438,37 +648,69 @@ fn download(
             }
         }
 
-        println!("  {} ({} bytes)", file.path, file.size);
+        println!(
+            "  {}",
+            gettext_args(
+                "{path} ({size} bytes)",
+                &[("path", &file.path), ("size", &file.size.to_string())]
+            )
+        );
         let status = curl_command(&curl, &base, &dest, &url)
             .status()
-            .with_context(|| format!("cannot execute {}", curl.display()))?;
+            .with_context(|| {
+                gettext_args(
+                    "cannot execute {curl}",
+                    &[("curl", &curl.display().to_string())],
+                )
+            })?;
         if !status.success() {
+            let status = status.to_string();
             anyhow::bail!(
-                "download of {} failed ({status}); partial data is kept at {}; \
-                 rerun the same command to resume",
-                file.path,
-                staging.display()
+                "{}",
+                gettext_args(
+                    "download of {file} failed ({status}); partial data is kept at {staging}; rerun the same command to resume",
+                    &[
+                        ("file", &file.path),
+                        ("status", &status),
+                        ("staging", &staging.display().to_string()),
+                    ]
+                )
             );
         }
 
-        let metadata = fs::metadata(&dest)
-            .with_context(|| format!("download did not create {}", dest.display()))?;
+        let metadata = fs::metadata(&dest).with_context(|| {
+            gettext_args(
+                "download did not create {dest}",
+                &[("dest", &dest.display().to_string())],
+            )
+        })?;
         if metadata.len() != file.size {
             cleanup_staging(&staging);
             anyhow::bail!(
-                "{} has size {} after download (expected {}); staging removed",
-                file.path,
-                metadata.len(),
-                file.size
+                "{}",
+                gettext_args(
+                    "{file} has size {actual} after download (expected {expected}); staging removed",
+                    &[
+                        ("file", &file.path),
+                        ("actual", &metadata.len().to_string()),
+                        ("expected", &file.size.to_string()),
+                    ]
+                )
             );
         }
         let actual = bundle::sha256_file(&dest)?;
         if !actual.eq_ignore_ascii_case(&file.sha256) {
             cleanup_staging(&staging);
             anyhow::bail!(
-                "{} sha256 is {actual} (expected {}); staging removed, nothing installed",
-                file.path,
-                file.sha256
+                "{}",
+                gettext_args(
+                    "{file} sha256 is {actual} (expected {expected}); staging removed, nothing installed",
+                    &[
+                        ("file", &file.path),
+                        ("actual", &actual),
+                        ("expected", &file.sha256),
+                    ]
+                )
             );
         }
     }
@@ -497,36 +739,64 @@ fn download(
         "files": files,
     });
     let record_path = staging.join("download.json");
-    fs::write(&record_path, serde_json::to_vec_pretty(&record)?)
-        .with_context(|| format!("cannot write {}", record_path.display()))?;
+    fs::write(&record_path, serde_json::to_vec_pretty(&record)?).with_context(|| {
+        gettext_args(
+            "cannot write {path}",
+            &[("path", &record_path.display().to_string())],
+        )
+    })?;
 
     if fs::symlink_metadata(&target).is_ok() {
         anyhow::bail!(
-            "{} appeared while downloading; staging kept at {}",
-            target.display(),
-            staging.display()
+            "{}",
+            gettext_args(
+                "{target} appeared while downloading; staging kept at {staging}",
+                &[
+                    ("target", &target.display().to_string()),
+                    ("staging", &staging.display().to_string()),
+                ]
+            )
         );
     }
     fs::rename(&staging, &target).with_context(|| {
-        format!(
-            "cannot publish downloaded models {} -> {}",
-            staging.display(),
-            target.display()
+        gettext_args(
+            "cannot publish downloaded models {staging} -> {target}",
+            &[
+                ("staging", &staging.display().to_string()),
+                ("target", &target.display().to_string()),
+            ],
         )
     })?;
     let _ = fs::remove_dir(root.join(".downloads"));
 
     println!(
-        "PASS {} ({} files, {})",
-        profile.id,
-        profile.files.len(),
-        format_size(profile.files.iter().map(|file| file.size).sum())
+        "{}",
+        gettext_args(
+            "PASS {profile} ({files} files, {size})",
+            &[
+                ("profile", &profile.id),
+                ("files", &profile.files.len().to_string()),
+                (
+                    "size",
+                    &format_size(profile.files.iter().map(|file| file.size).sum())
+                ),
+            ]
+        )
     );
-    println!("  license: {}", profile.license);
-    println!("  source:  {base}");
-    println!("  path:    {}", target.display());
+    println!(
+        "{}",
+        gettext_args("  license: {license}", &[("license", &profile.license)])
+    );
+    println!("{}", gettext_args("  source:  {base}", &[("base", &base)]));
+    println!(
+        "{}",
+        gettext_args(
+            "  path:    {path}",
+            &[("path", &target.display().to_string())]
+        )
+    );
     if let Some(hint) = config_hint(profile, &target) {
-        println!("  config:  {hint}");
+        println!("{}", gettext_args("  config:  {hint}", &[("hint", &hint)]));
     }
     Ok(())
 }
@@ -591,8 +861,11 @@ fn ensure_inside(root: &Path, path: &Path) -> Result<()> {
     let path = fs::canonicalize(path)?;
     anyhow::ensure!(
         path.starts_with(&root),
-        "{} escapes the download staging directory",
-        path.display()
+        "{}",
+        gettext_args(
+            "{path} escapes the download staging directory",
+            &[("path", &path.display().to_string())]
+        )
     );
     Ok(())
 }
@@ -630,72 +903,145 @@ fn bundle_create(
 ) -> Result<()> {
     let manifest = load_manifest(explicit)?;
     let profile = manifest.find(&profile_id).ok_or_else(|| {
-        anyhow::anyhow!("unknown model profile {profile_id:?}; run `wrone models list`")
+        let id = format!("{profile_id:?}");
+        anyhow::anyhow!(
+            "{}",
+            gettext_args(
+                "unknown model profile {id}; run `wrone models list`",
+                &[("id", &id)]
+            )
+        )
     })?;
     let root = models_root()?;
     let source = source.unwrap_or_else(|| root.join(&profile.id));
     let license_text = match license_file {
-        Some(path) => Some(
-            fs::read_to_string(&path)
-                .with_context(|| format!("cannot read license file {}", path.display()))?,
-        ),
+        Some(path) => Some(fs::read_to_string(&path).with_context(|| {
+            gettext_args(
+                "cannot read license file {path}",
+                &[("path", &path.display().to_string())],
+            )
+        })?),
         None => None,
     };
 
     let inspection = inspect_profile(profile, &source, true)?;
+    let issues = inspection
+        .issues
+        .iter()
+        .map(|issue| format!("  - {issue}"))
+        .collect::<Vec<_>>()
+        .join("\n");
     anyhow::ensure!(
         inspection.is_ok(),
-        "refusing to bundle {}; source failed verification:\n{}",
-        profile.id,
-        inspection
-            .issues
-            .iter()
-            .map(|issue| format!("  - {issue}"))
-            .collect::<Vec<_>>()
-            .join("\n")
+        "{}",
+        gettext_args(
+            "refusing to bundle {profile}; source failed verification:\n{issues}",
+            &[("profile", &profile.id), ("issues", &issues)]
+        )
     );
 
     bundle::create_bundle(profile, &source, &output, license_text.as_deref())?;
-    println!("bundle created: {}", output.display());
-    println!("  profile: {}", profile.id);
-    println!("  license: {}", profile.license);
     println!(
-        "  files:   {} copied and verified, {}",
-        profile.files.len(),
-        format_size(profile.files.iter().map(|file| file.size).sum())
+        "{}",
+        gettext_args(
+            "bundle created: {output}",
+            &[("output", &output.display().to_string())]
+        )
     );
-    println!("  verify:  wrone models bundle verify {}", output.display());
-    println!("  import:  wrone models bundle import {}", output.display());
-    println!("  note:    {BUNDLE_LICENSE} records the license; retain the bundle");
+    println!(
+        "{}",
+        gettext_args("  profile: {profile}", &[("profile", &profile.id)])
+    );
+    println!(
+        "{}",
+        gettext_args("  license: {license}", &[("license", &profile.license)])
+    );
+    println!(
+        "{}",
+        gettext_args(
+            "  files:   {files} copied and verified, {size}",
+            &[
+                ("files", &profile.files.len().to_string()),
+                (
+                    "size",
+                    &format_size(profile.files.iter().map(|file| file.size).sum())
+                ),
+            ]
+        )
+    );
+    let rendered = output.display().to_string();
+    println!(
+        "{}",
+        gettext_args(
+            "  verify:  wrone models bundle verify {output}",
+            &[("output", &rendered)]
+        )
+    );
+    println!(
+        "{}",
+        gettext_args(
+            "  import:  wrone models bundle import {output}",
+            &[("output", &rendered)]
+        )
+    );
+    println!(
+        "{}",
+        gettext_args(
+            "  note:    {license} records the license; retain the bundle",
+            &[("license", BUNDLE_LICENSE)]
+        )
+    );
     Ok(())
 }
 
 fn bundle_verify(path: &Path) -> Result<()> {
     let report = bundle::verify_bundle(path)?;
     println!(
-        "PASS {} ({} files, {})",
-        report.profile_id,
-        report.files,
-        format_size(report.size)
+        "{}",
+        gettext_args(
+            "PASS {profile} ({files} files, {size})",
+            &[
+                ("profile", &report.profile_id),
+                ("files", &report.files.to_string()),
+                ("size", &format_size(report.size)),
+            ]
+        )
     );
-    println!("  license: {}", report.license);
-    println!("  files:   {}", report.files_dir.display());
+    println!(
+        "{}",
+        gettext_args("  license: {license}", &[("license", &report.license)])
+    );
+    println!(
+        "{}",
+        gettext_args(
+            "  files:   {path}",
+            &[("path", &report.files_dir.display().to_string())]
+        )
+    );
     Ok(())
 }
 
 fn bundle_import(path: &Path, force: bool) -> Result<()> {
     let report = bundle::verify_bundle(path)?;
     println!(
-        "PASS {} bundle ({} files, {})",
-        report.profile_id,
-        report.files,
-        format_size(report.size)
+        "{}",
+        gettext_args(
+            "PASS {profile} bundle ({files} files, {size})",
+            &[
+                ("profile", &report.profile_id),
+                ("files", &report.files.to_string()),
+                ("size", &format_size(report.size)),
+            ]
+        )
     );
-    println!("  license: {}", report.license);
+    println!(
+        "{}",
+        gettext_args("  license: {license}", &[("license", &report.license)])
+    );
     let source = fs::canonicalize(&report.files_dir).with_context(|| {
-        format!(
-            "cannot access bundle files directory {}",
-            report.files_dir.display()
+        gettext_args(
+            "cannot access bundle files directory {path}",
+            &[("path", &report.files_dir.display().to_string())],
         )
     })?;
     link_verified(&report.profile, &source, force)
@@ -704,18 +1050,26 @@ fn bundle_import(path: &Path, force: bool) -> Result<()> {
 fn config_hint(profile: &ModelProfile, target: &Path) -> Option<String> {
     let quoted = shell_quote(target);
     match profile.kind {
-        ModelKind::Asr if profile.id.contains("sensevoice") => {
-            Some(format!("second pass uses WRONE_ASR_FINAL_DIR={quoted}"))
-        }
-        ModelKind::Asr => Some(format!("wrone config set asr.model_dir {quoted}")),
-        ModelKind::Tts if profile.id.starts_with("tts-qwen3") => Some(format!(
-            "HQ TTS (llama.cpp) takes --hq-model/--hq-mmproj; talker dir {quoted}"
+        ModelKind::Asr if profile.id.contains("sensevoice") => Some(gettext_args(
+            "second pass uses WRONE_ASR_FINAL_DIR={quoted}",
+            &[("quoted", &quoted)],
         )),
-        ModelKind::Tts => Some(format!("wrone config set tts.model_dir {quoted}")),
+        ModelKind::Asr => Some(gettext_args(
+            "wrone config set asr.model_dir {quoted}",
+            &[("quoted", &quoted)],
+        )),
+        ModelKind::Tts if profile.id.starts_with("tts-qwen3") => Some(gettext_args(
+            "HQ TTS (llama.cpp) takes --hq-model/--hq-mmproj; talker dir {quoted}",
+            &[("quoted", &quoted)],
+        )),
+        ModelKind::Tts => Some(gettext_args(
+            "wrone config set tts.model_dir {quoted}",
+            &[("quoted", &quoted)],
+        )),
         ModelKind::Llm => profile.files.first().map(|file| {
-            format!(
-                "wrone config set llm.model {}",
-                shell_quote(&target.join(&file.path))
+            gettext_args(
+                "wrone config set llm.model {quoted}",
+                &[("quoted", &shell_quote(&target.join(&file.path)))],
             )
         }),
         ModelKind::Vad => None,
@@ -749,27 +1103,34 @@ impl ProfileInspection {
 
     pub(crate) fn summary(&self) -> String {
         if !self.dir_exists {
-            return "missing (run `wrone models download <profile>`, `import`, or `bundle import`)"
-                .to_string();
+            return gettext(
+                "missing (run `wrone models download <profile>`, `import`, or `bundle import`)",
+            );
         }
         if self.issues.is_empty() {
             if self.deep {
-                "imported, sha256 verified".to_string()
+                gettext("imported, sha256 verified")
             } else {
-                "imported, sizes match".to_string()
+                gettext("imported, sizes match")
             }
         } else {
-            format!("invalid ({} issue(s))", self.issues.len())
+            gettext_args(
+                "invalid ({issues} issue(s))",
+                &[("issues", &self.issues.len().to_string())],
+            )
         }
     }
 
     fn checksum_summary(&self) -> String {
         if !self.dir_exists {
-            "not checked (missing)".to_string()
+            gettext("not checked (missing)")
         } else if self.issues.is_empty() {
-            "verified".to_string()
+            gettext("verified")
         } else {
-            format!("failed ({} issue(s))", self.issues.len())
+            gettext_args(
+                "failed ({issues} issue(s))",
+                &[("issues", &self.issues.len().to_string())],
+            )
         }
     }
 }
@@ -791,15 +1152,21 @@ pub(crate) fn inspect_profile(
                 inspection.linked_from = fs::read_link(root).ok();
             }
             if !inspection.dir_exists {
-                inspection
-                    .issues
-                    .push(format!("{} is not a directory", root.display()));
+                inspection.issues.push(gettext_args(
+                    "{path} is not a directory",
+                    &[("path", &root.display().to_string())],
+                ));
                 return Ok(inspection);
             }
         }
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(inspection),
         Err(err) => {
-            return Err(err).with_context(|| format!("cannot inspect {}", root.display()));
+            return Err(err).with_context(|| {
+                gettext_args(
+                    "cannot inspect {path}",
+                    &[("path", &root.display().to_string())],
+                )
+            });
         }
     }
 
@@ -808,37 +1175,48 @@ pub(crate) fn inspect_profile(
         let metadata = match fs::metadata(&path) {
             Ok(metadata) => metadata,
             Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
-                inspection.issues.push(format!("missing {}", file.path));
+                inspection
+                    .issues
+                    .push(gettext_args("missing {path}", &[("path", &file.path)]));
                 continue;
             }
             Err(err) => {
-                inspection
-                    .issues
-                    .push(format!("cannot stat {}: {err}", file.path));
+                let err = err.to_string();
+                inspection.issues.push(gettext_args(
+                    "cannot stat {path}: {err}",
+                    &[("path", &file.path), ("err", &err)],
+                ));
                 continue;
             }
         };
         if !metadata.is_file() {
-            inspection
-                .issues
-                .push(format!("{} is not a file", file.path));
+            inspection.issues.push(gettext_args(
+                "{path} is not a file",
+                &[("path", &file.path)],
+            ));
             continue;
         }
         if metadata.len() != file.size {
-            inspection.issues.push(format!(
-                "{} has size {} (expected {})",
-                file.path,
-                metadata.len(),
-                file.size
+            inspection.issues.push(gettext_args(
+                "{path} has size {actual} (expected {expected})",
+                &[
+                    ("path", &file.path),
+                    ("actual", &metadata.len().to_string()),
+                    ("expected", &file.size.to_string()),
+                ],
             ));
             continue;
         }
         if deep {
             let actual = sha256_file(&path)?;
             if !actual.eq_ignore_ascii_case(&file.sha256) {
-                inspection.issues.push(format!(
-                    "{} sha256 is {actual} (expected {})",
-                    file.path, file.sha256
+                inspection.issues.push(gettext_args(
+                    "{path} sha256 is {actual} (expected {expected})",
+                    &[
+                        ("path", &file.path),
+                        ("actual", &actual),
+                        ("expected", &file.sha256),
+                    ],
                 ));
             }
         }
@@ -849,13 +1227,21 @@ pub(crate) fn inspect_profile(
 fn sha256_file(path: &Path) -> Result<String> {
     use sha2::{Digest, Sha256};
 
-    let mut file = File::open(path).with_context(|| format!("cannot open {}", path.display()))?;
+    let mut file = File::open(path).with_context(|| {
+        gettext_args(
+            "cannot open {path}",
+            &[("path", &path.display().to_string())],
+        )
+    })?;
     let mut hasher = Sha256::new();
     let mut buffer = vec![0u8; 1024 * 1024];
     loop {
-        let read = file
-            .read(&mut buffer)
-            .with_context(|| format!("cannot read {}", path.display()))?;
+        let read = file.read(&mut buffer).with_context(|| {
+            gettext_args(
+                "cannot read {path}",
+                &[("path", &path.display().to_string())],
+            )
+        })?;
         if read == 0 {
             break;
         }

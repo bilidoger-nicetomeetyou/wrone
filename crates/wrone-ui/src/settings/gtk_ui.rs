@@ -15,9 +15,11 @@ use libadwaita as adw;
 
 use super::SettingsOptions;
 use super::form::{
-    ASR_QUALITIES, ASR_QUALITY_LABELS, SETTINGS_GROUPS, SettingsDraft, TTS_QUALITIES,
-    TTS_QUALITY_LABELS, asr_quality_at, asr_quality_index, tts_quality_at, tts_quality_index,
+    ASR_QUALITIES, SettingsDraft, TTS_QUALITIES, asr_quality_at, asr_quality_index,
+    asr_quality_labels, settings_group_label, tts_quality_at, tts_quality_index,
+    tts_quality_labels,
 };
+use wrone_foundation::i18n::{gettext, gettext_args};
 use wrone_foundation::{Result, WroneError};
 
 const APP_ID: &str = "dev.wrone.Settings";
@@ -54,17 +56,17 @@ pub fn run(options: SettingsOptions) -> Result<()> {
             println!("wrone-settings: settings window presented");
             return Ok(());
         }
-        return Err(WroneError::Unsupported(
-            "GTK did not present the settings window; check DISPLAY/WAYLAND_DISPLAY and the \
-             GTK runtime libraries"
-                .into(),
-        ));
+        return Err(WroneError::Unsupported(gettext(
+            "GTK did not present the settings window; check DISPLAY/WAYLAND_DISPLAY and the GTK runtime libraries",
+        )));
     }
     if code == gtk::glib::ExitCode::SUCCESS {
         Ok(())
     } else {
-        Err(WroneError::Unsupported(format!(
-            "the GTK settings window exited with status {code:?}"
+        let status = format!("{code:?}");
+        Err(WroneError::Unsupported(gettext_args(
+            "the GTK settings window exited with status {status}",
+            &[("status", &status)],
         )))
     }
 }
@@ -81,7 +83,7 @@ fn build_form_window(app: &adw::Application, options: &SettingsOptions, draft: S
     let page = adw::PreferencesPage::new();
 
     let audio = adw::PreferencesGroup::builder()
-        .title(SETTINGS_GROUPS[0])
+        .title(settings_group_label(0))
         .build();
     audio.add(&widgets.device);
     audio.add(widgets.sample_rate.row());
@@ -90,7 +92,7 @@ fn build_form_window(app: &adw::Application, options: &SettingsOptions, draft: S
     page.add(&audio);
 
     let recognition = adw::PreferencesGroup::builder()
-        .title(SETTINGS_GROUPS[1])
+        .title(settings_group_label(1))
         .build();
     recognition.add(widgets.asr_quality.row());
     recognition.add(&widgets.asr_language);
@@ -99,7 +101,7 @@ fn build_form_window(app: &adw::Application, options: &SettingsOptions, draft: S
     page.add(&recognition);
 
     let reading = adw::PreferencesGroup::builder()
-        .title(SETTINGS_GROUPS[2])
+        .title(settings_group_label(2))
         .build();
     reading.add(&widgets.tts_enabled);
     reading.add(widgets.tts_quality.row());
@@ -109,13 +111,13 @@ fn build_form_window(app: &adw::Application, options: &SettingsOptions, draft: S
     page.add(&reading);
 
     let polish = adw::PreferencesGroup::builder()
-        .title(SETTINGS_GROUPS[3])
+        .title(settings_group_label(3))
         .build();
     polish.add(&widgets.llm_enabled);
     page.add(&polish);
 
     let privacy = adw::PreferencesGroup::builder()
-        .title(SETTINGS_GROUPS[4])
+        .title(settings_group_label(4))
         .build();
     privacy.add(&widgets.log_transcripts);
     privacy.add(&widgets.retain_history);
@@ -123,16 +125,16 @@ fn build_form_window(app: &adw::Application, options: &SettingsOptions, draft: S
     page.add(&privacy);
 
     let dictation = adw::PreferencesGroup::builder()
-        .title(SETTINGS_GROUPS[5])
+        .title(settings_group_label(5))
         .build();
     dictation.add(&widgets.continuous_apps);
     page.add(&dictation);
 
     let location = adw::PreferencesGroup::builder()
-        .title(SETTINGS_GROUPS[6])
+        .title(settings_group_label(6))
         .build();
     let config_row = adw::ActionRow::builder()
-        .title("Configuration file")
+        .title(gettext("Configuration file"))
         .subtitle(options.config_path.display().to_string())
         .build();
     location.add(&config_row);
@@ -157,14 +159,14 @@ fn build_form_window(app: &adw::Application, options: &SettingsOptions, draft: S
     body.append(&overlay);
 
     let header = adw::HeaderBar::new();
-    let save = gtk::Button::with_label("Save");
+    let save = gtk::Button::with_label(&gettext("Save"));
     save.add_css_class("suggested-action");
-    save.set_tooltip_text(Some("Save the configuration file"));
+    save.set_tooltip_text(Some(&gettext("Save the configuration file")));
     header.pack_end(&save);
 
     let window = gtk::ApplicationWindow::builder()
         .application(app)
-        .title("Wrone Settings")
+        .title(gettext("Wrone Settings"))
         .default_width(560)
         .default_height(760)
         .build();
@@ -188,7 +190,7 @@ fn build_form_window(app: &adw::Application, options: &SettingsOptions, draft: S
             // polling its result here (R1).
             save_button.set_sensitive(false);
             status.remove_css_class("error");
-            status.set_text("Saving…");
+            status.set_text(&gettext("Saving…"));
             status.set_visible(true);
 
             let (tx, rx) = std::sync::mpsc::channel();
@@ -201,8 +203,12 @@ fn build_form_window(app: &adw::Application, options: &SettingsOptions, draft: S
                     let _ = tx.send(result);
                 });
             if let Err(err) = spawned {
+                let err = err.to_string();
                 status.add_css_class("error");
-                status.set_text(&format!("Cannot save: cannot start the save worker: {err}"));
+                status.set_text(&gettext_args(
+                    "Cannot save: cannot start the save worker: {err}",
+                    &[("err", &err)],
+                ));
                 save_button.set_sensitive(true);
                 return;
             }
@@ -221,8 +227,9 @@ fn build_form_window(app: &adw::Application, options: &SettingsOptions, draft: S
                     gtk::glib::ControlFlow::Break
                 }
                 Ok(Err(err)) => {
+                    let err = err.to_string();
                     status.add_css_class("error");
-                    status.set_text(&format!("Cannot save: {err}"));
+                    status.set_text(&gettext_args("Cannot save: {err}", &[("err", &err)]));
                     status.set_visible(true);
                     save_button.set_sensitive(true);
                     gtk::glib::ControlFlow::Break
@@ -230,7 +237,9 @@ fn build_form_window(app: &adw::Application, options: &SettingsOptions, draft: S
                 Err(std::sync::mpsc::TryRecvError::Empty) => gtk::glib::ControlFlow::Continue,
                 Err(std::sync::mpsc::TryRecvError::Disconnected) => {
                     status.add_css_class("error");
-                    status.set_text("Cannot save: the save worker stopped unexpectedly");
+                    status.set_text(&gettext(
+                        "Cannot save: the save worker stopped unexpectedly",
+                    ));
                     status.set_visible(true);
                     save_button.set_sensitive(true);
                     gtk::glib::ControlFlow::Break
@@ -246,7 +255,7 @@ fn build_error_window(app: &adw::Application, message: &str) {
     let header = adw::HeaderBar::new();
     let window = gtk::ApplicationWindow::builder()
         .application(app)
-        .title("Wrone Settings")
+        .title(gettext("Wrone Settings"))
         .default_width(520)
         .default_height(360)
         .build();
@@ -254,10 +263,10 @@ fn build_error_window(app: &adw::Application, message: &str) {
 
     let page = adw::StatusPage::builder()
         .icon_name("dialog-error-symbolic")
-        .title("Cannot load configuration")
+        .title(gettext("Cannot load configuration"))
         .description(message)
         .build();
-    let close = gtk::Button::with_label("Close");
+    let close = gtk::Button::with_label(&gettext("Close"));
     close.add_css_class("pill");
     close.set_halign(gtk::Align::Center);
     page.set_child(Some(&close));
@@ -294,24 +303,26 @@ struct FormWidgets {
 
 impl FormWidgets {
     fn new(draft: &SettingsDraft) -> Self {
+        let asr_labels = asr_quality_labels();
         let asr_quality = ChoiceRow::new(
-            "Quality",
-            &ASR_QUALITY_LABELS,
+            &gettext("Quality"),
+            &asr_labels,
             asr_quality_index(draft.asr_quality),
         );
-        debug_assert_eq!(ASR_QUALITIES.len(), ASR_QUALITY_LABELS.len());
+        debug_assert_eq!(ASR_QUALITIES.len(), asr_labels.len());
 
+        let tts_labels = tts_quality_labels();
         let tts_quality = ChoiceRow::new(
-            "Quality",
-            &TTS_QUALITY_LABELS,
+            &gettext("Quality"),
+            &tts_labels,
             tts_quality_index(draft.tts_quality),
         );
-        debug_assert_eq!(TTS_QUALITIES.len(), TTS_QUALITY_LABELS.len());
+        debug_assert_eq!(TTS_QUALITIES.len(), tts_labels.len());
 
         Self {
-            device: entry_row("Microphone device", &draft.audio_device),
+            device: entry_row(&gettext("Microphone device"), &draft.audio_device),
             sample_rate: NumericRow::new(
-                "Sample rate (Hz)",
+                &gettext("Sample rate (Hz)"),
                 8_000.0,
                 48_000.0,
                 1_000.0,
@@ -319,18 +330,18 @@ impl FormWidgets {
                 f64::from(default_u32(&draft.sample_rate, 16_000)),
             ),
             max_recording_seconds: NumericRow::new(
-                "Maximum recording time (s)",
+                &gettext("Maximum recording time (s)"),
                 1.0,
                 600.0,
                 1.0,
                 0,
                 f64::from(default_u32(&draft.max_recording_seconds, 60)),
             ),
-            vad_enabled: switch_row("Voice activity detection", draft.vad_enabled),
+            vad_enabled: switch_row(&gettext("Voice activity detection"), draft.vad_enabled),
             asr_quality,
-            asr_language: entry_row("Language (auto, zh, en)", &draft.asr_language),
+            asr_language: entry_row(&gettext("Language (auto, zh, en)"), &draft.asr_language),
             asr_num_threads: NumericRow::new(
-                "Recognition threads",
+                &gettext("Recognition threads"),
                 1.0,
                 65_535.0,
                 1.0,
@@ -338,30 +349,39 @@ impl FormWidgets {
                 f64::from(default_u32(&draft.asr_num_threads, 2)),
             ),
             endpoint_silence_ms: NumericRow::new(
-                "End-of-speech silence (ms)",
+                &gettext("End-of-speech silence (ms)"),
                 1.0,
                 60_000.0,
                 50.0,
                 0,
                 f64::from(default_u32(&draft.endpoint_silence_ms, 600)),
             ),
-            llm_enabled: switch_row("Polish with the local model", draft.llm_enabled),
-            tts_enabled: switch_row("Read text aloud", draft.tts_enabled),
+            llm_enabled: switch_row(&gettext("Polish with the local model"), draft.llm_enabled),
+            tts_enabled: switch_row(&gettext("Read text aloud"), draft.tts_enabled),
             tts_quality,
-            tts_voice: entry_row("Voice (empty uses the backend default)", &draft.tts_voice),
+            tts_voice: entry_row(
+                &gettext("Voice (empty uses the backend default)"),
+                &draft.tts_voice,
+            ),
             tts_speed: NumericRow::new(
-                "Speed",
+                &gettext("Speed"),
                 0.5,
                 2.0,
                 0.05,
                 2,
                 draft.tts_speed.parse::<f64>().unwrap_or(1.0),
             ),
-            tts_cache_enabled: switch_row("Cache generated speech", draft.tts_cache_enabled),
-            log_transcripts: switch_row("Log transcripts (not recommended)", draft.log_transcripts),
-            retain_history: switch_row("Retain dictation history", draft.retain_history),
+            tts_cache_enabled: switch_row(
+                &gettext("Cache generated speech"),
+                draft.tts_cache_enabled,
+            ),
+            log_transcripts: switch_row(
+                &gettext("Log transcripts (not recommended)"),
+                draft.log_transcripts,
+            ),
+            retain_history: switch_row(&gettext("Retain dictation history"), draft.retain_history),
             history_limit: NumericRow::new(
-                "History limit",
+                &gettext("History limit"),
                 0.0,
                 10_000.0,
                 10.0,
@@ -369,7 +389,7 @@ impl FormWidgets {
                 default_u32(&draft.history_limit, 100) as f64,
             ),
             continuous_apps: entry_row(
-                "Allowed apps (comma-separated; terminals are always excluded)",
+                &gettext("Allowed apps (comma-separated; terminals are always excluded)"),
                 &draft.continuous_apps,
             ),
         }
@@ -457,7 +477,7 @@ struct ChoiceRow {
 }
 
 impl ChoiceRow {
-    fn new(title: &str, labels: &[&str], active: u32) -> Self {
+    fn new(title: &str, labels: &[String], active: u32) -> Self {
         let combo = gtk::ComboBoxText::new();
         for label in labels {
             combo.append_text(label);

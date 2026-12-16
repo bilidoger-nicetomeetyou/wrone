@@ -53,7 +53,10 @@ OWNED=(
   "$UNIT_DIR/wrone-tray.service"
   "$DOC_DIR/README.md"
   "$MANIFEST_DIR/models.toml"
+  "$MANIFEST_DIR/locale/en/LC_MESSAGES/wrone.mo"
+  "$MANIFEST_DIR/locale/zh_CN/LC_MESSAGES/wrone.mo"
 )
+mkdir -p "$MANIFEST_DIR/locale/en/LC_MESSAGES" "$MANIFEST_DIR/locale/zh_CN/LC_MESSAGES"
 for path in "${OWNED[@]}"; do
   printf 'stub\n' >"$path"
 done

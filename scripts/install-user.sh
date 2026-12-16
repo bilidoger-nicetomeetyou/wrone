@@ -60,6 +60,8 @@ DROPIN="$DROPIN_DIR/wrone-component.conf"
 DOC_DIR="$DATA_HOME/doc/wrone"
 MANIFEST_DIR="$DATA_HOME/wrone"
 MANIFEST="$MANIFEST_DIR/install-manifest.txt"
+LOCALE_DIR="$MANIFEST_DIR/locale"
+LINGUAS_FILE="$ROOT/po/LINGUAS"
 WRONE_CONFIG="$CONFIG_HOME/wrone/config.toml"
 WRONE_ENV="$CONFIG_HOME/wrone/daemon.env"
 
@@ -71,6 +73,7 @@ CONFIG_SRC="$ROOT/packaging/config.toml.example"
 ENV_SRC="$ROOT/packaging/daemon.env.example"
 MODELS_MANIFEST_SRC="$ROOT/framework/models.toml"
 DOC_SRC=""
+LOCALE_SRC=""
 LIB_SRC="${SHERPA_ONNX_LIB_DIR:-${WRONE_NATIVE_LIB_DIR:-}}"
 
 if [[ -n "$FROM_DEB" ]]; then
@@ -87,6 +90,7 @@ if [[ -n "$FROM_DEB" ]]; then
   ENV_SRC="$TMP/root/usr/share/wrone/daemon.env.example"
   MODELS_MANIFEST_SRC="$TMP/root/usr/share/wrone/models.toml"
   DOC_SRC="$TMP/root/usr/share/doc/wrone"
+  LOCALE_SRC="$TMP/root/usr/share/locale"
 fi
 
 for path in \
@@ -103,6 +107,9 @@ for path in \
   "$MODELS_MANIFEST_SRC"; do
   [[ -e "$path" ]] || die "missing $path; run scripts/package-deb.sh (or scripts/build-gui.sh for wrone-settings) first"
 done
+if [[ -z "$FROM_DEB" ]]; then
+  [[ -f "$LINGUAS_FILE" ]] || die "missing $LINGUAS_FILE"
+fi
 command -v python3 >/dev/null 2>&1 || die "python3 is required to render the IBus component"
 command -v readelf >/dev/null 2>&1 || die "readelf (binutils) is required to inspect the binary"
 if ! command -v curl >/dev/null 2>&1; then
@@ -143,6 +150,7 @@ if [[ "$DRY_RUN" -eq 1 ]]; then
   echo "dry-run: units -> $UNIT_DIR"
   echo "dry-run: config -> $WRONE_CONFIG (only if missing)"
   echo "dry-run: env -> $WRONE_ENV (only if missing)"
+  echo "dry-run: locales -> $LOCALE_DIR"
   echo "dry-run: docs -> $DOC_DIR"
   exit 0
 fi
@@ -181,6 +189,42 @@ record "$BIN_DIR/wrone-daemon"
 record "$BIN_DIR/wrone-ibus"
 record "$BIN_DIR/wrone-tray"
 record "$BIN_DIR/wrone-settings"
+
+echo "== locale catalogs =="
+LOCALE_INSTALLED=0
+if [[ -z "$FROM_DEB" ]]; then
+  while read -r raw_lang; do
+    lang="${raw_lang%%#*}"
+    for token in $lang; do
+      src="$ROOT/po/$token.po"
+      [[ -f "$src" ]] || die "missing $src"
+      dst="$LOCALE_DIR/$token/LC_MESSAGES/wrone.mo"
+      mkdir -p "$(dirname "$dst")"
+      tmp="$(mktemp "$(dirname "$dst")/.wrone.mo.XXXXXX")"
+      if ! "$BIN_SRC/wrone" compile-po "$src" "$tmp"; then
+        rm -f "$tmp"
+        die "cannot compile $src"
+      fi
+      chmod 0644 "$tmp"
+      mv -f "$tmp" "$dst"
+      record "$dst"
+      LOCALE_INSTALLED=$((LOCALE_INSTALLED + 1))
+    done
+  done < "$LINGUAS_FILE"
+elif [[ -d "$LOCALE_SRC" ]]; then
+  while IFS= read -r mo; do
+    lang="$(basename "$(dirname "$(dirname "$mo")")")"
+    dst="$LOCALE_DIR/$lang/LC_MESSAGES/wrone.mo"
+    mkdir -p "$(dirname "$dst")"
+    install_public "$mo" "$dst"
+    record "$dst"
+    LOCALE_INSTALLED=$((LOCALE_INSTALLED + 1))
+  done < <(find "$LOCALE_SRC" -mindepth 3 -maxdepth 3 -type f \
+    -path '*/LC_MESSAGES/wrone.mo' | sort)
+fi
+[[ "$LOCALE_INSTALLED" -gt 0 ]] || die \
+  "no locale catalogs found; rebuild the package or check po/LINGUAS"
+echo "installed $LOCALE_INSTALLED locale catalog(s) into $LOCALE_DIR"
 
 if [[ "$HAS_SHERPA" -eq 1 ]]; then
   echo "== bundled sherpa-onnx libraries =="
@@ -289,6 +333,7 @@ fi
 echo
 echo "installed Wrone into $HOME/.local"
 echo "  binaries: $BIN_DIR"
+echo "  locales:  $LOCALE_DIR"
 echo "  config:   $WRONE_CONFIG (preserved on upgrades)"
 echo "  models:   $DATA_HOME/wrone/models (not installed)"
 echo

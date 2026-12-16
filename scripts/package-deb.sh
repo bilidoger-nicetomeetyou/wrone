@@ -144,7 +144,7 @@ mkdir -p "$(dirname "$DEB")"
 rm -rf "$STAGE"
 mkdir -p "$STAGE/DEBIAN" "$STAGE/usr/bin" "$STAGE/usr/lib/systemd/user" \
   "$STAGE/usr/lib/wrone" "$STAGE/usr/share/ibus/component" \
-  "$STAGE/usr/share/wrone" "$DOC"
+  "$STAGE/usr/share/locale" "$STAGE/usr/share/wrone" "$DOC"
 
 echo "== version: $VERSION ($ARCH) =="
 
@@ -180,6 +180,19 @@ fi
 echo "== build IME and tray =="
 cargo build --release --offline --locked -p wrone-ime
 cargo build --release --offline --locked -p wrone-ui --bin wrone-tray
+
+echo "== compile locale catalogs =="
+[[ -f po/LINGUAS ]] || die "missing po/LINGUAS"
+while read -r raw_lang; do
+  lang="${raw_lang%%#*}"
+  for token in $lang; do
+    [[ -f "po/$token.po" ]] || die "missing po/$token.po"
+    locale_dir="$STAGE/usr/share/locale/$token/LC_MESSAGES"
+    install -d -m 0755 "$locale_dir"
+    "$BIN_DIR/wrone" compile-po "po/$token.po" "$locale_dir/wrone.mo"
+    chmod 0644 "$locale_dir/wrone.mo"
+  done
+done < po/LINGUAS
 
 echo "== build GTK settings window =="
 # The settings binary is behind the `gui` feature and needs GTK system
@@ -336,6 +349,13 @@ if [[ "$MOCK" -eq 0 ]]; then
     grep -qxF "$path" <<<"$CONTENTS" || die "package is missing $path"
   done
 fi
+while read -r raw_lang; do
+  lang="${raw_lang%%#*}"
+  for token in $lang; do
+    grep -qxF "./usr/share/locale/$token/LC_MESSAGES/wrone.mo" <<<"$CONTENTS" \
+      || die "package is missing locale catalog for $token"
+  done
+done < po/LINGUAS
 if grep -Eqi '\.(onnx|gguf|safetensors|pt|wav)$' <<<"$CONTENTS"; then
   die "package contains a model or audio asset"
 fi

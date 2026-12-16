@@ -1,0 +1,1025 @@
+# Simplified Chinese catalog for wrone.
+msgid ""
+msgstr ""
+"Project-Id-Version: wrone\n"
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "         next: wrone models list; wrone models download <profile> (or bundle/import)"
+msgstr "         下一步：wrone models list；wrone models download <profile>（或使用 bundle/import）"
+
+msgid "         next: wrone models list; wrone models download {profile} (or bundle/import)"
+msgstr "         下一步：wrone models list；wrone models download {profile}（或使用 bundle/import）"
+
+msgid "  [ok] IBus global engine: {engine}"
+msgstr "  [正常] IBus 全局引擎：{engine}"
+
+msgid "  [ok] curl: {path}"
+msgstr "  [正常] curl：{path}"
+
+msgid "  [ok] llama-server: {path}"
+msgstr "  [正常] llama-server：{path}"
+
+msgid "  [ok] {binary}: {path}"
+msgstr "  [正常] {binary}：{path}"
+
+msgid "  [warn] ASR model dir is not configured/imported (W-008)"
+msgstr "  [警告] 未配置/导入 ASR 模型目录 (W-008)"
+
+msgid "  [warn] IBus: {err}"
+msgstr "  [警告] IBus：{err}"
+
+msgid "  [warn] LLM model file is not configured/imported"
+msgstr "  [警告] 未配置/导入 LLM 模型文件"
+
+msgid "  [warn] TTS model dir is not configured/imported (W-012)"
+msgstr "  [警告] 未配置/导入 TTS 模型目录 (W-012)"
+
+msgid "  [warn] curl: not found in PATH (model downloads disabled; use an offline bundle or manual import)"
+msgstr "  [警告] curl：在 PATH 中未找到（模型下载已禁用；请使用离线包或手动导入）"
+
+msgid "  [warn] llama-server: not found ({path})"
+msgstr "  [警告] llama-server：未找到（{path}）"
+
+msgid "  [warn] {binary}: not found in PATH"
+msgstr "  [警告] {binary}：在 PATH 中未找到"
+
+msgid "  asr:      {backend} / {profile}"
+msgstr "  识别:     {backend} / {profile}"
+
+msgid "  audio:    {command} @ {rate} Hz"
+msgstr "  音频:     {command} @ {rate} Hz"
+
+msgid "  config:   {path}"
+msgstr "  配置:     {path}"
+
+msgid "  config:  {hint}"
+msgstr "  配置：   {hint}"
+
+msgid "  files:   {count}, {size}"
+msgstr "  文件：   {count}, {size}"
+
+msgid "  files:   {files} copied and verified, {size}"
+msgstr "  文件：   {files} 个已复制并验证，{size}"
+
+msgid "  files:   {files} verified, {size}"
+msgstr "  文件：   {files} 个已验证，{size}"
+
+msgid "  files:   {path}"
+msgstr "  文件：   {path}"
+
+msgid "  import:  wrone models bundle import {output}"
+msgstr "  导入：   wrone models bundle import {output}"
+
+msgid "  license: {license}"
+msgstr "  许可证： {license}"
+
+msgid "  link:    {link}"
+msgstr "  链接：   {link}"
+
+msgid "  llm:      {binary} (enabled={enabled})"
+msgstr "  润色:     {binary} (enabled={enabled})"
+
+msgid "  models:   {path}"
+msgstr "  模型:     {path}"
+
+msgid "  note:    {license} records the license; retain the bundle"
+msgstr "  注意：   {license} 记录了许可证；请保留离线包"
+
+msgid "  path:    {path}"
+msgstr "  路径：   {path}"
+
+msgid "  profile: {profile}"
+msgstr "  配置档： {profile}"
+
+msgid "  runtime:  {path}"
+msgstr "  运行时:   {path}"
+
+msgid "  runtime: {runtime}"
+msgstr "  运行时： {runtime}"
+
+msgid "  sha256:  {checksum}"
+msgstr "  sha256：  {checksum}"
+
+msgid "  source:  {base}"
+msgstr "  源：     {base}"
+
+msgid "  source:  {source}"
+msgstr "  源：     {source}"
+
+msgid "  state:   {state}"
+msgstr "  状态：   {state}"
+
+msgid "  target:  {target}"
+msgstr "  目标：   {target}"
+
+msgid "  tts:      {backend} / {profile}"
+msgstr "  朗读:     {backend} / {profile}"
+
+msgid "  verify:  wrone models bundle verify {output}"
+msgstr "  验证：   wrone models bundle verify {output}"
+
+msgid "--config needs a path"
+msgstr "--config 需要一个路径"
+
+msgid "--hq-lang must be auto, zh or en"
+msgstr "--hq-lang 必须为 auto、zh 或 en"
+
+msgid "--hq-timeout-secs must be between 1 and 300"
+msgstr "--hq-timeout-secs 必须在 1 到 300 之间"
+
+msgid "--language must be auto, zh, en or mixed (got {language})"
+msgstr "--language 必须为 auto、zh、en 或 mixed（收到 {language}）"
+
+msgid "--repeat must be in 1..=20 (got {repeat})"
+msgstr "--repeat 必须在 1..=20 范围内（收到 {repeat}）"
+
+msgid "--seconds must be in 0..120"
+msgstr "--seconds 必须在 0..120 范围内"
+
+msgid "--seconds must be in 0..600"
+msgstr "--seconds 必须在 0..600 范围内"
+
+msgid "--socket needs a path"
+msgstr "--socket 需要一个路径"
+
+msgid "--speed must be between 0.5 and 2.0"
+msgstr "--speed 必须在 0.5 到 2.0 之间"
+
+msgid "<default>"
+msgstr "<默认>"
+
+msgid "<invalid>"
+msgstr "<无效>"
+
+msgid "<redacted>"
+msgstr "<已隐藏>"
+
+msgid "Allowed apps (comma-separated; terminals are always excluded)"
+msgstr "允许的应用（以逗号分隔；终端始终排除）"
+
+msgid "Also write the JSON report to this path"
+msgstr "同时将 JSON 报告写入此路径"
+
+msgid "Applied now: {fields}."
+msgstr "已立即生效：{fields}。"
+
+msgid "Audio"
+msgstr "音频"
+
+msgid "Auto (visible fallback)"
+msgstr "自动（可见时回退）"
+
+msgid "Balanced"
+msgstr "均衡"
+
+msgid "Bundle directory created by `bundle create`"
+msgstr "由 `bundle create` 创建的离线包目录"
+
+msgid "Bypass the WAV cache for this run"
+msgstr "本次运行绕过 WAV 缓存。"
+
+msgid "Bypass the WAV cache for this run."
+msgstr "本次运行绕过 WAV 缓存。"
+
+msgid "Cache generated speech"
+msgstr "缓存生成的语音"
+
+msgid "Cannot load configuration"
+msgstr "无法加载配置"
+
+msgid "Cannot save: cannot start the save worker: {err}"
+msgstr "无法保存：无法启动保存工作线程：{err}"
+
+msgid "Cannot save: the save worker stopped unexpectedly"
+msgstr "无法保存：保存工作线程意外停止"
+
+msgid "Cannot save: {err}"
+msgstr "无法保存：{err}"
+
+msgid "Capture microphone audio to a 16 kHz mono WAV file"
+msgstr "将麦克风音频采集为 16 kHz 单声道 WAV 文件"
+
+msgid "Check runtime dependencies, paths and configuration"
+msgstr "检查运行时依赖、路径和配置"
+
+msgid "Clear an optional value (sets it to null)"
+msgstr "清除可选值（设为 null）"
+
+msgid "Close"
+msgstr "关闭"
+
+msgid "Committing"
+msgstr "正在提交"
+
+msgid "Compile a gettext .po catalog into a GNU .mo file"
+msgstr "将 gettext .po 目录文件编译为 GNU .mo 文件"
+
+msgid "Configuration"
+msgstr "配置"
+
+msgid "Configuration file"
+msgstr "配置文件"
+
+msgid "Copy a verified model directory into a self-contained bundle"
+msgstr "将已验证的模型目录复制为自包含离线包"
+
+msgid "Create, verify or import a self-contained offline model bundle"
+msgstr "创建、验证或导入自包含的离线模型包"
+
+msgid "Deprecated compatibility no-op; global shortcuts were removed"
+msgstr "已弃用的兼容空操作；全局快捷键已被移除"
+
+msgid "Destination WAV path"
+msgstr "目标 WAV 路径"
+
+msgid "Dictation"
+msgstr "听写"
+
+msgid "Dotted key, for example `audio.device`"
+msgstr "点分键名，例如 `audio.device`"
+
+msgid "Dotted key, for example `llm.timeout_ms`"
+msgstr "点分键名，例如 `llm.timeout_ms`"
+
+msgid "Download a profile from HTTPS (ModelScope first choice) into models"
+msgstr "从 HTTPS（优先 ModelScope）下载配置档到模型目录"
+
+msgid "Emit the machine-readable `wrone.doctor.v1` JSON report"
+msgstr "输出机器可读的 `wrone.doctor.v1` JSON 报告"
+
+msgid "Enable debug logging"
+msgstr "启用调试日志"
+
+msgid "End-of-speech silence (ms)"
+msgstr "句尾静音 (ms)"
+
+msgid "Error"
+msgstr "错误"
+
+msgid "Existing directory that contains the manifest files"
+msgstr "包含清单文件的现有目录"
+
+msgid "Exit non-zero when any budgeted metric could not be measured"
+msgstr "当任何预算指标无法测量时以非零状态退出"
+
+msgid "Expected transcript language (auto, zh, en, mixed)"
+msgstr "预期转写语言（auto、zh、en、mixed）。"
+
+msgid "Expected transcript language (auto, zh, en, mixed)."
+msgstr "预期转写语言（auto、zh、en、mixed）。"
+
+msgid "FAIL {profile} ({path})"
+msgstr "失败 {profile}（{path}）"
+
+msgid "Fast"
+msgstr "快速"
+
+msgid "Finalizing"
+msgstr "正在完成"
+
+msgid "Full license text to include (defaults to a license record)"
+msgstr "要包含的完整许可证文本（默认使用许可证记录）"
+
+msgid "GGUF model used for the llama-server p50/p95 measurement"
+msgstr "用于 llama-server p50/p95 测量的 GGUF 模型"
+
+msgid "GTK did not present the settings window; check DISPLAY/WAYLAND_DISPLAY and the GTK runtime libraries"
+msgstr "GTK 未能显示设置窗口；请检查 DISPLAY/WAYLAND_DISPLAY 以及 GTK 运行时库"
+
+msgid "HQ TTS (llama.cpp) takes --hq-model/--hq-mmproj; talker dir {quoted}"
+msgstr "HQ TTS (llama.cpp) 需要 --hq-model/--hq-mmproj；talker 目录 {quoted}"
+
+msgid "HQ language hint: auto, zh or en"
+msgstr "HQ 语言提示：auto、zh 或 en。"
+
+msgid "HQ language hint: auto, zh or en."
+msgstr "HQ 语言提示：auto、zh 或 en。"
+
+msgid "HQ synthesis timeout in seconds (1-300)"
+msgstr "HQ 合成超时时间（秒，1-300）。"
+
+msgid "HQ synthesis timeout in seconds (1-300)."
+msgstr "HQ 合成超时时间（秒，1-300）。"
+
+msgid "Hash every imported file (slow for multi-GB models)"
+msgstr "对每个导入的文件计算哈希（多 GB 模型较慢）"
+
+msgid "High"
+msgstr "高质量"
+
+msgid "History limit"
+msgstr "历史上限"
+
+msgid "How long to keep the server alive before shutdown"
+msgstr "关闭前保持服务器运行的时间。"
+
+msgid "How long to keep the server alive before shutdown."
+msgstr "关闭前保持服务器运行的时间。"
+
+msgid "How many times each input is measured"
+msgstr "每个输入的测量次数。"
+
+msgid "How many times each input is measured."
+msgstr "每个输入的测量次数。"
+
+msgid "Idle"
+msgstr "空闲"
+
+msgid "Input .po catalog"
+msgstr "输入 .po 目录文件"
+
+msgid "Kokoro model directory (defaults to tts.model_dir)"
+msgstr "Kokoro 模型目录（默认使用 tts.model_dir）。"
+
+msgid "Kokoro model directory (defaults to tts.model_dir)."
+msgstr "Kokoro 模型目录（默认使用 tts.model_dir）。"
+
+msgid "Kokoro model directory for the first-packet metric. Not needed for `--tts-quality high`; HQ paths come from WRONE_TTS_HQ_*"
+msgstr "用于首包指标的 Kokoro 模型目录。`--tts-quality high` 无需此项；HQ 路径来自 WRONE_TTS_HQ_*"
+
+msgid "Language (auto, zh, en)"
+msgstr "语言 (auto, zh, en)"
+
+msgid "List, import or verify local model assets"
+msgstr "列出、导入或验证本地模型资源"
+
+msgid "Listening"
+msgstr "正在聆听"
+
+msgid "Local polish"
+msgstr "本地润色"
+
+msgid "Log transcripts (not recommended)"
+msgstr "记录转写文本（不推荐）"
+
+msgid "Manifest profile id"
+msgstr "清单中的配置档 ID"
+
+msgid "Maximum recording time (s)"
+msgstr "最长录音时间 (s)"
+
+msgid "Measure performance budgets and emit a JSON report (W-019)"
+msgstr "测量性能预算并输出 JSON 报告 (W-019)"
+
+msgid "Microphone device"
+msgstr "麦克风设备"
+
+msgid "Model manifest (defaults to WRONE_MODELS_MANIFEST, the data directory, then framework/models.toml)"
+msgstr "模型清单（默认依次查找 WRONE_MODELS_MANIFEST、数据目录、framework/models.toml）"
+
+msgid "New bundle directory; must not exist"
+msgstr "新的离线包目录；必须不存在"
+
+msgid "New value. Arrays use JSON syntax, for example '[\"--no-webui\"]'"
+msgstr "新值。数组使用 JSON 语法，例如 '[\"--no-webui\"]'"
+
+msgid "No committed transcript is available yet. Finish a dictation, then try again."
+msgstr "尚无已提交的转写文本。请完成一次听写后重试。"
+
+msgid "Note: {notice}"
+msgstr "注意：{notice}"
+
+msgid "Offline voice input for Ubuntu"
+msgstr "适用于 Ubuntu 的离线语音输入"
+
+msgid "Output .mo catalog"
+msgstr "输出 .mo 目录文件"
+
+msgid "Override llm.model (a local .gguf file)"
+msgstr "覆盖 llm.model（本地 .gguf 文件）。"
+
+msgid "Override llm.model (a local .gguf file)."
+msgstr "覆盖 llm.model（本地 .gguf 文件）。"
+
+msgid "Override llm.server_binary"
+msgstr "覆盖 llm.server_binary。"
+
+msgid "Override llm.server_binary."
+msgstr "覆盖 llm.server_binary。"
+
+msgid "Override the Qwen3-TTS GGUF (HQ tier)"
+msgstr "覆盖 Qwen3-TTS GGUF（HQ 档）。"
+
+msgid "Override the Qwen3-TTS GGUF (HQ tier)."
+msgstr "覆盖 Qwen3-TTS GGUF（HQ 档）。"
+
+msgid "Override the Qwen3-TTS mmproj GGUF (HQ tier)"
+msgstr "覆盖 Qwen3-TTS mmproj GGUF（HQ 档）。"
+
+msgid "Override the Qwen3-TTS mmproj GGUF (HQ tier)."
+msgstr "覆盖 Qwen3-TTS mmproj GGUF（HQ 档）。"
+
+msgid "Override the llama-tts executable (HQ tier)"
+msgstr "覆盖 llama-tts 可执行文件（HQ 档）。"
+
+msgid "Override the llama-tts executable (HQ tier)."
+msgstr "覆盖 llama-tts 可执行文件（HQ 档）。"
+
+msgid "Override the manifest `download_base_url` (mirror or fixture)"
+msgstr "覆盖清单中的 `download_base_url`（镜像或测试源）"
+
+msgid "PASS {profile} ({files} files, {size})"
+msgstr "通过 {profile}（{files} 个文件，{size}）"
+
+msgid "PASS {profile} bundle ({files} files, {size})"
+msgstr "通过 {profile} 离线包（{files} 个文件，{size}）"
+
+msgid "PipeWire target device (defaults to the configured device)"
+msgstr "PipeWire 目标设备（默认使用配置中的设备）"
+
+msgid "Playback could not be stopped. Check the Wrone log for details."
+msgstr "无法停止播放。请查看 Wrone 日志了解详情。"
+
+msgid "Polish with the local model"
+msgstr "使用本地模型润色"
+
+msgid "Print a shell completion script to stdout"
+msgstr "将 shell 补全脚本输出到标准输出"
+
+msgid "Print every effective value as a dotted key"
+msgstr "以点分键名输出所有生效值"
+
+msgid "Print one value by dotted path"
+msgstr "按键路径输出单个值"
+
+msgid "Print the SenseVoice result without running the streaming pass"
+msgstr "仅输出 SenseVoice 结果，不运行流式识别。"
+
+msgid "Print the SenseVoice result without running the streaming pass."
+msgstr "仅输出 SenseVoice 结果，不运行流式识别。"
+
+msgid "Print the effective configuration path"
+msgstr "输出生效的配置路径"
+
+msgid "Privacy"
+msgstr "隐私"
+
+msgid "Profile id; omit to verify every imported profile"
+msgstr "配置档 ID；省略则验证所有已导入的配置档"
+
+msgid "Quality"
+msgstr "质量"
+
+msgid "Quality tier: fast, balanced, high or auto (defaults to tts.quality)"
+msgstr "质量档位：fast、balanced、high 或 auto（默认使用 tts.quality）。"
+
+msgid "Quality tier: fast, balanced, high or auto (defaults to tts.quality)."
+msgstr "质量档位：fast、balanced、high 或 auto（默认使用 tts.quality）。"
+
+msgid "Query the running daemon over its Unix socket"
+msgstr "通过 Unix 套接字查询正在运行的守护进程"
+
+msgid "Quit tray"
+msgstr "退出托盘"
+
+msgid "Read latest transcript"
+msgstr "朗读最近的转写文本"
+
+msgid "Read or modify configuration values by dotted path"
+msgstr "按键路径读取或修改配置值"
+
+msgid "Read text aloud"
+msgstr "朗读文本"
+
+msgid "Recognition"
+msgstr "识别"
+
+msgid "Recognition threads"
+msgstr "识别线程数"
+
+msgid "Recording duration in seconds"
+msgstr "录音时长（秒）"
+
+msgid "RegisterStatusNotifierItem failed"
+msgstr "RegisterStatusNotifierItem 失败"
+
+msgid "Repetitions per LLM input"
+msgstr "每个 LLM 输入的重复次数"
+
+msgid "Replace an existing symlink that points at another directory"
+msgstr "替换指向其他目录的现有符号链接"
+
+msgid "Retain dictation history"
+msgstr "保留听写历史"
+
+msgid "Rewrite transcripts through the local llama-server"
+msgstr "通过本地 llama-server 改写转写文本。"
+
+msgid "Rewrite transcripts through the local llama-server."
+msgstr "通过本地 llama-server 改写转写文本。"
+
+msgid "Rewriting"
+msgstr "正在改写"
+
+msgid "Run the deterministic headless pipeline gate"
+msgstr "运行确定性的无头流水线门禁"
+
+msgid "Run the local IPC daemon (background by default, like systemd services)"
+msgstr "运行本地 IPC 守护进程（默认后台运行，类似 systemd 服务）"
+
+msgid "Sample rate (Hz)"
+msgstr "采样率 (Hz)"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Save the configuration file"
+msgstr "保存配置文件"
+
+msgid "Saved for the next start: {fields}. Restart Wrone to apply."
+msgstr "已保存，将在下次启动时生效：{fields}。请重启 Wrone 以应用更改。"
+
+msgid "Saved. The Wrone daemon is not running, so changes take effect the next time it starts."
+msgstr "已保存。Wrone 守护进程未运行，因此更改将在下次启动时生效。"
+
+msgid "Saved; no settings changed."
+msgstr "已保存；没有设置发生变化。"
+
+msgid "Saving…"
+msgstr "正在保存…"
+
+msgid "SenseVoice profile directory (omit to skip the second pass)"
+msgstr "SenseVoice 配置档目录（省略则跳过第二遍）。"
+
+msgid "SenseVoice profile directory (omit to skip the second pass)."
+msgstr "SenseVoice 配置档目录（省略则跳过第二遍）。"
+
+msgid "SenseVoice profile directory; enables the second-pass metric"
+msgstr "SenseVoice 配置档目录；启用第二遍指标"
+
+msgid "Set one value; the type is inferred from the current config"
+msgstr "设置单个值；类型根据当前配置推断"
+
+msgid "Settings"
+msgstr "设置"
+
+msgid "Show every manifest profile, its license and its local state"
+msgstr "显示清单中的所有配置档、许可证及其本地状态"
+
+msgid "Source directory (defaults to the installed models directory)"
+msgstr "源目录（默认使用已安装的模型目录）"
+
+msgid "Speaking"
+msgstr "正在朗读"
+
+msgid "Speaking speed (0.5-2.0)"
+msgstr "语速（0.5-2.0）。"
+
+msgid "Speaking speed (0.5-2.0)."
+msgstr "语速（0.5-2.0）。"
+
+msgid "Speed"
+msgstr "语速"
+
+msgid "Start the managed llama-server, probe /health and shut it down"
+msgstr "启动托管的 llama-server，探测 /health 后关闭。"
+
+msgid "Start the managed llama-server, probe /health and shut it down."
+msgstr "启动托管的 llama-server，探测 /health 后关闭。"
+
+msgid "Stay attached to the terminal (systemd units use this)"
+msgstr "保持附着在终端（systemd 单元使用此项）"
+
+msgid "Stop speaking"
+msgstr "停止朗读"
+
+msgid "Streaming zipformer profile directory"
+msgstr "流式 zipformer 配置档目录"
+
+msgid "Symlink an existing model directory after verifying every SHA-256"
+msgstr "验证所有 SHA-256 后将现有模型目录符号链接进来"
+
+msgid "Synthesize speech with the local Kokoro model and write a WAV"
+msgstr "使用本地 Kokoro 模型合成语音并写入 WAV。"
+
+msgid "Synthesize speech with the local Kokoro model and write a WAV."
+msgstr "使用本地 Kokoro 模型合成语音并写入 WAV。"
+
+msgid "TTS tier: fast, balanced, high or auto"
+msgstr "TTS 档位：fast、balanced、high 或 auto"
+
+msgid "Target shell: bash, zsh or fish"
+msgstr "目标 shell：bash、zsh 或 fish"
+
+msgid "Text to speak. Multiple arguments are joined with spaces"
+msgstr "要朗读的文本。多个参数以空格连接。"
+
+msgid "Text to speak. Multiple arguments are joined with spaces."
+msgstr "要朗读的文本。多个参数以空格连接。"
+
+msgid "Text to speech"
+msgstr "语音合成"
+
+msgid "The settings window could not open ({reason}). Edit {config_path} instead."
+msgstr "设置窗口无法打开（{reason}）。请改为编辑 {config_path}。"
+
+msgid "Transcribe a WAV file with the real streaming + second-pass models"
+msgstr "使用真实的流式 + 第二遍模型转写 WAV 文件。"
+
+msgid "Transcribe a WAV file with the real streaming + second-pass models."
+msgstr "使用真实的流式 + 第二遍模型转写 WAV 文件。"
+
+msgid "Transcript to clean; repeat for several inputs"
+msgstr "要清理的转写文本；可重复以输入多个。"
+
+msgid "Transcript to clean; repeat for several inputs."
+msgstr "要清理的转写文本；可重复以输入多个。"
+
+msgid "Use the deterministic mock pipeline instead of real engines"
+msgstr "使用确定性模拟流水线而非真实引擎"
+
+msgid "Verify a bundle, then link it into the models directory"
+msgstr "验证离线包，然后将其链接到模型目录"
+
+msgid "Verify bundle schema, paths, sizes and SHA-256"
+msgstr "验证离线包结构、路径、大小和 SHA-256"
+
+msgid "Verify imported models against the manifest (size + SHA-256)"
+msgstr "按清单验证已导入模型（大小 + SHA-256）"
+
+msgid "Voice (empty uses the backend default)"
+msgstr "声音（留空使用后端默认值）"
+
+msgid "Voice activity detection"
+msgstr "语音活动检测"
+
+msgid "Voice: numeric speaker id, zh, en or default"
+msgstr "声音：数字说话人 ID、zh、en 或 default。"
+
+msgid "Voice: numeric speaker id, zh, en or default."
+msgstr "声音：数字说话人 ID、zh、en 或 default。"
+
+msgid "WAV file used for the streaming ASR RTF measurement"
+msgstr "用于流式 ASR RTF 测量的 WAV 文件"
+
+msgid "WRONE_MODELS_MANIFEST={path} is not a file"
+msgstr "WRONE_MODELS_MANIFEST={path} 不是文件"
+
+msgid "Wrone Settings"
+msgstr "Wrone 设置"
+
+msgid "Wrone could not complete that action."
+msgstr "Wrone 无法完成该操作。"
+
+msgid "Wrone daemon is not reachable. Start it with: systemctl --user start wrone-daemon"
+msgstr "无法连接 Wrone 守护进程。请使用以下命令启动：systemctl --user start wrone-daemon"
+
+msgid "Wrone — {status}"
+msgstr "Wrone — {status}"
+
+msgid "`curl` is required for model downloads; install curl, use a mirror, or use `wrone models bundle import` for offline installs"
+msgstr "模型下载需要 `curl`；请安装 curl、使用镜像，或使用 `wrone models bundle import` 进行离线安装"
+
+msgid "a daemon is already listening on {socket}; use `wrone status`"
+msgstr "已有守护进程在 {socket} 上监听；请使用 `wrone status`"
+
+msgid "bundle created: {output}"
+msgstr "已创建离线包：{output}"
+
+msgid "cannot access bundle files directory {path}"
+msgstr "无法访问离线包文件目录 {path}"
+
+msgid "cannot connect to the session bus"
+msgstr "无法连接到会话总线"
+
+msgid "cannot create download staging {staging}"
+msgstr "无法创建下载暂存目录 {staging}"
+
+msgid "cannot create model directory {root}"
+msgstr "无法创建模型目录 {root}"
+
+msgid "cannot create the StatusNotifierWatcher proxy"
+msgstr "无法创建 StatusNotifierWatcher 代理"
+
+msgid "cannot create {path}"
+msgstr "无法创建 {path}"
+
+msgid "cannot duplicate the daemon log"
+msgstr "无法复制守护进程日志句柄"
+
+msgid "cannot execute {curl}"
+msgstr "无法执行 {curl}"
+
+msgid "cannot export a D-Bus object at {path}"
+msgstr "无法在 {path} 导出 D-Bus 对象"
+
+msgid "cannot inspect {path}"
+msgstr "无法检查 {path}"
+
+msgid "cannot inspect {target}"
+msgstr "无法检查 {target}"
+
+msgid "cannot launch {binary}: {err}"
+msgstr "无法启动 {binary}：{err}"
+
+msgid "cannot link {target} -> {source}"
+msgstr "无法创建链接 {target} -> {source}"
+
+msgid "cannot load config {path}"
+msgstr "无法加载配置 {path}"
+
+msgid "cannot load model manifest {path}"
+msgstr "无法加载模型清单 {path}"
+
+msgid "cannot open {path}"
+msgstr "无法打开 {path}"
+
+msgid "cannot own a StatusNotifierItem bus name for pid {pid}"
+msgstr "无法为进程 {pid} 获取 StatusNotifierItem 总线名称"
+
+msgid "cannot publish downloaded models {staging} -> {target}"
+msgstr "无法发布已下载的模型 {staging} -> {target}"
+
+msgid "cannot read RegisteredStatusNotifierItems"
+msgstr "无法读取 RegisteredStatusNotifierItems"
+
+msgid "cannot read license file {path}"
+msgstr "无法读取许可证文件 {path}"
+
+msgid "cannot read {path}"
+msgstr "无法读取 {path}"
+
+msgid "cannot request the bus name {candidate}"
+msgstr "无法请求总线名称 {candidate}"
+
+msgid "cannot resolve the wrone executable"
+msgstr "无法解析 wrone 可执行文件"
+
+msgid "cannot start the IPC runtime: {err}"
+msgstr "无法启动 IPC 运行时：{err}"
+
+msgid "cannot start {path}"
+msgstr "无法启动 {path}"
+
+msgid "cannot stat {path}: {err}"
+msgstr "无法获取 {path} 的状态：{err}"
+
+msgid "cannot write {path}"
+msgstr "无法写入 {path}"
+
+msgid "capture wall time {wall} ms, peak {peak}, rms {rms}, device {device}"
+msgstr "采集实际耗时 {wall} ms，峰值 {peak}，均方根 {rms}，设备 {device}"
+
+msgid "captured duration drifted {drift} ms from the request"
+msgstr "采集时长与请求值偏差 {drift} ms"
+
+msgid "daemon did not create {socket} within {seconds} s"
+msgstr "守护进程未在 {seconds} 秒内创建 {socket}"
+
+msgid "daemon exited during startup ({status})"
+msgstr "守护进程在启动期间退出（{status}）"
+
+msgid "daemon started in the background (pid {pid})"
+msgstr "守护进程已在后台启动（pid {pid}）"
+
+msgid "daemon: {server} (protocol v{version})"
+msgstr "守护进程：{server}（协议 v{version}）"
+
+msgid "directory is missing"
+msgstr "目录缺失"
+
+msgid "doctor completed (warnings do not fail the S0 gate)"
+msgstr "诊断完成（警告不会导致 S0 门禁失败）"
+
+msgid "download did not create {dest}"
+msgstr "下载未生成 {dest}"
+
+msgid "download of {file} failed ({status}); partial data is kept at {staging}; rerun the same command to resume"
+msgstr "下载 {file} 失败（{status}）；部分数据保留在 {staging}；重新运行相同命令即可续传"
+
+msgid "download target {target} is a symlink; refusing"
+msgstr "下载目标 {target} 是符号链接；拒绝覆盖"
+
+msgid "downloading {profile}"
+msgstr "正在下载 {profile}"
+
+msgid "expected LLM path"
+msgstr "预期使用 LLM 路径"
+
+msgid "failed ({issues} issue(s))"
+msgstr "失败（{issues} 个问题）"
+
+msgid "imported {profile}"
+msgstr "已导入 {profile}"
+
+msgid "imported, sha256 verified"
+msgstr "已导入，sha256 已验证"
+
+msgid "imported, sizes match"
+msgstr "已导入，大小匹配"
+
+msgid "internal error: HQ tier selected without HQ config"
+msgstr "内部错误：选择了 HQ 档但缺少 HQ 配置"
+
+msgid "invalid ({issues} issue(s))"
+msgstr "无效（{issues} 个问题）"
+
+msgid "llama-server child {pid} was not reaped"
+msgstr "llama-server 子进程 {pid} 未被回收"
+
+msgid "llama-server exited early: code={code} success={success}"
+msgstr "llama-server 提前退出：code={code} success={success}"
+
+msgid "llm.enabled is false in the configuration"
+msgstr "配置中的 llm.enabled 为 false"
+
+msgid "log: {path}"
+msgstr "日志：{path}"
+
+msgid "manifest: {count} profiles"
+msgstr "清单：{count} 个配置档"
+
+msgid "missing (run `wrone models download <profile>`, `import`, or `bundle import`)"
+msgstr "缺失（请运行 `wrone models download <profile>`、`import` 或 `bundle import`）"
+
+msgid "missing {path}"
+msgstr "缺少 {path}"
+
+msgid "model imports use symlinks and require a Unix target"
+msgstr "模型导入使用符号链接，需要 Unix 目标"
+
+msgid "model manifest not found (looked at {looked_at}); pass --manifest or set WRONE_MODELS_MANIFEST"
+msgstr "未找到模型清单（已查看 {looked_at}）；请传入 --manifest 或设置 WRONE_MODELS_MANIFEST"
+
+msgid "model manifest not found: {path}"
+msgstr "未找到模型清单：{path}"
+
+msgid "model profile {profile} has no files to download"
+msgstr "模型配置档 {profile} 没有可下载的文件"
+
+msgid "model source {source} is not a directory"
+msgstr "模型源 {source} 不是目录"
+
+msgid "model source {source} is not accessible"
+msgstr "模型源 {source} 无法访问"
+
+msgid "models:   {root}"
+msgstr "模型：   {root}"
+
+msgid "no streaming model: pass --model-dir or set WRONE_ASR_MODEL_DIR"
+msgstr "没有流式模型：请传入 --model-dir 或设置 WRONE_ASR_MODEL_DIR"
+
+msgid "not checked (missing)"
+msgstr "未检查（缺失）"
+
+msgid "pass at least one --text value"
+msgstr "至少传入一个 --text 值"
+
+msgid "pid: {pid}"
+msgstr "pid：{pid}"
+
+msgid "pipeline did not return to idle"
+msgstr "流水线未回到空闲状态"
+
+msgid "playback: {playback}"
+msgstr "播放：{playback}"
+
+msgid "preflight {name}: {status} ({detail})"
+msgstr "预检 {name}：{status}（{detail}）"
+
+msgid "recorded {duration} ms (requested {requested} ms, drift {drift} ms) to {path}"
+msgstr "已录制 {duration} ms（请求 {requested} ms，偏差 {drift} ms）到 {path}"
+
+msgid "refusing to bundle {profile}; source failed verification:\n{issues}"
+msgstr "拒绝打包 {profile}；源目录验证失败：\n{issues}"
+
+msgid "refusing to import {profile}; nothing was linked:\n{issues}"
+msgstr "拒绝导入 {profile}；未创建任何链接：\n{issues}"
+
+msgid "second pass uses WRONE_ASR_FINAL_DIR={quoted}"
+msgstr "第二遍使用 WRONE_ASR_FINAL_DIR={quoted}"
+
+msgid "second-pass: skipped (no --final-dir / WRONE_ASR_FINAL_DIR)"
+msgstr "第二遍：已跳过（未提供 --final-dir / WRONE_ASR_FINAL_DIR）"
+
+msgid "selftest PASS: state machine + rewrite + playback lifecycle"
+msgstr "自检通过（PASS）：状态机 + 改写 + 播放生命周期"
+
+msgid "state: {state}"
+msgstr "状态：{state}"
+
+msgid "text must not be empty"
+msgstr "文本不能为空"
+
+msgid "the GTK settings window exited with status {status}"
+msgstr "GTK 设置窗口退出，状态为 {status}"
+
+msgid "the GTK settings window is not built in this configuration; install or build `wrone-settings` with --features gui, or use `wrone config`"
+msgstr "此配置未构建 GTK 设置窗口；请安装或使用 --features gui 构建 `wrone-settings`，或使用 `wrone config`"
+
+msgid "try `wrone-settings --help`"
+msgstr "请尝试 `wrone-settings --help`"
+
+msgid "try `wrone-tray --help`"
+msgstr "请尝试 `wrone-tray --help`"
+
+msgid "unexpected hello response: {other}"
+msgstr "意外的 hello 响应：{other}"
+
+msgid "unexpected response to SetConfig: {response}"
+msgstr "SetConfig 收到意外响应：{response}"
+
+msgid "unexpected rewrite: {text}"
+msgstr "意外的改写结果：{text}"
+
+msgid "unexpected state response: {other}"
+msgstr "意外的 state 响应：{other}"
+
+msgid "unknown argument {other}"
+msgstr "未知参数 {other}"
+
+msgid "unknown model profile {id}; run `wrone models list`"
+msgstr "未知模型配置档 {id}；请运行 `wrone models list`"
+
+msgid "unsupported shell {shell}: expected bash, zsh or fish"
+msgstr "不支持的 shell {shell}：应为 bash、zsh 或 fish"
+
+msgid "verified"
+msgstr "已验证"
+
+msgid "warning: warmup failed: {err}"
+msgstr "警告：预热失败：{err}"
+
+msgid "wrone config set asr.model_dir {quoted}"
+msgstr "wrone config set asr.model_dir {quoted}"
+
+msgid "wrone config set llm.model {quoted}"
+msgstr "wrone config set llm.model {quoted}"
+
+msgid "wrone config set tts.model_dir {quoted}"
+msgstr "wrone config set tts.model_dir {quoted}"
+
+msgid "wrone doctor"
+msgstr "wrone 诊断"
+
+msgid "wrone-settings exited with {status}"
+msgstr "wrone-settings 退出，状态为 {status}"
+
+msgid "wrote {path}"
+msgstr "已写入 {path}"
+
+msgid "{err}\nlast daemon log lines:\n{log}"
+msgstr "{err}\n守护进程日志最后几行：\n{log}"
+
+msgid "{failed} model profile(s) failed verification"
+msgstr "{failed} 个模型配置档验证失败"
+
+msgid "{field} must be a number, got {raw}"
+msgstr "{field} 必须是数字，实际为 {raw}"
+
+msgid "{field} must be a whole number, got {raw}"
+msgstr "{field} 必须是整数，实际为 {raw}"
+
+msgid "{file} has size {actual} after download (expected {expected}); staging removed"
+msgstr "下载后 {file} 的大小为 {actual}（预期 {expected}）；暂存目录已删除"
+
+msgid "{file} sha256 is {actual} (expected {expected}); staging removed, nothing installed"
+msgstr "{file} 的 sha256 为 {actual}（预期 {expected}）；暂存目录已删除，未安装任何内容"
+
+msgid "{path} (pass --model-dir or set WRONE_TTS_MODEL_DIR)"
+msgstr "{path}（请传入 --model-dir 或设置 WRONE_TTS_MODEL_DIR）"
+
+msgid "{path} ({size} bytes)"
+msgstr "{path}（{size} 字节）"
+
+msgid "{path} already complete"
+msgstr "{path} 已完成"
+
+msgid "{path} escapes the download staging directory"
+msgstr "{path} 越出了下载暂存目录"
+
+msgid "{path} has size {actual} (expected {expected})"
+msgstr "{path} 的大小为 {actual}（预期 {expected}）"
+
+msgid "{path} is not a directory"
+msgstr "{path} 不是目录"
+
+msgid "{path} is not a file"
+msgstr "{path} 不是文件"
+
+msgid "{path} sha256 is {actual} (expected {expected})"
+msgstr "{path} 的 sha256 为 {actual}（预期 {expected}）"
+
+msgid "{profile} is already installed and verified at {target}"
+msgstr "{profile} 已安装并通过验证，位于 {target}"
+
+msgid "{profile} is already linked to {source}"
+msgstr "{profile} 已链接到 {source}"
+
+msgid "{target} already exists and is not a symlink; refusing to replace it"
+msgstr "{target} 已存在且不是符号链接；拒绝替换"
+
+msgid "{target} already exists but failed verification ({issues}); move it away before downloading"
+msgstr "{target} 已存在但未通过验证（{issues}）；下载前请先移走它"
+
+msgid "{target} already links to {existing}; pass --force to replace the link"
+msgstr "{target} 已链接到 {existing}；请传入 --force 替换链接"
+
+msgid "{target} appeared while downloading; staging kept at {staging}"
+msgstr "下载期间出现了 {target}；暂存内容保留在 {staging}"
+
+msgid "{target} is a real directory; refusing to replace it (move it away or use WRONE_MODELS_DIR)"
+msgstr "{target} 是真实目录；拒绝替换（请移走它或使用 WRONE_MODELS_DIR）"

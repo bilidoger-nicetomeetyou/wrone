@@ -5,6 +5,7 @@
 //! mapping testable without a session bus or a running daemon.
 
 use wrone_foundation::contracts::PipelineState;
+use wrone_foundation::i18n::{gettext, gettext_args};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TrayStatus {
@@ -40,6 +41,8 @@ impl TrayStatus {
         }
     }
 
+    /// Stable English label for structured logs. Visible labels use
+    /// [`Self::localized_label`].
     pub fn label(self) -> &'static str {
         match self {
             Self::Idle => "Idle",
@@ -49,6 +52,18 @@ impl TrayStatus {
             Self::Committing => "Committing",
             Self::Speaking => "Speaking",
             Self::Error => "Error",
+        }
+    }
+
+    pub fn localized_label(self) -> String {
+        match self {
+            Self::Idle => gettext("Idle"),
+            Self::Listening => gettext("Listening"),
+            Self::Finalizing => gettext("Finalizing"),
+            Self::Rewriting => gettext("Rewriting"),
+            Self::Committing => gettext("Committing"),
+            Self::Speaking => gettext("Speaking"),
+            Self::Error => gettext("Error"),
         }
     }
 
@@ -75,7 +90,8 @@ impl TrayStatus {
     }
 
     pub fn tooltip(self) -> String {
-        format!("Wrone — {}", self.label())
+        let status = self.localized_label();
+        gettext_args("Wrone — {status}", &[("status", &status)])
     }
 
     pub fn is_busy(self) -> bool {

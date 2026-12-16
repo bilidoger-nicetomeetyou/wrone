@@ -8,6 +8,7 @@ use std::path::Path;
 
 use wrone_foundation::config::WroneConfig;
 use wrone_foundation::contracts::{AsrQuality, TtsQuality};
+use wrone_foundation::i18n::{gettext, gettext_args};
 use wrone_foundation::ipc::{Request, Response};
 use wrone_foundation::{Result, WroneError};
 
@@ -36,6 +37,29 @@ pub const SETTINGS_GROUPS: [&str; 7] = [
     "Dictation",
     "Configuration",
 ];
+
+/// Translated title for a settings group. The constants above stay as stable
+/// English msgids so headless tests and evidence markers keep working.
+pub fn settings_group_label(index: usize) -> String {
+    SETTINGS_GROUPS
+        .get(index)
+        .map(|group| gettext(group))
+        .unwrap_or_default()
+}
+
+pub fn asr_quality_labels() -> Vec<String> {
+    ASR_QUALITY_LABELS
+        .iter()
+        .map(|label| gettext(label))
+        .collect()
+}
+
+pub fn tts_quality_labels() -> Vec<String> {
+    TTS_QUALITY_LABELS
+        .iter()
+        .map(|label| gettext(label))
+        .collect()
+}
 
 /// Editable values from the settings window, with untouched fields kept in
 /// `original` so saving never drops model paths, API keys or extra arguments
@@ -165,9 +189,13 @@ impl SettingsDraft {
                 "unsupported" => WroneError::Unsupported(message),
                 _ => WroneError::Config(message),
             }),
-            other => Err(WroneError::Ipc(format!(
-                "unexpected response to SetConfig: {other:?}"
-            ))),
+            other => {
+                let response = format!("{other:?}");
+                Err(WroneError::Ipc(gettext_args(
+                    "unexpected response to SetConfig: {response}",
+                    &[("response", &response)],
+                )))
+            }
         }
     }
 }
@@ -210,25 +238,30 @@ impl SaveOutcome {
             } => {
                 let mut parts = Vec::new();
                 if !applied.is_empty() {
-                    parts.push(format!("Applied now: {}.", applied.join(", ")));
+                    let fields = applied.join(", ");
+                    parts.push(gettext_args(
+                        "Applied now: {fields}.",
+                        &[("fields", &fields)],
+                    ));
                 }
                 if !restart_required.is_empty() {
-                    parts.push(format!(
-                        "Saved for the next start: {}. Restart Wrone to apply.",
-                        restart_required.join(", ")
+                    let fields = restart_required.join(", ");
+                    parts.push(gettext_args(
+                        "Saved for the next start: {fields}. Restart Wrone to apply.",
+                        &[("fields", &fields)],
                     ));
                 }
                 if applied.is_empty() && restart_required.is_empty() {
-                    parts.push("Saved; no settings changed.".to_string());
+                    parts.push(gettext("Saved; no settings changed."));
                 }
                 for notice in notices {
-                    parts.push(format!("Note: {notice}"));
+                    parts.push(gettext_args("Note: {notice}", &[("notice", notice)]));
                 }
                 parts.join(" ")
             }
-            Self::Offline { .. } => "Saved. The Wrone daemon is not running, so changes take \
-                                       effect the next time it starts."
-                .to_string(),
+            Self::Offline { .. } => gettext(
+                "Saved. The Wrone daemon is not running, so changes take effect the next time it starts.",
+            ),
         }
     }
 }
@@ -237,7 +270,13 @@ fn request_config(socket_path: &Path, config: WroneConfig) -> Result<Response> {
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
-        .map_err(|err| WroneError::Ipc(format!("cannot start the IPC runtime: {err}")))?;
+        .map_err(|err| {
+            let err = err.to_string();
+            WroneError::Ipc(gettext_args(
+                "cannot start the IPC runtime: {err}",
+                &[("err", &err)],
+            ))
+        })?;
     runtime.block_on(async {
         TrayIpc::new(socket_path)
             .request_once(Request::SetConfig {
@@ -295,28 +334,33 @@ fn parse_app_list(value: &str) -> Vec<String> {
     apps
 }
 
+fn parse_number_error(msgid: &str, field: &str, raw: &str) -> WroneError {
+    let quoted = format!("{raw:?}");
+    WroneError::Config(gettext_args(msgid, &[("field", field), ("raw", &quoted)]))
+}
+
 fn parse_u32(field: &str, raw: &str) -> Result<u32> {
     raw.trim()
         .parse::<u32>()
-        .map_err(|_| WroneError::Config(format!("{field} must be a whole number, got {raw:?}")))
+        .map_err(|_| parse_number_error("{field} must be a whole number, got {raw}", field, raw))
 }
 
 fn parse_u16(field: &str, raw: &str) -> Result<u16> {
     raw.trim()
         .parse::<u16>()
-        .map_err(|_| WroneError::Config(format!("{field} must be a whole number, got {raw:?}")))
+        .map_err(|_| parse_number_error("{field} must be a whole number, got {raw}", field, raw))
 }
 
 fn parse_usize(field: &str, raw: &str) -> Result<usize> {
     raw.trim()
         .parse::<usize>()
-        .map_err(|_| WroneError::Config(format!("{field} must be a whole number, got {raw:?}")))
+        .map_err(|_| parse_number_error("{field} must be a whole number, got {raw}", field, raw))
 }
 
 fn parse_f32(field: &str, raw: &str) -> Result<f32> {
     raw.trim()
         .parse::<f32>()
-        .map_err(|_| WroneError::Config(format!("{field} must be a number, got {raw:?}")))
+        .map_err(|_| parse_number_error("{field} must be a number, got {raw}", field, raw))
 }
 
 #[cfg(test)]

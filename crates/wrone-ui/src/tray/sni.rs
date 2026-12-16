@@ -11,6 +11,7 @@ use std::sync::{Arc, RwLock};
 use anyhow::Context;
 use serde::Serialize;
 use tokio::sync::mpsc::UnboundedSender;
+use wrone_foundation::i18n::gettext;
 use zbus::Connection;
 use zbus::zvariant::{ObjectPath, OwnedObjectPath, StructureBuilder, Type, Value};
 
@@ -37,7 +38,7 @@ impl From<TrayStatus> for ToolTip {
             icon_name: status.icon_name().to_string(),
             icon_pixmap: Vec::new(),
             title: "Wrone".to_string(),
-            subtitle: status.label().to_string(),
+            subtitle: status.localized_label(),
         }
     }
 }
@@ -233,7 +234,7 @@ pub async fn register_with_watcher(
 ) -> anyhow::Result<Registration> {
     let proxy = zbus::Proxy::new(connection, WATCHER_SERVICE, WATCHER_PATH, WATCHER_INTERFACE)
         .await
-        .context("cannot create the StatusNotifierWatcher proxy")?;
+        .with_context(|| gettext("cannot create the StatusNotifierWatcher proxy"))?;
 
     match proxy
         .call_method("RegisterStatusNotifierItem", &(service))
@@ -249,7 +250,7 @@ pub async fn register_with_watcher(
         {
             Ok(Registration::WatcherUnavailable)
         }
-        Err(err) => Err(err).context("RegisterStatusNotifierItem failed"),
+        Err(err) => Err(err).with_context(|| gettext("RegisterStatusNotifierItem failed")),
     }
 }
 
@@ -261,7 +262,7 @@ pub async fn registered_items(connection: &Connection) -> anyhow::Result<Vec<Str
     proxy
         .get_property::<Vec<String>>("RegisteredStatusNotifierItems")
         .await
-        .context("cannot read RegisteredStatusNotifierItems")
+        .with_context(|| gettext("cannot read RegisteredStatusNotifierItems"))
 }
 
 /// Emit the signals a StatusNotifierHost needs after a status change. Some

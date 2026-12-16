@@ -40,6 +40,25 @@ bash scripts/audit-security.sh   # 静态扫描 + 权限 + 脱敏日志
 bash scripts/release-check.sh    # 全量门禁 + 真实包 + 安装/卸载 + 性能/安全
 ```
 
+## Localization / 本地化
+
+Wrone 的 CLI、托盘和 GTK 设置窗口使用 GNU gettext 目录文件（`po/en.po`、
+`po/zh_CN.po`），由 `wrone-foundation` 在构建时编译并内嵌，无需系统安装
+`msgfmt`/`gettext`。运行时按 gettext 优先级解析 `WRONE_LOCALE`、`LANGUAGE`、
+`LC_ALL`、`LC_MESSAGES`、`LANG`，并优先加载安装的
+`/usr/share/locale/<lang>/LC_MESSAGES/wrone.mo` 或
+`$XDG_DATA_HOME/wrone/locale/<lang>/LC_MESSAGES/wrone.mo`：
+
+```bash
+LANG=en wrone --help
+LANG=zh_CN wrone --help
+WRONE_LOCALE=zh_CN wrone --help
+python3 scripts/check-i18n.py            # 校验目录完整性与占位符
+cargo test -p wrone-cli --test i18n      # locale 切换与外部 .mo 覆盖测试
+```
+
+翻译流程与目录格式见 [`po/README.md`](po/README.md)。
+
 ## Shell 补全
 
 `wrone completions <shell>` 把补全脚本打印到 stdout，支持 `bash`、`zsh` 和

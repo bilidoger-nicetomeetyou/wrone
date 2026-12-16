@@ -1,0 +1,1025 @@
+# English catalog for wrone (source language).
+msgid ""
+msgstr ""
+"Project-Id-Version: wrone\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "         next: wrone models list; wrone models download <profile> (or bundle/import)"
+msgstr "         next: wrone models list; wrone models download <profile> (or bundle/import)"
+
+msgid "         next: wrone models list; wrone models download {profile} (or bundle/import)"
+msgstr "         next: wrone models list; wrone models download {profile} (or bundle/import)"
+
+msgid "  [ok] IBus global engine: {engine}"
+msgstr "  [ok] IBus global engine: {engine}"
+
+msgid "  [ok] curl: {path}"
+msgstr "  [ok] curl: {path}"
+
+msgid "  [ok] llama-server: {path}"
+msgstr "  [ok] llama-server: {path}"
+
+msgid "  [ok] {binary}: {path}"
+msgstr "  [ok] {binary}: {path}"
+
+msgid "  [warn] ASR model dir is not configured/imported (W-008)"
+msgstr "  [warn] ASR model dir is not configured/imported (W-008)"
+
+msgid "  [warn] IBus: {err}"
+msgstr "  [warn] IBus: {err}"
+
+msgid "  [warn] LLM model file is not configured/imported"
+msgstr "  [warn] LLM model file is not configured/imported"
+
+msgid "  [warn] TTS model dir is not configured/imported (W-012)"
+msgstr "  [warn] TTS model dir is not configured/imported (W-012)"
+
+msgid "  [warn] curl: not found in PATH (model downloads disabled; use an offline bundle or manual import)"
+msgstr "  [warn] curl: not found in PATH (model downloads disabled; use an offline bundle or manual import)"
+
+msgid "  [warn] llama-server: not found ({path})"
+msgstr "  [warn] llama-server: not found ({path})"
+
+msgid "  [warn] {binary}: not found in PATH"
+msgstr "  [warn] {binary}: not found in PATH"
+
+msgid "  asr:      {backend} / {profile}"
+msgstr "  asr:      {backend} / {profile}"
+
+msgid "  audio:    {command} @ {rate} Hz"
+msgstr "  audio:    {command} @ {rate} Hz"
+
+msgid "  config:   {path}"
+msgstr "  config:   {path}"
+
+msgid "  config:  {hint}"
+msgstr "  config:  {hint}"
+
+msgid "  files:   {count}, {size}"
+msgstr "  files:   {count}, {size}"
+
+msgid "  files:   {files} copied and verified, {size}"
+msgstr "  files:   {files} copied and verified, {size}"
+
+msgid "  files:   {files} verified, {size}"
+msgstr "  files:   {files} verified, {size}"
+
+msgid "  files:   {path}"
+msgstr "  files:   {path}"
+
+msgid "  import:  wrone models bundle import {output}"
+msgstr "  import:  wrone models bundle import {output}"
+
+msgid "  license: {license}"
+msgstr "  license: {license}"
+
+msgid "  link:    {link}"
+msgstr "  link:    {link}"
+
+msgid "  llm:      {binary} (enabled={enabled})"
+msgstr "  llm:      {binary} (enabled={enabled})"
+
+msgid "  models:   {path}"
+msgstr "  models:   {path}"
+
+msgid "  note:    {license} records the license; retain the bundle"
+msgstr "  note:    {license} records the license; retain the bundle"
+
+msgid "  path:    {path}"
+msgstr "  path:    {path}"
+
+msgid "  profile: {profile}"
+msgstr "  profile: {profile}"
+
+msgid "  runtime:  {path}"
+msgstr "  runtime:  {path}"
+
+msgid "  runtime: {runtime}"
+msgstr "  runtime: {runtime}"
+
+msgid "  sha256:  {checksum}"
+msgstr "  sha256:  {checksum}"
+
+msgid "  source:  {base}"
+msgstr "  source:  {base}"
+
+msgid "  source:  {source}"
+msgstr "  source:  {source}"
+
+msgid "  state:   {state}"
+msgstr "  state:   {state}"
+
+msgid "  target:  {target}"
+msgstr "  target:  {target}"
+
+msgid "  tts:      {backend} / {profile}"
+msgstr "  tts:      {backend} / {profile}"
+
+msgid "  verify:  wrone models bundle verify {output}"
+msgstr "  verify:  wrone models bundle verify {output}"
+
+msgid "--config needs a path"
+msgstr "--config needs a path"
+
+msgid "--hq-lang must be auto, zh or en"
+msgstr "--hq-lang must be auto, zh or en"
+
+msgid "--hq-timeout-secs must be between 1 and 300"
+msgstr "--hq-timeout-secs must be between 1 and 300"
+
+msgid "--language must be auto, zh, en or mixed (got {language})"
+msgstr "--language must be auto, zh, en or mixed (got {language})"
+
+msgid "--repeat must be in 1..=20 (got {repeat})"
+msgstr "--repeat must be in 1..=20 (got {repeat})"
+
+msgid "--seconds must be in 0..120"
+msgstr "--seconds must be in 0..120"
+
+msgid "--seconds must be in 0..600"
+msgstr "--seconds must be in 0..600"
+
+msgid "--socket needs a path"
+msgstr "--socket needs a path"
+
+msgid "--speed must be between 0.5 and 2.0"
+msgstr "--speed must be between 0.5 and 2.0"
+
+msgid "<default>"
+msgstr "<default>"
+
+msgid "<invalid>"
+msgstr "<invalid>"
+
+msgid "<redacted>"
+msgstr "<redacted>"
+
+msgid "Allowed apps (comma-separated; terminals are always excluded)"
+msgstr "Allowed apps (comma-separated; terminals are always excluded)"
+
+msgid "Also write the JSON report to this path"
+msgstr "Also write the JSON report to this path"
+
+msgid "Applied now: {fields}."
+msgstr "Applied now: {fields}."
+
+msgid "Audio"
+msgstr "Audio"
+
+msgid "Auto (visible fallback)"
+msgstr "Auto (visible fallback)"
+
+msgid "Balanced"
+msgstr "Balanced"
+
+msgid "Bundle directory created by `bundle create`"
+msgstr "Bundle directory created by `bundle create`"
+
+msgid "Bypass the WAV cache for this run"
+msgstr "Bypass the WAV cache for this run"
+
+msgid "Bypass the WAV cache for this run."
+msgstr "Bypass the WAV cache for this run."
+
+msgid "Cache generated speech"
+msgstr "Cache generated speech"
+
+msgid "Cannot load configuration"
+msgstr "Cannot load configuration"
+
+msgid "Cannot save: cannot start the save worker: {err}"
+msgstr "Cannot save: cannot start the save worker: {err}"
+
+msgid "Cannot save: the save worker stopped unexpectedly"
+msgstr "Cannot save: the save worker stopped unexpectedly"
+
+msgid "Cannot save: {err}"
+msgstr "Cannot save: {err}"
+
+msgid "Capture microphone audio to a 16 kHz mono WAV file"
+msgstr "Capture microphone audio to a 16 kHz mono WAV file"
+
+msgid "Check runtime dependencies, paths and configuration"
+msgstr "Check runtime dependencies, paths and configuration"
+
+msgid "Clear an optional value (sets it to null)"
+msgstr "Clear an optional value (sets it to null)"
+
+msgid "Close"
+msgstr "Close"
+
+msgid "Committing"
+msgstr "Committing"
+
+msgid "Compile a gettext .po catalog into a GNU .mo file"
+msgstr "Compile a gettext .po catalog into a GNU .mo file"
+
+msgid "Configuration"
+msgstr "Configuration"
+
+msgid "Configuration file"
+msgstr "Configuration file"
+
+msgid "Copy a verified model directory into a self-contained bundle"
+msgstr "Copy a verified model directory into a self-contained bundle"
+
+msgid "Create, verify or import a self-contained offline model bundle"
+msgstr "Create, verify or import a self-contained offline model bundle"
+
+msgid "Deprecated compatibility no-op; global shortcuts were removed"
+msgstr "Deprecated compatibility no-op; global shortcuts were removed"
+
+msgid "Destination WAV path"
+msgstr "Destination WAV path"
+
+msgid "Dictation"
+msgstr "Dictation"
+
+msgid "Dotted key, for example `audio.device`"
+msgstr "Dotted key, for example `audio.device`"
+
+msgid "Dotted key, for example `llm.timeout_ms`"
+msgstr "Dotted key, for example `llm.timeout_ms`"
+
+msgid "Download a profile from HTTPS (ModelScope first choice) into models"
+msgstr "Download a profile from HTTPS (ModelScope first choice) into models"
+
+msgid "Emit the machine-readable `wrone.doctor.v1` JSON report"
+msgstr "Emit the machine-readable `wrone.doctor.v1` JSON report"
+
+msgid "Enable debug logging"
+msgstr "Enable debug logging"
+
+msgid "End-of-speech silence (ms)"
+msgstr "End-of-speech silence (ms)"
+
+msgid "Error"
+msgstr "Error"
+
+msgid "Existing directory that contains the manifest files"
+msgstr "Existing directory that contains the manifest files"
+
+msgid "Exit non-zero when any budgeted metric could not be measured"
+msgstr "Exit non-zero when any budgeted metric could not be measured"
+
+msgid "Expected transcript language (auto, zh, en, mixed)"
+msgstr "Expected transcript language (auto, zh, en, mixed)"
+
+msgid "Expected transcript language (auto, zh, en, mixed)."
+msgstr "Expected transcript language (auto, zh, en, mixed)."
+
+msgid "FAIL {profile} ({path})"
+msgstr "FAIL {profile} ({path})"
+
+msgid "Fast"
+msgstr "Fast"
+
+msgid "Finalizing"
+msgstr "Finalizing"
+
+msgid "Full license text to include (defaults to a license record)"
+msgstr "Full license text to include (defaults to a license record)"
+
+msgid "GGUF model used for the llama-server p50/p95 measurement"
+msgstr "GGUF model used for the llama-server p50/p95 measurement"
+
+msgid "GTK did not present the settings window; check DISPLAY/WAYLAND_DISPLAY and the GTK runtime libraries"
+msgstr "GTK did not present the settings window; check DISPLAY/WAYLAND_DISPLAY and the GTK runtime libraries"
+
+msgid "HQ TTS (llama.cpp) takes --hq-model/--hq-mmproj; talker dir {quoted}"
+msgstr "HQ TTS (llama.cpp) takes --hq-model/--hq-mmproj; talker dir {quoted}"
+
+msgid "HQ language hint: auto, zh or en"
+msgstr "HQ language hint: auto, zh or en"
+
+msgid "HQ language hint: auto, zh or en."
+msgstr "HQ language hint: auto, zh or en."
+
+msgid "HQ synthesis timeout in seconds (1-300)"
+msgstr "HQ synthesis timeout in seconds (1-300)"
+
+msgid "HQ synthesis timeout in seconds (1-300)."
+msgstr "HQ synthesis timeout in seconds (1-300)."
+
+msgid "Hash every imported file (slow for multi-GB models)"
+msgstr "Hash every imported file (slow for multi-GB models)"
+
+msgid "High"
+msgstr "High"
+
+msgid "History limit"
+msgstr "History limit"
+
+msgid "How long to keep the server alive before shutdown"
+msgstr "How long to keep the server alive before shutdown"
+
+msgid "How long to keep the server alive before shutdown."
+msgstr "How long to keep the server alive before shutdown."
+
+msgid "How many times each input is measured"
+msgstr "How many times each input is measured"
+
+msgid "How many times each input is measured."
+msgstr "How many times each input is measured."
+
+msgid "Idle"
+msgstr "Idle"
+
+msgid "Input .po catalog"
+msgstr "Input .po catalog"
+
+msgid "Kokoro model directory (defaults to tts.model_dir)"
+msgstr "Kokoro model directory (defaults to tts.model_dir)"
+
+msgid "Kokoro model directory (defaults to tts.model_dir)."
+msgstr "Kokoro model directory (defaults to tts.model_dir)."
+
+msgid "Kokoro model directory for the first-packet metric. Not needed for `--tts-quality high`; HQ paths come from WRONE_TTS_HQ_*"
+msgstr "Kokoro model directory for the first-packet metric. Not needed for `--tts-quality high`; HQ paths come from WRONE_TTS_HQ_*"
+
+msgid "Language (auto, zh, en)"
+msgstr "Language (auto, zh, en)"
+
+msgid "List, import or verify local model assets"
+msgstr "List, import or verify local model assets"
+
+msgid "Listening"
+msgstr "Listening"
+
+msgid "Local polish"
+msgstr "Local polish"
+
+msgid "Log transcripts (not recommended)"
+msgstr "Log transcripts (not recommended)"
+
+msgid "Manifest profile id"
+msgstr "Manifest profile id"
+
+msgid "Maximum recording time (s)"
+msgstr "Maximum recording time (s)"
+
+msgid "Measure performance budgets and emit a JSON report (W-019)"
+msgstr "Measure performance budgets and emit a JSON report (W-019)"
+
+msgid "Microphone device"
+msgstr "Microphone device"
+
+msgid "Model manifest (defaults to WRONE_MODELS_MANIFEST, the data directory, then framework/models.toml)"
+msgstr "Model manifest (defaults to WRONE_MODELS_MANIFEST, the data directory, then framework/models.toml)"
+
+msgid "New bundle directory; must not exist"
+msgstr "New bundle directory; must not exist"
+
+msgid "New value. Arrays use JSON syntax, for example '[\"--no-webui\"]'"
+msgstr "New value. Arrays use JSON syntax, for example '[\"--no-webui\"]'"
+
+msgid "No committed transcript is available yet. Finish a dictation, then try again."
+msgstr "No committed transcript is available yet. Finish a dictation, then try again."
+
+msgid "Note: {notice}"
+msgstr "Note: {notice}"
+
+msgid "Offline voice input for Ubuntu"
+msgstr "Offline voice input for Ubuntu"
+
+msgid "Output .mo catalog"
+msgstr "Output .mo catalog"
+
+msgid "Override llm.model (a local .gguf file)"
+msgstr "Override llm.model (a local .gguf file)"
+
+msgid "Override llm.model (a local .gguf file)."
+msgstr "Override llm.model (a local .gguf file)."
+
+msgid "Override llm.server_binary"
+msgstr "Override llm.server_binary"
+
+msgid "Override llm.server_binary."
+msgstr "Override llm.server_binary."
+
+msgid "Override the Qwen3-TTS GGUF (HQ tier)"
+msgstr "Override the Qwen3-TTS GGUF (HQ tier)"
+
+msgid "Override the Qwen3-TTS GGUF (HQ tier)."
+msgstr "Override the Qwen3-TTS GGUF (HQ tier)."
+
+msgid "Override the Qwen3-TTS mmproj GGUF (HQ tier)"
+msgstr "Override the Qwen3-TTS mmproj GGUF (HQ tier)"
+
+msgid "Override the Qwen3-TTS mmproj GGUF (HQ tier)."
+msgstr "Override the Qwen3-TTS mmproj GGUF (HQ tier)."
+
+msgid "Override the llama-tts executable (HQ tier)"
+msgstr "Override the llama-tts executable (HQ tier)"
+
+msgid "Override the llama-tts executable (HQ tier)."
+msgstr "Override the llama-tts executable (HQ tier)."
+
+msgid "Override the manifest `download_base_url` (mirror or fixture)"
+msgstr "Override the manifest `download_base_url` (mirror or fixture)"
+
+msgid "PASS {profile} ({files} files, {size})"
+msgstr "PASS {profile} ({files} files, {size})"
+
+msgid "PASS {profile} bundle ({files} files, {size})"
+msgstr "PASS {profile} bundle ({files} files, {size})"
+
+msgid "PipeWire target device (defaults to the configured device)"
+msgstr "PipeWire target device (defaults to the configured device)"
+
+msgid "Playback could not be stopped. Check the Wrone log for details."
+msgstr "Playback could not be stopped. Check the Wrone log for details."
+
+msgid "Polish with the local model"
+msgstr "Polish with the local model"
+
+msgid "Print a shell completion script to stdout"
+msgstr "Print a shell completion script to stdout"
+
+msgid "Print every effective value as a dotted key"
+msgstr "Print every effective value as a dotted key"
+
+msgid "Print one value by dotted path"
+msgstr "Print one value by dotted path"
+
+msgid "Print the SenseVoice result without running the streaming pass"
+msgstr "Print the SenseVoice result without running the streaming pass"
+
+msgid "Print the SenseVoice result without running the streaming pass."
+msgstr "Print the SenseVoice result without running the streaming pass."
+
+msgid "Print the effective configuration path"
+msgstr "Print the effective configuration path"
+
+msgid "Privacy"
+msgstr "Privacy"
+
+msgid "Profile id; omit to verify every imported profile"
+msgstr "Profile id; omit to verify every imported profile"
+
+msgid "Quality"
+msgstr "Quality"
+
+msgid "Quality tier: fast, balanced, high or auto (defaults to tts.quality)"
+msgstr "Quality tier: fast, balanced, high or auto (defaults to tts.quality)"
+
+msgid "Quality tier: fast, balanced, high or auto (defaults to tts.quality)."
+msgstr "Quality tier: fast, balanced, high or auto (defaults to tts.quality)."
+
+msgid "Query the running daemon over its Unix socket"
+msgstr "Query the running daemon over its Unix socket"
+
+msgid "Quit tray"
+msgstr "Quit tray"
+
+msgid "Read latest transcript"
+msgstr "Read latest transcript"
+
+msgid "Read or modify configuration values by dotted path"
+msgstr "Read or modify configuration values by dotted path"
+
+msgid "Read text aloud"
+msgstr "Read text aloud"
+
+msgid "Recognition"
+msgstr "Recognition"
+
+msgid "Recognition threads"
+msgstr "Recognition threads"
+
+msgid "Recording duration in seconds"
+msgstr "Recording duration in seconds"
+
+msgid "RegisterStatusNotifierItem failed"
+msgstr "RegisterStatusNotifierItem failed"
+
+msgid "Repetitions per LLM input"
+msgstr "Repetitions per LLM input"
+
+msgid "Replace an existing symlink that points at another directory"
+msgstr "Replace an existing symlink that points at another directory"
+
+msgid "Retain dictation history"
+msgstr "Retain dictation history"
+
+msgid "Rewrite transcripts through the local llama-server"
+msgstr "Rewrite transcripts through the local llama-server"
+
+msgid "Rewrite transcripts through the local llama-server."
+msgstr "Rewrite transcripts through the local llama-server."
+
+msgid "Rewriting"
+msgstr "Rewriting"
+
+msgid "Run the deterministic headless pipeline gate"
+msgstr "Run the deterministic headless pipeline gate"
+
+msgid "Run the local IPC daemon (background by default, like systemd services)"
+msgstr "Run the local IPC daemon (background by default, like systemd services)"
+
+msgid "Sample rate (Hz)"
+msgstr "Sample rate (Hz)"
+
+msgid "Save"
+msgstr "Save"
+
+msgid "Save the configuration file"
+msgstr "Save the configuration file"
+
+msgid "Saved for the next start: {fields}. Restart Wrone to apply."
+msgstr "Saved for the next start: {fields}. Restart Wrone to apply."
+
+msgid "Saved. The Wrone daemon is not running, so changes take effect the next time it starts."
+msgstr "Saved. The Wrone daemon is not running, so changes take effect the next time it starts."
+
+msgid "Saved; no settings changed."
+msgstr "Saved; no settings changed."
+
+msgid "Saving…"
+msgstr "Saving…"
+
+msgid "SenseVoice profile directory (omit to skip the second pass)"
+msgstr "SenseVoice profile directory (omit to skip the second pass)"
+
+msgid "SenseVoice profile directory (omit to skip the second pass)."
+msgstr "SenseVoice profile directory (omit to skip the second pass)."
+
+msgid "SenseVoice profile directory; enables the second-pass metric"
+msgstr "SenseVoice profile directory; enables the second-pass metric"
+
+msgid "Set one value; the type is inferred from the current config"
+msgstr "Set one value; the type is inferred from the current config"
+
+msgid "Settings"
+msgstr "Settings"
+
+msgid "Show every manifest profile, its license and its local state"
+msgstr "Show every manifest profile, its license and its local state"
+
+msgid "Source directory (defaults to the installed models directory)"
+msgstr "Source directory (defaults to the installed models directory)"
+
+msgid "Speaking"
+msgstr "Speaking"
+
+msgid "Speaking speed (0.5-2.0)"
+msgstr "Speaking speed (0.5-2.0)"
+
+msgid "Speaking speed (0.5-2.0)."
+msgstr "Speaking speed (0.5-2.0)."
+
+msgid "Speed"
+msgstr "Speed"
+
+msgid "Start the managed llama-server, probe /health and shut it down"
+msgstr "Start the managed llama-server, probe /health and shut it down"
+
+msgid "Start the managed llama-server, probe /health and shut it down."
+msgstr "Start the managed llama-server, probe /health and shut it down."
+
+msgid "Stay attached to the terminal (systemd units use this)"
+msgstr "Stay attached to the terminal (systemd units use this)"
+
+msgid "Stop speaking"
+msgstr "Stop speaking"
+
+msgid "Streaming zipformer profile directory"
+msgstr "Streaming zipformer profile directory"
+
+msgid "Symlink an existing model directory after verifying every SHA-256"
+msgstr "Symlink an existing model directory after verifying every SHA-256"
+
+msgid "Synthesize speech with the local Kokoro model and write a WAV"
+msgstr "Synthesize speech with the local Kokoro model and write a WAV"
+
+msgid "Synthesize speech with the local Kokoro model and write a WAV."
+msgstr "Synthesize speech with the local Kokoro model and write a WAV."
+
+msgid "TTS tier: fast, balanced, high or auto"
+msgstr "TTS tier: fast, balanced, high or auto"
+
+msgid "Target shell: bash, zsh or fish"
+msgstr "Target shell: bash, zsh or fish"
+
+msgid "Text to speak. Multiple arguments are joined with spaces"
+msgstr "Text to speak. Multiple arguments are joined with spaces"
+
+msgid "Text to speak. Multiple arguments are joined with spaces."
+msgstr "Text to speak. Multiple arguments are joined with spaces."
+
+msgid "Text to speech"
+msgstr "Text to speech"
+
+msgid "The settings window could not open ({reason}). Edit {config_path} instead."
+msgstr "The settings window could not open ({reason}). Edit {config_path} instead."
+
+msgid "Transcribe a WAV file with the real streaming + second-pass models"
+msgstr "Transcribe a WAV file with the real streaming + second-pass models"
+
+msgid "Transcribe a WAV file with the real streaming + second-pass models."
+msgstr "Transcribe a WAV file with the real streaming + second-pass models."
+
+msgid "Transcript to clean; repeat for several inputs"
+msgstr "Transcript to clean; repeat for several inputs"
+
+msgid "Transcript to clean; repeat for several inputs."
+msgstr "Transcript to clean; repeat for several inputs."
+
+msgid "Use the deterministic mock pipeline instead of real engines"
+msgstr "Use the deterministic mock pipeline instead of real engines"
+
+msgid "Verify a bundle, then link it into the models directory"
+msgstr "Verify a bundle, then link it into the models directory"
+
+msgid "Verify bundle schema, paths, sizes and SHA-256"
+msgstr "Verify bundle schema, paths, sizes and SHA-256"
+
+msgid "Verify imported models against the manifest (size + SHA-256)"
+msgstr "Verify imported models against the manifest (size + SHA-256)"
+
+msgid "Voice (empty uses the backend default)"
+msgstr "Voice (empty uses the backend default)"
+
+msgid "Voice activity detection"
+msgstr "Voice activity detection"
+
+msgid "Voice: numeric speaker id, zh, en or default"
+msgstr "Voice: numeric speaker id, zh, en or default"
+
+msgid "Voice: numeric speaker id, zh, en or default."
+msgstr "Voice: numeric speaker id, zh, en or default."
+
+msgid "WAV file used for the streaming ASR RTF measurement"
+msgstr "WAV file used for the streaming ASR RTF measurement"
+
+msgid "WRONE_MODELS_MANIFEST={path} is not a file"
+msgstr "WRONE_MODELS_MANIFEST={path} is not a file"
+
+msgid "Wrone Settings"
+msgstr "Wrone Settings"
+
+msgid "Wrone could not complete that action."
+msgstr "Wrone could not complete that action."
+
+msgid "Wrone daemon is not reachable. Start it with: systemctl --user start wrone-daemon"
+msgstr "Wrone daemon is not reachable. Start it with: systemctl --user start wrone-daemon"
+
+msgid "Wrone — {status}"
+msgstr "Wrone — {status}"
+
+msgid "`curl` is required for model downloads; install curl, use a mirror, or use `wrone models bundle import` for offline installs"
+msgstr "`curl` is required for model downloads; install curl, use a mirror, or use `wrone models bundle import` for offline installs"
+
+msgid "a daemon is already listening on {socket}; use `wrone status`"
+msgstr "a daemon is already listening on {socket}; use `wrone status`"
+
+msgid "bundle created: {output}"
+msgstr "bundle created: {output}"
+
+msgid "cannot access bundle files directory {path}"
+msgstr "cannot access bundle files directory {path}"
+
+msgid "cannot connect to the session bus"
+msgstr "cannot connect to the session bus"
+
+msgid "cannot create download staging {staging}"
+msgstr "cannot create download staging {staging}"
+
+msgid "cannot create model directory {root}"
+msgstr "cannot create model directory {root}"
+
+msgid "cannot create the StatusNotifierWatcher proxy"
+msgstr "cannot create the StatusNotifierWatcher proxy"
+
+msgid "cannot create {path}"
+msgstr "cannot create {path}"
+
+msgid "cannot duplicate the daemon log"
+msgstr "cannot duplicate the daemon log"
+
+msgid "cannot execute {curl}"
+msgstr "cannot execute {curl}"
+
+msgid "cannot export a D-Bus object at {path}"
+msgstr "cannot export a D-Bus object at {path}"
+
+msgid "cannot inspect {path}"
+msgstr "cannot inspect {path}"
+
+msgid "cannot inspect {target}"
+msgstr "cannot inspect {target}"
+
+msgid "cannot launch {binary}: {err}"
+msgstr "cannot launch {binary}: {err}"
+
+msgid "cannot link {target} -> {source}"
+msgstr "cannot link {target} -> {source}"
+
+msgid "cannot load config {path}"
+msgstr "cannot load config {path}"
+
+msgid "cannot load model manifest {path}"
+msgstr "cannot load model manifest {path}"
+
+msgid "cannot open {path}"
+msgstr "cannot open {path}"
+
+msgid "cannot own a StatusNotifierItem bus name for pid {pid}"
+msgstr "cannot own a StatusNotifierItem bus name for pid {pid}"
+
+msgid "cannot publish downloaded models {staging} -> {target}"
+msgstr "cannot publish downloaded models {staging} -> {target}"
+
+msgid "cannot read RegisteredStatusNotifierItems"
+msgstr "cannot read RegisteredStatusNotifierItems"
+
+msgid "cannot read license file {path}"
+msgstr "cannot read license file {path}"
+
+msgid "cannot read {path}"
+msgstr "cannot read {path}"
+
+msgid "cannot request the bus name {candidate}"
+msgstr "cannot request the bus name {candidate}"
+
+msgid "cannot resolve the wrone executable"
+msgstr "cannot resolve the wrone executable"
+
+msgid "cannot start the IPC runtime: {err}"
+msgstr "cannot start the IPC runtime: {err}"
+
+msgid "cannot start {path}"
+msgstr "cannot start {path}"
+
+msgid "cannot stat {path}: {err}"
+msgstr "cannot stat {path}: {err}"
+
+msgid "cannot write {path}"
+msgstr "cannot write {path}"
+
+msgid "capture wall time {wall} ms, peak {peak}, rms {rms}, device {device}"
+msgstr "capture wall time {wall} ms, peak {peak}, rms {rms}, device {device}"
+
+msgid "captured duration drifted {drift} ms from the request"
+msgstr "captured duration drifted {drift} ms from the request"
+
+msgid "daemon did not create {socket} within {seconds} s"
+msgstr "daemon did not create {socket} within {seconds} s"
+
+msgid "daemon exited during startup ({status})"
+msgstr "daemon exited during startup ({status})"
+
+msgid "daemon started in the background (pid {pid})"
+msgstr "daemon started in the background (pid {pid})"
+
+msgid "daemon: {server} (protocol v{version})"
+msgstr "daemon: {server} (protocol v{version})"
+
+msgid "directory is missing"
+msgstr "directory is missing"
+
+msgid "doctor completed (warnings do not fail the S0 gate)"
+msgstr "doctor completed (warnings do not fail the S0 gate)"
+
+msgid "download did not create {dest}"
+msgstr "download did not create {dest}"
+
+msgid "download of {file} failed ({status}); partial data is kept at {staging}; rerun the same command to resume"
+msgstr "download of {file} failed ({status}); partial data is kept at {staging}; rerun the same command to resume"
+
+msgid "download target {target} is a symlink; refusing"
+msgstr "download target {target} is a symlink; refusing"
+
+msgid "downloading {profile}"
+msgstr "downloading {profile}"
+
+msgid "expected LLM path"
+msgstr "expected LLM path"
+
+msgid "failed ({issues} issue(s))"
+msgstr "failed ({issues} issue(s))"
+
+msgid "imported {profile}"
+msgstr "imported {profile}"
+
+msgid "imported, sha256 verified"
+msgstr "imported, sha256 verified"
+
+msgid "imported, sizes match"
+msgstr "imported, sizes match"
+
+msgid "internal error: HQ tier selected without HQ config"
+msgstr "internal error: HQ tier selected without HQ config"
+
+msgid "invalid ({issues} issue(s))"
+msgstr "invalid ({issues} issue(s))"
+
+msgid "llama-server child {pid} was not reaped"
+msgstr "llama-server child {pid} was not reaped"
+
+msgid "llama-server exited early: code={code} success={success}"
+msgstr "llama-server exited early: code={code} success={success}"
+
+msgid "llm.enabled is false in the configuration"
+msgstr "llm.enabled is false in the configuration"
+
+msgid "log: {path}"
+msgstr "log: {path}"
+
+msgid "manifest: {count} profiles"
+msgstr "manifest: {count} profiles"
+
+msgid "missing (run `wrone models download <profile>`, `import`, or `bundle import`)"
+msgstr "missing (run `wrone models download <profile>`, `import`, or `bundle import`)"
+
+msgid "missing {path}"
+msgstr "missing {path}"
+
+msgid "model imports use symlinks and require a Unix target"
+msgstr "model imports use symlinks and require a Unix target"
+
+msgid "model manifest not found (looked at {looked_at}); pass --manifest or set WRONE_MODELS_MANIFEST"
+msgstr "model manifest not found (looked at {looked_at}); pass --manifest or set WRONE_MODELS_MANIFEST"
+
+msgid "model manifest not found: {path}"
+msgstr "model manifest not found: {path}"
+
+msgid "model profile {profile} has no files to download"
+msgstr "model profile {profile} has no files to download"
+
+msgid "model source {source} is not a directory"
+msgstr "model source {source} is not a directory"
+
+msgid "model source {source} is not accessible"
+msgstr "model source {source} is not accessible"
+
+msgid "models:   {root}"
+msgstr "models:   {root}"
+
+msgid "no streaming model: pass --model-dir or set WRONE_ASR_MODEL_DIR"
+msgstr "no streaming model: pass --model-dir or set WRONE_ASR_MODEL_DIR"
+
+msgid "not checked (missing)"
+msgstr "not checked (missing)"
+
+msgid "pass at least one --text value"
+msgstr "pass at least one --text value"
+
+msgid "pid: {pid}"
+msgstr "pid: {pid}"
+
+msgid "pipeline did not return to idle"
+msgstr "pipeline did not return to idle"
+
+msgid "playback: {playback}"
+msgstr "playback: {playback}"
+
+msgid "preflight {name}: {status} ({detail})"
+msgstr "preflight {name}: {status} ({detail})"
+
+msgid "recorded {duration} ms (requested {requested} ms, drift {drift} ms) to {path}"
+msgstr "recorded {duration} ms (requested {requested} ms, drift {drift} ms) to {path}"
+
+msgid "refusing to bundle {profile}; source failed verification:\n{issues}"
+msgstr "refusing to bundle {profile}; source failed verification:\n{issues}"
+
+msgid "refusing to import {profile}; nothing was linked:\n{issues}"
+msgstr "refusing to import {profile}; nothing was linked:\n{issues}"
+
+msgid "second pass uses WRONE_ASR_FINAL_DIR={quoted}"
+msgstr "second pass uses WRONE_ASR_FINAL_DIR={quoted}"
+
+msgid "second-pass: skipped (no --final-dir / WRONE_ASR_FINAL_DIR)"
+msgstr "second-pass: skipped (no --final-dir / WRONE_ASR_FINAL_DIR)"
+
+msgid "selftest PASS: state machine + rewrite + playback lifecycle"
+msgstr "selftest PASS: state machine + rewrite + playback lifecycle"
+
+msgid "state: {state}"
+msgstr "state: {state}"
+
+msgid "text must not be empty"
+msgstr "text must not be empty"
+
+msgid "the GTK settings window exited with status {status}"
+msgstr "the GTK settings window exited with status {status}"
+
+msgid "the GTK settings window is not built in this configuration; install or build `wrone-settings` with --features gui, or use `wrone config`"
+msgstr "the GTK settings window is not built in this configuration; install or build `wrone-settings` with --features gui, or use `wrone config`"
+
+msgid "try `wrone-settings --help`"
+msgstr "try `wrone-settings --help`"
+
+msgid "try `wrone-tray --help`"
+msgstr "try `wrone-tray --help`"
+
+msgid "unexpected hello response: {other}"
+msgstr "unexpected hello response: {other}"
+
+msgid "unexpected response to SetConfig: {response}"
+msgstr "unexpected response to SetConfig: {response}"
+
+msgid "unexpected rewrite: {text}"
+msgstr "unexpected rewrite: {text}"
+
+msgid "unexpected state response: {other}"
+msgstr "unexpected state response: {other}"
+
+msgid "unknown argument {other}"
+msgstr "unknown argument {other}"
+
+msgid "unknown model profile {id}; run `wrone models list`"
+msgstr "unknown model profile {id}; run `wrone models list`"
+
+msgid "unsupported shell {shell}: expected bash, zsh or fish"
+msgstr "unsupported shell {shell}: expected bash, zsh or fish"
+
+msgid "verified"
+msgstr "verified"
+
+msgid "warning: warmup failed: {err}"
+msgstr "warning: warmup failed: {err}"
+
+msgid "wrone config set asr.model_dir {quoted}"
+msgstr "wrone config set asr.model_dir {quoted}"
+
+msgid "wrone config set llm.model {quoted}"
+msgstr "wrone config set llm.model {quoted}"
+
+msgid "wrone config set tts.model_dir {quoted}"
+msgstr "wrone config set tts.model_dir {quoted}"
+
+msgid "wrone doctor"
+msgstr "wrone doctor"
+
+msgid "wrone-settings exited with {status}"
+msgstr "wrone-settings exited with {status}"
+
+msgid "wrote {path}"
+msgstr "wrote {path}"
+
+msgid "{err}\nlast daemon log lines:\n{log}"
+msgstr "{err}\nlast daemon log lines:\n{log}"
+
+msgid "{failed} model profile(s) failed verification"
+msgstr "{failed} model profile(s) failed verification"
+
+msgid "{field} must be a number, got {raw}"
+msgstr "{field} must be a number, got {raw}"
+
+msgid "{field} must be a whole number, got {raw}"
+msgstr "{field} must be a whole number, got {raw}"
+
+msgid "{file} has size {actual} after download (expected {expected}); staging removed"
+msgstr "{file} has size {actual} after download (expected {expected}); staging removed"
+
+msgid "{file} sha256 is {actual} (expected {expected}); staging removed, nothing installed"
+msgstr "{file} sha256 is {actual} (expected {expected}); staging removed, nothing installed"
+
+msgid "{path} (pass --model-dir or set WRONE_TTS_MODEL_DIR)"
+msgstr "{path} (pass --model-dir or set WRONE_TTS_MODEL_DIR)"
+
+msgid "{path} ({size} bytes)"
+msgstr "{path} ({size} bytes)"
+
+msgid "{path} already complete"
+msgstr "{path} already complete"
+
+msgid "{path} escapes the download staging directory"
+msgstr "{path} escapes the download staging directory"
+
+msgid "{path} has size {actual} (expected {expected})"
+msgstr "{path} has size {actual} (expected {expected})"
+
+msgid "{path} is not a directory"
+msgstr "{path} is not a directory"
+
+msgid "{path} is not a file"
+msgstr "{path} is not a file"
+
+msgid "{path} sha256 is {actual} (expected {expected})"
+msgstr "{path} sha256 is {actual} (expected {expected})"
+
+msgid "{profile} is already installed and verified at {target}"
+msgstr "{profile} is already installed and verified at {target}"
+
+msgid "{profile} is already linked to {source}"
+msgstr "{profile} is already linked to {source}"
+
+msgid "{target} already exists and is not a symlink; refusing to replace it"
+msgstr "{target} already exists and is not a symlink; refusing to replace it"
+
+msgid "{target} already exists but failed verification ({issues}); move it away before downloading"
+msgstr "{target} already exists but failed verification ({issues}); move it away before downloading"
+
+msgid "{target} already links to {existing}; pass --force to replace the link"
+msgstr "{target} already links to {existing}; pass --force to replace the link"
+
+msgid "{target} appeared while downloading; staging kept at {staging}"
+msgstr "{target} appeared while downloading; staging kept at {staging}"
+
+msgid "{target} is a real directory; refusing to replace it (move it away or use WRONE_MODELS_DIR)"
+msgstr "{target} is a real directory; refusing to replace it (move it away or use WRONE_MODELS_DIR)"

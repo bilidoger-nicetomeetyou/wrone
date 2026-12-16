@@ -5,6 +5,8 @@ use std::path::PathBuf;
 use wrone_foundation::Result;
 #[cfg(not(feature = "gui"))]
 use wrone_foundation::WroneError;
+#[cfg(not(feature = "gui"))]
+use wrone_foundation::i18n::gettext;
 
 pub mod form;
 
@@ -41,11 +43,9 @@ pub fn run(options: SettingsOptions) -> Result<()> {
 
 #[cfg(not(feature = "gui"))]
 pub fn run(_options: SettingsOptions) -> Result<()> {
-    Err(WroneError::Unsupported(
-        "the GTK settings window is not built in this configuration; install or build \
-         `wrone-settings` with --features gui, or use `wrone config`"
-            .into(),
-    ))
+    Err(WroneError::Unsupported(gettext(
+        "the GTK settings window is not built in this configuration; install or build `wrone-settings` with --features gui, or use `wrone config`",
+    )))
 }
 
 #[cfg(feature = "gui")]

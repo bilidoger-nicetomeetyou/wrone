@@ -11,6 +11,7 @@ pub mod bundle;
 pub mod config;
 pub mod contracts;
 pub mod error;
+pub mod i18n;
 pub mod ipc;
 pub mod logging;
 pub mod models;

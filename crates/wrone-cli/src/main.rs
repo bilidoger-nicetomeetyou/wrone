@@ -9,13 +9,14 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use anyhow::{Context, Result};
-use clap::{Parser, Subcommand};
+use clap::{CommandFactory as _, FromArgMatches as _, Parser, Subcommand};
 use wrone_asr::mock::MockAsr;
 use wrone_audio::{NullSink, PwRecordSource};
 use wrone_core::daemon::request_once;
 use wrone_core::{Pipeline, PipelineDeps};
 use wrone_foundation::config::WroneConfig;
 use wrone_foundation::contracts::Transcript;
+use wrone_foundation::i18n::{gettext, gettext_args};
 use wrone_foundation::ipc::{Request, Response};
 use wrone_foundation::paths::WronePaths;
 use wrone_llm::mock::MockRewriter;
@@ -116,6 +117,14 @@ enum Command {
     Completions {
         /// Target shell: bash, zsh or fish.
         shell: String,
+    },
+    /// Compile a gettext .po catalog into a GNU .mo file.
+    #[command(hide = true)]
+    CompilePo {
+        /// Input .po catalog.
+        input: PathBuf,
+        /// Output .mo catalog.
+        output: PathBuf,
     },
     /// Capture microphone audio to a 16 kHz mono WAV file.
     Record {
@@ -228,8 +237,43 @@ enum Command {
     },
 }
 
+fn localize_command(command: clap::Command) -> clap::Command {
+    let command = command.mut_args(|arg| {
+        let help = arg.get_help().map(|help| help.to_string());
+        let long_help = arg.get_long_help().map(|help| help.to_string());
+        let mut arg = arg;
+        if let Some(help) = help {
+            arg = arg.help(gettext(&help));
+        }
+        if let Some(long_help) = long_help {
+            arg = arg.long_help(gettext(&long_help));
+        }
+        arg
+    });
+    let about = command.get_about().map(|about| about.to_string());
+    let long_about = command.get_long_about().map(|about| about.to_string());
+    let mut command = command;
+    if let Some(about) = about {
+        command = command.about(gettext(&about));
+    }
+    if let Some(long_about) = long_about {
+        command = command.long_about(gettext(&long_about));
+    }
+    command.mut_subcommands(localize_command)
+}
+
+fn parse_cli() -> Cli {
+    let command = localize_command(Cli::command());
+    let matches = command.get_matches();
+    Cli::from_arg_matches(&matches).unwrap_or_else(|err| err.exit())
+}
+
+fn compile_po(input: &std::path::Path, output: &std::path::Path) -> Result<()> {
+    wrone_foundation::i18n::compile_po_file(input, output).map_err(anyhow::Error::msg)
+}
+
 fn main() -> Result<()> {
-    let cli = Cli::parse();
+    let cli = parse_cli();
     wrone_foundation::logging::init(cli.debug);
 
     match cli.command {
@@ -273,6 +317,7 @@ fn main() -> Result<()> {
             Ok(())
         }
         Command::Completions { shell } => completions(&shell),
+        Command::CompilePo { input, output } => compile_po(&input, &output),
         Command::Record {
             wav,
             seconds,
@@ -344,7 +389,8 @@ fn record(
 ) -> Result<()> {
     anyhow::ensure!(
         seconds > 0.0 && seconds <= 600.0,
-        "--seconds must be in 0..600"
+        "{}",
+        gettext("--seconds must be in 0..600")
     );
     let (_, config) = load_config(config)?;
     let device = device.or(config.audio.device.clone());
@@ -362,20 +408,37 @@ fn record(
     let expected_ms = millis;
     let drift = duration_ms.abs_diff(expected_ms);
     println!(
-        "recorded {} ms (requested {expected_ms} ms, drift {drift} ms) to {}",
-        duration_ms,
-        wav.display()
+        "{}",
+        gettext_args(
+            "recorded {duration} ms (requested {requested} ms, drift {drift} ms) to {path}",
+            &[
+                ("duration", &duration_ms.to_string()),
+                ("requested", &expected_ms.to_string()),
+                ("drift", &drift.to_string()),
+                ("path", &wav.display().to_string()),
+            ]
+        )
     );
+    let default_device = gettext("<default>");
     println!(
-        "capture wall time {} ms, peak {:.3}, rms {:.4}, device {}",
-        started.elapsed().as_millis(),
-        audio.peak(),
-        audio.rms(),
-        device.as_deref().unwrap_or("<default>")
+        "{}",
+        gettext_args(
+            "capture wall time {wall} ms, peak {peak}, rms {rms}, device {device}",
+            &[
+                ("wall", &started.elapsed().as_millis().to_string()),
+                ("peak", &format!("{:.3}", audio.peak())),
+                ("rms", &format!("{:.4}", audio.rms())),
+                ("device", device.as_deref().unwrap_or(&default_device)),
+            ]
+        )
     );
     anyhow::ensure!(
         drift < 50,
-        "captured duration drifted {drift} ms from the request"
+        "{}",
+        gettext_args(
+            "captured duration drifted {drift} ms from the request",
+            &[("drift", &drift.to_string())]
+        )
     );
     Ok(())
 }
@@ -384,8 +447,12 @@ fn load_config(explicit: Option<PathBuf>) -> Result<(WronePaths, WroneConfig)> {
     let paths = WronePaths::discover()?;
     paths.ensure()?;
     let path = explicit.unwrap_or_else(|| paths.config_file());
-    let config = WroneConfig::load_or_default(&path)
-        .with_context(|| format!("cannot load config {}", path.display()))?;
+    let config = WroneConfig::load_or_default(&path).with_context(|| {
+        gettext_args(
+            "cannot load config {path}",
+            &[("path", &path.display().to_string())],
+        )
+    })?;
     Ok((paths, config))
 }
 
@@ -394,47 +461,117 @@ fn doctor(explicit: Option<PathBuf>, json: bool) -> Result<()> {
         return doctor::run_json(explicit);
     }
     let (paths, config) = load_config(explicit)?;
-    println!("wrone doctor");
-    println!("  config:   {}", paths.config_file().display());
-    println!("  models:   {}", paths.models_dir().display());
-    println!("  runtime:  {}", paths.runtime_dir.display());
+    println!("{}", gettext("wrone doctor"));
     println!(
-        "  audio:    {} @ {} Hz",
-        config.audio.capture_command, config.audio.sample_rate
+        "{}",
+        gettext_args(
+            "  config:   {path}",
+            &[("path", &paths.config_file().display().to_string())]
+        )
     );
     println!(
-        "  asr:      {} / {}",
-        config.asr.backend, config.asr.profile
+        "{}",
+        gettext_args(
+            "  models:   {path}",
+            &[("path", &paths.models_dir().display().to_string())]
+        )
     );
     println!(
-        "  llm:      {} (enabled={})",
-        config.llm.server_binary.display(),
-        config.llm.enabled
+        "{}",
+        gettext_args(
+            "  runtime:  {path}",
+            &[("path", &paths.runtime_dir.display().to_string())]
+        )
     );
     println!(
-        "  tts:      {} / {}",
-        config.tts.backend, config.tts.profile
+        "{}",
+        gettext_args(
+            "  audio:    {command} @ {rate} Hz",
+            &[
+                ("command", &config.audio.capture_command),
+                ("rate", &config.audio.sample_rate.to_string()),
+            ]
+        )
+    );
+    println!(
+        "{}",
+        gettext_args(
+            "  asr:      {backend} / {profile}",
+            &[
+                ("backend", &config.asr.backend),
+                ("profile", &config.asr.profile),
+            ]
+        )
+    );
+    println!(
+        "{}",
+        gettext_args(
+            "  llm:      {binary} (enabled={enabled})",
+            &[
+                ("binary", &config.llm.server_binary.display().to_string()),
+                ("enabled", &config.llm.enabled.to_string()),
+            ]
+        )
+    );
+    println!(
+        "{}",
+        gettext_args(
+            "  tts:      {backend} / {profile}",
+            &[
+                ("backend", &config.tts.backend),
+                ("profile", &config.tts.profile),
+            ]
+        )
     );
 
     for binary in ["pw-record", "pw-play"] {
         match doctor::which(binary) {
-            Some(path) => println!("  [ok] {binary}: {}", path.display()),
-            None => println!("  [warn] {binary}: not found in PATH"),
+            Some(path) => println!(
+                "{}",
+                gettext_args(
+                    "  [ok] {binary}: {path}",
+                    &[("binary", binary), ("path", &path.display().to_string())]
+                )
+            ),
+            None => println!(
+                "{}",
+                gettext_args(
+                    "  [warn] {binary}: not found in PATH",
+                    &[("binary", binary)]
+                )
+            ),
         }
     }
     match doctor::which("curl") {
-        Some(path) => println!("  [ok] curl: {}", path.display()),
+        Some(path) => println!(
+            "{}",
+            gettext_args(
+                "  [ok] curl: {path}",
+                &[("path", &path.display().to_string())]
+            )
+        ),
         None => println!(
-            "  [warn] curl: not found in PATH (model downloads disabled; \
-             use an offline bundle or manual import)"
+            "{}",
+            gettext(
+                "  [warn] curl: not found in PATH (model downloads disabled; use an offline bundle or manual import)"
+            )
         ),
     }
     if config.llm.enabled {
         match doctor::which(&config.llm.server_binary.to_string_lossy()) {
-            Some(path) => println!("  [ok] llama-server: {}", path.display()),
+            Some(path) => println!(
+                "{}",
+                gettext_args(
+                    "  [ok] llama-server: {path}",
+                    &[("path", &path.display().to_string())]
+                )
+            ),
             None => println!(
-                "  [warn] llama-server: not found ({})",
-                config.llm.server_binary.display()
+                "{}",
+                gettext_args(
+                    "  [warn] llama-server: not found ({path})",
+                    &[("path", &config.llm.server_binary.display().to_string())]
+                )
             ),
         }
     }
@@ -444,11 +581,16 @@ fn doctor(explicit: Option<PathBuf>, json: bool) -> Result<()> {
         .as_ref()
         .is_none_or(|path| !path.is_dir())
     {
-        println!("  [warn] ASR model dir is not configured/imported (W-008)");
         println!(
-            "         next: wrone models list; wrone models download {} \
-             (or bundle/import)",
-            config.asr.profile
+            "{}",
+            gettext("  [warn] ASR model dir is not configured/imported (W-008)")
+        );
+        println!(
+            "{}",
+            gettext_args(
+                "         next: wrone models list; wrone models download {profile} (or bundle/import)",
+                &[("profile", &config.asr.profile)]
+            )
         );
     }
     if config
@@ -457,18 +599,28 @@ fn doctor(explicit: Option<PathBuf>, json: bool) -> Result<()> {
         .as_ref()
         .is_none_or(|path| !path.is_dir())
     {
-        println!("  [warn] TTS model dir is not configured/imported (W-012)");
         println!(
-            "         next: wrone models list; wrone models download {} \
-             (or bundle/import)",
-            config.tts.profile
+            "{}",
+            gettext("  [warn] TTS model dir is not configured/imported (W-012)")
+        );
+        println!(
+            "{}",
+            gettext_args(
+                "         next: wrone models list; wrone models download {profile} (or bundle/import)",
+                &[("profile", &config.tts.profile)]
+            )
         );
     }
     if config.llm.enabled && config.llm.model.as_ref().is_none_or(|path| !path.is_file()) {
-        println!("  [warn] LLM model file is not configured/imported");
         println!(
-            "         next: wrone models list; wrone models download <profile> \
-             (or bundle/import)"
+            "{}",
+            gettext("  [warn] LLM model file is not configured/imported")
+        );
+        println!(
+            "{}",
+            gettext(
+                "         next: wrone models list; wrone models download <profile> (or bundle/import)"
+            )
         );
     }
 
@@ -480,11 +632,23 @@ fn doctor(explicit: Option<PathBuf>, json: bool) -> Result<()> {
         control.get_global_engine().await
     });
     match ibus {
-        Ok(engine) => println!("  [ok] IBus global engine: {engine}"),
-        Err(err) => println!("  [warn] IBus: {err}"),
+        Ok(engine) => println!(
+            "{}",
+            gettext_args(
+                "  [ok] IBus global engine: {engine}",
+                &[("engine", &engine)]
+            )
+        ),
+        Err(err) => println!(
+            "{}",
+            gettext_args("  [warn] IBus: {err}", &[("err", &err.to_string())])
+        ),
     }
 
-    println!("doctor completed (warnings do not fail the S0 gate)");
+    println!(
+        "{}",
+        gettext("doctor completed (warnings do not fail the S0 gate)")
+    );
     Ok(())
 }
 
@@ -516,18 +680,22 @@ fn selftest(explicit: Option<PathBuf>) -> Result<()> {
         runtime.block_on(pipeline.process_transcript(Transcript::final_text("你好世界")))?;
     anyhow::ensure!(
         result.text == "你好，世界。",
-        "unexpected rewrite: {}",
-        result.text
+        "{}",
+        gettext_args("unexpected rewrite: {text}", &[("text", &result.text)])
     );
-    anyhow::ensure!(result.used_llm, "expected LLM path");
+    anyhow::ensure!(result.used_llm, "{}", gettext("expected LLM path"));
 
     pipeline.speak_text("自检通过")?;
     pipeline.stop_speaking()?;
     anyhow::ensure!(
         pipeline.state() == wrone_foundation::contracts::PipelineState::Idle,
-        "pipeline did not return to idle"
+        "{}",
+        gettext("pipeline did not return to idle")
     );
-    println!("selftest PASS: state machine + rewrite + playback lifecycle");
+    println!(
+        "{}",
+        gettext("selftest PASS: state machine + rewrite + playback lifecycle")
+    );
     Ok(())
 }
 
@@ -558,19 +726,30 @@ fn spawn_background_daemon(
 
     if daemon_socket_alive(paths) {
         anyhow::bail!(
-            "a daemon is already listening on {}; use `wrone status`",
-            paths.socket_path().display()
+            "{}",
+            gettext_args(
+                "a daemon is already listening on {socket}; use `wrone status`",
+                &[("socket", &paths.socket_path().display().to_string())]
+            )
         );
     }
-    let executable = std::env::current_exe().context("cannot resolve the wrone executable")?;
+    let executable =
+        std::env::current_exe().with_context(|| gettext("cannot resolve the wrone executable"))?;
     let log_path = paths.cache_dir.join("daemon.log");
     let log = std::fs::OpenOptions::new()
         .create(true)
         .append(true)
         .mode(0o600)
         .open(&log_path)
-        .with_context(|| format!("cannot open {}", log_path.display()))?;
-    let stderr = log.try_clone().context("cannot duplicate the daemon log")?;
+        .with_context(|| {
+            gettext_args(
+                "cannot open {path}",
+                &[("path", &log_path.display().to_string())],
+            )
+        })?;
+    let stderr = log
+        .try_clone()
+        .with_context(|| gettext("cannot duplicate the daemon log"))?;
 
     let mut command = Command::new(&executable);
     command.arg("daemon").arg("--foreground");
@@ -585,20 +764,38 @@ fn spawn_background_daemon(
         .stdout(log)
         .stderr(stderr)
         .spawn()
-        .with_context(|| format!("cannot start {}", executable.display()))?;
+        .with_context(|| {
+            gettext_args(
+                "cannot start {path}",
+                &[("path", &executable.display().to_string())],
+            )
+        })?;
     // Real engines load 3+ GB of models before binding; wait for the socket
     // instead of assuming a fixed startup time.
     let ready = wait_for_socket(&mut child, &paths.socket_path(), Duration::from_secs(30));
     if let Err(err) = ready {
         let _ = child.kill();
         let _ = child.wait();
+        let log = tail_lines(&log_path, 15);
         anyhow::bail!(
-            "{err}\nlast daemon log lines:\n{}",
-            tail_lines(&log_path, 15)
+            "{}",
+            gettext_args(
+                "{err}\nlast daemon log lines:\n{log}",
+                &[("err", &err.to_string()), ("log", &log)]
+            )
         );
     }
-    println!("daemon started in the background (pid {})", child.id());
-    println!("log: {}", log_path.display());
+    println!(
+        "{}",
+        gettext_args(
+            "daemon started in the background (pid {pid})",
+            &[("pid", &child.id().to_string())]
+        )
+    );
+    println!(
+        "{}",
+        gettext_args("log: {path}", &[("path", &log_path.display().to_string())])
+    );
     Ok(())
 }
 
@@ -616,16 +813,28 @@ fn wait_for_socket(
     let deadline = std::time::Instant::now() + timeout;
     loop {
         if let Some(status) = child.try_wait()? {
-            anyhow::bail!("daemon exited during startup ({status})");
+            let status = status.to_string();
+            anyhow::bail!(
+                "{}",
+                gettext_args(
+                    "daemon exited during startup ({status})",
+                    &[("status", &status)]
+                )
+            );
         }
         if socket.exists() {
             return Ok(());
         }
         if std::time::Instant::now() >= deadline {
             anyhow::bail!(
-                "daemon did not create {} within {} s",
-                socket.display(),
-                timeout.as_secs()
+                "{}",
+                gettext_args(
+                    "daemon did not create {socket} within {seconds} s",
+                    &[
+                        ("socket", &socket.display().to_string()),
+                        ("seconds", &timeout.as_secs().to_string()),
+                    ]
+                )
             );
         }
         std::thread::sleep(std::time::Duration::from_millis(50));
@@ -663,7 +872,7 @@ fn daemon_socket_alive(paths: &WronePaths) -> bool {
 fn status(explicit: Option<PathBuf>) -> Result<()> {
     let (paths, _) = load_config(explicit)?;
     if let Ok(pid) = std::fs::read_to_string(paths.runtime_dir.join("daemon.pid")) {
-        println!("pid: {}", pid.trim());
+        println!("{}", gettext_args("pid: {pid}", &[("pid", pid.trim())]));
     }
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
@@ -685,17 +894,47 @@ fn status(explicit: Option<PathBuf>) -> Result<()> {
         Response::Hello {
             server,
             protocol_version,
-        } => println!("daemon: {server} (protocol v{protocol_version})"),
+        } => println!(
+            "{}",
+            gettext_args(
+                "daemon: {server} (protocol v{version})",
+                &[
+                    ("server", &server),
+                    ("version", &protocol_version.to_string()),
+                ]
+            )
+        ),
         Response::Error { code, message } => anyhow::bail!("{code}: {message}"),
-        other => anyhow::bail!("unexpected hello response: {other:?}"),
+        other => {
+            let other = format!("{other:?}");
+            anyhow::bail!(
+                "{}",
+                gettext_args("unexpected hello response: {other}", &[("other", &other)])
+            );
+        }
     }
     match state {
         Response::State { state, playback } => {
-            println!("state: {state:?}");
-            println!("playback: {playback:?}");
+            println!(
+                "{}",
+                gettext_args("state: {state}", &[("state", &format!("{state:?}"))])
+            );
+            println!(
+                "{}",
+                gettext_args(
+                    "playback: {playback}",
+                    &[("playback", &format!("{playback:?}"))]
+                )
+            );
         }
         Response::Error { code, message } => anyhow::bail!("{code}: {message}"),
-        other => anyhow::bail!("unexpected state response: {other:?}"),
+        other => {
+            let other = format!("{other:?}");
+            anyhow::bail!(
+                "{}",
+                gettext_args("unexpected state response: {other}", &[("other", &other)])
+            );
+        }
     }
     Ok(())
 }
@@ -712,7 +951,16 @@ fn render_completions(shell: &str, out: &mut impl std::io::Write) -> Result<()> 
         "bash" => Shell::Bash,
         "zsh" => Shell::Zsh,
         "fish" => Shell::Fish,
-        other => anyhow::bail!("unsupported shell {other:?}: expected bash, zsh or fish"),
+        other => {
+            let other = format!("{other:?}");
+            anyhow::bail!(
+                "{}",
+                gettext_args(
+                    "unsupported shell {shell}: expected bash, zsh or fish",
+                    &[("shell", &other)]
+                )
+            );
+        }
     };
     clap_complete::generate(shell, &mut Cli::command(), "wrone", out);
     Ok(())
@@ -747,10 +995,15 @@ fn speak(options: SpeakOptions) -> Result<()> {
 
     let (paths, config) = load_config(options.config)?;
     let text = options.text.join(" ");
-    anyhow::ensure!(!text.trim().is_empty(), "text must not be empty");
+    anyhow::ensure!(
+        !text.trim().is_empty(),
+        "{}",
+        gettext("text must not be empty")
+    );
     anyhow::ensure!(
         (0.5..=2.0).contains(&options.speed),
-        "--speed must be between 0.5 and 2.0"
+        "{}",
+        gettext("--speed must be between 0.5 and 2.0")
     );
 
     let quality = match options.quality.as_deref() {
@@ -783,14 +1036,16 @@ fn speak(options: SpeakOptions) -> Result<()> {
         if let Some(language) = options.hq_lang.clone() {
             anyhow::ensure!(
                 matches!(language.as_str(), "auto" | "zh" | "en"),
-                "--hq-lang must be auto, zh or en"
+                "{}",
+                gettext("--hq-lang must be auto, zh or en")
             );
             hq.language = language;
         }
         if let Some(seconds) = options.hq_timeout_secs {
             anyhow::ensure!(
                 (1..=300).contains(&seconds),
-                "--hq-timeout-secs must be between 1 and 300"
+                "{}",
+                gettext("--hq-timeout-secs must be between 1 and 300")
             );
             hq.timeout = Duration::from_secs(seconds);
         }
@@ -809,10 +1064,15 @@ fn speak(options: SpeakOptions) -> Result<()> {
             let report = hq.preflight();
             for check in &report.checks {
                 println!(
-                    "preflight {}: {} ({})",
-                    check.name,
-                    if check.passed { "PASS" } else { "FAIL" },
-                    check.detail
+                    "{}",
+                    gettext_args(
+                        "preflight {name}: {status} ({detail})",
+                        &[
+                            ("name", &check.name),
+                            ("status", if check.passed { "PASS" } else { "FAIL" }),
+                            ("detail", &check.detail),
+                        ]
+                    )
                 );
             }
             report
@@ -883,9 +1143,9 @@ fn speak(options: SpeakOptions) -> Result<()> {
         },
         || {
             let hq = high_config.clone().ok_or_else(|| {
-                wrone_foundation::WroneError::Config(
-                    "internal error: HQ tier selected without HQ config".into(),
-                )
+                wrone_foundation::WroneError::Config(gettext(
+                    "internal error: HQ tier selected without HQ config",
+                ))
             })?;
             Ok(wrone_tts::LlamaTtsEngine::new(hq))
         },
@@ -951,9 +1211,10 @@ fn kokoro_model_dir(
     if default.is_dir() {
         Ok(default)
     } else {
-        Err(wrone_foundation::WroneError::ModelMissing(format!(
-            "{} (pass --model-dir or set WRONE_TTS_MODEL_DIR)",
-            default.display()
+        let path = default.display().to_string();
+        Err(wrone_foundation::WroneError::ModelMissing(gettext_args(
+            "{path} (pass --model-dir or set WRONE_TTS_MODEL_DIR)",
+            &[("path", &path)],
         )))
     }
 }
@@ -976,7 +1237,9 @@ fn transcribe(
     let model_dir = model_dir
         .or_else(|| std::env::var_os("WRONE_ASR_MODEL_DIR").map(PathBuf::from))
         .or_else(|| config.asr.model_dir.clone())
-        .context("no streaming model: pass --model-dir or set WRONE_ASR_MODEL_DIR")?;
+        .with_context(|| {
+            gettext("no streaming model: pass --model-dir or set WRONE_ASR_MODEL_DIR")
+        })?;
     let final_dir = final_dir
         .or_else(|| std::env::var_os("WRONE_ASR_FINAL_DIR").map(PathBuf::from))
         .or_else(|| {
@@ -1002,8 +1265,12 @@ fn transcribe(
         .map_err(anyhow::Error::msg)?;
     println!("load:    {} ms", load_started.elapsed().as_millis());
 
-    let mut source =
-        WavSource::open(&wav).with_context(|| format!("cannot open {}", wav.display()))?;
+    let mut source = WavSource::open(&wav).with_context(|| {
+        gettext_args(
+            "cannot open {path}",
+            &[("path", &wav.display().to_string())],
+        )
+    })?;
     let mut session = engine.create_session().map_err(anyhow::Error::msg)?;
     let mut samples = Vec::new();
     let mut partials = 0_usize;
@@ -1034,7 +1301,10 @@ fn transcribe(
 
     if second_pass {
         let Some(final_dir) = final_dir else {
-            println!("second-pass: skipped (no --final-dir / WRONE_ASR_FINAL_DIR)");
+            println!(
+                "{}",
+                gettext("second-pass: skipped (no --final-dir / WRONE_ASR_FINAL_DIR)")
+            );
             println!("peak_rss_kb: {}", peak_rss_kb());
             return Ok(());
         };
@@ -1060,8 +1330,12 @@ fn transcribe(
 #[cfg(feature = "sherpa")]
 fn sha12(path: &std::path::Path) -> Result<String> {
     use sha2::{Digest, Sha256};
-    let mut file =
-        std::fs::File::open(path).with_context(|| format!("cannot open {}", path.display()))?;
+    let mut file = std::fs::File::open(path).with_context(|| {
+        gettext_args(
+            "cannot open {path}",
+            &[("path", &path.display().to_string())],
+        )
+    })?;
     let mut hasher = Sha256::new();
     std::io::copy(&mut file, &mut hasher)?;
     let digest = hex::encode(hasher.finalize());
@@ -1099,17 +1373,34 @@ fn rewrite(
         "zh" => Language::Zh,
         "en" => Language::En,
         "mixed" => Language::Mixed,
-        other => anyhow::bail!("--language must be auto, zh, en or mixed (got {other})"),
+        other => {
+            anyhow::bail!(
+                "{}",
+                gettext_args(
+                    "--language must be auto, zh, en or mixed (got {language})",
+                    &[("language", other)]
+                )
+            );
+        }
     };
-    anyhow::ensure!(!text.is_empty(), "pass at least one --text value");
+    anyhow::ensure!(
+        !text.is_empty(),
+        "{}",
+        gettext("pass at least one --text value")
+    );
     anyhow::ensure!(
         (1..=20).contains(&repeat),
-        "--repeat must be in 1..=20 (got {repeat})"
+        "{}",
+        gettext_args(
+            "--repeat must be in 1..=20 (got {repeat})",
+            &[("repeat", &repeat.to_string())]
+        )
     );
     let (_, mut config) = load_config(config)?;
     anyhow::ensure!(
         config.llm.enabled,
-        "llm.enabled is false in the configuration"
+        "{}",
+        gettext("llm.enabled is false in the configuration")
     );
     if let Some(binary) = binary {
         config.llm.server_binary = binary;
@@ -1146,7 +1437,13 @@ fn rewrite(
         language,
     })) {
         Ok(_) => println!("warmup: {} ms", warmup_started.elapsed().as_millis()),
-        Err(err) => eprintln!("warning: warmup failed: {err}"),
+        Err(err) => eprintln!(
+            "{}",
+            gettext_args(
+                "warning: warmup failed: {err}",
+                &[("err", &err.to_string())]
+            )
+        ),
     }
 
     let mut samples: Vec<u128> = Vec::new();
@@ -1197,7 +1494,11 @@ fn rewrite(
     server.shutdown().map_err(anyhow::Error::msg)?;
     anyhow::ensure!(
         !std::path::Path::new(&format!("/proc/{pid}")).exists(),
-        "llama-server child {pid} was not reaped"
+        "{}",
+        gettext_args(
+            "llama-server child {pid} was not reaped",
+            &[("pid", &pid.to_string())]
+        )
     );
     println!("shutdown: pid {pid} reaped");
     Ok(())
@@ -1215,12 +1516,14 @@ fn llama_smoke(
 
     anyhow::ensure!(
         seconds > 0.0 && seconds <= 120.0,
-        "--seconds must be in 0..120"
+        "{}",
+        gettext("--seconds must be in 0..120")
     );
     let (_, mut config) = load_config(config)?;
     anyhow::ensure!(
         config.llm.enabled,
-        "llm.enabled is false in the configuration"
+        "{}",
+        gettext("llm.enabled is false in the configuration")
     );
     if let Some(binary) = binary {
         config.llm.server_binary = binary;
@@ -1245,7 +1548,14 @@ fn llama_smoke(
     match server.status().map_err(anyhow::Error::msg)? {
         ServerStatus::Running => println!("status:     running"),
         ServerStatus::Exited { code, success } => {
-            anyhow::bail!("llama-server exited early: code={code:?} success={success}")
+            let code = format!("{code:?}");
+            anyhow::bail!(
+                "{}",
+                gettext_args(
+                    "llama-server exited early: code={code} success={success}",
+                    &[("code", &code), ("success", &success.to_string())]
+                )
+            )
         }
     }
 
@@ -1253,7 +1563,11 @@ fn llama_smoke(
     server.shutdown().map_err(anyhow::Error::msg)?;
     anyhow::ensure!(
         !std::path::Path::new(&format!("/proc/{pid}")).exists(),
-        "llama-server child {pid} was not reaped"
+        "{}",
+        gettext_args(
+            "llama-server child {pid} was not reaped",
+            &[("pid", &pid.to_string())]
+        )
     );
     println!("shutdown:   pid {pid} reaped");
     Ok(())
@@ -1313,5 +1627,47 @@ mod cli_tests {
             assert!(!script.trim().is_empty(), "{shell} script is empty");
             assert!(script.contains("wrone"), "{shell} script misses the binary");
         }
+    }
+
+    #[test]
+    fn every_clap_help_text_has_a_chinese_translation() {
+        use wrone_foundation::i18n::translate_embedded;
+
+        fn collect(command: &clap::Command, missing: &mut Vec<String>) {
+            for text in [command.get_about(), command.get_long_about()]
+                .into_iter()
+                .flatten()
+            {
+                let text = text.to_string();
+                if translate_embedded("zh_CN", &text) == text {
+                    missing.push(text);
+                }
+            }
+            for arg in command.get_arguments() {
+                if matches!(arg.get_id().as_str(), "help" | "version") {
+                    continue;
+                }
+                for text in [arg.get_help(), arg.get_long_help()].into_iter().flatten() {
+                    let text = text.to_string();
+                    if translate_embedded("zh_CN", &text) == text {
+                        missing.push(text);
+                    }
+                }
+            }
+            for subcommand in command.get_subcommands() {
+                if subcommand.get_name() == "help" {
+                    continue;
+                }
+                collect(subcommand, missing);
+            }
+        }
+
+        let command = Cli::command();
+        let mut missing = Vec::new();
+        collect(&command, &mut missing);
+        assert!(
+            missing.is_empty(),
+            "missing zh_CN translations for clap help text: {missing:?}"
+        );
     }
 }

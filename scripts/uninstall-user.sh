@@ -25,6 +25,7 @@ DROPIN="$DROPIN_DIR/wrone-component.conf"
 DOC_DIR="$DATA_HOME/doc/wrone"
 MANIFEST_DIR="$DATA_HOME/wrone"
 MANIFEST="$MANIFEST_DIR/install-manifest.txt"
+LOCALE_DIR="$MANIFEST_DIR/locale"
 WRONE_CONFIG="$CONFIG_HOME/wrone/config.toml"
 WRONE_ENV="$CONFIG_HOME/wrone/daemon.env"
 MODELS_DIR="$DATA_HOME/wrone/models"
@@ -94,6 +95,8 @@ else
     "$MANIFEST_DIR/config.toml.example"
     "$MANIFEST_DIR/daemon.env.example"
     "$MANIFEST_DIR/models.toml"
+    "$LOCALE_DIR/en/LC_MESSAGES/wrone.mo"
+    "$LOCALE_DIR/zh_CN/LC_MESSAGES/wrone.mo"
   )
   echo "uninstall-user: no manifest; using the default file list" >&2
 fi
@@ -113,6 +116,8 @@ allowed_path() {
       "$DOC_DIR/LICENSE-APACHE" | "$DOC_DIR/README.md") ;;
     "$MANIFEST_DIR/config.toml.example" | "$MANIFEST_DIR/daemon.env.example" | \
       "$MANIFEST_DIR/models.toml") ;;
+    "$LOCALE_DIR/en/LC_MESSAGES/wrone.mo" | \
+      "$LOCALE_DIR/zh_CN/LC_MESSAGES/wrone.mo") ;;
     "$MANIFEST") ;;
     *) return 1 ;;
   esac
@@ -217,7 +222,12 @@ if [[ "$DRY_RUN" -eq 0 ]]; then
     "$LIB_DIR" \
     "$COMPONENT_DIR" \
     "$DROPIN_DIR" \
-    "$DOC_DIR"; do
+    "$DOC_DIR" \
+    "$LOCALE_DIR/en/LC_MESSAGES" \
+    "$LOCALE_DIR/zh_CN/LC_MESSAGES" \
+    "$LOCALE_DIR/en" \
+    "$LOCALE_DIR/zh_CN" \
+    "$LOCALE_DIR"; do
     rmdir --ignore-fail-on-non-empty "$dir" 2>/dev/null || true
   done
 fi

@@ -1,0 +1,13 @@
+# Source files with gettext() user-facing strings.
+crates/wrone-ui/src/settings/form.rs
+crates/wrone-ui/src/settings/gtk_ui.rs
+crates/wrone-ui/src/settings/mod.rs
+crates/wrone-ui/src/tray/menu.rs
+crates/wrone-ui/src/tray/status.rs
+crates/wrone-ui/src/tray/sni.rs
+crates/wrone-ui/src/tray/service.rs
+crates/wrone-ui/src/bin/wrone-settings.rs
+crates/wrone-ui/src/bin/wrone-tray.rs
+crates/wrone-cli/src/main.rs
+crates/wrone-cli/src/config_cmd.rs
+crates/wrone-cli/src/models_cmd.rs

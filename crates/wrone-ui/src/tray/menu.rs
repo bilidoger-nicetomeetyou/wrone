@@ -8,6 +8,7 @@ use std::collections::HashMap;
 
 use serde::Serialize;
 use tokio::sync::mpsc::UnboundedSender;
+use wrone_foundation::i18n::gettext;
 use wrone_foundation::ipc::{Request, SpeakSource};
 use zbus::zvariant::{StructureBuilder, Type, Value};
 
@@ -51,12 +52,24 @@ impl MenuAction {
         }
     }
 
+    /// Stable English label used in logs and evidence. User-facing D-Bus
+    /// menu labels go through [`Self::localized_label`] so the log format
+    /// stays machine-readable across locales (W-037).
     pub fn label(self) -> &'static str {
         match self {
             Self::SpeakLastTranscript => "Read latest transcript",
             Self::StopSpeaking => "Stop speaking",
             Self::Settings => "Settings",
             Self::Quit => "Quit tray",
+        }
+    }
+
+    pub fn localized_label(self) -> String {
+        match self {
+            Self::SpeakLastTranscript => gettext("Read latest transcript"),
+            Self::StopSpeaking => gettext("Stop speaking"),
+            Self::Settings => gettext("Settings"),
+            Self::Quit => gettext("Quit tray"),
         }
     }
 
@@ -110,7 +123,7 @@ impl LayoutNode {
         Self {
             id: action.id(),
             properties: properties([
-                ("label", Value::from(action.label())),
+                ("label", Value::from(action.localized_label())),
                 ("enabled", Value::from(true)),
                 ("visible", Value::from(true)),
             ]),
@@ -172,7 +185,7 @@ fn properties_for(id: i32) -> Option<HashMap<String, Value<'static>>> {
     }
     MenuAction::from_id(id).map(|action| {
         properties([
-            ("label", Value::from(action.label())),
+            ("label", Value::from(action.localized_label())),
             ("enabled", Value::from(true)),
             ("visible", Value::from(true)),
         ])

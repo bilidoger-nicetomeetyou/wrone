@@ -3,6 +3,7 @@
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+use wrone_foundation::i18n::{gettext, gettext_args};
 use wrone_foundation::paths::WronePaths;
 use wrone_ui::settings::{SettingsOptions, run};
 
@@ -18,7 +19,7 @@ fn main() -> ExitCode {
         Ok(parsed) => parsed,
         Err(message) => {
             eprintln!("wrone-settings: {message}");
-            eprintln!("try `wrone-settings --help`");
+            eprintln!("{}", gettext("try `wrone-settings --help`"));
             return ExitCode::from(2);
         }
     };
@@ -87,16 +88,22 @@ impl Options {
                 "--config" => {
                     config = PathBuf::from(
                         args.next()
-                            .ok_or_else(|| "--config needs a path".to_string())?,
+                            .ok_or_else(|| gettext("--config needs a path"))?,
                     );
                 }
                 "--socket" => {
                     socket = Some(PathBuf::from(
                         args.next()
-                            .ok_or_else(|| "--socket needs a path".to_string())?,
+                            .ok_or_else(|| gettext("--socket needs a path"))?,
                     ));
                 }
-                other => return Err(format!("unknown argument {other:?}")),
+                other => {
+                    let other = format!("{other:?}");
+                    return Err(gettext_args(
+                        "unknown argument {other}",
+                        &[("other", &other)],
+                    ));
+                }
             }
         }
         Ok(ParseResult::Run(Options {
@@ -123,19 +130,23 @@ impl Options {
 }
 
 fn print_help() {
-    println!("wrone-settings — GTK4/libadwaita settings window for Wrone");
-    println!();
-    println!("Usage: wrone-settings [--config PATH] [--socket PATH] [--smoke-test] [--debug]");
-    println!();
-    println!(
-        "  --config PATH  configuration file to edit (default: $XDG_CONFIG_HOME/wrone/config.toml)"
-    );
-    println!(
-        "  --socket PATH  daemon socket to send SetConfig to (default: the socket belonging to\n                 the default configuration; a custom --config is offline-only)"
-    );
-    println!("  --smoke-test   open the window, verify it is mapped, then quit (CI)");
-    println!("  --debug        enable verbose logging");
-    println!("  --version      print the version and exit");
+    for line in [
+        "wrone-settings — GTK4/libadwaita settings window for Wrone",
+        "",
+        "Usage: wrone-settings [--config PATH] [--socket PATH] [--smoke-test] [--debug]",
+        "",
+        "  --config PATH  configuration file to edit (default: $XDG_CONFIG_HOME/wrone/config.toml)",
+        "  --socket PATH  daemon socket to send SetConfig to (default: the socket belonging to\n                 the default configuration; a custom --config is offline-only)",
+        "  --smoke-test   open the window, verify it is mapped, then quit (CI)",
+        "  --debug        enable verbose logging",
+        "  --version      print the version and exit",
+    ] {
+        if line.is_empty() {
+            println!();
+        } else {
+            println!("{}", gettext(line));
+        }
+    }
 }
 
 #[cfg(test)]

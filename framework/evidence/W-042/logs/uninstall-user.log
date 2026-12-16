@@ -1,0 +1,29 @@
+removed: /tmp/opencode/wrone-bo018-install-check/home/.local/bin/wrone
+removed: /tmp/opencode/wrone-bo018-install-check/home/.local/bin/wrone-daemon
+removed: /tmp/opencode/wrone-bo018-install-check/home/.local/bin/wrone-ibus
+removed: /tmp/opencode/wrone-bo018-install-check/home/.local/bin/wrone-tray
+removed: /tmp/opencode/wrone-bo018-install-check/home/.local/bin/wrone-settings
+removed: /tmp/opencode/wrone-bo018-install-check/home/.local/share/wrone/locale/en/LC_MESSAGES/wrone.mo
+removed: /tmp/opencode/wrone-bo018-install-check/home/.local/share/wrone/locale/zh_CN/LC_MESSAGES/wrone.mo
+removed: /tmp/opencode/wrone-bo018-install-check/home/.local/share/ibus/component/wrone-ibus.component.xml
+removed: /tmp/opencode/wrone-bo018-install-check/home/.config/systemd/user/org.freedesktop.IBus.session.GNOME.service.d/wrone-component.conf
+removed: /tmp/opencode/wrone-bo018-install-check/home/.config/systemd/user/wrone-daemon.service
+removed: /tmp/opencode/wrone-bo018-install-check/home/.config/systemd/user/wrone-tray.service
+removed: /tmp/opencode/wrone-bo018-install-check/home/.local/share/wrone/config.toml.example
+removed: /tmp/opencode/wrone-bo018-install-check/home/.local/share/wrone/daemon.env.example
+removed: /tmp/opencode/wrone-bo018-install-check/home/.local/share/wrone/models.toml
+removed: /tmp/opencode/wrone-bo018-install-check/home/.local/share/doc/wrone/copyright
+removed: /tmp/opencode/wrone-bo018-install-check/home/.local/share/doc/wrone/LICENSE-MIT
+removed: /tmp/opencode/wrone-bo018-install-check/home/.local/share/doc/wrone/LICENSE-APACHE
+removed: /tmp/opencode/wrone-bo018-install-check/home/.local/share/doc/wrone/README.md
+removed: /tmp/opencode/wrone-bo018-install-check/home/.local/share/wrone/install-manifest.txt
+kept: /tmp/opencode/wrone-bo018-install-check/home/.config/wrone (use --purge-data to remove it)
+kept: /tmp/opencode/wrone-bo018-install-check/home/.cache/wrone (use --purge-data to remove it)
+kept: /tmp/opencode/wrone-bo018-install-check/home/.local/share/wrone/models (use --purge-data to remove the symlinks)
+
+Wrone removed from /tmp/opencode/wrone-bo018-install-check/home/.local
+preserved:
+  config: /tmp/opencode/wrone-bo018-install-check/home/.config/wrone/config.toml
+  env:    /tmp/opencode/wrone-bo018-install-check/home/.config/wrone/daemon.env
+  models: /tmp/opencode/wrone-bo018-install-check/home/.local/share/wrone/models
+IBus may need a re-login to drop the engine from the registry.

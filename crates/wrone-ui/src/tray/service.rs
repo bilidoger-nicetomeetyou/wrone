@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
 use tokio::sync::mpsc;
+use wrone_foundation::i18n::{gettext, gettext_args};
 use wrone_foundation::ipc::Response;
 use zbus::fdo::{RequestNameFlags, RequestNameReply};
 use zbus::object_server::ObjectServer;
@@ -24,10 +25,10 @@ pub async fn run(socket_path: PathBuf, config_path: PathBuf) -> Result<()> {
     let (event_tx, mut event_rx) = mpsc::unbounded_channel();
 
     let connection = connection::Builder::session()
-        .context("cannot connect to the session bus")?
+        .with_context(|| gettext("cannot connect to the session bus"))?
         .build()
         .await
-        .context("cannot connect to the session bus")?;
+        .with_context(|| gettext("cannot connect to the session bus"))?;
     let (item, tray_state) = StatusNotifierItem::new(action_tx.clone());
     let menu = DbusMenu::new(action_tx);
     let server = connection.object_server();
@@ -110,7 +111,7 @@ where
         .at(path, iface)
         .await
         .map(|_| ())
-        .with_context(|| format!("cannot export a D-Bus object at {path}"))
+        .with_context(|| gettext_args("cannot export a D-Bus object at {path}", &[("path", path)]))
 }
 
 /// Claim `org.kde.StatusNotifierItem-<pid>-<n>`. The suffix keeps a second
@@ -122,7 +123,12 @@ async fn claim_bus_name(connection: &Connection) -> Result<String> {
         let reply = connection
             .request_name_with_flags(candidate.as_str(), RequestNameFlags::DoNotQueue.into())
             .await
-            .with_context(|| format!("cannot request the bus name {candidate}"))?;
+            .with_context(|| {
+                gettext_args(
+                    "cannot request the bus name {candidate}",
+                    &[("candidate", &candidate)],
+                )
+            })?;
         if matches!(
             reply,
             RequestNameReply::PrimaryOwner | RequestNameReply::AlreadyOwner
@@ -130,7 +136,14 @@ async fn claim_bus_name(connection: &Connection) -> Result<String> {
             return Ok(candidate);
         }
     }
-    bail!("cannot own a StatusNotifierItem bus name for pid {pid}")
+    let pid = pid.to_string();
+    bail!(
+        "{}",
+        gettext_args(
+            "cannot own a StatusNotifierItem bus name for pid {pid}",
+            &[("pid", &pid)],
+        )
+    )
 }
 
 async fn handle_action(ipc: &TrayIpc, action: MenuAction) {
@@ -159,18 +172,20 @@ async fn handle_action(ipc: &TrayIpc, action: MenuAction) {
 
 /// User-facing text for a rejected action. It never echoes the daemon message,
 /// which may contain transcript or prompt content (F-03).
-fn action_failure_message(action: MenuAction, daemon_reachable: bool) -> &'static str {
+fn action_failure_message(action: MenuAction, daemon_reachable: bool) -> String {
     if !daemon_reachable {
-        return "Wrone daemon is not reachable. Start it with: systemctl --user start wrone-daemon";
+        return gettext(
+            "Wrone daemon is not reachable. Start it with: systemctl --user start wrone-daemon",
+        );
     }
     match action {
         MenuAction::SpeakLastTranscript => {
-            "No committed transcript is available yet. Finish a dictation, then try again."
+            gettext("No committed transcript is available yet. Finish a dictation, then try again.")
         }
         MenuAction::StopSpeaking => {
-            "Playback could not be stopped. Check the Wrone log for details."
+            gettext("Playback could not be stopped. Check the Wrone log for details.")
         }
-        MenuAction::Settings | MenuAction::Quit => "Wrone could not complete that action.",
+        MenuAction::Settings | MenuAction::Quit => gettext("Wrone could not complete that action."),
     }
 }
 
@@ -196,9 +211,13 @@ fn open_settings(config_path: &Path) {
                             status = %status,
                             "settings window exited with an error"
                         );
+                        let status = status.to_string();
                         notify_settings_unavailable(
                             &config_path,
-                            &format!("wrone-settings exited with {status}"),
+                            &gettext_args(
+                                "wrone-settings exited with {status}",
+                                &[("status", &status)],
+                            ),
                         );
                     }
                     Err(err) => tracing::warn!(error = %err, "cannot wait for wrone-settings"),
@@ -211,9 +230,14 @@ fn open_settings(config_path: &Path) {
                 error = %err,
                 "cannot launch the settings window; falling back to a notification"
             );
+            let binary = binary.display().to_string();
+            let err = err.to_string();
             notify_settings_unavailable(
                 config_path,
-                &format!("cannot launch {}: {err}", binary.display()),
+                &gettext_args(
+                    "cannot launch {binary}: {err}",
+                    &[("binary", &binary), ("err", &err)],
+                ),
             );
         }
     }
@@ -234,16 +258,18 @@ fn settings_binary() -> PathBuf {
 }
 
 fn notify_settings_unavailable(config_path: &Path, reason: &str) {
-    let message = format!(
-        "The settings window could not open ({reason}). Edit {} instead.",
-        config_path.display()
+    let config_path = config_path.display().to_string();
+    let message = gettext_args(
+        "The settings window could not open ({reason}). Edit {config_path} instead.",
+        &[("reason", reason), ("config_path", &config_path)],
     );
-    notify_user(&message);
+    notify_user(message);
 }
 
 /// Show a short, content-free notification. Failures stay at debug level so a
 /// missing notification daemon never turns into a tray crash.
-fn notify_user(message: &str) {
+fn notify_user(message: impl AsRef<str>) {
+    let message = message.as_ref();
     match tokio::process::Command::new("notify-send")
         .args(["Wrone", message])
         .spawn()

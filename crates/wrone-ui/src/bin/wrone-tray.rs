@@ -3,6 +3,7 @@
 use std::path::PathBuf;
 use std::process::ExitCode;
 
+use wrone_foundation::i18n::{gettext, gettext_args};
 use wrone_foundation::paths::WronePaths;
 
 fn main() -> ExitCode {
@@ -14,7 +15,7 @@ fn main() -> ExitCode {
         }
         Err(message) => {
             eprintln!("wrone-tray: {message}");
-            eprintln!("try `wrone-tray --help`");
+            eprintln!("{}", gettext("try `wrone-tray --help`"));
             return ExitCode::from(2);
         }
     };
@@ -55,16 +56,22 @@ impl Options {
                 "--socket" => {
                     socket = PathBuf::from(
                         args.next()
-                            .ok_or_else(|| "--socket needs a path".to_string())?,
+                            .ok_or_else(|| gettext("--socket needs a path"))?,
                     );
                 }
                 "--config" => {
                     config = PathBuf::from(
                         args.next()
-                            .ok_or_else(|| "--config needs a path".to_string())?,
+                            .ok_or_else(|| gettext("--config needs a path"))?,
                     );
                 }
-                other => return Err(format!("unknown argument {other:?}")),
+                other => {
+                    let other = format!("{other:?}");
+                    return Err(gettext_args(
+                        "unknown argument {other}",
+                        &[("other", &other)],
+                    ));
+                }
             }
         }
         Ok(Some(Self {
@@ -76,11 +83,19 @@ impl Options {
 }
 
 fn print_help() {
-    println!("wrone-tray — StatusNotifierItem tray for the Wrone dictation daemon");
-    println!();
-    println!("Usage: wrone-tray [--socket PATH] [--config PATH] [--debug]");
-    println!();
-    println!("  --socket PATH  daemon Unix socket (default: $XDG_RUNTIME_DIR/wrone/daemon.sock)");
-    println!("  --config PATH  configuration file shown by the Settings menu item");
-    println!("  --debug        enable verbose logging");
+    for line in [
+        "wrone-tray — StatusNotifierItem tray for the Wrone dictation daemon",
+        "",
+        "Usage: wrone-tray [--socket PATH] [--config PATH] [--debug]",
+        "",
+        "  --socket PATH  daemon Unix socket (default: $XDG_RUNTIME_DIR/wrone/daemon.sock)",
+        "  --config PATH  configuration file shown by the Settings menu item",
+        "  --debug        enable verbose logging",
+    ] {
+        if line.is_empty() {
+            println!();
+        } else {
+            println!("{}", gettext(line));
+        }
+    }
 }

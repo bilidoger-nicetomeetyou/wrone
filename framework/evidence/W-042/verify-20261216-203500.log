@@ -1,0 +1,64 @@
+== catalog files and reproducible validation ==
+i18n check PASS: 2 catalogs, 258 source msgids, 339 zh_CN entries
+PASS: catalog files, LINGUAS and check-i18n.py
+== runtime i18n tests ==
+   Compiling wrone-foundation v1.2.0 (/tmp/opencode/push/wrone-bo018/crates/wrone-foundation)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.58s
+     Running tests/i18n.rs (target/debug/deps/i18n-419ed24e7679898a)
+
+running 5 tests
+test compile_po_rejects_malformed_entries ... ok
+test locale_resolution_follows_gettext_precedence_and_normalizes_tags ... ok
+test embedded_catalogs_switch_between_english_and_chinese ... ok
+test locale_root_without_external_files_uses_embedded_catalogs ... ok
+test compile_po_emits_a_gnu_mo_catalog_used_as_an_external_override ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling wrone-foundation v1.2.0 (/tmp/opencode/push/wrone-bo018/crates/wrone-foundation)
+   Compiling wrone-asr v1.2.0 (/tmp/opencode/push/wrone-bo018/crates/wrone-asr)
+   Compiling wrone-audio v1.2.0 (/tmp/opencode/push/wrone-bo018/crates/wrone-audio)
+   Compiling wrone-llm v1.2.0 (/tmp/opencode/push/wrone-bo018/crates/wrone-llm)
+   Compiling wrone-tts v1.2.0 (/tmp/opencode/push/wrone-bo018/crates/wrone-tts)
+   Compiling wrone-core v1.2.0 (/tmp/opencode/push/wrone-bo018/crates/wrone-core)
+   Compiling wrone-cli v1.2.0 (/tmp/opencode/push/wrone-bo018/crates/wrone-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.00s
+     Running tests/i18n.rs (target/debug/deps/i18n-ac97b9bef56629cd)
+
+running 5 tests
+test compile_po_rejects_a_malformed_catalog ... ok
+test locale_precedence_matches_gettext_rules ... ok
+test installed_mo_override_wins_and_invalid_mo_falls_back_to_embedded ... ok
+test help_and_subcommand_text_switch_with_lang ... ok
+test config_output_and_errors_use_the_selected_locale ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+   Compiling wrone-cli v1.2.0 (/tmp/opencode/push/wrone-bo018/crates/wrone-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.39s
+     Running unittests src/main.rs (target/debug/deps/wrone-faa4db1136c827f5)
+
+running 1 test
+test cli_tests::every_clap_help_text_has_a_chinese_translation ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.00s
+
+PASS: embedded locale switch, external .mo override and clap help coverage
+== real binary LANG=en / LANG=zh_CN ==
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.05s
+PASS: real binary switches with LANG=en and LANG=zh_CN
+== compile-po reproduces a GNU .mo catalog ==
+PASS: wrone compile-po emits GNU MO (de120495)
+== package and user-install catalog flow ==
+== dry run ==
+== plain uninstall ==
+== second run is a no-op ==
+uninstall-user: no manifest; using the default file list
+== purge ==
+uninstall-user: no manifest; using the default file list
+== third run is a no-op ==
+uninstall-user: no manifest; using the default file list
+PASS: uninstall-user removes owned files, keeps user data, and purges on request
+PASS: package-deb/install-user/uninstall-user carry locale catalogs
+== summary ==
+PASS=5 FAIL=0
