@@ -79,6 +79,31 @@ Wrone 是一个完全离线的中英语音输入法。它通过 IBus 把文本�
 
 ## 安装
 
+### 从 Release 安装（推荐）
+
+下载**全部** Release 资产后校验并安装到当前用户（无需 sudo）：
+
+```bash
+mkdir -p ~/Downloads/wrone-1.2.0 && cd ~/Downloads/wrone-1.2.0
+git clone --depth 1 --branch v1.2.0 https://github.com/bilidoger-nicetomeetyou/wrone.git
+cd wrone
+mkdir -p dist
+gh release download v1.2.0 --repo bilidoger-nicetomeetyou/wrone --dir dist
+gpg --import dist/wrone-release-key.asc
+gpg --verify dist/SHA256SUMS.asc dist/SHA256SUMS
+(cd dist && sha256sum -c SHA256SUMS)
+bash scripts/install-user.sh --from-deb "$PWD/dist/wrone_1.2.0_amd64.deb"
+~/.local/bin/wrone doctor
+```
+
+没有 `gh` 时从
+[v1.2.0 源码压缩包](https://github.com/bilidoger-nicetomeetyou/wrone/archive/refs/tags/v1.2.0.tar.gz)
+解压，把全部 Release 资产放进 `dist/`，命令相同。只校验 `.deb` 可用
+`(cd dist && sha256sum --ignore-missing -c SHA256SUMS)`，但这不会校验
+manifest/SBOM。
+
+### 从源码构建
+
 先校验制品与 manifest，再安装到当前用户（无需 sudo）：
 
 ```bash
@@ -176,7 +201,7 @@ systemctl --user status wrone-daemon.service
 - 从 `1.0.1` 或 `0.2.0-preview.2` 升级：同一路径；`[hotkeys]` 表与已删除
   的 `ime.*` 键会被忽略。
 - 回滚：停止并禁用 `wrone-tray.service` / `wrone-daemon.service`，安装
-  `1.1.0` 的 `.deb`，或运行 `wrone-uninstall` 后重装。卸载默认保留
+  `1.1.0` 的 `.deb`，或运行 `scripts/uninstall-user.sh` 后重装。卸载默认保留
   `~/.config/wrone/` 与 `~/.local/share/wrone/models/`。
 
 ## 隐私

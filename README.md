@@ -78,7 +78,7 @@ GA 制品使用项目 GA 密钥 `7B4E482A8080B7C3D31512BB74B5BC393D9F1B04`
 `~/.gnupg`，不入库、不写入证据。该密钥是本机项目信任锚，不是 HSM、外部 CA
 或第三方公证。
 
-下载 Release 资产后：
+下载 Release 资产后（`sha256sum -c` 需要 `SHA256SUMS` 中列出的全部资产）：
 
 ```bash
 gpg --import wrone-release-key.asc
@@ -242,17 +242,31 @@ systemctl --user status wrone-daemon
 
 ## 安装与卸载（W-018）
 
-`.deb` 默认构建真实引擎（`sherpa,llama`），随包携带 sherpa-onnx 运行库，但不包含
-任何模型。构建与用户级安装：
+### 从 Release 安装（推荐）
+
+Release 资产包含已签名 `.deb`、`SHA256SUMS`、manifest、SBOM 与公钥；模型
+不在包内。下载**全部**资产后校验并安装（无需 sudo）：
 
 ```bash
-bash scripts/package-deb.sh
-dpkg-deb --info dist/wrone_1.2.0_amd64.deb
-dpkg-deb --contents dist/wrone_1.2.0_amd64.deb
+mkdir -p ~/Downloads/wrone-1.2.0 && cd ~/Downloads/wrone-1.2.0
+git clone --depth 1 --branch v1.2.0 https://github.com/bilidoger-nicetomeetyou/wrone.git
+cd wrone
+mkdir -p dist
+gh release download v1.2.0 --repo bilidoger-nicetomeetyou/wrone --dir dist
+gpg --import dist/wrone-release-key.asc
+gpg --verify dist/SHA256SUMS.asc dist/SHA256SUMS
+(cd dist && sha256sum -c SHA256SUMS)
 
-# 无 sudo，安装到 ~/.local；不会覆盖已有 config.toml/daemon.env
-bash scripts/install-user.sh --from-deb dist/wrone_1.2.0_amd64.deb
+# 安装器与 Release 同一 tag；--from-deb 从 .deb 读取二进制，不编译源码
+bash scripts/install-user.sh --from-deb "$PWD/dist/wrone_1.2.0_amd64.deb"
+~/.local/bin/wrone doctor
 ```
+
+没有 `gh` 时，用浏览器下载
+[v1.2.0 源码压缩包](https://github.com/bilidoger-nicetomeetyou/wrone/archive/refs/tags/v1.2.0.tar.gz)
+解压，把全部 Release 资产放进 `dist/`，再执行同样的校验/安装命令。只校验
+`.deb` 可用 `(cd dist && sha256sum --ignore-missing -c SHA256SUMS)`，但这不会
+校验 manifest/SBOM。
 
 安装会写入：
 
@@ -278,16 +292,72 @@ bash scripts/install-user.sh --from-deb dist/wrone_1.2.0_amd64.deb
 systemctl --user start wrone-daemon.service wrone-tray.service
 ```
 
-`pipewire-bin` 与 `ibus` 由包依赖声明；GTK 运行时（`libgtk-4-1`、
-`libadwaita-1-0 >= 1.4`）随 `wrone-settings` 一起声明，GTK/Adw 开发包不在
-依赖里。`--mock` 只用于结构门禁，会生成 `wrone_<version>+mock_amd64.deb`，
-不会静默替换正式包。卸载保留配置与模型：
+卸载默认保留配置与模型；`--purge-data` 才清理配置、缓存和 model symlink
+（symlink 的目标不会被删除）：
 
 ```bash
 bash scripts/uninstall-user.sh
 ```
 
-系统级 `/usr` 安装不在 W-018 范围；`dpkg -i` 需要 sudo，本机不可用。
+安装器不会把卸载脚本复制到 `~/.local/bin`；保留上面的 clone，或单独下载
+[`uninstall-user.sh`](https://raw.githubusercontent.com/bilidoger-nicetomeetyou/wrone/v1.2.0/scripts/uninstall-user.sh)
+（该脚本独立运行，不依赖源码树）。
+
+### 从源码构建（开发）
+
+普通用户不需要 Rust/GTK 工具链，直接用上面的 Release 安装。`.deb` 默认构建
+真实引擎（`sherpa,llama`），随包携带 sherpa-onnx 运行库，但不包含任何模型；
+源码构建与用户级安装：
+
+```bash
+bash scripts/package-deb.sh
+dpkg-deb --info dist/wrone_1.2.0_amd64.deb
+dpkg-deb --contents dist/wrone_1.2.0_amd64.deb
+
+# 无 sudo，安装到 ~/.local；不会覆盖已有 config.toml/daemon.env
+bash scripts/install-user.sh --from-deb dist/wrone_1.2.0_amd64.deb
+```
+
+`pipewire-bin` 与 `ibus` 由包依赖声明；GTK 运行时（`libgtk-4-1`、
+`libadwaita-1-0 >= 1.4`）随 `wrone-settings` 一起声明，GTK/Adw 开发包不在
+依赖里。`--mock` 只用于结构门禁，会生成 `wrone_<version>+mock_amd64.deb`，
+不会静默替换正式包。系统级 `/usr` 安装不在 W-018 范围；`dpkg -i` 需要
+sudo，本机不可用。
+
+## 隐私与安全（W-020）
+
+- **无账号、无遥测、无云端上传**：音频、转写文本和 prompt 只在本机处理；
+  默认只有模型下载需要联网，也可改用离线 bundle 或手动 import。
+- **默认不记录内容**：不保存音频或转写全文；日志只记录长度、耗时、状态和
+  错误码。`privacy.log_transcripts` / `privacy.retain_history` 控制历史，
+  `tts.cache_enabled=false` 可关闭 TTS 缓存。
+- **权限边界**：用户级安装到 `~/.local`，不需要 sudo，也不写 `/usr`；
+  runtime 目录 0700、socket/pid 0600、配置 0600、TTS 缓存 0700/0600。
+- **麦克风只在听写时打开**：不注册 XDG 全局快捷键，不在输入框聚焦时自动
+  录音；单句结束或停止/取消连续听写后关闭麦克风。
+- **本地 LLM 只连回环**：`llama-server` 绑定 `127.0.0.1`，随机端口和每次
+  启动的 API key；模型缺失或 SHA-256 不匹配时显式失败，不回落到云端。
+- 完整威胁模型、残余风险与审计步骤见
+  [`framework/docs/PROJECT-000/03-security.md`](framework/docs/PROJECT-000/03-security.md)；
+  可复跑 `bash scripts/audit-security.sh`。
+
+## 常见问题
+
+- **`wrone doctor` 提示模型缺失？** 模型不入包。运行
+  `wrone models download <profile>` 或导入离线 bundle；`wrone models list --verify`
+  可核对 SHA-256/尺寸。
+- **安装需要 sudo 吗？** 不需要；Release 安装器写入 `~/.local`。不要用
+  `dpkg -i`（系统级安装不在支持范围）。
+- **卸载会删除配置或模型吗？** 默认不会；`scripts/uninstall-user.sh` 只删安装清单
+  中的文件，保留 `~/.config/wrone` 和模型。需要彻底清理时显式加
+  `--purge-data`（仍不会删除模型 symlink 的目标）。
+- **IBus 里看不到 Wrone？** 确认已重新登录或重启 IBus 会话，并检查
+  `~/.local/share/ibus/component/wrone-ibus.component.xml` 是否存在；
+  `wrone-ibus` 通常约 2 秒热加载。
+- **托盘图标不显示？** 需要 `org.kde.StatusNotifierWatcher`（Ubuntu 的
+  AppIndicator 扩展）；没有 watcher 时托盘会记录 warning，daemon 仍可用。
+- **升级会覆盖配置吗？** 不会；安装器只在文件不存在时创建
+  `config.toml`/`daemon.env`。升级后按发布说明重启 IBus/daemon 以加载同版本。
 
 ## 托盘（W-017）
 
