@@ -8,10 +8,10 @@ privacy bugs are treated seriously.
 
 | Version | Supported |
 |---|---|
-| 1.0.x | Yes |
-| < 1.0 | No |
+| 1.2.x | Yes |
+| < 1.2 | No |
 
-Only the latest 1.0.x release receives security fixes. If you are testing an
+Only the latest 1.2.x release receives security fixes. If you are testing an
 older tag or a development commit, reproduce on the latest `main` or release
 when possible.
 
